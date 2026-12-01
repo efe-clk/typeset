@@ -2,6 +2,7 @@
 //!
 //! Exit codes: 0 success, 1 compilation failed, 2 usage or setup error.
 
+mod highlight_css;
 mod render;
 mod report;
 
@@ -21,6 +22,8 @@ struct Cli {
 enum Command {
     /// Compile one Typst file and print its HTML body (for checking a page).
     Render(render::RenderArgs),
+    /// Print the stylesheet for highlighted code (light and dark themes).
+    HighlightCss(highlight_css::HighlightCssArgs),
 }
 
 /// Compilation failed; diagnostics were already reported.
@@ -32,5 +35,6 @@ fn main() -> ExitCode {
     let cli = Cli::parse();
     match cli.command {
         Command::Render(args) => render::run(&args),
+        Command::HighlightCss(args) => highlight_css::run(&args),
     }
 }

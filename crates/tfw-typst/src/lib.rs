@@ -6,6 +6,7 @@
 mod convert;
 mod diag;
 mod engine;
+mod highlight;
 mod packages;
 mod routines;
 mod rules;
@@ -13,5 +14,6 @@ mod sandbox;
 mod world;
 
 pub use diag::{Asset, Compiled, Diagnostic, Page, Severity, SourceLocation};
+pub use highlight::{highlight_css, highlight_themes};
 pub use packages::PackageOptions;
 pub use world::{Environment, EnvironmentError, EnvironmentOptions};

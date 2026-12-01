@@ -23,7 +23,9 @@ typst-kit.workspace = true
 comemo.workspace = true
 ecow.workspace = true
 roxmltree.workspace = true
+syntect.workspace = true
 thiserror.workspace = true
+two-face.workspace = true
 ureq.workspace = true
 
 [dev-dependencies]

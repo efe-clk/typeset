@@ -16,6 +16,7 @@ use typst_library::visualize::ImageElem;
 
 use super::inline::raw_text;
 use super::{Converter, Mode};
+use crate::highlight::CODE_CLASS;
 
 impl Converter<'_, '_> {
     /// Converts a block-level element. Returns `false` if `content` is not one.
@@ -77,11 +78,12 @@ impl Converter<'_, '_> {
         } else if let Some(elem) = content.to_packed::<RawElem>()
             && elem.block.get(styles)
         {
-            let mut code = Element::new("code");
-            if let Some(lang) = elem.lang.get_ref(styles) {
-                code = code.attr("class", format!("language-{lang}"));
+            let (code, highlighted) = self.code(elem, &raw_text(elem), styles);
+            let mut pre = Element::new("pre");
+            if highlighted {
+                pre = pre.attr("class", CODE_CLASS);
             }
-            out.push(Element::new("pre").child(code.text(raw_text(elem))).into());
+            out.push(pre.child(code).into());
         } else if content.is::<DividerElem>() {
             out.push(Element::new("hr").into());
         } else if let Some(elem) = content.to_packed::<TitleElem>() {

@@ -1,0 +1,9 @@
+%YAML 1.2
+---
+name: Greeting
+file_extensions: [greet]
+scope: source.greet
+contexts:
+  main:
+    - match: '\bhello\b'
+      scope: keyword.other.greet

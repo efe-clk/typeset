@@ -1,10 +1,14 @@
 //! Text and inline-level elements.
 
+use std::sync::Arc;
+
+use syntect::parsing::SyntaxSet;
 use tfw_html::{Element, Node};
 use typst_library::diag::{SourceResult, warning};
-use typst_library::foundations::{Content, StyleChain};
+use typst_library::foundations::{Content, Packed, Smart, StyleChain};
 use typst_library::introspection::SplitLocator;
 use typst_library::layout::{BoxElem, HElem, VElem};
+use typst_library::loading::Load;
 use typst_library::math::EquationElem;
 use typst_library::model::{
     CiteGroup, CslLightElem, Destination, DirectLinkElem, EmphElem, FootnoteElem, LinkElem,
@@ -15,7 +19,10 @@ use typst_library::text::{
     SmartQuotes, SpaceElem, StrikeElem, SubElem, SuperElem, TextElem, UnderlineElem,
 };
 
+use typst_syntax::Spanned;
+
 use super::{Converter, Mode};
+use crate::highlight::{self, CODE_CLASS};
 
 impl Converter<'_, '_> {
     /// Converts an inline-level element. Returns `false` if `content` is not one.
@@ -164,12 +171,16 @@ impl Converter<'_, '_> {
             && !elem.block.get(styles)
         {
             let text = raw_text(elem);
-            let mut code = Element::new("code");
-            if let Some(lang) = elem.lang.get_ref(styles) {
-                code = code.attr("class", format!("language-{lang}"));
-            }
             self.last_char = text.chars().next_back().or(self.last_char);
-            out.push(code.text(text).into());
+            let (code, highlighted) = self.code(elem, &text, styles);
+            let code = match (highlighted, code.get_attr("class")) {
+                (true, Some(class)) => {
+                    let class = format!("{class} {CODE_CLASS}");
+                    code.attr("class", class)
+                }
+                _ => code,
+            };
+            out.push(code.into());
         } else if let Some(elem) = content.to_packed::<QuoteElem>()
             && !elem.block.get(styles)
         {
@@ -211,6 +222,71 @@ impl Converter<'_, '_> {
 }
 
 /// The text of a raw element, lines joined with `\n`.
+impl Converter<'_, '_> {
+    /// `<code>` with the highlighted text, and whether it was highlighted.
+    /// The language is kept as a `language-*` class, a common convention.
+    pub(super) fn code(
+        &mut self,
+        elem: &Packed<RawElem>,
+        text: &str,
+        styles: StyleChain<'_>,
+    ) -> (Element, bool) {
+        let mut code = Element::new("code");
+        let Some(lang) = elem.lang.get_ref(styles) else {
+            return (code.text(text), false);
+        };
+        code = code.attr("class", format!("language-{lang}"));
+        // `raw(theme: none)` turns highlighting off.
+        if matches!(elem.theme.get_ref(styles), Smart::Custom(None)) {
+            return (code.text(text), false);
+        }
+        let extra = self.user_syntaxes(elem, styles);
+        match highlight::highlight(text, lang, &extra) {
+            Some(nodes) => (code.children(nodes), true),
+            None => (code.text(text), false),
+        }
+    }
+
+    /// Syntaxes added with `raw(syntaxes: ..)`. Typst keeps its parsed form
+    /// private, so the files are loaded again (cheaply: through the world's
+    /// cache and a memoized parser). Relative paths resolve against the file
+    /// of the code block.
+    fn user_syntaxes(
+        &mut self,
+        elem: &Packed<RawElem>,
+        styles: StyleChain<'_>,
+    ) -> Vec<Arc<SyntaxSet>> {
+        let sources = elem.syntaxes.get_cloned(styles).source;
+        if sources.0.is_empty() {
+            return Vec::new();
+        }
+        let loaded = match Spanned::new(&sources, elem.span()).load(self.engine.world) {
+            Ok(loaded) => loaded,
+            Err(errors) => {
+                for error in errors {
+                    self.engine.sink.warn(warning!(
+                        error.span,
+                        "could not load a syntax for highlighting: {}",
+                        error.message
+                    ));
+                }
+                return Vec::new();
+            }
+        };
+        let mut sets = Vec::new();
+        for data in loaded {
+            match highlight::load_syntax(&data.data) {
+                Ok(set) => sets.push(set),
+                Err(message) => self.engine.sink.warn(warning!(
+                    elem.span(),
+                    "could not load a syntax for highlighting: {message}"
+                )),
+            }
+        }
+        sets
+    }
+}
+
 pub(super) fn raw_text(elem: &RawElem) -> String {
     let lines = elem.lines.as_deref().unwrap_or_default();
     let mut text = String::new();

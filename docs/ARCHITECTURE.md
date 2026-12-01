@@ -148,7 +148,7 @@ flowchart TD
 | Dev sunucu | `axum` 0.8 + `tokio` 1.x + `notify` 8.x (debouncer) | Tokio ekosistemi fiilî standart; SSE/WebSocket desteği |
 | CLI | `clap` 4.x (derive) | Standart, otomatik yardım ve tamamlama |
 | Yapılandırma | `serde` 1 + `toml` | TOML Rust ekosisteminin standardı |
-| Highlighting | `syntect` 5.x + `two-face` (Typst'in kullandığı sözdizimi seti) + `typst_syntax::highlight` | Typst ile aynı dil kapsamı, CSS sınıflı çıktı |
+| Highlighting | `syntect` 5.3 + `two-face` 0.4 (temalar) + Typst'in `RAW_SYNTAXES` sözdizimi seti + `typst_syntax::highlight` | Typst ile aynı dil kapsamı ve aynı sürümler, CSS sınıflı çıktı |
 | CSS | `lightningcss` | Parcel'in motoru; küçültme, nesting, ön ek. (Sürüm hâlâ `1.0.0-alpha`, R-5) |
 | Görsel | `image` 0.25 (+ `ravif` AVIF için, isteğe bağlı) | Saf Rust, olgun |
 | Arama | `pagefind` (Rust kütüphanesi olarak) | Statik siteler için kanıtlanmış, JS'siz indeks üretimi |
@@ -459,7 +459,7 @@ Her şablona: `site` (yapılandırma + menü), `page` (alanlar + `content` HTML 
 | `link` | `<a href>` | Dış: `rel="noopener"`; iç: denetlenir |
 | `ref` | `<a href="#id">` veya başka sayfaya | Metni Typst üretir ("Şekil 2") |
 | `cite` / `bibliography` | `<span class="citation" id="cite-N"><a href="#bib-N" role="doc-biblioref">` / `<section class="bibliography" role="doc-bibliography"><ul><li id="bib-N">` + ilk atıfa geri bağlantı | Metni Typst'in CSL motoru üretir; yan yana atıflar tek grupta; temanın `ul` işaretlerini gizlemesi gerekir |
-| `raw` (inline / blok) | `<code>` / `<pre><code class="language-x">` | Highlighting: `<span class="hl-…">` |
+| `raw` (inline / blok) | `<code class="language-x hl-code">` / `<pre class="hl-code"><code class="language-x">` | Her TextMate kapsamı bir `<span>`: `keyword.control` → `class="hl-keyword hl-control"`; Typst kodu da aynı şemada. Bilinmeyen dil veya `theme: none` → düz metin. `raw(syntaxes:)` desteklenir (dosya yeniden yüklenir). Renkler `tfw highlight-css` çıktısından |
 | `table` | `<table>`, `<thead>`, `<tbody>`, `<tfoot>`, `<th scope>`, `<td colspan rowspan>` | |
 | `grid` | `<div class="grid">` + içerik | Basit ızgara HTML'de; karmaşık hizalama → SVG |
 | `figure` | `<figure>` + `<figcaption>` | Numara Typst'ten |
@@ -506,7 +506,7 @@ Her şablona: `site` (yapılandırma + menü), `page` (alanlar + `content` HTML 
 | KR-7 | Şablon motoru: minijinja | Önerildi |
 | KR-8 | Typst tarafı API: sanal `@tfw/web` paketi, etiket tabanlı işaretleme | Önerildi |
 | KR-9 | Dev sunucu: axum + SSE | Önerildi |
-| KR-10 | Kod renklendirme: syntect + two-face, CSS sınıfları | Önerildi |
+| KR-10 | Kod renklendirme: syntect + two-face, CSS sınıfları | Kabul edildi |
 | KR-11 | Eklenti sistemi yok; kapsamlı tek parça program | Kabul edildi |
 
 ### KR-1: typst-html yerine kendi HTML katmanımız
@@ -613,7 +613,7 @@ Her şablona: `site` (yapılandırma + menü), `page` (alanlar + `content` HTML 
 
 ### KR-10: Kod renklendirme
 
-- **Durum:** Önerildi
+- **Durum:** Kabul edildi
 - **Bağlam:** FG-3.
 - **Seçenekler:** A: `syntect` + `two-face` (Typst'in kullandığı sözdizimi seti). B: `tree-sitter-highlight` (dil başına C derlemesi). C: Typst'in `raw` çıktısındaki renkleri kullanmak (inline renk, istenmiyor).
 - **Karar ve gerekçe:** A. Typst ile aynı dil kapsamı, saf Rust kurulumu, `ClassedHTMLGenerator` ile CSS sınıflı çıktı. Typst kodu için `typst_syntax::highlight` daha doğru olduğundan o kullanılır. Kullanıcının `raw(syntaxes: ...)` ile verdiği özel sözdizimleri desteklenir.

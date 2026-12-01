@@ -32,7 +32,7 @@ Her adım bitince: `cargo build`, `cargo test`, `cargo clippy --all-targets -- -
 - [x] 2.3 Kaynakça (`cite`, `bibliography`): CSL stilleri, gruplanan atıflar, atıf ↔ kaynak çift yönlü bağlantı
 - [x] 2.4 Metin süslemeleri: altı çizili, üstü çizili, üst/alt simge, vurgulama, smallcaps
 - [x] 2.5 SVG yedeği: matematik (numara HTML olarak) ve desteklenmeyen elemanlar, erişilebilirlik etiketleriyle; `divider` → `<hr>`, `title` → `<h1>`
-- [ ] 2.6 Kod renklendirme (syntect + Typst highlighter), hazır açık/koyu tema CSS'i
+- [x] 2.6 Kod renklendirme (syntect + Typst highlighter, kullanıcı sözdizimleri), hazır açık/koyu tema CSS'i: `tfw highlight-css`
 - [ ] 2.7 Frontmatter okuma ve doğrulama
 - [ ] 2.8 `@tfw/web` işaretleri: `class`, `raw-html`, `as-svg`
 
