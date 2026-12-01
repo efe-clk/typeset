@@ -1,0 +1,10 @@
+---
+source: crates/tfw-typst/tests/elements.rs
+expression: render(path)
+input_file: crates/tfw-typst/tests/elements/raw.typ
+---
+<p>Inline <code>code &lt;here&gt;</code> and <code class="language-rust">x</code>.</p>
+<pre><code class="language-rust">fn main() {
+    println!("&lt;&amp;&gt;");
+}</code></pre>
+<pre><code>no language</code></pre>

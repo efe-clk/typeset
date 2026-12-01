@@ -3,16 +3,22 @@
 //! Realization (with our routine table) leaves semantic elements in place.
 //! This module walks the realized items, feeds introspection tags to the
 //! introspector builder and turns each element into DOM nodes. Element bodies
-//! are realized lazily, one level at a time, exactly like `typst-html` does.
+//! are realized lazily, one level at a time, like `typst-html` does.
+//!
+//! - `inline.rs`: text and inline-level elements
+//! - `block.rs`: block-level elements
 
-use tfw_html::{Element, Node};
+mod block;
+mod inline;
+
+use tfw_html::Node;
 use typst_library::diag::{SourceResult, warning};
 use typst_library::engine::Engine;
 use typst_library::foundations::{Content, StyleChain};
 use typst_library::introspection::{ElementIntrospectorBuilder, Locator, SplitLocator, TagElem};
-use typst_library::model::{DocumentInfo, EmphElem, ParElem, StrongElem};
+use typst_library::model::DocumentInfo;
 use typst_library::routines::{Arenas, FragmentKind, Pair, RealizationKind};
-use typst_library::text::{SpaceElem, TextElem};
+use typst_library::text::SmartQuoter;
 
 use crate::engine::WebDocument;
 
@@ -43,6 +49,8 @@ pub(crate) fn document(
     let mut converter = Converter {
         engine,
         introspector: ElementIntrospectorBuilder::new(),
+        quoter: SmartQuoter::new(),
+        last_char: None,
     };
     let nodes = converter.pairs(&mut locator, &pairs)?;
     Ok(WebDocument::new(nodes, converter.introspector.finalize()))
@@ -60,6 +68,11 @@ enum Mode {
 struct Converter<'a, 'e> {
     engine: &'a mut Engine<'e>,
     introspector: ElementIntrospectorBuilder<()>,
+    /// Smart quote state of the current block.
+    quoter: SmartQuoter,
+    /// The last character of text output so far in the current block; decides
+    /// between opening and closing smart quotes.
+    last_char: Option<char>,
 }
 
 impl Converter<'_, '_> {
@@ -76,7 +89,7 @@ impl Converter<'_, '_> {
     }
 
     /// Realizes `body` one level deep and converts the result.
-    fn body(
+    fn children(
         &mut self,
         locator: Locator<'_>,
         body: &Content,
@@ -101,6 +114,19 @@ impl Converter<'_, '_> {
         self.pairs(&mut locator, &pairs)
     }
 
+    /// Like [`Self::children`], for a new block: smart quote state starts over.
+    fn block_children(
+        &mut self,
+        locator: Locator<'_>,
+        body: &Content,
+        styles: StyleChain<'_>,
+        mode: Mode,
+    ) -> SourceResult<Vec<Node>> {
+        self.quoter = SmartQuoter::new();
+        self.last_char = None;
+        self.children(locator, body, styles, mode)
+    }
+
     fn item(
         &mut self,
         locator: &mut SplitLocator<'_>,
@@ -113,55 +139,40 @@ impl Converter<'_, '_> {
             return Ok(());
         }
         let content = crate::rules::unwrap(content, styles).unwrap_or(content);
-        self.element(locator, content, styles, out)
-    }
-
-    fn element(
-        &mut self,
-        locator: &mut SplitLocator<'_>,
-        content: &Content,
-        styles: StyleChain<'_>,
-        out: &mut Vec<Node>,
-    ) -> SourceResult<()> {
-        if let Some(elem) = content.to_packed::<TextElem>() {
-            push_text(out, &elem.text);
-        } else if content.is::<SpaceElem>() {
-            push_text(out, " ");
-        } else if let Some(elem) = content.to_packed::<ParElem>() {
-            let children = self.body(locator.next(&elem.span()), &elem.body, styles, Mode::Par)?;
-            out.push(Element::new("p").children(children).into());
-        } else if let Some(elem) = content.to_packed::<StrongElem>() {
-            let children = self.body(
-                locator.next(&elem.span()),
-                &elem.body,
-                styles,
-                Mode::Fragment,
-            )?;
-            out.push(Element::new("strong").children(children).into());
-        } else if let Some(elem) = content.to_packed::<EmphElem>() {
-            let children = self.body(
-                locator.next(&elem.span()),
-                &elem.body,
-                styles,
-                Mode::Fragment,
-            )?;
-            out.push(Element::new("em").children(children).into());
-        } else {
-            self.engine.sink.warn(warning!(
+        let result = self
+            .inline(locator, content, styles, out)
+            .and_then(|handled| {
+                if handled {
+                    Ok(true)
+                } else {
+                    self.block(locator, content, styles, out)
+                }
+            });
+        match result {
+            Ok(true) => {}
+            Ok(false) => self.engine.sink.warn(warning!(
                 content.span(),
                 "{} is not supported in HTML output yet and was left out",
                 content.elem().name()
-            ));
+            )),
+            // Like errors in show rules: they may only exist because
+            // introspection has not converged yet, so they are reported at
+            // the end of compilation only if they persist.
+            Err(errors) => self.engine.delay::<()>(Err(errors)),
         }
         Ok(())
     }
-}
 
-/// Appends text, merging it with a preceding text node.
-fn push_text(out: &mut Vec<Node>, text: &str) {
-    if let Some(Node::Text(last)) = out.last_mut() {
-        last.push_str(text);
-    } else {
-        out.push(Node::Text(text.to_owned()));
+    /// Appends text, merging it with a preceding text node.
+    fn text(&mut self, out: &mut Vec<Node>, text: &str) {
+        let Some(last) = text.chars().next_back() else {
+            return;
+        };
+        self.last_char = Some(last);
+        if let Some(Node::Text(prev)) = out.last_mut() {
+            prev.push_str(text);
+        } else {
+            out.push(Node::Text(text.to_owned()));
+        }
     }
 }

@@ -1,7 +1,7 @@
 # typst-for-web (tfw) — Blueprint
 
 - **Durum:** Taslak (onay bekliyor)
-- **Sürüm:** 0.6
+- **Sürüm:** 0.7
 - **Tarih:** 01.12.2026
 - **Kapsam:** `tfw` aracının tamamı: Typst entegrasyonu, HTML üretimi, site motoru, varlık (asset) hattı, geliştirme sunucusu, dağıtım ve uzun vadeli bakım.
 
@@ -444,7 +444,7 @@ Her şablona: `site` (yapılandırma + menü), `page` (alanlar + `content` HTML 
 
 | Typst elemanı | HTML | Not |
 |---|---|---|
-| `heading` | `<h1>`–`<h6>` + `id` | Seviye > 6 → `<h6>`. `id` etiketten ya da başlık metninden (Türkçe karakterler ASCII'ye çevrilir) |
+| `heading` | `<h2>`–`<h6>` + `id` | Sayfa başlığı şablondaki tek `<h1>`'dir; bu yüzden Typst 1. düzey → `<h2>` (typst-html ile aynı). 6. düzey ve sonrası → `<div role="heading" aria-level>` + uyarı. Numara varsa `<span class="heading-number">`. `id` etiketten ya da başlık metninden (Türkçe karakterler ASCII'ye çevrilir) |
 | `par` | `<p>` | |
 | `text`, `space` | metin | Her zaman kaçışlanır |
 | `linebreak` | `<br>` | |
@@ -714,3 +714,4 @@ Her faz kendi içinde küçük adımlara bölünür (ayrıntı: `PLAN.md`). Her 
 | 0.4 | 01.12.2026 | KS-9: bu depoda gerçek site üretilmez; romlab örneği yerine genel `examples/showcase` + `default` tema; S-4 kapandı |
 | 0.5 | 01.12.2026 | KR-1 notu: `typst-html`, `typst-realize` üzerinden dolaylı derleme bağımlılığı (kullanılmaz); paket indirme için `ureq` + rustls |
 | 0.6 | 01.12.2026 | KR-1: satır içi elemanların paragrafı bölmesi sorunu ve `tfw-inline`/`tfw-block` işaretli sarmalama çözümü |
+| 0.7 | 01.12.2026 | Başlık eşlemesi: Typst 1. düzey → `<h2>` (sayfa başlığı `<h1>`) |

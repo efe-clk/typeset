@@ -1,0 +1,126 @@
+//! Text and inline-level elements.
+
+use tfw_html::{Element, Node};
+use typst_library::diag::{SourceResult, warning};
+use typst_library::foundations::{Content, StyleChain};
+use typst_library::introspection::SplitLocator;
+use typst_library::layout::{HElem, VElem};
+use typst_library::model::{Destination, DirectLinkElem, EmphElem, LinkElem, StrongElem};
+use typst_library::text::{
+    LinebreakElem, RawElem, SmartQuoteElem, SmartQuotes, SpaceElem, TextElem,
+};
+
+use super::{Converter, Mode};
+
+impl Converter<'_, '_> {
+    /// Converts an inline-level element. Returns `false` if `content` is not one.
+    pub(super) fn inline(
+        &mut self,
+        locator: &mut SplitLocator<'_>,
+        content: &Content,
+        styles: StyleChain<'_>,
+        out: &mut Vec<Node>,
+    ) -> SourceResult<bool> {
+        if let Some(elem) = content.to_packed::<TextElem>() {
+            match styles.get(TextElem::case) {
+                Some(case) => self.text(out, &case.apply(&elem.text)),
+                None => self.text(out, &elem.text),
+            }
+        } else if content.is::<SpaceElem>() {
+            self.text(out, " ");
+        } else if content.is::<LinebreakElem>() {
+            out.push(Element::new("br").into());
+            self.last_char = Some('\n');
+        } else if let Some(elem) = content.to_packed::<SmartQuoteElem>() {
+            let double = elem.double.get(styles);
+            if elem.enabled.get(styles) {
+                let quotes = SmartQuotes::get(
+                    elem.quotes.get_ref(styles),
+                    styles.get(TextElem::lang),
+                    styles.get(TextElem::region),
+                    elem.alternative.get(styles),
+                );
+                let quote = self.quoter.quote(self.last_char, &quotes, double);
+                self.text(out, quote);
+            } else {
+                self.text(out, SmartQuotes::fallback(double));
+            }
+        } else if let Some(elem) = content.to_packed::<HElem>() {
+            // Spacing is the stylesheet's job (KR-5), but horizontal space
+            // still separates words.
+            if !elem.amount.is_zero() && !self.last_char.is_some_and(char::is_whitespace) {
+                self.text(out, " ");
+            }
+        } else if content.is::<VElem>() {
+            // Vertical spacing is the stylesheet's job (KR-5).
+        } else if let Some(elem) = content.to_packed::<StrongElem>() {
+            let children = self.children(
+                locator.next(&elem.span()),
+                &elem.body,
+                styles,
+                Mode::Fragment,
+            )?;
+            out.push(Element::new("strong").children(children).into());
+        } else if let Some(elem) = content.to_packed::<EmphElem>() {
+            let children = self.children(
+                locator.next(&elem.span()),
+                &elem.body,
+                styles,
+                Mode::Fragment,
+            )?;
+            out.push(Element::new("em").children(children).into());
+        } else if let Some(elem) = content.to_packed::<LinkElem>() {
+            let mut a = Element::new("a");
+            match elem.dest.resolve_early(self.engine, elem.span())? {
+                Destination::Url(url) => a = a.attr("href", url.clone().into_inner().as_str()),
+                _ => self.engine.sink.warn(warning!(
+                    elem.span(),
+                    "links to other parts of the document are not supported yet"
+                )),
+            }
+            let children = self.children(
+                locator.next(&elem.span()),
+                &elem.body,
+                styles,
+                Mode::Fragment,
+            )?;
+            out.push(a.children(children).into());
+        } else if let Some(elem) = content.to_packed::<DirectLinkElem>() {
+            // Internal link created by Typst itself (references, outlines).
+            // Anchors come with cross-reference support; keep the text.
+            let children = self.children(
+                locator.next(&elem.span()),
+                &elem.body,
+                styles,
+                Mode::Fragment,
+            )?;
+            out.extend(children);
+        } else if let Some(elem) = content.to_packed::<RawElem>()
+            && !elem.block.get(styles)
+        {
+            let text = raw_text(elem);
+            let mut code = Element::new("code");
+            if let Some(lang) = elem.lang.get_ref(styles) {
+                code = code.attr("class", format!("language-{lang}"));
+            }
+            self.last_char = text.chars().next_back().or(self.last_char);
+            out.push(code.text(text).into());
+        } else {
+            return Ok(false);
+        }
+        Ok(true)
+    }
+}
+
+/// The text of a raw element, lines joined with `\n`.
+pub(super) fn raw_text(elem: &RawElem) -> String {
+    let lines = elem.lines.as_deref().unwrap_or_default();
+    let mut text = String::new();
+    for (i, line) in lines.iter().enumerate() {
+        if i > 0 {
+            text.push('\n');
+        }
+        text.push_str(&line.text);
+    }
+    text
+}

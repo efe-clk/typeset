@@ -1,0 +1,158 @@
+//! Block-level elements.
+
+use tfw_html::{Element, Node};
+use typst_library::diag::{SourceResult, warning};
+use typst_library::foundations::{Content, NativeElement, Packed, Smart, StyleChain};
+use typst_library::introspection::{Counter, SplitLocator};
+use typst_library::model::{EnumElem, HeadingElem, ListElem, ParElem, ParbreakElem, TermsElem};
+use typst_library::text::RawElem;
+
+use super::inline::raw_text;
+use super::{Converter, Mode};
+
+impl Converter<'_, '_> {
+    /// Converts a block-level element. Returns `false` if `content` is not one.
+    pub(super) fn block(
+        &mut self,
+        locator: &mut SplitLocator<'_>,
+        content: &Content,
+        styles: StyleChain<'_>,
+        out: &mut Vec<Node>,
+    ) -> SourceResult<bool> {
+        if let Some(elem) = content.to_packed::<ParElem>() {
+            let children =
+                self.block_children(locator.next(&elem.span()), &elem.body, styles, Mode::Par)?;
+            out.push(Element::new("p").children(children).into());
+        } else if let Some(elem) = content.to_packed::<HeadingElem>() {
+            out.push(self.heading(locator, elem, styles)?.into());
+        } else if let Some(elem) = content.to_packed::<ListElem>() {
+            let tight = elem.tight.get(styles);
+            let mut ul = Element::new("ul");
+            for item in &elem.children {
+                let children = self.list_item(locator, &item.body, tight, styles)?;
+                ul = ul.child(Element::new("li").children(children));
+            }
+            out.push(ul.into());
+        } else if let Some(elem) = content.to_packed::<EnumElem>() {
+            let tight = elem.tight.get(styles);
+            let mut ol = Element::new("ol");
+            if elem.reversed.get(styles) {
+                ol = ol.attr("reversed", "");
+            }
+            if let Some(start) = elem.start.get(styles).custom() {
+                ol = ol.attr("start", start.to_string());
+            }
+            for item in &elem.children {
+                let mut li = Element::new("li");
+                if let Smart::Custom(number) = item.number.get(styles) {
+                    li = li.attr("value", number.to_string());
+                }
+                let children = self.list_item(locator, &item.body, tight, styles)?;
+                ol = ol.child(li.children(children));
+            }
+            out.push(ol.into());
+        } else if let Some(elem) = content.to_packed::<TermsElem>() {
+            let tight = elem.tight.get(styles);
+            let mut dl = Element::new("dl");
+            for item in &elem.children {
+                let term = self.block_children(
+                    locator.next(&item.term.span()),
+                    &item.term,
+                    styles,
+                    Mode::Fragment,
+                )?;
+                let description = self.list_item(locator, &item.description, tight, styles)?;
+                dl = dl
+                    .child(Element::new("dt").children(term))
+                    .child(Element::new("dd").children(description));
+            }
+            out.push(dl.into());
+        } else if let Some(elem) = content.to_packed::<RawElem>()
+            && elem.block.get(styles)
+        {
+            let mut code = Element::new("code");
+            if let Some(lang) = elem.lang.get_ref(styles) {
+                code = code.attr("class", format!("language-{lang}"));
+            }
+            out.push(Element::new("pre").child(code.text(raw_text(elem))).into());
+        } else {
+            return Ok(false);
+        }
+        Ok(true)
+    }
+
+    /// Body of a list item, term description or similar. Items of wide
+    /// (non-tight) lists always become paragraphs, like in `typst-html`.
+    fn list_item(
+        &mut self,
+        locator: &mut SplitLocator<'_>,
+        body: &Content,
+        tight: bool,
+        styles: StyleChain<'_>,
+    ) -> SourceResult<Vec<Node>> {
+        let locator = locator.next(&body.span());
+        if tight {
+            self.block_children(locator, body, styles, Mode::Fragment)
+        } else {
+            let body = body.clone() + ParbreakElem::shared().clone();
+            self.block_children(locator, &body, styles, Mode::Fragment)
+        }
+    }
+
+    /// Typst headings start at level 1 for sections, while the page title is
+    /// the `<h1>` (rendered by the template). So level 1 becomes `<h2>`, like
+    /// in `typst-html`. Levels beyond `<h6>` become an ARIA heading.
+    fn heading(
+        &mut self,
+        locator: &mut SplitLocator<'_>,
+        elem: &Packed<HeadingElem>,
+        styles: StyleChain<'_>,
+    ) -> SourceResult<Element> {
+        let span = elem.span();
+        let mut children = Vec::new();
+
+        if let Some(numbering) = elem.numbering.get_ref(styles).as_ref() {
+            let location = elem.location().expect("headings are locatable");
+            let number = Counter::of(HeadingElem::ELEM).display_at(
+                self.engine,
+                location,
+                styles,
+                numbering,
+                span,
+            )?;
+            let number =
+                self.block_children(locator.next(&span), &number, styles, Mode::Fragment)?;
+            children.push(
+                Element::new("span")
+                    .attr("class", "heading-number")
+                    .children(number)
+                    .into(),
+            );
+            children.push(Node::Text(" ".into()));
+            self.last_char = Some(' ');
+        }
+        let body = self.children(locator.next(&span), &elem.body, styles, Mode::Fragment)?;
+        children.extend(body);
+
+        let level = elem.resolve_level(styles).get();
+        let element = match level {
+            1 => Element::new("h2"),
+            2 => Element::new("h3"),
+            3 => Element::new("h4"),
+            4 => Element::new("h5"),
+            5 => Element::new("h6"),
+            _ => {
+                self.engine.sink.warn(warning!(
+                    span,
+                    "heading of level {level} became <div role=\"heading\" aria-level=\"{}\">",
+                    level + 1;
+                    hint: "HTML only has <h1> to <h6>; the page title is <h1>, so Typst levels 1 to 5 map to <h2> to <h6>"
+                ));
+                Element::new("div")
+                    .attr("role", "heading")
+                    .attr("aria-level", (level + 1).to_string())
+            }
+        };
+        Ok(element.children(children))
+    }
+}

@@ -45,7 +45,10 @@ thiserror = "2"
 ureq = "3.5"
 
 # Testing
+insta = { version = "1.49", features = ["glob"] }
 proptest = "1.12"
+# HTML validation in tests (html5ever based).
+scraper = { version = "0.29", default-features = false, features = ["deterministic", "errors"] }
 tempfile = "3"
 
 [workspace.lints.rust]

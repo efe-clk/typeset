@@ -1,0 +1,23 @@
+---
+source: crates/tfw-typst/tests/elements.rs
+expression: render(path)
+input_file: crates/tfw-typst/tests/elements/list.typ
+---
+<ul>
+<li>tight one</li>
+<li>
+<p>tight two</p>
+<ul>
+<li>nested</li>
+</ul>
+</li>
+</ul>
+<p>A paragraph between two lists.</p>
+<ul>
+<li>
+<p>wide one</p>
+</li>
+<li>
+<p>wide two</p>
+</li>
+</ul>

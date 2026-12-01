@@ -1,0 +1,7 @@
+---
+source: crates/tfw-typst/tests/elements.rs
+expression: render(path)
+input_file: crates/tfw-typst/tests/elements/text.typ
+---
+<p>SHOUT quiet a b gapless</p>
+<p>Escaping: &lt;script&gt;alert(1)&lt;/script&gt; &amp; “quotes” #hash</p>

@@ -1,0 +1,11 @@
+---
+source: crates/tfw-typst/tests/elements.rs
+expression: render(path)
+input_file: crates/tfw-typst/tests/elements/terms.typ
+---
+<dl>
+<dt>Term</dt>
+<dd>Description</dd>
+<dt>Other</dt>
+<dd>Another <strong>one</strong></dd>
+</dl>

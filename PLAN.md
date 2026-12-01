@@ -19,10 +19,11 @@ Her adım bitince: `cargo build`, `cargo test`, `cargo clippy --all-targets -- -
 - [x] 1.2 `tfw-html`: DOM IR, güvenli serileştirici, kaçışlama testleri (`proptest`)
 - [x] 1.3 `TfwWorld`: proje köküyle sınırlı dosya erişimi (symlink kaçışı dahil), fontlar, sabitlenebilir tarih, Typst Universe paketleri (`vendor/` → yerel → önbellek → indirme)
 - [x] 1.4 Derleme motoru: kendi `Routines` + `Output` + derleme döngüsü + introspector + satır içi işaretleme kuralları
-- [ ] 1.5 Temel elemanlar: başlık, paragraf, metin, vurgu, satır sonu, tırnak, liste, bağlantı, kod
+- [x] 1.5 Temel elemanlar: başlık, paragraf, metin, vurgu, satır sonu, akıllı tırnak, liste/numaralı liste/tanım listesi, bağlantı (URL), kod
 - [ ] 1.6 Tanılama: dosya/satır/kaynak kesitli hata mesajları
 - [ ] 1.7 `tfw build <dosya.typ>` tek dosyayı HTML'e çevirir
-- [ ] 1.8 Prototipteki 5 doğrulamanın testleri + snapshot altyapısı (`insta` + HTML doğrulayıcı)
+- [x] 1.8a Snapshot altyapısı (`insta`) + HTML doğrulayıcı (tarayıcı ayrıştırıcısıyla gidiş-dönüş testi)
+- [ ] 1.8b Prototipteki 5 doğrulamanın testleri (semantik, show kuralları, sayaç ✓; SVG → 2.5, frontmatter → 2.7)
 
 ## Faz 2 — Tam eleman kapsamı
 
