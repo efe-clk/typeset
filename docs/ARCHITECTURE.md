@@ -1,13 +1,13 @@
 # typst-for-web (tfw) — Blueprint
 
 - **Durum:** Taslak (onay bekliyor)
-- **Sürüm:** 0.3
+- **Sürüm:** 0.4
 - **Tarih:** 01.12.2026
 - **Kapsam:** `tfw` aracının tamamı: Typst entegrasyonu, HTML üretimi, site motoru, varlık (asset) hattı, geliştirme sunucusu, dağıtım ve uzun vadeli bakım.
 
 ## 1. Özet
 
-`tfw`, Typst (`.typ`) ile yazılmış içerikten semantik, erişilebilir ve hızlı statik web siteleri üreten, Rust ile yazılmış tek dosyalık bir komut satırı aracıdır. Sahibinin bütün sitelerinin (ilk olarak romlab.dev) ortak altyapısıdır. Typst'in kararlı çekirdeği (`typst-library`, `typst-eval`, `typst-realize`, `typst-layout`, `typst-svg`) doğrudan kullanılır. Deneysel `typst-html` hiç kullanılmaz: show/set kuralları uygulanmış içerik, kendi **HTML ara katmanımıza (DOM IR)** çevrilir, bir dönüşüm hattından (pass pipeline) geçer ve minijinja şablonlarıyla sayfaya dönüşür. HTML'de ifade edilemeyen içerik (matematik, çizim) Typst'in kendi layout'uyla SVG'ye çevrilir. Derleme iki geçişli, paralel ve artımlıdır. Geliştirme sunucusu (axum) canlı yenileme ve tarayıcı içi hata ekranı sunar. Çıktı, Caddy ile sunulan sade bir `dist/` klasörüdür.
+`tfw`, Typst (`.typ`) ile yazılmış içerikten semantik, erişilebilir ve hızlı statik web siteleri üreten, Rust ile yazılmış tek dosyalık bir komut satırı aracıdır. Sahibinin bütün sitelerinin ortak altyapısıdır; siteler bu depoda değil, kendi depolarında üretilir (KS-9). Typst'in kararlı çekirdeği (`typst-library`, `typst-eval`, `typst-realize`, `typst-layout`, `typst-svg`) doğrudan kullanılır. Deneysel `typst-html` hiç kullanılmaz: show/set kuralları uygulanmış içerik, kendi **HTML ara katmanımıza (DOM IR)** çevrilir, bir dönüşüm hattından (pass pipeline) geçer ve minijinja şablonlarıyla sayfaya dönüşür. HTML'de ifade edilemeyen içerik (matematik, çizim) Typst'in kendi layout'uyla SVG'ye çevrilir. Derleme iki geçişli, paralel ve artımlıdır. Geliştirme sunucusu (axum) canlı yenileme ve tarayıcı içi hata ekranı sunar. Çıktı, Caddy ile sunulan sade bir `dist/` klasörüdür.
 
 ## 2. Bağlam ve problem
 
@@ -98,7 +98,8 @@
 - [KS-5] Geliştirme makinesinde 15 GB RAM var ve `/tmp` küçük; derleme çıktıları `/tmp`'ye yazılmaz.
 - [KS-6] Kod deposu private'tır ve öyle kalacak. Açık kaynak lisansı yok; dağıtım yalnızca sahibinin kendi ortamlarına.
 - [KS-7] Arama ve PDF kesin özelliklerdir; hangi fazda geleceği önemli değildir.
-- [KS-8] Çok dillilik `tfw`'nin genel bir özelliğidir; romlab.dev'in dil kararından bağımsızdır.
+- [KS-8] Çok dillilik `tfw`'nin genel bir özelliğidir; belirli bir sitenin dil kararından bağımsızdır.
+- [KS-9] Bu depoda gerçek bir site (ör. romlab.dev) tasarlanmaz veya üretilmez. Yalnızca aracın tüm özelliklerini gösteren genel bir örnek site (`examples/showcase/`) ve onun teması bulunur.
 
 **Varsayımlar**
 
@@ -375,11 +376,11 @@ tfw doctor                          Ortamı denetler (sürüm, fontlar, paket ö
 
 ```toml
 schema_version = 1
-title = "Romlab"
-base_url = "https://romlab.dev"
+title = "Showcase"
+base_url = "https://example.com"
 default_lang = "tr"
 languages = ["tr"]            # ileride ["tr", "en"]
-theme = "romlab"              # isteğe bağlı, themes/romlab
+theme = "default"             # isteğe bağlı, themes/default
 
 [menu]
 main = [
@@ -644,7 +645,7 @@ Her şablona: `site` (yapılandırma + menü), `page` (alanlar + `content` HTML 
   - Snapshot (`insta`): her eleman için `tests/elements/<eleman>.typ` → `.html`. Her snapshot ayrıca `html5ever` ile ayrıştırılıp hatasızlığı denetlenir.
   - Entegrasyon: `tests/sites/*` küçük siteler tam derlenir, `dist/` ağacı snapshot'lanır.
   - Özellik testleri: "önbellekli derleme = temiz derleme", "iki derleme bayt bayt aynı" (FOG-4).
-  - Uçtan uca: `examples/romlab` CI'da derlenir, kırık bağlantı denetimi çalışır.
+  - Uçtan uca: `examples/showcase` CI'da derlenir, kırık bağlantı denetimi çalışır.
   - Benchmark: `criterion` ile 1.000 sayfalık sentetik site; gerilemeler PR'da görünür.
 - **Dağıtım ve operasyon:**
   - CI (GitHub Actions): `fmt`, `clippy -D warnings`, `test`, `cargo-deny`, örnek site derlemesi; Linux/macOS/Windows matrisi.
@@ -684,7 +685,7 @@ Her şablona: `site` (yapılandırma + menü), `page` (alanlar + `content` HTML 
 - ~~[S-1]~~ Yanıtlandı → KS-8.
 - ~~[S-2]~~ Yanıtlandı → KS-7, FG-16.
 - ~~[S-3]~~ Yanıtlandı → KS-6, V-6, V-7.
-- [S-4] romlab.dev için tasarım/tema hazır mı, yoksa örnek temayı biz mi tasarlayalım? → Sahibi; Faz 5'teki tema işinin boyutunu belirler.
+- ~~[S-4]~~ Yanıtlandı → KS-9. Açık soru kalmadı.
 - ~~[S-5]~~ Yanıtlandı → KS-7, FG-18.
 
 ## 16. Uygulama aşamaları
@@ -695,7 +696,7 @@ Her faz kendi içinde küçük adımlara bölünür (ayrıntı: `PLAN.md`). Her 
 2. **Faz 2 — Tam eleman kapsamı:** Tablo, figür, görsel, alıntı, dipnot, içindekiler, çapraz referans, kaynakça, SVG yedeği, kod renklendirme, frontmatter, `@tfw/web` işaretleri. — Bitti kriteri: §10.5'teki her satırın snapshot testi var; HTML doğrulayıcısı hatasız.
 3. **Faz 3 — Site motoru:** `site.toml`, keşif ve yönlendirme, iki geçişli paralel derleme, site indeksi + `@tfw/web` veri API'si, koleksiyonlar, taksonomiler, sayfalama, taslaklar, şablonlar ve tema, `static/`, bağlantı denetimi, atomik yazım. — Bitti kriteri: `tests/sites/blog` tam derleniyor, iki derleme bayt bayt aynı.
 4. **Faz 4 — Geliştirici deneyimi:** `tfw new`, `tfw new-page`, `tfw dev` (canlı yenileme, hata ekranı), artımlı derleme ve disk önbelleği, `--timings`, `tfw check`, `tfw doctor`. — Bitti kriteri: kaydet → yenile p95 < 300 ms; "önbellekli = temiz" testi yeşil.
-5. **Faz 5 — Yayına hazır (romlab.dev canlı):** Varlık hattı (CSS, görsel, fingerprint), feed'ler, sitemap, robots, SEO/OG/JSON-LD, 404, yönlendirmeler, `tfw vendor`, `examples/romlab` + tema, Dockerfile + Caddyfile, CI, README ve Türkçe kullanım kılavuzu (`docs/`). — Bitti kriteri: romlab.dev Coolify'da yayında, Lighthouse ≥ 95.
+5. **Faz 5 — Yayına hazır:** Varlık hattı (CSS, görsel, fingerprint), feed'ler, sitemap, robots, SEO/OG/JSON-LD, 404, yönlendirmeler, `tfw vendor`, `examples/showcase` (her özelliği gösteren genel örnek site) + `default` tema, Dockerfile + Caddyfile, CI, README ve Türkçe kullanım kılavuzu (`docs/`). — Bitti kriteri: örnek site Docker imajıyla Coolify'da çalışıyor, Lighthouse ≥ 95.
 6. **Faz 6 — Gelişmiş özellikler:** Çok dillilik, arama (Pagefind), OG görsel üretimi, MathML, PDF sürümleri, hazır ikili sürümler (`cargo-dist`) ve private `tfw` Docker imajı. Arama ve PDF bu fazda kesin teslim edilir (KS-7). — Bitti kriteri: her özellik için entegrasyon testi ve kullanım belgesi.
 
 ## Revizyon geçmişi
@@ -705,3 +706,4 @@ Her faz kendi içinde küçük adımlara bölünür (ayrıntı: `PLAN.md`). Her 
 | 0.1 | 01.12.2026 | Aşama 0 araştırması: Typst 0.15.1 incelemesi, prototip doğrulaması, ilk mimari |
 | 0.2 | 01.12.2026 | Kapsamlı blueprint: DOM IR, 6 crate, iki geçişli artımlı derleme, `@tfw/web` API, varlık hattı, SEO/feed/arama/i18n, güvenlik, test ve dağıtım stratejisi, 6 fazlı plan. KR-11: eklenti sistemi yok, tek parça program |
 | 0.3 | 01.12.2026 | Sahibinin yanıtları: depo private (KS-6), arama ve PDF kesin özellik (KS-7), çok dillilik romlab'dan bağımsız (KS-8); S-1, S-2, S-3, S-5 kapandı |
+| 0.4 | 01.12.2026 | KS-9: bu depoda gerçek site üretilmez; romlab örneği yerine genel `examples/showcase` + `default` tema; S-4 kapandı |

@@ -5,9 +5,10 @@ Guidance for Claude when working in this repository.
 ## Project
 
 `typst-for-web` (`tfw`): a Rust tool that turns Typst (`.typ`) files into a static website.
-It is shared infrastructure for all of the owner's sites; the first one is romlab.dev.
+It is shared infrastructure for all of the owner's sites. Real sites (e.g. romlab.dev) are **not**
+designed or built in this repo; only a generic example site lives here.
 
-- Architecture and decisions: `docs/ARCHITECTURE.md` (read it before touching `tfw-core`).
+- Architecture and decisions: `docs/ARCHITECTURE.md` (read it before touching `tfw-typst`).
 - Roadmap and progress: `PLAN.md`. Tick boxes as steps are finished.
 
 ## Working with the owner
@@ -49,7 +50,7 @@ crates/tfw-site     config, routing, site index, two-pass build, templates, gene
 crates/tfw-assets   CSS processing, image variants, fingerprinting
 crates/tfw-server   `tfw dev`: axum, file watching, live reload
 crates/tfw-cli      the `tfw` binary
-examples/romlab     real example site
+examples/showcase   generic example site exercising every feature
 ```
 
 ## Quality gates (every step)

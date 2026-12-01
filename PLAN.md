@@ -10,7 +10,7 @@ Her adım bitince: `cargo build`, `cargo test`, `cargo clippy --all-targets -- -
 - [x] Prototiple doğrulama (realize, introspection, frontmatter, SVG)
 - [x] Mimari belge (blueprint)
 - [x] Açık soruların yanıtlanması (S-1, S-2, S-3, S-5)
-- [ ] S-4: romlab.dev teması (hazır tasarım var mı?)
+- [x] S-4: bu depoda gerçek site üretilmez; genel örnek site yapılır
 - [ ] Blueprint onayı
 
 ## Faz 1 — Çekirdek dilim
@@ -58,7 +58,7 @@ Her adım bitince: `cargo build`, `cargo test`, `cargo clippy --all-targets -- -
 - [ ] 4.5 "Önbellekli = temiz derleme" testi
 - [ ] 4.6 `tfw check`, `tfw doctor`, `tfw clean`, `--timings`, `--format json`
 
-## Faz 5 — Yayına hazır (romlab.dev canlı)
+## Faz 5 — Yayına hazır
 
 - [ ] 5.1 Varlık hattı: CSS işleme, görsel boyutlandırma + WebP/AVIF, fingerprint
 - [ ] 5.2 Atom, RSS 2.0, JSON Feed
@@ -66,11 +66,11 @@ Her adım bitince: `cargo build`, `cargo test`, `cargo clippy --all-targets -- -
 - [ ] 5.4 SEO: Open Graph, Twitter kartları, JSON-LD
 - [ ] 5.5 404 sayfası, `aliases` yönlendirmeleri
 - [ ] 5.6 `tfw vendor` (çevrimdışı paketler)
-- [ ] 5.7 `examples/romlab/`: ana sayfa, haberler, hakkında + tema
+- [ ] 5.7 `examples/showcase/`: tüm özellikleri gösteren genel örnek site + `default` tema
 - [ ] 5.8 `Dockerfile` (çok aşamalı) + `Caddyfile` (sıkıştırma, önbellek başlıkları, CSP)
 - [ ] 5.9 CI: fmt, clippy, test, cargo-deny, örnek site derlemesi
 - [ ] 5.10 README + Türkçe kullanım kılavuzu (`docs/`)
-- [ ] 5.11 Coolify'da yayın, Lighthouse ≥ 95
+- [ ] 5.11 Örnek site Docker imajıyla Coolify'da çalışır, Lighthouse ≥ 95
 
 ## Faz 6 — Gelişmiş özellikler
 
