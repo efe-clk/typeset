@@ -1,0 +1,18 @@
+---
+source: crates/tfw-typst/tests/elements.rs
+expression: render(path)
+input_file: crates/tfw-typst/tests/elements/figure.typ
+---
+<figure><img src="/assets/pixel.png" alt="A red strip" width="3" height="2" loading="lazy" decoding="async"><figcaption>Figure 1: A tiny <strong>red</strong> image</figcaption>
+</figure>
+<figure>
+<figcaption>Table 1: Table on top</figcaption>
+<table>
+<tbody>
+<tr><td>a</td><td>b</td></tr>
+</tbody>
+</table>
+</figure>
+<figure>
+<p>Just text in a figure</p>
+</figure>

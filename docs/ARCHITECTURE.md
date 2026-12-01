@@ -1,7 +1,7 @@
 # typst-for-web (tfw) — Blueprint
 
 - **Durum:** Taslak (onay bekliyor)
-- **Sürüm:** 0.7
+- **Sürüm:** 0.8
 - **Tarih:** 01.12.2026
 - **Kapsam:** `tfw` aracının tamamı: Typst entegrasyonu, HTML üretimi, site motoru, varlık (asset) hattı, geliştirme sunucusu, dağıtım ve uzun vadeli bakım.
 
@@ -463,12 +463,12 @@ Her şablona: `site` (yapılandırma + menü), `page` (alanlar + `content` HTML 
 | `table` | `<table>`, `<thead>`, `<tbody>`, `<tfoot>`, `<th scope>`, `<td colspan rowspan>` | |
 | `grid` | `<div class="grid">` + içerik | Basit ızgara HTML'de; karmaşık hizalama → SVG |
 | `figure` | `<figure>` + `<figcaption>` | Numara Typst'ten |
-| `image` | `<img src alt width height loading="lazy" decoding="async">` / `<picture>` | `srcset` ve WebP/AVIF varyantları (görsel geçişi) |
-| `quote` | `<blockquote>` / `<q>` + `<cite>` | |
+| `image` | `<img src alt width height loading="lazy" decoding="async">` / `<picture>` | `src` = proje içi yol (`/content/x.png`), paket görseli `/_tfw/packages/...`, üretilmiş veri `/_tfw/generated/<hash>.<uzantı>`; dosya `Page.assets` ile döner, site motoru yayınlar. `alt` yoksa uyarı. Typst boyutları (`width: 50%`) taşınmaz (KR-5). PDF/ham piksel görsel → ileride SVG yedeği. `srcset` ve WebP/AVIF varyantları (görsel geçişi) |
+| `quote` | satır içi `<q>`; blok `<blockquote>`; kaynak varsa `<figure class="quote"><blockquote cite>…</blockquote><figcaption>— …</figcaption></figure>` | Satır içi tırnakları tarayıcı dile göre koyar |
 | `footnote` | `<sup><a id href>` + `<section class="footnotes"><ol>` + geri dönüş bağlantısı | |
 | `outline` | `<nav class="toc"><ol>` | İç içe |
 | `line` (yatay, tam genişlik) | `<hr>` | Diğerleri → SVG |
-| `box`, `block`, `align`, `pad`, `h`, `v` | Sarmalayıcı yok; gövde işlenir | Görsel düzen CSS'in işi (KR-5) |
+| `box`, `block`, `align`, `pad`, `h`, `v` | Sarmalayıcı yok; gövde işlenir (blok sarmalayıcıda satır içi içerik `<p>` olur); `h` → tek boşluk, `v` → hiçbir şey | Görsel düzen CSS'in işi (KR-5) |
 | `columns` | `<div class="columns">` | |
 | `math.equation` | `<span class="math">`/`<div class="math">` + SVG; ileride MathML | KR-6 |
 | Çizim (`rect`, `circle`, `curve`, `polygon`, `path`), `place`, `stack`, `rotate`, `scale`, `move` | inline SVG | |
@@ -716,3 +716,4 @@ Her faz kendi içinde küçük adımlara bölünür (ayrıntı: `PLAN.md`). Her 
 | 0.5 | 01.12.2026 | KR-1 notu: `typst-html`, `typst-realize` üzerinden dolaylı derleme bağımlılığı (kullanılmaz); paket indirme için `ureq` + rustls |
 | 0.6 | 01.12.2026 | KR-1: satır içi elemanların paragrafı bölmesi sorunu ve `tfw-inline`/`tfw-block` işaretli sarmalama çözümü |
 | 0.7 | 01.12.2026 | Başlık eşlemesi: Typst 1. düzey → `<h2>` (sayfa başlığı `<h1>`) |
+| 0.8 | 01.12.2026 | Görsel varlık sözleşmesi (`Page.assets`, `src` biçimleri), alıntı ve sarmalayıcı eşlemeleri |

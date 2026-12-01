@@ -19,6 +19,23 @@ pub struct Compiled {
 pub struct Page {
     /// The page content as HTML nodes.
     pub body: Vec<tfw_html::Node>,
+    /// Files the page refers to (images), each once.
+    pub assets: Vec<Asset>,
+}
+
+/// A file a page refers to, such as an image.
+///
+/// The HTML refers to it by [`Asset::src`], a root-relative path: the file's
+/// path in the project (`/content/news/photo.jpg`), in a package
+/// (`/_tfw/packages/preview/name/1.0.0/logo.svg`) or, for generated data,
+/// `/_tfw/generated/<hash>.<ext>`. The site engine decides where it is
+/// published and rewrites references if needed.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Asset {
+    /// The `src` used in the HTML.
+    pub src: String,
+    /// The file contents.
+    pub data: std::sync::Arc<[u8]>,
 }
 
 /// How severe a diagnostic is.

@@ -4,8 +4,10 @@ use tfw_html::{Element, Node};
 use typst_library::diag::{SourceResult, warning};
 use typst_library::foundations::{Content, StyleChain};
 use typst_library::introspection::SplitLocator;
-use typst_library::layout::{HElem, VElem};
-use typst_library::model::{Destination, DirectLinkElem, EmphElem, LinkElem, StrongElem};
+use typst_library::layout::{BoxElem, HElem, VElem};
+use typst_library::model::{
+    Destination, DirectLinkElem, EmphElem, LinkElem, QuoteElem, StrongElem,
+};
 use typst_library::text::{
     LinebreakElem, RawElem, SmartQuoteElem, SmartQuotes, SpaceElem, TextElem,
 };
@@ -105,6 +107,25 @@ impl Converter<'_, '_> {
             }
             self.last_char = text.chars().next_back().or(self.last_char);
             out.push(code.text(text).into());
+        } else if let Some(elem) = content.to_packed::<QuoteElem>()
+            && !elem.block.get(styles)
+        {
+            // Inline quote: the browser adds language-appropriate quotation
+            // marks for `<q>` (from the page's `lang`).
+            let children = self.children(
+                locator.next(&elem.span()),
+                &elem.body,
+                styles,
+                Mode::Fragment,
+            )?;
+            out.push(Element::new("q").children(children).into());
+        } else if let Some(elem) = content.to_packed::<BoxElem>() {
+            // Layout wrapper with no HTML meaning (KR-5): keep the content.
+            if let Some(body) = elem.body.get_ref(styles) {
+                let children =
+                    self.children(locator.next(&elem.span()), body, styles, Mode::Fragment)?;
+                out.extend(children);
+            }
         } else {
             return Ok(false);
         }

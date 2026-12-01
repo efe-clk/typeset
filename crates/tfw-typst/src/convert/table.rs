@@ -1,0 +1,135 @@
+//! Tables, using the cell grid Typst itself resolves (positions, spans,
+//! header and footer rows).
+
+use std::ops::Range;
+
+use tfw_html::Element;
+use typst_library::diag::SourceResult;
+use typst_library::foundations::{Packed, StyleChain};
+use typst_library::introspection::SplitLocator;
+use typst_library::layout::resolve::{Entry, Header};
+use typst_library::model::{TableCell, TableElem};
+
+use super::{Converter, Mode};
+
+impl Converter<'_, '_> {
+    pub(super) fn table(
+        &mut self,
+        locator: &mut SplitLocator<'_>,
+        elem: &Packed<TableElem>,
+        styles: StyleChain<'_>,
+    ) -> SourceResult<Element> {
+        let Some(grid) = elem.grid.as_deref() else {
+            // Only missing if the table was never prepared; render nothing.
+            return Ok(Element::new("table"));
+        };
+        let columns = grid.non_gutter_column_count();
+        let rows: Vec<&[Entry]> = grid.entries.chunks(columns.max(1)).collect();
+        let header_range = |header: &Header| -> Range<usize> {
+            if grid.has_gutter {
+                header.range.start / 2..header.range.end.div_ceil(2)
+            } else {
+                header.range.clone()
+            }
+        };
+
+        // Consecutive headers at the very top form the <thead>.
+        let mut thead_end = 0;
+        let leading_headers = grid
+            .headers
+            .iter()
+            .take_while(|header| {
+                let range = header_range(header);
+                let consecutive = range.start == thead_end;
+                if consecutive {
+                    thead_end = range.end;
+                }
+                consecutive
+            })
+            .count();
+
+        // The footer forms the <tfoot>.
+        let tfoot_start = grid
+            .footer
+            .as_ref()
+            .map(|footer| {
+                if grid.has_gutter {
+                    footer.start.div_ceil(2)
+                } else {
+                    footer.start
+                }
+            })
+            .unwrap_or(rows.len())
+            .max(thead_end);
+
+        let mut thead = Element::new("thead");
+        let mut tbody = Element::new("tbody");
+        let mut tfoot = Element::new("tfoot");
+        let mut next_header = leading_headers;
+
+        for (y, row) in rows.iter().enumerate() {
+            if y < thead_end {
+                thead = thead.child(self.row(locator, row, "th", true, styles)?);
+            } else if y >= tfoot_start {
+                tfoot = tfoot.child(self.row(locator, row, "td", false, styles)?);
+            } else {
+                // Repeated headers in the middle of the table stay header cells.
+                let in_header = grid
+                    .headers
+                    .get(next_header)
+                    .map(|header| header_range(header))
+                    .is_some_and(|range| {
+                        let inside = range.contains(&y);
+                        if inside && y + 1 == range.end {
+                            next_header += 1;
+                        }
+                        inside
+                    });
+                let tag = if in_header { "th" } else { "td" };
+                tbody = tbody.child(self.row(locator, row, tag, false, styles)?);
+            }
+        }
+
+        let mut table = Element::new("table");
+        if !thead.child_nodes().is_empty() {
+            table = table.child(thead);
+        }
+        table = table.child(tbody);
+        if !tfoot.child_nodes().is_empty() {
+            table = table.child(tfoot);
+        }
+        Ok(table)
+    }
+
+    fn row(
+        &mut self,
+        locator: &mut SplitLocator<'_>,
+        row: &[Entry],
+        tag: &'static str,
+        column_header: bool,
+        styles: StyleChain<'_>,
+    ) -> SourceResult<Element> {
+        let mut tr = Element::new("tr");
+        // Merged entries (covered by a span) have no cell of their own.
+        for cell in row.iter().filter_map(Entry::as_cell) {
+            let body = match cell.body.to_packed::<TableCell>() {
+                Some(table_cell) => &table_cell.body,
+                None => &cell.body,
+            };
+            let children =
+                self.block_children(locator.next(&body.span()), body, styles, Mode::Fragment)?;
+            let mut td = Element::new(tag);
+            if column_header {
+                td = td.attr("scope", "col");
+            }
+            if cell.colspan.get() > 1 {
+                td = td.attr("colspan", cell.colspan.to_string());
+            }
+            if cell.rowspan.get() > 1 {
+                td = td.attr("rowspan", cell.rowspan.to_string());
+            }
+            tr = tr.child(td.children(children));
+        }
+        Ok(tr)
+    }
+}

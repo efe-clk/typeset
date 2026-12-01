@@ -7,9 +7,13 @@
 //!
 //! - `inline.rs`: text and inline-level elements
 //! - `block.rs`: block-level elements
+//! - `media.rs`: images and figures
+//! - `table.rs`: tables
 
 mod block;
 mod inline;
+mod media;
+mod table;
 
 use tfw_html::Node;
 use typst_library::diag::{SourceResult, warning};
@@ -51,9 +55,14 @@ pub(crate) fn document(
         introspector: ElementIntrospectorBuilder::new(),
         quoter: SmartQuoter::new(),
         last_char: None,
+        assets: Vec::new(),
     };
     let nodes = converter.pairs(&mut locator, &pairs)?;
-    Ok(WebDocument::new(nodes, converter.introspector.finalize()))
+    Ok(WebDocument::new(
+        nodes,
+        converter.assets,
+        converter.introspector.finalize(),
+    ))
 }
 
 /// How a nested body is realized.
@@ -73,6 +82,8 @@ struct Converter<'a, 'e> {
     /// The last character of text output so far in the current block; decides
     /// between opening and closing smart quotes.
     last_char: Option<char>,
+    /// Files referred to by the output, each once.
+    assets: Vec<crate::diag::Asset>,
 }
 
 impl Converter<'_, '_> {

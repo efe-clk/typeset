@@ -42,7 +42,10 @@ impl Environment {
         let Warned { output, warnings } = compile(&world);
         Compiled {
             output: output
-                .map(|doc| Page { body: doc.nodes })
+                .map(|doc| Page {
+                    body: doc.nodes,
+                    assets: doc.assets,
+                })
                 .map_err(|errors| diag::convert(&world, errors)),
             warnings: diag::convert(&world, warnings),
         }
@@ -52,13 +55,19 @@ impl Environment {
 /// The result of converting a Typst document to HTML.
 pub(crate) struct WebDocument {
     pub(crate) nodes: Vec<tfw_html::Node>,
+    pub(crate) assets: Vec<diag::Asset>,
     introspector: ElementIntrospector<()>,
 }
 
 impl WebDocument {
-    pub(crate) fn new(nodes: Vec<tfw_html::Node>, introspector: ElementIntrospector<()>) -> Self {
+    pub(crate) fn new(
+        nodes: Vec<tfw_html::Node>,
+        assets: Vec<diag::Asset>,
+        introspector: ElementIntrospector<()>,
+    ) -> Self {
         Self {
             nodes,
+            assets,
             introspector,
         }
     }

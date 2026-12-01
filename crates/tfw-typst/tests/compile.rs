@@ -99,3 +99,30 @@ fn page_outside_root_is_an_error() {
     let env = Environment::new(&EnvironmentOptions::new(dir.path())).unwrap();
     assert!(env.compile_page(Path::new("/etc/hostname")).output.is_err());
 }
+
+#[test]
+fn images_are_returned_as_assets_once() {
+    let dir = tempfile::tempdir().unwrap();
+    let svg = "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"4\" height=\"2\"/>";
+    fs::create_dir(dir.path().join("img")).unwrap();
+    fs::write(dir.path().join("img/a.svg"), svg).unwrap();
+    fs::write(
+        dir.path().join("main.typ"),
+        "#image(\"img/a.svg\", alt: \"a\")\n#image(\"/img/a.svg\", alt: \"b\")",
+    )
+    .unwrap();
+    let mut options = EnvironmentOptions::new(dir.path());
+    options.packages = PackageOptions {
+        dirs: vec![],
+        cache: None,
+        online: false,
+    };
+    let page = Environment::new(&options)
+        .unwrap()
+        .compile_page(Path::new("main.typ"))
+        .output
+        .unwrap();
+    assert_eq!(page.assets.len(), 1);
+    assert_eq!(page.assets[0].src, "/img/a.svg");
+    assert_eq!(&*page.assets[0].data, svg.as_bytes());
+}

@@ -12,6 +12,6 @@ mod rules;
 mod sandbox;
 mod world;
 
-pub use diag::{Compiled, Diagnostic, Page, Severity, SourceLocation};
+pub use diag::{Asset, Compiled, Diagnostic, Page, Severity, SourceLocation};
 pub use packages::PackageOptions;
 pub use world::{Environment, EnvironmentError, EnvironmentOptions};

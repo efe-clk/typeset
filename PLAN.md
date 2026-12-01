@@ -27,7 +27,7 @@ Her adım bitince: `cargo build`, `cargo test`, `cargo clippy --all-targets -- -
 
 ## Faz 2 — Tam eleman kapsamı
 
-- [ ] 2.1 Tablo, figür, görsel, alıntı
+- [x] 2.1 Tablo (birleşik hücre, başlık/alt satır), figür, görsel (varlık olarak, gerçek boyutlu), alıntı (`<q>`, `<blockquote>`, kaynaklı `<figure>`), düzen sarmalayıcıları
 - [ ] 2.2 Dipnot, içindekiler, çapraz referans, etiket → `id`
 - [ ] 2.3 Kaynakça (`cite`, `bibliography`)
 - [ ] 2.4 Metin süslemeleri: altı çizili, üstü çizili, üst/alt simge, vurgulama, smallcaps

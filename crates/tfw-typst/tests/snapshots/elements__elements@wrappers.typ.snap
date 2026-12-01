@@ -1,0 +1,9 @@
+---
+source: crates/tfw-typst/tests/elements.rs
+expression: render(path)
+input_file: crates/tfw-typst/tests/elements/wrappers.typ
+---
+<p>Centered text</p>
+<p>Inside a block</p>
+<p>Padded</p>
+<p>A boxed word.</p>

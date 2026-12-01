@@ -1,0 +1,21 @@
+---
+source: crates/tfw-typst/tests/elements.rs
+expression: render(path)
+input_file: crates/tfw-typst/tests/elements/quote.typ
+---
+<p>She said <q>hello there</q> and left.</p>
+<blockquote>
+<p>A block quote.</p>
+</blockquote>
+<figure class="quote">
+<blockquote>
+<p>The Analytical Engine weaves algebraic patterns.</p>
+</blockquote>
+<figcaption>— Ada Lovelace</figcaption>
+</figure>
+<figure class="quote">
+<blockquote cite="https://example.com/source">
+<p>Linked.</p>
+</blockquote>
+<figcaption>— <a href="https://example.com/source">Source</a></figcaption>
+</figure>

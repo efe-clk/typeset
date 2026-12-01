@@ -4,8 +4,13 @@ use tfw_html::{Element, Node};
 use typst_library::diag::{SourceResult, warning};
 use typst_library::foundations::{Content, NativeElement, Packed, Smart, StyleChain};
 use typst_library::introspection::{Counter, SplitLocator};
-use typst_library::model::{EnumElem, HeadingElem, ListElem, ParElem, ParbreakElem, TermsElem};
+use typst_library::layout::{AlignElem, BlockBody, BlockElem, PadElem};
+use typst_library::model::{
+    Attribution, Destination, EnumElem, FigureElem, HeadingElem, LinkElem, LinkTarget, ListElem,
+    ParElem, ParbreakElem, QuoteElem, TableElem, TermsElem,
+};
 use typst_library::text::RawElem;
+use typst_library::visualize::ImageElem;
 
 use super::inline::raw_text;
 use super::{Converter, Mode};
@@ -75,10 +80,85 @@ impl Converter<'_, '_> {
                 code = code.attr("class", format!("language-{lang}"));
             }
             out.push(Element::new("pre").child(code.text(raw_text(elem))).into());
+        } else if let Some(elem) = content.to_packed::<TableElem>() {
+            out.push(self.table(locator, elem, styles)?.into());
+        } else if let Some(elem) = content.to_packed::<FigureElem>() {
+            out.push(self.figure(locator, elem, styles)?.into());
+        } else if let Some(elem) = content.to_packed::<ImageElem>() {
+            if let Some(img) = self.image(elem, styles)? {
+                out.push(img.into());
+            }
+        } else if let Some(elem) = content.to_packed::<QuoteElem>()
+            && elem.block.get(styles)
+        {
+            out.push(self.block_quote(locator, elem, styles)?.into());
+        } else if let Some(elem) = content.to_packed::<BlockElem>() {
+            // Layout wrappers have no HTML meaning (KR-5): keep the content.
+            if let Some(BlockBody::Content(body)) = elem.body.get_ref(styles) {
+                self.block_wrapper(locator, body, styles, out)?;
+            }
+        } else if let Some(elem) = content.to_packed::<AlignElem>() {
+            self.block_wrapper(locator, &elem.body, styles, out)?;
+        } else if let Some(elem) = content.to_packed::<PadElem>() {
+            self.block_wrapper(locator, &elem.body, styles, out)?;
         } else {
             return Ok(false);
         }
         Ok(true)
+    }
+
+    /// The content of a block-level layout wrapper (`block`, `align`, `pad`).
+    /// The wrapper itself is dropped; inline content becomes a paragraph since
+    /// it stands on its own between blocks.
+    fn block_wrapper(
+        &mut self,
+        locator: &mut SplitLocator<'_>,
+        body: &Content,
+        styles: StyleChain<'_>,
+        out: &mut Vec<Node>,
+    ) -> SourceResult<()> {
+        let body = body.clone() + ParbreakElem::shared().clone();
+        let children =
+            self.block_children(locator.next(&body.span()), &body, styles, Mode::Fragment)?;
+        out.extend(children);
+        Ok(())
+    }
+
+    /// `<blockquote>`; with an attribution, wrapped in `<figure>` with the
+    /// attribution as `<figcaption>`, as the HTML standard recommends.
+    fn block_quote(
+        &mut self,
+        locator: &mut SplitLocator<'_>,
+        elem: &Packed<QuoteElem>,
+        styles: StyleChain<'_>,
+    ) -> SourceResult<Element> {
+        let span = elem.span();
+        let mut body = elem.body.clone();
+        if elem.quotes.get(styles) == Smart::Custom(true) {
+            body = QuoteElem::quoted(body, styles);
+        }
+        body += ParbreakElem::shared().clone();
+        let children = self.block_children(locator.next(&span), &body, styles, Mode::Fragment)?;
+
+        let mut blockquote = Element::new("blockquote");
+        let attribution = elem.attribution.get_ref(styles);
+        if let Some(Attribution::Content(content)) = attribution
+            && let Some(link) = content.to_packed::<LinkElem>()
+            && let LinkTarget::Dest(Destination::Url(url)) = &link.dest
+        {
+            blockquote = blockquote.attr("cite", url.clone().into_inner().as_str());
+        }
+        let blockquote = blockquote.children(children);
+
+        let Some(attribution) = attribution else {
+            return Ok(blockquote);
+        };
+        let text = attribution.realize(span);
+        let caption = self.block_children(locator.next(&span), &text, styles, Mode::Fragment)?;
+        Ok(Element::new("figure")
+            .attr("class", "quote")
+            .child(blockquote)
+            .child(Element::new("figcaption").children(caption)))
     }
 
     /// Body of a list item, term description or similar. Items of wide
