@@ -1,7 +1,7 @@
 # typst-for-web (tfw) — Blueprint
 
 - **Durum:** Taslak (onay bekliyor)
-- **Sürüm:** 0.2
+- **Sürüm:** 0.3
 - **Tarih:** 01.12.2026
 - **Kapsam:** `tfw` aracının tamamı: Typst entegrasyonu, HTML üretimi, site motoru, varlık (asset) hattı, geliştirme sunucusu, dağıtım ve uzun vadeli bakım.
 
@@ -60,9 +60,9 @@
 - [FG-13] `static/` olduğu gibi kopyalanır. `assets/` işlenir: CSS küçültülür, dosya adına içerik özeti eklenir (fingerprint), görseller yeniden boyutlanır ve WebP/AVIF üretilir.
 - [FG-14] Çıktılar: `sitemap.xml`, `robots.txt`, Atom + RSS 2.0 + JSON Feed, Open Graph ve Twitter kartları, JSON-LD (Article, BreadcrumbList), `404.html`, kanonik URL.
 - [FG-15] Çok dillilik: `content/<dil>/…` veya `sayfa.<dil>.typ`, `hreflang` etiketleri, çeviriler arası bağlantı, dil bazında koleksiyon ve feed, arayüz metinleri için `i18n/<dil>.toml`.
-- [FG-16] Site içi arama: derleme anında arama indeksi üretilir (Pagefind), JavaScript ile istemci tarafında çalışır.
+- [FG-16] Site içi arama (kesin özellik; zamanlaması önemsiz, KS-7): derleme anında arama indeksi üretilir (Pagefind), JavaScript ile istemci tarafında çalışır.
 - [FG-17] Open Graph görselleri bir Typst şablonundan (`og.typ`) otomatik PNG olarak üretilir.
-- [FG-18] İsteğe bağlı: her sayfanın PDF sürümü (Typst'in kendi PDF çıktısıyla) üretilir.
+- [FG-18] Her sayfanın PDF sürümü (Typst'in kendi PDF çıktısıyla) üretilir; `site.toml` ile açılıp kapatılır (kesin özellik; zamanlaması önemsiz, KS-7).
 - [FG-19] Bağlantı denetimi: iç bağlantılar ve `#etiket` hedefleri derlemede doğrulanır. Kırık bağlantı hata verir. Dış bağlantılar isteğe bağlı denetlenir (`tfw check --external`).
 
 **Araç**
@@ -96,6 +96,9 @@
 - [KS-3] Proje sahibi programlama bilmiyor; geliştirme tamamen Claude ile yapılır. Belgeler Türkçe, kod İngilizce, dosya adları İngilizce.
 - [KS-4] Yayın ortamı Coolify (Docker). Sunucu: Caddy.
 - [KS-5] Geliştirme makinesinde 15 GB RAM var ve `/tmp` küçük; derleme çıktıları `/tmp`'ye yazılmaz.
+- [KS-6] Kod deposu private'tır ve öyle kalacak. Açık kaynak lisansı yok; dağıtım yalnızca sahibinin kendi ortamlarına.
+- [KS-7] Arama ve PDF kesin özelliklerdir; hangi fazda geleceği önemli değildir.
+- [KS-8] Çok dillilik `tfw`'nin genel bir özelliğidir; romlab.dev'in dil kararından bağımsızdır.
 
 **Varsayımlar**
 
@@ -103,9 +106,9 @@
 - [V-2] Tek yazar, içerik git'te. → Çok yazarlı/editörlü olursa CMS entegrasyonu (kapsam dışı) gündeme gelir.
 - [V-3] Ziyaretçiler son iki yılın tarayıcılarını kullanır (MathML Core, `loading=lazy`, AVIF desteği var). → Eski tarayıcı gerekirse MathML yerine yalnızca SVG kullanılır.
 - [V-4] Derleme ortamında paket indirmek için internet vardır; Docker derlemesi `tfw vendor` ile çevrimdışı da yapılabilir.
-- [V-5] romlab.dev en az Türkçe; İngilizce sürüm olasılığı var. → Çok dillilik baştan URL tasarımına dahil edildi, uygulaması sonraki fazda.
-- [V-6] Lisans MIT veya Apache-2.0 (Typst ile uyumlu). → Sahibi başka lisans isterse yalnızca LICENSE dosyası değişir.
-- [V-7] Kod GitHub'da (`efe-clk/typst-for-web`) barındırılır; CI GitHub Actions'tır.
+- [V-5] Çok dillilik baştan URL tasarımına dahil edilir (KS-8), uygulaması Faz 6'da. → Erken gerekirse Faz 6'dan öne alınır; mimari değişmez.
+- [V-6] Bağımlılıkların lisansları (Typst: Apache-2.0) private kullanımla uyumludur; `cargo-deny` yine de lisansları denetler. → İleride dağıtım yapılırsa lisans bildirimleri eklenir.
+- [V-7] Kod GitHub'da private depoda (`efe-clk/typst-for-web`) barındırılır; CI GitHub Actions'tır (private depoda aylık ücretsiz dakika sınırı vardır, KS-6). Coolify depoya GitHub App veya deploy key ile erişir. → Dakika sınırı aşılırsa CI matrisi yalnızca Linux'a indirilir.
 
 ## 6. Mimariye genel bakış
 
@@ -645,7 +648,7 @@ Her şablona: `site` (yapılandırma + menü), `page` (alanlar + `content` HTML 
   - Benchmark: `criterion` ile 1.000 sayfalık sentetik site; gerilemeler PR'da görünür.
 - **Dağıtım ve operasyon:**
   - CI (GitHub Actions): `fmt`, `clippy -D warnings`, `test`, `cargo-deny`, örnek site derlemesi; Linux/macOS/Windows matrisi.
-  - Sürüm: etiket (`v0.x.y`) → `cargo-dist` ile hazır ikili dosyalar + `ghcr.io/efe-clk/tfw` Docker imajı.
+  - Sürüm: etiket (`v0.x.y`) → `cargo-dist` ile hazır ikili dosyalar (private GitHub Releases) + private `ghcr.io/efe-clk/tfw` Docker imajı. Coolify private imajı kayıt defteri kimlik bilgisiyle çeker, ya da site Dockerfile'ı `tfw`'yi kaynaktan derler (varsayılan, ek ayar gerektirmez).
   - Site yayını: kökteki `Dockerfile` çok aşamalı: (1) `rust` imajında `tfw` derlenir (ya da hazır `tfw` imajı kullanılır), (2) `tfw build --env production`, (3) `caddy:2-alpine` imajına yalnızca `dist/` + `Caddyfile` kopyalanır. Coolify bu Dockerfile'ı doğrudan kullanır.
 
 ## 14. Evrim ve genişleme yolu
@@ -678,11 +681,11 @@ Her şablona: `site` (yapılandırma + menü), `page` (alanlar + `content` HTML 
 
 **Açık sorular**
 
-- [S-1] romlab.dev İngilizce sürüm de olacak mı, ne zaman? → Sahibi karar verir; çok dilli fazın önceliğini belirler.
-- [S-2] Site içi arama ilk yayında gerekli mi? → Sahibi; gerekmezse Faz 6'ya kalır.
-- [S-3] Kod deposu herkese açık mı olacak, lisans MIT mi Apache-2.0 mı? → Sahibi; CI ve dağıtım ayarlarını etkiler.
+- ~~[S-1]~~ Yanıtlandı → KS-8.
+- ~~[S-2]~~ Yanıtlandı → KS-7, FG-16.
+- ~~[S-3]~~ Yanıtlandı → KS-6, V-6, V-7.
 - [S-4] romlab.dev için tasarım/tema hazır mı, yoksa örnek temayı biz mi tasarlayalım? → Sahibi; Faz 5'teki tema işinin boyutunu belirler.
-- [S-5] Sayfaların PDF sürümü isteniyor mu? → Sahibi; istenmezse FG-18 ertelenir.
+- ~~[S-5]~~ Yanıtlandı → KS-7, FG-18.
 
 ## 16. Uygulama aşamaları
 
@@ -693,7 +696,7 @@ Her faz kendi içinde küçük adımlara bölünür (ayrıntı: `PLAN.md`). Her 
 3. **Faz 3 — Site motoru:** `site.toml`, keşif ve yönlendirme, iki geçişli paralel derleme, site indeksi + `@tfw/web` veri API'si, koleksiyonlar, taksonomiler, sayfalama, taslaklar, şablonlar ve tema, `static/`, bağlantı denetimi, atomik yazım. — Bitti kriteri: `tests/sites/blog` tam derleniyor, iki derleme bayt bayt aynı.
 4. **Faz 4 — Geliştirici deneyimi:** `tfw new`, `tfw new-page`, `tfw dev` (canlı yenileme, hata ekranı), artımlı derleme ve disk önbelleği, `--timings`, `tfw check`, `tfw doctor`. — Bitti kriteri: kaydet → yenile p95 < 300 ms; "önbellekli = temiz" testi yeşil.
 5. **Faz 5 — Yayına hazır (romlab.dev canlı):** Varlık hattı (CSS, görsel, fingerprint), feed'ler, sitemap, robots, SEO/OG/JSON-LD, 404, yönlendirmeler, `tfw vendor`, `examples/romlab` + tema, Dockerfile + Caddyfile, CI, README ve Türkçe kullanım kılavuzu (`docs/`). — Bitti kriteri: romlab.dev Coolify'da yayında, Lighthouse ≥ 95.
-6. **Faz 6 — Gelişmiş özellikler:** Çok dillilik, arama (Pagefind), OG görsel üretimi, MathML, PDF sürümleri, hazır ikili sürümler (`cargo-dist`) ve `tfw` Docker imajı. — Bitti kriteri: her özellik için entegrasyon testi ve kullanım belgesi.
+6. **Faz 6 — Gelişmiş özellikler:** Çok dillilik, arama (Pagefind), OG görsel üretimi, MathML, PDF sürümleri, hazır ikili sürümler (`cargo-dist`) ve private `tfw` Docker imajı. Arama ve PDF bu fazda kesin teslim edilir (KS-7). — Bitti kriteri: her özellik için entegrasyon testi ve kullanım belgesi.
 
 ## Revizyon geçmişi
 
@@ -701,3 +704,4 @@ Her faz kendi içinde küçük adımlara bölünür (ayrıntı: `PLAN.md`). Her 
 |---|---|---|
 | 0.1 | 01.12.2026 | Aşama 0 araştırması: Typst 0.15.1 incelemesi, prototip doğrulaması, ilk mimari |
 | 0.2 | 01.12.2026 | Kapsamlı blueprint: DOM IR, 6 crate, iki geçişli artımlı derleme, `@tfw/web` API, varlık hattı, SEO/feed/arama/i18n, güvenlik, test ve dağıtım stratejisi, 6 fazlı plan. KR-11: eklenti sistemi yok, tek parça program |
+| 0.3 | 01.12.2026 | Sahibinin yanıtları: depo private (KS-6), arama ve PDF kesin özellik (KS-7), çok dillilik romlab'dan bağımsız (KS-8); S-1, S-2, S-3, S-5 kapandı |

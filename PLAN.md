@@ -9,7 +9,9 @@ Her adım bitince: `cargo build`, `cargo test`, `cargo clippy --all-targets -- -
 - [x] Typst 0.15.1 kaynak kodunun incelenmesi
 - [x] Prototiple doğrulama (realize, introspection, frontmatter, SVG)
 - [x] Mimari belge (blueprint)
-- [ ] Blueprint'in onaylanması ve açık soruların (S-1…S-5) yanıtlanması
+- [x] Açık soruların yanıtlanması (S-1, S-2, S-3, S-5)
+- [ ] S-4: romlab.dev teması (hazır tasarım var mı?)
+- [ ] Blueprint onayı
 
 ## Faz 1 — Çekirdek dilim
 
@@ -73,8 +75,8 @@ Her adım bitince: `cargo build`, `cargo test`, `cargo clippy --all-targets -- -
 ## Faz 6 — Gelişmiş özellikler
 
 - [ ] 6.1 Çok dillilik (hreflang, çeviriler, dil bazında feed)
-- [ ] 6.2 Site içi arama (Pagefind)
+- [ ] 6.2 Site içi arama (Pagefind) — kesin özellik
 - [ ] 6.3 Open Graph görsellerinin Typst şablonundan üretimi
 - [ ] 6.4 Matematik için MathML (SVG yedekli)
-- [ ] 6.5 Sayfaların PDF sürümleri
+- [ ] 6.5 Sayfaların PDF sürümleri — kesin özellik
 - [ ] 6.6 Hazır ikili sürümler (`cargo-dist`) ve `tfw` Docker imajı
