@@ -1,5 +1,14 @@
 //! Typst-independent HTML document model.
 //!
-//! Holds the DOM intermediate representation, the serializer that escapes all
-//! text and attribute values by construction, and the transform pass
-//! infrastructure. This crate must never depend on any `typst-*` crate.
+//! Holds the DOM intermediate representation and the serializer that escapes
+//! all text and attribute values by construction. Unescaped markup can only
+//! enter a document through an explicit [`Node::Raw`]. This crate must never
+//! depend on any `typst-*` crate.
+
+mod dom;
+mod name;
+mod serialize;
+
+pub use dom::{Element, Node};
+pub use name::{AttrName, NameError, TagName};
+pub use serialize::{escape_attr, escape_text, serialize};

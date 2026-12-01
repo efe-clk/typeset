@@ -16,7 +16,7 @@ Her adım bitince: `cargo build`, `cargo test`, `cargo clippy --all-targets -- -
 ## Faz 1 — Çekirdek dilim
 
 - [x] 1.1 Workspace: `tfw-html`, `tfw-typst`, `tfw-site`, `tfw-assets`, `tfw-server`, `tfw-cli`; Typst crate'leri `=0.15.1`
-- [ ] 1.2 `tfw-html`: DOM IR, güvenli serileştirici, kaçışlama testleri (`proptest`)
+- [x] 1.2 `tfw-html`: DOM IR, güvenli serileştirici, kaçışlama testleri (`proptest`)
 - [ ] 1.3 `TfwWorld`: proje köküyle sınırlı dosya erişimi, gömülü fontlar, tarih (`SOURCE_DATE_EPOCH`)
 - [ ] 1.4 Derleme motoru: kendi `Routines` + `Output` + derleme döngüsü + introspector
 - [ ] 1.5 Temel elemanlar: başlık, paragraf, metin, vurgu, satır sonu, tırnak, liste, bağlantı, kod
