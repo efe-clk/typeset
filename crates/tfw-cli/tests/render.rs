@@ -20,7 +20,7 @@ fn renders_html_to_stdout() {
     assert_eq!(out.status.code(), Some(0));
     assert_eq!(
         String::from_utf8(out.stdout).unwrap(),
-        "<h2>Title</h2>\n<p>Some <strong>bold</strong> text.</p>\n"
+        "<h2 id=\"title\">Title</h2>\n<p>Some <strong>bold</strong> text.</p>\n"
     );
 }
 

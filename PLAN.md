@@ -28,7 +28,7 @@ Her adım bitince: `cargo build`, `cargo test`, `cargo clippy --all-targets -- -
 ## Faz 2 — Tam eleman kapsamı
 
 - [x] 2.1 Tablo (birleşik hücre, başlık/alt satır), figür, görsel (varlık olarak, gerçek boyutlu), alıntı (`<q>`, `<blockquote>`, kaynaklı `<figure>`), düzen sarmalayıcıları
-- [ ] 2.2 Dipnot, içindekiler, çapraz referans, etiket → `id`
+- [x] 2.2 Dipnot (çift yönlü bağlantı, sayfa sonu bölümü), içindekiler, çapraz referans, iç bağlantılar, etiket → `id`, başlıklara otomatik `id`
 - [ ] 2.3 Kaynakça (`cite`, `bibliography`)
 - [ ] 2.4 Metin süslemeleri: altı çizili, üstü çizili, üst/alt simge, vurgulama, smallcaps
 - [ ] 2.5 SVG yedeği: matematik ve desteklenmeyen elemanlar, erişilebilirlik etiketleriyle

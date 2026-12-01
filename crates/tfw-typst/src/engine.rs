@@ -5,6 +5,7 @@
 //! and convert repeatedly until all introspections (counters, queries, ...)
 //! stabilize.
 
+use std::collections::HashMap;
 use std::num::NonZeroUsize;
 use std::path::Path;
 
@@ -56,6 +57,8 @@ impl Environment {
 pub(crate) struct WebDocument {
     pub(crate) nodes: Vec<tfw_html::Node>,
     pub(crate) assets: Vec<diag::Asset>,
+    /// The `id` of each linkable location, for internal links.
+    anchors: HashMap<Location, EcoString>,
     introspector: ElementIntrospector<()>,
 }
 
@@ -63,11 +66,13 @@ impl WebDocument {
     pub(crate) fn new(
         nodes: Vec<tfw_html::Node>,
         assets: Vec<diag::Asset>,
+        anchors: HashMap<Location, EcoString>,
         introspector: ElementIntrospector<()>,
     ) -> Self {
         Self {
             nodes,
             assets,
+            anchors,
             introspector,
         }
     }
@@ -245,8 +250,8 @@ impl Introspector for WebDocument {
         None
     }
 
-    fn anchor(&self, _: Location) -> Option<&EcoString> {
-        None
+    fn anchor(&self, location: Location) -> Option<&EcoString> {
+        self.anchors.get(&location)
     }
 
     fn document(&self, _: Location) -> Option<Location> {

@@ -3,10 +3,10 @@ source: crates/tfw-typst/tests/elements.rs
 expression: render(path)
 input_file: crates/tfw-typst/tests/elements/heading.typ
 ---
-<h2>Level one</h2>
-<h3>Level two</h3>
-<h4>Level <strong>three</strong></h4>
-<div role="heading" aria-level="7">Level six</div>
-<h2><span class="heading-number">1</span> Numbered</h2>
-<h3><span class="heading-number">1.1</span> Numbered child</h3>
+<h2 id="level-one">Level one</h2>
+<h3 id="level-two">Level two</h3>
+<h4 id="level-three">Level <strong>three</strong></h4>
+<div role="heading" aria-level="7" id="level-six">Level six</div>
+<h2 id="numbered"><span class="heading-number">1</span> Numbered</h2>
+<h3 id="numbered-child"><span class="heading-number">1.1</span> Numbered child</h3>
 --- warning (4:1): heading of level 6 became <div role="heading" aria-level="7">

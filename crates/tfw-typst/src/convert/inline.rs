@@ -6,10 +6,10 @@ use typst_library::foundations::{Content, StyleChain};
 use typst_library::introspection::SplitLocator;
 use typst_library::layout::{BoxElem, HElem, VElem};
 use typst_library::model::{
-    Destination, DirectLinkElem, EmphElem, LinkElem, QuoteElem, StrongElem,
+    Destination, DirectLinkElem, EmphElem, FootnoteElem, LinkElem, QuoteElem, RefElem, StrongElem,
 };
 use typst_library::text::{
-    LinebreakElem, RawElem, SmartQuoteElem, SmartQuotes, SpaceElem, TextElem,
+    LinebreakElem, RawElem, SmartQuoteElem, SmartQuotes, SpaceElem, SubElem, SuperElem, TextElem,
 };
 
 use super::{Converter, Mode};
@@ -75,9 +75,10 @@ impl Converter<'_, '_> {
             let mut a = Element::new("a");
             match elem.dest.resolve_early(self.engine, elem.span())? {
                 Destination::Url(url) => a = a.attr("href", url.clone().into_inner().as_str()),
-                _ => self.engine.sink.warn(warning!(
+                Destination::Location(location) => a = self.internal_link(location, elem.span()),
+                Destination::Position(_) => self.engine.sink.warn(warning!(
                     elem.span(),
-                    "links to other parts of the document are not supported yet"
+                    "links to a page position have no meaning on the web and were ignored"
                 )),
             }
             let children = self.children(
@@ -88,15 +89,36 @@ impl Converter<'_, '_> {
             )?;
             out.push(a.children(children).into());
         } else if let Some(elem) = content.to_packed::<DirectLinkElem>() {
-            // Internal link created by Typst itself (references, outlines).
-            // Anchors come with cross-reference support; keep the text.
+            // Internal link created by Typst itself (references, footnotes).
+            let a = self.internal_link(elem.loc, elem.span());
             let children = self.children(
                 locator.next(&elem.span()),
                 &elem.body,
                 styles,
                 Mode::Fragment,
             )?;
-            out.extend(children);
+            out.push(a.children(children).into());
+        } else if let Some(elem) = content.to_packed::<FootnoteElem>() {
+            out.push(self.footnote(locator, elem, styles)?.into());
+        } else if let Some(elem) = content.to_packed::<RefElem>() {
+            let nodes = self.reference(locator, elem, styles)?;
+            out.extend(nodes);
+        } else if let Some(elem) = content.to_packed::<SuperElem>() {
+            let children = self.children(
+                locator.next(&elem.span()),
+                &elem.body,
+                styles,
+                Mode::Fragment,
+            )?;
+            out.push(Element::new("sup").children(children).into());
+        } else if let Some(elem) = content.to_packed::<SubElem>() {
+            let children = self.children(
+                locator.next(&elem.span()),
+                &elem.body,
+                styles,
+                Mode::Fragment,
+            )?;
+            out.push(Element::new("sub").children(children).into());
         } else if let Some(elem) = content.to_packed::<RawElem>()
             && !elem.block.get(styles)
         {

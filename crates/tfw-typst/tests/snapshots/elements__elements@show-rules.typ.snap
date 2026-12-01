@@ -4,4 +4,4 @@ expression: render(path)
 input_file: crates/tfw-typst/tests/elements/show-rules.typ
 ---
 <p>A [bold] word about <em>Typst</em>.</p>
-<h2>Heading</h2>
+<h2 id="heading">Heading</h2>

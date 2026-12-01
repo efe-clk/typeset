@@ -7,7 +7,7 @@ use typst_library::introspection::{Counter, SplitLocator};
 use typst_library::layout::{AlignElem, BlockBody, BlockElem, PadElem};
 use typst_library::model::{
     Attribution, Destination, EnumElem, FigureElem, HeadingElem, LinkElem, LinkTarget, ListElem,
-    ParElem, ParbreakElem, QuoteElem, TableElem, TermsElem,
+    OutlineElem, ParElem, ParbreakElem, QuoteElem, TableElem, TermsElem,
 };
 use typst_library::text::RawElem;
 use typst_library::visualize::ImageElem;
@@ -80,6 +80,8 @@ impl Converter<'_, '_> {
                 code = code.attr("class", format!("language-{lang}"));
             }
             out.push(Element::new("pre").child(code.text(raw_text(elem))).into());
+        } else if let Some(elem) = content.to_packed::<OutlineElem>() {
+            out.push(self.outline(locator, elem, styles)?.into());
         } else if let Some(elem) = content.to_packed::<TableElem>() {
             out.push(self.table(locator, elem, styles)?.into());
         } else if let Some(elem) = content.to_packed::<FigureElem>() {
@@ -233,6 +235,12 @@ impl Converter<'_, '_> {
                     .attr("aria-level", (level + 1).to_string())
             }
         };
-        Ok(element.children(children))
+        let base = match elem.label() {
+            Some(label) => label.resolve().as_str().to_owned(),
+            None => super::refs::slug(&elem.body.plain_text()),
+        };
+        let location = elem.location().expect("headings are locatable");
+        let id = self.anchor(location, &base);
+        Ok(element.attr("id", id).children(children))
     }
 }

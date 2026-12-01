@@ -8,18 +8,25 @@
 //! - `inline.rs`: text and inline-level elements
 //! - `block.rs`: block-level elements
 //! - `media.rs`: images and figures
+//! - `refs.rs`: anchors, internal links, footnotes, outlines, references
 //! - `table.rs`: tables
 
 mod block;
 mod inline;
 mod media;
+mod refs;
 mod table;
 
+use std::collections::{HashMap, HashSet};
+
+use ecow::EcoString;
 use tfw_html::Node;
 use typst_library::diag::{SourceResult, warning};
 use typst_library::engine::Engine;
 use typst_library::foundations::{Content, StyleChain};
-use typst_library::introspection::{ElementIntrospectorBuilder, Locator, SplitLocator, TagElem};
+use typst_library::introspection::{
+    ElementIntrospectorBuilder, Location, Locator, SplitLocator, TagElem,
+};
 use typst_library::model::DocumentInfo;
 use typst_library::routines::{Arenas, FragmentKind, Pair, RealizationKind};
 use typst_library::text::SmartQuoter;
@@ -56,11 +63,19 @@ pub(crate) fn document(
         quoter: SmartQuoter::new(),
         last_char: None,
         assets: Vec::new(),
+        anchors: HashMap::new(),
+        used_ids: HashSet::new(),
+        footnotes: HashMap::new(),
+        figures: 0,
     };
-    let nodes = converter.pairs(&mut locator, &pairs)?;
+    let mut nodes = converter.pairs(&mut locator, &pairs)?;
+    if let Some(section) = converter.footnote_section(&mut locator, styles)? {
+        nodes.push(section.into());
+    }
     Ok(WebDocument::new(
         nodes,
         converter.assets,
+        converter.anchors,
         converter.introspector.finalize(),
     ))
 }
@@ -84,6 +99,14 @@ struct Converter<'a, 'e> {
     last_char: Option<char>,
     /// Files referred to by the output, each once.
     assets: Vec<crate::diag::Asset>,
+    /// The `id` assigned to each linkable location.
+    anchors: HashMap<Location, EcoString>,
+    /// All ids on the page, to keep them unique.
+    used_ids: HashSet<String>,
+    /// Footnote numbers (by order of appearance), for their ids.
+    footnotes: HashMap<Location, usize>,
+    /// Figures seen so far, for ids of unlabelled figures.
+    figures: usize,
 }
 
 impl Converter<'_, '_> {
@@ -150,6 +173,7 @@ impl Converter<'_, '_> {
             return Ok(());
         }
         let content = crate::rules::unwrap(content, styles).unwrap_or(content);
+        let start = out.len();
         let result = self
             .inline(locator, content, styles, out)
             .and_then(|handled| {
@@ -160,7 +184,7 @@ impl Converter<'_, '_> {
                 }
             });
         match result {
-            Ok(true) => {}
+            Ok(true) => self.label_anchor(content, out, start),
             Ok(false) => self.engine.sink.warn(warning!(
                 content.span(),
                 "{} is not supported in HTML output yet and was left out",

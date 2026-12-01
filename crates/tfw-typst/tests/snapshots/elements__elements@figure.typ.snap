@@ -3,9 +3,9 @@ source: crates/tfw-typst/tests/elements.rs
 expression: render(path)
 input_file: crates/tfw-typst/tests/elements/figure.typ
 ---
-<figure><img src="/assets/pixel.png" alt="A red strip" width="3" height="2" loading="lazy" decoding="async"><figcaption>Figure 1: A tiny <strong>red</strong> image</figcaption>
+<figure id="figure-1"><img src="/assets/pixel.png" alt="A red strip" width="3" height="2" loading="lazy" decoding="async"><figcaption>Figure 1: A tiny <strong>red</strong> image</figcaption>
 </figure>
-<figure>
+<figure id="figure-2">
 <figcaption>Table 1: Table on top</figcaption>
 <table>
 <tbody>
@@ -13,6 +13,6 @@ input_file: crates/tfw-typst/tests/elements/figure.typ
 </tbody>
 </table>
 </figure>
-<figure>
+<figure id="figure-3">
 <p>Just text in a figure</p>
 </figure>

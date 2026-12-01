@@ -110,6 +110,15 @@ impl Converter<'_, '_> {
                 OuterVAlignment::Bottom => children.push(figcaption),
             }
         }
-        Ok(Element::new("figure").children(children))
+        let mut figure = Element::new("figure");
+        if let Some(location) = elem.location() {
+            self.figures += 1;
+            let base = match elem.label() {
+                Some(label) => label.resolve().as_str().to_owned(),
+                None => format!("figure-{}", self.figures),
+            };
+            figure = figure.attr("id", self.anchor(location, &base));
+        }
+        Ok(figure.children(children))
     }
 }

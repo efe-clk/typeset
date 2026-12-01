@@ -1,7 +1,7 @@
 # typst-for-web (tfw) — Blueprint
 
 - **Durum:** Taslak (onay bekliyor)
-- **Sürüm:** 0.8
+- **Sürüm:** 0.9
 - **Tarih:** 01.12.2026
 - **Kapsam:** `tfw` aracının tamamı: Typst entegrasyonu, HTML üretimi, site motoru, varlık (asset) hattı, geliştirme sunucusu, dağıtım ve uzun vadeli bakım.
 
@@ -465,8 +465,8 @@ Her şablona: `site` (yapılandırma + menü), `page` (alanlar + `content` HTML 
 | `figure` | `<figure>` + `<figcaption>` | Numara Typst'ten |
 | `image` | `<img src alt width height loading="lazy" decoding="async">` / `<picture>` | `src` = proje içi yol (`/content/x.png`), paket görseli `/_tfw/packages/...`, üretilmiş veri `/_tfw/generated/<hash>.<uzantı>`; dosya `Page.assets` ile döner, site motoru yayınlar. `alt` yoksa uyarı. Typst boyutları (`width: 50%`) taşınmaz (KR-5). PDF/ham piksel görsel → ileride SVG yedeği. `srcset` ve WebP/AVIF varyantları (görsel geçişi) |
 | `quote` | satır içi `<q>`; blok `<blockquote>`; kaynak varsa `<figure class="quote"><blockquote cite>…</blockquote><figcaption>— …</figcaption></figure>` | Satır içi tırnakları tarayıcı dile göre koyar |
-| `footnote` | `<sup><a id href>` + `<section class="footnotes"><ol>` + geri dönüş bağlantısı | |
-| `outline` | `<nav class="toc"><ol>` | İç içe |
+| `footnote` | `<sup id="fnref-N"><a href="#fn-N">N</a></sup>` + sayfa sonunda `<section class="footnotes" role="doc-endnotes"><ol><li id="fn-N">` + geri dönüş bağlantısı | Numara Typst'ten; temanın `ol` numarasını gizlemesi gerekir |
+| `outline` | `<nav class="toc" role="doc-toc">` + başlık + iç içe `<ol><li><a href="#id"><span class="prefix">1.</span> Başlık</a>` | |
 | `line` (yatay, tam genişlik) | `<hr>` | Diğerleri → SVG |
 | `box`, `block`, `align`, `pad`, `h`, `v` | Sarmalayıcı yok; gövde işlenir (blok sarmalayıcıda satır içi içerik `<p>` olur); `h` → tek boşluk, `v` → hiçbir şey | Görsel düzen CSS'in işi (KR-5) |
 | `columns` | `<div class="columns">` | |
@@ -477,7 +477,15 @@ Her şablona: `site` (yapılandırma + menü), `page` (alanlar + `content` HTML 
 | `pagebreak`, `colbreak`, `page` | yok sayılır | Uyarı |
 | `@tfw/web` işaretleri | `class` → `<div/span class>`, `raw-html` → ham HTML, `as-svg` → SVG | Etiket tabanlı (§7.7) |
 
-### 10.6 Sürümleme politikası
+### 10.6 Sayfa içi çapalar (`id`)
+
+- Başlık: etiketi varsa etiket adı, yoksa metninden üretilen kısa ad (`Giriş Bölümü` → `giris-bolumu`; Türkçe harfler ASCII'ye, diğer harf/rakamlar korunur, gerisi `-`).
+- Figür: etiket adı ya da `figure-N`. Dipnot: `fnref-N` (metindeki işaret), `fn-N` (sayfa sonundaki girdi).
+- Diğer etiketli eleman: etiket adı; eleman tek bir HTML elemanı ürettiyse ona, üretmediyse önüne boş bir `<span id>` konur.
+- Sayfada tekrar eden id'ler `-2`, `-3` ile ayrılır. `tfw-` önekli etiketler ayrılmıştır.
+- İç bağlantılar hedefin id'sini önceki derleme turundan alır; Typst'in introspection döngüsü sayesinde ileri referanslar da çözülür.
+
+### 10.7 Sürümleme politikası
 
 - `tfw`: SemVer. 1.0'a kadar küçük sürümler kırıcı olabilir, her biri `CHANGELOG.md`'de geçiş notuyla.
 - `site.toml`: `schema_version` + `tfw migrate`.
@@ -717,3 +725,4 @@ Her faz kendi içinde küçük adımlara bölünür (ayrıntı: `PLAN.md`). Her 
 | 0.6 | 01.12.2026 | KR-1: satır içi elemanların paragrafı bölmesi sorunu ve `tfw-inline`/`tfw-block` işaretli sarmalama çözümü |
 | 0.7 | 01.12.2026 | Başlık eşlemesi: Typst 1. düzey → `<h2>` (sayfa başlığı `<h1>`) |
 | 0.8 | 01.12.2026 | Görsel varlık sözleşmesi (`Page.assets`, `src` biçimleri), alıntı ve sarmalayıcı eşlemeleri |
+| 0.9 | 01.12.2026 | Sayfa içi çapa (`id`) kuralları (§10.6), dipnot ve içindekiler eşlemesi |
