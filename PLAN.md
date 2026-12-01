@@ -1,72 +1,80 @@
 # Yol Planı
 
-Mimari ayrıntılar: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md)
+Mimari ve kararlar: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md). Faz numaraları oradaki §16 ile aynıdır.
 
-Her adım bitince: `cargo build`, `cargo test`, `cargo clippy -- -D warnings` temiz geçer ve küçük bir commit atılır.
+Her adım bitince: `cargo build`, `cargo test`, `cargo clippy --all-targets -- -D warnings` temiz geçer ve küçük bir commit atılır.
 
-## Aşama 0 — Araştırma ve mimari ✅
+## Faz 0 — Araştırma ve mimari ✅
 
 - [x] Typst 0.15.1 kaynak kodunun incelenmesi
 - [x] Prototiple doğrulama (realize, introspection, frontmatter, SVG)
-- [x] `docs/ARCHITECTURE.md`
+- [x] Mimari belge (blueprint)
+- [ ] Blueprint'in onaylanması ve açık soruların (S-1…S-5) yanıtlanması
 
-## Aşama 1 — MVP
+## Faz 1 — Çekirdek dilim
 
-### 1.1 İskelet
-- [ ] Cargo workspace: `crates/tfw-core`, `crates/tfw-site`, `crates/tfw-cli`
-- [ ] Typst crate'leri `=0.15.1` ile sabitlenir
-- [ ] Boş `tfw` komutu çalışır (`tfw --help`)
+- [ ] 1.1 Workspace: `tfw-html`, `tfw-typst`, `tfw-site`, `tfw-assets`, `tfw-server`, `tfw-cli`; Typst crate'leri `=0.15.1`
+- [ ] 1.2 `tfw-html`: DOM IR, güvenli serileştirici, kaçışlama testleri (`proptest`)
+- [ ] 1.3 `TfwWorld`: proje köküyle sınırlı dosya erişimi, gömülü fontlar, tarih (`SOURCE_DATE_EPOCH`)
+- [ ] 1.4 Derleme motoru: kendi `Routines` + `Output` + derleme döngüsü + introspector
+- [ ] 1.5 Temel elemanlar: başlık, paragraf, metin, vurgu, satır sonu, tırnak, liste, bağlantı, kod
+- [ ] 1.6 Tanılama: dosya/satır/kaynak kesitli hata mesajları
+- [ ] 1.7 `tfw build <dosya.typ>` tek dosyayı HTML'e çevirir
+- [ ] 1.8 Prototipteki 5 doğrulamanın testleri + snapshot altyapısı (`insta` + HTML doğrulayıcı)
 
-### 1.2 Derleme çekirdeği (`tfw-core`)
-- [ ] `TfwWorld`: dosya, gömülü fontlar, tarih
-- [ ] Kendi `Routines` + `Output` + derleme döngüsü
-- [ ] Hata mesajlarının dosya/satır bilgisiyle gösterilmesi
+## Faz 2 — Tam eleman kapsamı
 
-### 1.3 Content → HTML
-- [ ] Temel: `heading`, `par`, `text`, `strong`, `emph`, `linebreak`, `smartquote`
-- [ ] Listeler: `list`, `enum`, `terms`
-- [ ] `link`, `ref`, etiketler → `id`
-- [ ] `raw` (inline ve blok)
-- [ ] `table`, `figure`, `image`, `quote`
-- [ ] `footnote`, `outline`
-- [ ] Her eleman için `insta` snapshot testi
+- [ ] 2.1 Tablo, figür, görsel, alıntı
+- [ ] 2.2 Dipnot, içindekiler, çapraz referans, etiket → `id`
+- [ ] 2.3 Kaynakça (`cite`, `bibliography`)
+- [ ] 2.4 Metin süslemeleri: altı çizili, üstü çizili, üst/alt simge, vurgulama, smallcaps
+- [ ] 2.5 SVG yedeği: matematik ve desteklenmeyen elemanlar, erişilebilirlik etiketleriyle
+- [ ] 2.6 Kod renklendirme (syntect + Typst highlighter), hazır açık/koyu tema CSS'i
+- [ ] 2.7 Frontmatter okuma ve doğrulama
+- [ ] 2.8 `@tfw/web` işaretleri: `class`, `raw-html`, `as-svg`
 
-### 1.4 SVG yedeği
-- [ ] `math.equation` → inline SVG
-- [ ] Desteklenmeyen elemanlar → SVG + uyarı
+## Faz 3 — Site motoru
 
-### 1.5 Frontmatter
-- [ ] `#metadata(...)<frontmatter>` okunur, JSON'a çevrilir
+- [ ] 3.1 `site.toml` şeması, ortam profilleri, yapılandırma önceliği
+- [ ] 3.2 İçerik keşfi ve URL yönlendirme (güzel URL, slug, çakışma denetimi)
+- [ ] 3.3 İki geçişli paralel derleme + site indeksi
+- [ ] 3.4 `@tfw/web` veri API'si: `site`, `page`, `collection`, `page-link`
+- [ ] 3.5 Şablonlar (minijinja), tema klasörü, site dosyalarının temayı ezmesi
+- [ ] 3.6 Koleksiyonlar, sıralama, sayfalama
+- [ ] 3.7 Taksonomiler (etiket, kategori) ve terim sayfaları
+- [ ] 3.8 Taslaklar ve ileri tarihli yazılar
+- [ ] 3.9 IR geçişleri: anchor, dipnot, görsel, bağlantı, dış bağlantı
+- [ ] 3.10 Bağlantı denetimi, `static/` kopyalama, atomik `dist/` yazımı
+- [ ] 3.11 Tekrarlanabilirlik testi (iki derleme bayt bayt aynı)
 
-### 1.6 Syntax highlighting
-- [ ] Typst kodu ve diğer diller için CSS sınıflı çıktı
-- [ ] Örnek tema CSS dosyası
+## Faz 4 — Geliştirici deneyimi
 
-### 1.7 Site (`tfw-site`)
-- [ ] `site.toml` okuma
-- [ ] `content/` taraması, klasör yapısı = URL yapısı
-- [ ] minijinja şablonları
-- [ ] `static/` kopyalama, `dist/` yazımı
-- [ ] Koleksiyonlar: tarihe göre sıralı liste sayfası
+- [ ] 4.1 `tfw new <isim>` ve `tfw new-page <yol>`
+- [ ] 4.2 `tfw dev`: axum sunucu, dosya izleme, canlı yenileme (SSE)
+- [ ] 4.3 Tarayıcıda hata ekranı, son başarılı çıktıyı sunmaya devam
+- [ ] 4.4 Artımlı derleme (bağımlılık takibi) + disk önbelleği
+- [ ] 4.5 "Önbellekli = temiz derleme" testi
+- [ ] 4.6 `tfw check`, `tfw doctor`, `tfw clean`, `--timings`, `--format json`
 
-### 1.8 Paketler
-- [ ] `#import "@preview/..."` Typst Universe'ten indirilir ve önbelleğe alınır
+## Faz 5 — Yayına hazır (romlab.dev canlı)
 
-### 1.9 CLI
-- [ ] `tfw build`
-- [ ] `tfw new <isim>`
-- [ ] `tfw dev`: yerel sunucu, dosya izleme, live reload
+- [ ] 5.1 Varlık hattı: CSS işleme, görsel boyutlandırma + WebP/AVIF, fingerprint
+- [ ] 5.2 Atom, RSS 2.0, JSON Feed
+- [ ] 5.3 sitemap.xml, robots.txt, kanonik URL
+- [ ] 5.4 SEO: Open Graph, Twitter kartları, JSON-LD
+- [ ] 5.5 404 sayfası, `aliases` yönlendirmeleri
+- [ ] 5.6 `tfw vendor` (çevrimdışı paketler)
+- [ ] 5.7 `examples/romlab/`: ana sayfa, haberler, hakkında + tema
+- [ ] 5.8 `Dockerfile` (çok aşamalı) + `Caddyfile` (sıkıştırma, önbellek başlıkları, CSP)
+- [ ] 5.9 CI: fmt, clippy, test, cargo-deny, örnek site derlemesi
+- [ ] 5.10 README + Türkçe kullanım kılavuzu (`docs/`)
+- [ ] 5.11 Coolify'da yayın, Lighthouse ≥ 95
 
-### 1.10 Örnek site ve dağıtım
-- [ ] `examples/romlab/`: ana sayfa, haberler koleksiyonu, hakkında
-- [ ] `Dockerfile`: örnek siteyi derler, Caddy ile sunar
-- [ ] README: kurulum, komutlar, site yapısı, yeni sayfa ekleme
+## Faz 6 — Gelişmiş özellikler
 
-## Aşama 2 — MVP sonrası
-
-- [ ] sitemap.xml
-- [ ] RSS
-- [ ] Open Graph etiketleri
-- [ ] 404 sayfası
-- [ ] Tema desteği
-- [ ] Artımlı (incremental) derleme
+- [ ] 6.1 Çok dillilik (hreflang, çeviriler, dil bazında feed)
+- [ ] 6.2 Site içi arama (Pagefind)
+- [ ] 6.3 Open Graph görsellerinin Typst şablonundan üretimi
+- [ ] 6.4 Matematik için MathML (SVG yedekli)
+- [ ] 6.5 Sayfaların PDF sürümleri
+- [ ] 6.6 Hazır ikili sürümler (`cargo-dist`) ve `tfw` Docker imajı

@@ -1,161 +1,703 @@
-# typst-for-web — Mimari
+# typst-for-web (tfw) — Blueprint
 
-> Durum: Aşama 0 (araştırma) tamamlandı. Typst sürümü: **0.15.1** (crates.io'daki en güncel kararlı sürüm, 2026-07-17).
-> Bu belgedeki kritik varsayımlar küçük bir prototiple doğrulandı (bkz. [Doğrulama](#doğrulama)).
+- **Durum:** Taslak (onay bekliyor)
+- **Sürüm:** 0.2
+- **Tarih:** 01.12.2026
+- **Kapsam:** `tfw` aracının tamamı: Typst entegrasyonu, HTML üretimi, site motoru, varlık (asset) hattı, geliştirme sunucusu, dağıtım ve uzun vadeli bakım.
 
-## 1. Amaç
+## 1. Özet
 
-`.typ` dosyalarından **semantik, temiz HTML** üreten statik site aracı (`tfw`).
-Typst'in deneysel HTML çıktısı (`typst-html`) **kullanılmaz**; HTML'i biz üretiriz.
-HTML'de ifade edilemeyen parçalar (matematik, çizim) Typst'in normal layout'uyla
-SVG'ye çevrilip gömülür.
+`tfw`, Typst (`.typ`) ile yazılmış içerikten semantik, erişilebilir ve hızlı statik web siteleri üreten, Rust ile yazılmış tek dosyalık bir komut satırı aracıdır. Sahibinin bütün sitelerinin (ilk olarak romlab.dev) ortak altyapısıdır. Typst'in kararlı çekirdeği (`typst-library`, `typst-eval`, `typst-realize`, `typst-layout`, `typst-svg`) doğrudan kullanılır. Deneysel `typst-html` hiç kullanılmaz: show/set kuralları uygulanmış içerik, kendi **HTML ara katmanımıza (DOM IR)** çevrilir, bir dönüşüm hattından (pass pipeline) geçer ve minijinja şablonlarıyla sayfaya dönüşür. HTML'de ifade edilemeyen içerik (matematik, çizim) Typst'in kendi layout'uyla SVG'ye çevrilir. Derleme iki geçişli, paralel ve artımlıdır. Geliştirme sunucusu (axum) canlı yenileme ve tarayıcı içi hata ekranı sunar. Çıktı, Caddy ile sunulan sade bir `dist/` klasörüdür.
 
-## 2. Bileşenler
+## 2. Bağlam ve problem
 
-| Crate | Sorumluluk |
-|---|---|
-| `tfw-core` | `World` implementasyonu, kendi derleme döngümüz, realize edilmiş Content → HTML, SVG yedeği, syntax highlighting, frontmatter okuma |
-| `tfw-site` | `site.toml`, `content/` taraması, URL üretimi, koleksiyonlar, minijinja şablonları, `static/` kopyalama, `dist/` yazımı |
-| `tfw-cli` | `tfw new`, `tfw build`, `tfw dev` (dosya izleme + yerel sunucu + live reload) |
+- Typst, LaTeX'e göre çok daha sade ve programlanabilir bir dizgi dilidir, ama resmi HTML çıktısı deneyseldir ve her sürümde değişebilir.
+- Mevcut statik site üreticileri (Hugo, Zola, Astro) Markdown merkezlidir. Markdown'da matematik, çapraz referans, dipnot, programlanabilir içerik ve paketler ya hiç yoktur ya da eklentilerle yamalanmıştır.
+- Sahibi programlama bilmiyor. İçerik yazmak, yeni sayfa eklemek ve yayınlamak teknik bilgi gerektirmemeli. Araç, hataları anlaşılır biçimde söylemeli.
+- Araç birden fazla sitede yıllarca kullanılacak. Typst güncellemeleri siteleri bozmamalı.
 
-Kullanılan Typst crate'leri (hepsi `=0.15.1` ile sabit):
+## 3. Hedefler ve kapsam dışı
 
-| Crate | Neden |
-|---|---|
-| `typst-library` | `World`, `Content`, elemanlar, `Engine`, `Routines`, introspection |
-| `typst-syntax` | Kaynak dosyaları, `FileId`, syntax highlighting (`highlight`) |
-| `typst-eval` | `.typ` → `Module` (değerlendirme) |
-| `typst-realize` | Show/set kurallarını uygulama (realization) |
-| `typst-layout` | Yalnızca SVG yedeği için layout |
-| `typst-svg` | Frame → SVG |
-| `typst-kit` | Dosya, font (gömülü + sistem), Typst Universe paket indirme, dosya izleyici |
+**Hedefler**
 
-`typst` (ön yüz crate'i) ve `typst-html` **bağımlılık ağacında yer almaz.**
+- [H-1] Typst ile yazılan her sayfa; temiz, semantik, standartlara uygun HTML5'e dönüşür (gereksiz sarmalayıcı yok, inline stil yok).
+- [H-2] Typst'in tüm dil özellikleri çalışır: show/set kuralları, `context`, sayaçlar, çapraz referanslar, Typst Universe paketleri, WASM eklentileri.
+- [H-3] Typst sürüm güncellemeleri kontrollü yapılır ve neyin değiştiği testlerle görünür olur. Site içeriği güncellemeden etkilenmez.
+- [H-4] Gerçek bir blog/haber sitesinin bütün ihtiyaçları kutudan çıkar: koleksiyonlar, etiketler, sayfalama, RSS/Atom, sitemap, SEO, Open Graph, 404, yönlendirmeler, görsel optimizasyonu, arama, çok dillilik.
+- [H-5] Yazarken anında geri bildirim: kaydettikten sonra tarayıcı 300 ms içinde yenilenir, hatalar tarayıcıda dosya ve satır bilgisiyle görünür.
+- [H-6] Aynı girdi her zaman bayt bayt aynı çıktıyı üretir (tekrarlanabilir derleme).
+- [H-7] Tek komutla Coolify'a (Docker) yayınlanabilir.
 
-## 3. Veri akışı
+**Kapsam dışı**
+
+- Yönetim paneli / CMS / WYSIWYG editör (içerik git ile yönetilir).
+- Sunucu taraflı dinamik özellikler: yorum, form işleme, kullanıcı hesabı. Gerekirse üçüncü parti servisler şablona gömülür.
+- Typst'in sayfa düzenini (kenar boşlukları, sütunlar, sayfa numaraları) HTML'de birebir taklit etmek. Görünüm CSS'ten gelir (KR-5).
+- İstemci tarafı JavaScript framework'ü (React vb.). Çıktı JavaScript'siz çalışır; JS yalnızca isteğe bağlı özellikler (arama, dev modu) içindir.
+- **Eklenti sistemi.** `tfw` tek parça, kapsamlı bir programdır; tüm özellikler içinde hazır gelir ve `site.toml` ile açılıp kapatılır. Dışarıdan kod yükleme (Rust/WASM/script eklentisi) yoktur (KR-11). Typst dilinin kendi `plugin()` özelliği Typst'in parçası olduğu için çalışmaya devam eder.
+
+## 4. Gereksinimler
+
+### 4.1 Fonksiyonel gereksinimler
+
+**İçerik ve dönüşüm**
+
+- [FG-1] `.typ` dosyası; başlık, paragraf, vurgu, liste, tanım listesi, bağlantı, çapraz referans, kod (inline/blok), tablo, figür, görsel, alıntı, dipnot, içindekiler ve yatay çizgi için semantik HTML'e çevrilir (eşleme tablosu §10.5).
+- [FG-2] Matematik ve HTML karşılığı olmayan elemanlar inline SVG'ye çevrilir. İleride matematik için MathML üretilir, SVG yedek olarak kalır (KR-6).
+- [FG-3] Kod blokları CSS sınıflarıyla renklendirilir (inline renk yok). Typst'in desteklediği tüm diller desteklenir.
+- [FG-4] Frontmatter `#metadata((...))<frontmatter>` ile okunur. Alanlar: `title`, `date`, `updated`, `summary`, `draft`, `tags`, `categories`, `template`, `slug`, `aliases`, `weight`, `lang`, `translation_key`, `image`, `noindex` ve serbest alanlar.
+- [FG-5] Typst tarafından site verisine erişim: bir sayfa, `@tfw/web` sanal paketiyle koleksiyonları listeleyebilir, başka sayfaya güvenli bağlantı verebilir, site ayarlarını okuyabilir (KR-8).
+- [FG-6] Kaçış yolları: CSS sınıfı ekleme, ham HTML gömme, belirli bir parçayı zorla SVG yapma (`@tfw/web` üzerinden).
+
+**Site**
+
+- [FG-7] `content/` altındaki klasör yapısı URL yapısını belirler. `index.typ` klasörün sayfasıdır. URL'ler "güzel" biçimdedir (`/haberler/ilk-haber/`).
+- [FG-8] Koleksiyonlar: bir klasör `_collection.toml` ile koleksiyon olur; sıralama (tarih/ağırlık/başlık), sayfalama ve liste sayfası otomatik üretilir.
+- [FG-9] Taksonomiler: `tags`, `categories` (ve `site.toml`'da tanımlanan diğerleri) için terim sayfaları ve terim listeleri üretilir.
+- [FG-10] Taslaklar (`draft: true`) ve ileri tarihli yazılar yalnızca `--drafts` / `--future` ile derlenir.
+- [FG-11] `aliases` alanı eski URL'lerden yeniye yönlendirme sayfası üretir (ve Caddy yönlendirme dosyası).
+- [FG-12] Şablonlar (minijinja): sayfa bazında şablon seçimi, kalıtım (`extends`), parçalar (`include`), makrolar. Tema klasörü desteği; site dosyaları temayı ezer.
+- [FG-13] `static/` olduğu gibi kopyalanır. `assets/` işlenir: CSS küçültülür, dosya adına içerik özeti eklenir (fingerprint), görseller yeniden boyutlanır ve WebP/AVIF üretilir.
+- [FG-14] Çıktılar: `sitemap.xml`, `robots.txt`, Atom + RSS 2.0 + JSON Feed, Open Graph ve Twitter kartları, JSON-LD (Article, BreadcrumbList), `404.html`, kanonik URL.
+- [FG-15] Çok dillilik: `content/<dil>/…` veya `sayfa.<dil>.typ`, `hreflang` etiketleri, çeviriler arası bağlantı, dil bazında koleksiyon ve feed, arayüz metinleri için `i18n/<dil>.toml`.
+- [FG-16] Site içi arama: derleme anında arama indeksi üretilir (Pagefind), JavaScript ile istemci tarafında çalışır.
+- [FG-17] Open Graph görselleri bir Typst şablonundan (`og.typ`) otomatik PNG olarak üretilir.
+- [FG-18] İsteğe bağlı: her sayfanın PDF sürümü (Typst'in kendi PDF çıktısıyla) üretilir.
+- [FG-19] Bağlantı denetimi: iç bağlantılar ve `#etiket` hedefleri derlemede doğrulanır. Kırık bağlantı hata verir. Dış bağlantılar isteğe bağlı denetlenir (`tfw check --external`).
+
+**Araç**
+
+- [FG-20] Komutlar: `tfw new <isim>`, `tfw build`, `tfw dev`, `tfw check`, `tfw new-page <yol>`, `tfw clean`, `tfw vendor`, `tfw doctor`.
+- [FG-21] `tfw dev`: yerel sunucu, dosya izleme, artımlı yeniden derleme, canlı yenileme, tarayıcıda hata ekranı, son başarılı çıktıyı sunmaya devam etme.
+- [FG-22] Hatalar; dosya, satır, sütun, kaynak kesiti ve ipucuyla gösterilir. CI için JSON çıktısı verilebilir (`--format json`).
+
+### 4.2 Fonksiyonel olmayan gereksinimler
+
+| ID | Nitelik | Hedef |
+|---|---|---|
+| FOG-1 | Soğuk derleme hızı | 200 sayfalık site, 4 çekirdek: < 15 s (tahmin, §12) |
+| FOG-2 | Artımlı derleme | Tek sayfa değişikliği → tarayıcı yenilemesi p95 < 300 ms |
+| FOG-3 | Bellek | 2.000 sayfalık sitede tepe bellek < 2 GB |
+| FOG-4 | Tekrarlanabilirlik | Aynı girdi + aynı `tfw` sürümü → bayt bayt aynı `dist/` (CI'da test edilir) |
+| FOG-5 | HTML kalitesi | Her snapshot çıktısı HTML5 ayrıştırıcısından hatasız geçer; inline `style` yok |
+| FOG-6 | Erişilebilirlik | WCAG 2.2 AA'ya uygun yapı: `lang`, başlık sırası, görsellerde `alt` (yoksa uyarı), SVG'de `role="img"` + `aria-label` |
+| FOG-7 | Performans (ziyaretçi) | Örnek sitede Lighthouse performans ≥ 95, JS'siz çalışır |
+| FOG-8 | Güvenlik | Typst kodu proje kökü ve paket önbelleği dışına erişemez; ağ erişimi yalnızca paket indirme |
+| FOG-9 | Kararlılık | Typst güncellemesi, snapshot farkları incelenmeden birleştirilemez |
+| FOG-10 | Taşınabilirlik | Linux (birincil), macOS, Windows için hazır ikili dosya |
+| FOG-11 | Kod kalitesi | `cargo clippy -D warnings` temiz; çekirdek crate'lerde test kapsamı ≥ %80 satır |
+
+## 5. Kısıtlar ve varsayımlar
+
+**Kısıtlar**
+
+- [KS-1] Dil Rust. Typst çekirdeği kullanılır, `typst-html` kullanılmaz.
+- [KS-2] Typst sürümü tam sabitlenir (`=x.y.z`); güncelleme bilinçli ve ayrı bir iştir.
+- [KS-3] Proje sahibi programlama bilmiyor; geliştirme tamamen Claude ile yapılır. Belgeler Türkçe, kod İngilizce, dosya adları İngilizce.
+- [KS-4] Yayın ortamı Coolify (Docker). Sunucu: Caddy.
+- [KS-5] Geliştirme makinesinde 15 GB RAM var ve `/tmp` küçük; derleme çıktıları `/tmp`'ye yazılmaz.
+
+**Varsayımlar**
+
+- [V-1] Site başına en fazla ~2.000 sayfa. → Çok daha büyükse kalıcı önbellek ve bellek stratejisi yeniden ele alınır.
+- [V-2] Tek yazar, içerik git'te. → Çok yazarlı/editörlü olursa CMS entegrasyonu (kapsam dışı) gündeme gelir.
+- [V-3] Ziyaretçiler son iki yılın tarayıcılarını kullanır (MathML Core, `loading=lazy`, AVIF desteği var). → Eski tarayıcı gerekirse MathML yerine yalnızca SVG kullanılır.
+- [V-4] Derleme ortamında paket indirmek için internet vardır; Docker derlemesi `tfw vendor` ile çevrimdışı da yapılabilir.
+- [V-5] romlab.dev en az Türkçe; İngilizce sürüm olasılığı var. → Çok dillilik baştan URL tasarımına dahil edildi, uygulaması sonraki fazda.
+- [V-6] Lisans MIT veya Apache-2.0 (Typst ile uyumlu). → Sahibi başka lisans isterse yalnızca LICENSE dosyası değişir.
+- [V-7] Kod GitHub'da (`efe-clk/typst-for-web`) barındırılır; CI GitHub Actions'tır.
+
+## 6. Mimariye genel bakış
+
+Mimari stil: **katmanlı, pipeline biçiminde modüler monolit.** Tek ikili dosya (`tfw`), içeride sınırları net crate'ler. Veri tek yönde akar: kaynak → Typst derleme → HTML IR → dönüşüm geçişleri → şablon → çıktı. Typst'e bağımlı olan **tek** crate `tfw-typst`tir; diğer her şey Typst sürümünden bağımsızdır (KR-1, KR-2).
 
 ```mermaid
 flowchart TD
-    A[content/**/*.typ] --> W[TfwWorld<br/>dosya · font · paket]
-    W --> E[typst-eval<br/>eval → Content]
-    E --> L{Derleme döngüsü<br/>en fazla 5 tur}
-    L --> R[realize<br/>Target::Html, kendi Routines'imiz]
-    R --> C[Converter<br/>eleman → HTML düğümü]
-    C -->|TagElem| I[ElementIntrospector]
-    I -->|sayaçlar, query, frontmatter| L
-    C -->|desteklenmeyen eleman| S[layout_frame → typst-svg]
-    S --> C
-    C --> P[PageOutput<br/>body HTML + frontmatter]
-    P --> T[tfw-site<br/>koleksiyonlar · minijinja şablonu]
-    T --> D[dist/]
-    ST[static/] --> D
+    src["content/ · templates/ · assets/ · static/ · site.toml"] --> site["tfw-site<br/>keşif, yönlendirme, orkestrasyon"]
+    site --> typ["tfw-typst<br/>World + derleme + dönüştürücü"]
+    typ --> ir["tfw-html<br/>DOM IR"]
+    typ --> svg["SVG yedeği<br/>typst-layout + typst-svg"]
+    svg --> ir
+    ir --> passes["Dönüşüm geçişleri<br/>anchor, dipnot, görsel, bağlantı"]
+    passes --> tpl["Şablon (minijinja)"]
+    site --> idx["Site indeksi<br/>koleksiyon, taksonomi"]
+    idx --> typ
+    idx --> tpl
+    site --> assets["tfw-assets<br/>CSS, görsel, fingerprint"]
+    tpl --> out["dist/"]
+    assets --> out
+    site --> gen["Üreteçler<br/>feed, sitemap, arama, OG"]
+    gen --> out
+    cache[(".tfw/cache")] <--> site
+    cli["tfw-cli"] --> site
+    cli --> server["tfw-server<br/>axum, canlı yenileme"]
+    server --> site
 ```
 
-## 4. Teknik bulgular (Aşama 0 soruları)
+| Katman | Teknoloji ve sürüm | Neden |
+|---|---|---|
+| Dil | Rust stable (MSRV: Typst'in MSRV'si, şu an 1.89+) | Typst ile aynı dil, tek ikili dosya, bellek güvenliği |
+| Typst çekirdeği | `typst-library`, `-syntax`, `-eval`, `-realize`, `-layout`, `-svg`, `-render`, `-pdf`, `-kit` `=0.15.1` | Kararlı çekirdek; `typst-html` hariç |
+| Şablon | `minijinja` 2.x | Jinja2 sözdizimi (yaygın bilgi), saf Rust, Armin Ronacher bakımında, kararlı API |
+| Paralellik | `rayon` 1.x | Sayfa başına veri paralelliği, olgun |
+| Dev sunucu | `axum` 0.8 + `tokio` 1.x + `notify` 8.x (debouncer) | Tokio ekosistemi fiilî standart; SSE/WebSocket desteği |
+| CLI | `clap` 4.x (derive) | Standart, otomatik yardım ve tamamlama |
+| Yapılandırma | `serde` 1 + `toml` | TOML Rust ekosisteminin standardı |
+| Highlighting | `syntect` 5.x + `two-face` (Typst'in kullandığı sözdizimi seti) + `typst_syntax::highlight` | Typst ile aynı dil kapsamı, CSS sınıflı çıktı |
+| CSS | `lightningcss` | Parcel'in motoru; küçültme, nesting, ön ek. (Sürüm hâlâ `1.0.0-alpha`, R-5) |
+| Görsel | `image` 0.25 (+ `ravif` AVIF için, isteğe bağlı) | Saf Rust, olgun |
+| Arama | `pagefind` (Rust kütüphanesi olarak) | Statik siteler için kanıtlanmış, JS'siz indeks üretimi |
+| Hash | `blake3` 1.x | Hızlı, önbellek anahtarları ve fingerprint için |
+| Log | `tracing` 0.1 + `tracing-subscriber` | Yapılandırılmış log, span bazlı süre ölçümü |
+| Tanılama | `codespan-reporting` (typst-kit `emit-diagnostics`) | Typst CLI ile aynı hata görünümü |
+| Test | `insta` 1.x, `html5ever` (doğrulama), `proptest`, `criterion` | Snapshot, HTML geçerliliği, özellik testleri, benchmark |
+| Yayın | Docker (çok aşamalı) + Caddy 2 | Coolify uyumlu, otomatik HTTPS, sıkıştırma |
+| CI/Dağıtım | GitHub Actions + `cargo-dist` + `cargo-deny` | Hazır ikili dosyalar, lisans/güvenlik denetimi |
 
-### 4.1 `World` nasıl yazılır?
-`typst_library::World` trait'i 7 metot ister: `library`, `book`, `main`, `source`, `file`, `font`, `today`.
-- **Dosyalar:** `typst-kit::files` (`FileStore`, `FsRoot`) proje köküne göre dosya okur ve önbelleğe alır.
-- **Fontlar:** `typst-kit::fonts::FontStore` + `embedded()` (Libertinus, New Computer Modern, DejaVu Sans Mono) ve isteğe bağlı `scan()` ile `fonts/` klasörü. Fontlar yalnızca SVG yedeği için gerekir.
-- **Paketler:** `typst-kit::packages::UniversePackages` `@preview/...` paketlerini indirir ve yerel önbelleğe koyar (`universe-packages` + `system-downloader` özellikleri).
-- **Tarih:** `typst-kit::datetime` (`datetime` özelliği).
+## 7. Bileşenler
 
-Tek bir `World` tüm site için ömür boyu tutulur, her sayfa için yalnızca `main` değiştirilir; fontlar ve paketler sayfalar arasında paylaşılır.
+### 7.1 tfw-html (HTML ara katmanı)
 
-### 4.2 typst-html olmadan realize edilmiş Content'e nasıl ulaşılır?
-Anahtar bulgu: Typst'in derleme hattı tamamen açık arayüzlerle kurulu.
+- **Sorumluluk:** Typst'ten bağımsız HTML veri modeli (DOM IR), güvenli serileştirme, IR üzerinde çalışan dönüşüm geçişleri (pass) altyapısı.
+- **Arayüzler:** `Node` (`Element`, `Text`, `Raw`, `Comment`), `Element { tag, attrs, children }`, `fn serialize(&Node, &SerializeOptions) -> String`, `trait Pass { fn run(&self, doc: &mut Document, cx: &PassContext) }`.
+- **İç yapı:** Etiket ve öznitelik adları doğrulanır; metin ve öznitelik değerleri serileştirmede **her zaman** kaçışlanır (escape). XSS ancak açıkça işaretlenmiş `Raw` düğümüyle mümkündür. Void elemanlar (`<img>`, `<br>`) ve boşluk duyarlı elemanlar (`<pre>`) kurallara göre yazılır. İsteğe bağlı küçültme (minify) serileştiricinin bir modudur.
+- **Bağımlılıklar:** Yok (yalnızca `ecow` / `serde`).
+- **Değiştirilebilirlik:** Çıktı biçimini tek noktada toplar. İleride başka bir çıktı (ör. EPUB/XHTML) yalnızca serileştirici seçeneğidir.
 
-1. **Kendi `Output` tipimiz:** `typst_library::foundations::Output` trait'i (`target`, `create`, `introspector`) dışarıdan implement edilebilir. `target()` = `Target::Html` (böylece `#context target()` "html" döner ve sayfa kuralları yok sayılır).
-2. **Kendi `Routines` tablomuz:** `LibraryBuilder::from_routines(&ROUTINES)` ile kütüphaneyi kendi fonksiyon tablomuzla kurarız. Bu tabloda **typst-html'in native show kuralları yoktur**; yalnızca `typst_layout::register` (Paged hedefi, SVG yedeği için) vardır.
-3. `realize` bir eleman için kullanıcı show kuralı da native kural da bulamazsa elemanı **olduğu gibi bırakır**. Sonuç: kullanıcının `show`/`set` kuralları uygulanmış, ama `HeadingElem`, `ListElem`, `RawElem`… gibi semantik elemanları korunmuş düz bir `(Content, StyleChain)` listesi.
-4. Elemanın gövdesi (`body`) için `realize` tekrar çağrılır: blok için `RealizationKind::Fragment`, paragraf içi için `RealizationKind::Par`.
-5. **Derleme döngüsü:** `typst::compile`'daki ~60 satırlık döngüyü kendimiz yazarız: `eval` → `create` → introspector stabilize olana kadar (en fazla 5 tur) tekrar.
-6. **Introspector:** `ElementIntrospectorBuilder` herkese açık. Gezinti sırasında karşılaşılan her `TagElem` builder'a verilir; `finalize()` sorgu, sayaç, etiket desteği olan hazır bir introspector döndürür.
+### 7.2 tfw-typst (Typst entegrasyonu)
 
-### 4.3 `#metadata(...)<frontmatter>` nasıl okunur?
-Derleme bitince introspector'dan `query_label(Label::new("frontmatter"))` → `MetadataElem` → `value` alanı (`Value::Dict`). Bu `serde_json::Value`'ya çevrilip şablonlara verilir. Typst `datetime` değerleri ISO tarih string'ine dönüştürülür.
+- **Sorumluluk:** Typst'e dokunan tek crate. `World`, kendi `Routines` tablosu, kendi `Output` tipi ve derleme döngüsü, realize edilmiş Content → DOM IR dönüştürücü, SVG yedeği, kod renklendirme, frontmatter okuma, tanılama, `@tfw/web` sanal paketi.
+- **Arayüzler (dışa):**
+  ```rust
+  pub struct Compiler { /* World, fontlar, paketler */ }
+  impl Compiler {
+      pub fn compile_page(&self, req: &PageRequest) -> PageResult; // Send + Sync, paralel çağrılabilir
+      pub fn render_png(&self, req: &OgRequest) -> Result<Vec<u8>>; // OG görselleri
+      pub fn render_pdf(&self, req: &PageRequest) -> Result<Vec<u8>>;
+  }
+  pub struct PageResult {
+      pub body: tfw_html::Document, pub frontmatter: serde_json::Value,
+      pub toc: Vec<TocEntry>, pub footnotes: Vec<..>, pub assets: Vec<AssetRef>,
+      pub links: Vec<LinkRef>, pub deps: Vec<Dependency>, pub diagnostics: Vec<Diagnostic>,
+  }
+  ```
+- **İç yapı:**
+  - `world.rs`: `TfwWorld`. Dosya erişimi proje köküyle sınırlı (`FsRoot`), font deposu (gömülü + `fonts/` + isteğe bağlı sistem), paketler (`typst-kit` Universe + yerel `vendor/` + sanal `@tfw`). Her dosya erişimi `deps` listesine kaydedilir (artımlı derleme için). `today()` = derleme tarihi (`SOURCE_DATE_EPOCH` desteklenir, FOG-4).
+  - `engine.rs`: `ROUTINES` (native kurallar: yalnızca `typst_layout::register`), `WebDocument: Output` (`Target::Html`), stabilize olana dek en fazla 5 tur derleme döngüsü, `ElementIntrospector` tabanlı introspector.
+  - `convert/`: Eleman başına bir modül (`heading.rs`, `list.rs`, `table.rs`…). `trait ElementHandler` ile kayıt tablosu; bilinmeyen eleman → SVG yedeği + uyarı.
+  - `svg.rs`: `layout_frame` (Target::Paged) → `typst_svg::svg` → `em` birimli boyut, `role="img"`, `aria-label`. Aynı içerik için sonuç önbelleğe alınır.
+  - `highlight.rs`, `frontmatter.rs` (Typst `Value` → JSON; `datetime` → ISO 8601), `diag.rs`.
+  - `tfw_pkg/`: `@tfw/web` paketinin Typst kaynakları (`include_str!` ile gömülü), sürümlü.
+- **Bağımlılıklar:** `typst-*` (`=0.15.1`), `tfw-html`.
+- **Değiştirilebilirlik:** Typst güncellemesi yalnızca bu crate'i etkiler. Dışarıya Typst tipi sızdırılmaz (`PageResult` tamamen kendi tiplerimiz).
 
-### 4.4 Tek bir eleman SVG yedeği için nasıl render edilir?
-`engine.library.routines.layout_frame` çağrılır: style zincirine `TargetElem::target = Paged` eklenir, bölge sonsuz boyutludur (`Region::new(Size::splat(Abs::inf()), …)`). Çıkan `Frame` bir `Page`'e sarılıp `typst_svg::svg` ile SVG string'ine çevrilir. (typst-html'in `html.frame` için yaptığı şeyin aynısı.)
+### 7.3 tfw-site (site motoru)
 
-## 5. Eleman → HTML eşleme tablosu
+- **Sorumluluk:** Yapılandırma, içerik keşfi, URL yönlendirme, site indeksi, iki geçişli derleme orkestrasyonu, dönüşüm geçişlerinin uygulanması, şablon render, üreteçler (feed, sitemap, robots, yönlendirmeler, 404, arama, OG), bağlantı denetimi, artımlı önbellek, çıktı yazımı.
+- **Arayüzler:** `Site::load(root, &Options) -> Result<Site>`, `Site::build(&mut self, &BuildOptions) -> BuildReport`, `Site::rebuild(&mut self, changed: &[PathBuf]) -> BuildReport` (dev için).
+- **İç yapı:**
+  - `config.rs`: `site.toml` şeması, `schema_version`, ortam profilleri (`[env.production]`), öncelik: CLI bayrağı > `TFW_*` ortam değişkeni > `site.toml` > varsayılan.
+  - `discover.rs`, `route.rs`: Dosya → `PageId` → URL; dil ve slug kuralları; çakışan URL hata verir.
+  - `index.rs`: `SiteIndex` (sayfa özetleri, koleksiyonlar, taksonomiler, çeviriler) → `@tfw/web` için JSON parçaları.
+  - `build.rs`: İki geçiş (§9.1), `rayon` ile paralel.
+  - `passes/`: `anchors` (başlık id'leri), `footnotes`, `images` (yol çözümü, `srcset`), `links` (iç bağlantı çözümü ve denetimi), `toc`, `external_links` (`rel="noopener"`), `minify`.
+  - `templates.rs`: minijinja ortamı, tema + site katmanları, filtreler (`date`, `url`, `asset`, `t` (çeviri), `markdownify` yok).
+  - `generators/`: `feeds`, `sitemap`, `robots`, `aliases`, `notfound`, `search`, `og_images`, `pdf`.
+  - `cache.rs`: `.tfw/cache/` (§8.2).
+- **Bağımlılıklar:** `tfw-typst`, `tfw-html`, `tfw-assets`, `minijinja`, `rayon`.
+- **Değiştirilebilirlik:** Geçişler ve üreteçler, kod içinde düzen için trait arkasında durur; bu bir iç yapıdır, dışarıya eklenti arayüzü olarak açılmaz (KR-11). Şablon motoru `trait Renderer` arkasındadır.
+
+### 7.4 tfw-assets (varlık hattı)
+
+- **Sorumluluk:** `assets/` içindeki CSS'i işleme (küçültme, nesting, `@import` birleştirme), görselleri yeniden boyutlandırma ve WebP/AVIF üretme, içerik özetli dosya adları (`style.3f9a1c.css`) ve `asset()` eşleme tablosu.
+- **Arayüzler:** `AssetPipeline::process(&Path) -> AssetOutput`, `AssetManifest` (mantıksal yol → yayınlanan yol, boyutlar).
+- **İç yapı:** Görsel işleme pahalı olduğu için sonuçlar `blake3(girdi + ayarlar)` anahtarıyla önbelleğe alınır.
+- **Bağımlılıklar:** `lightningcss`, `image`, `ravif` (özellik bayrağı), `blake3`.
+- **Değiştirilebilirlik:** Ağır bağımlılıklar bu crate'te izole; CSS motoru değişirse yalnızca burası etkilenir.
+
+### 7.5 tfw-server (geliştirme sunucusu)
+
+- **Sorumluluk:** `tfw dev`: HTTP sunucusu, dosya izleme, değişiklikte `Site::rebuild`, canlı yenileme (Server-Sent Events), hata ekranı.
+- **İç yapı:** `axum` router: `dist/` bellekten veya diskten sunulur; `/__tfw/events` SSE ucu; HTML yanıtlarına küçük bir istemci scripti eklenir (yalnızca dev). Derleme ayrı bir thread'de çalışır, sunucu her zaman son başarılı çıktıyı sunar. CSS değişikliğinde tam yenileme yerine yalnızca stil dosyası değiştirilir.
+- **Bağımlılıklar:** `axum`, `tokio`, `notify-debouncer-full`, `tfw-site`.
+- **Değiştirilebilirlik:** Tokio yalnızca bu crate'te; derleme yolu senkron kalır.
+
+### 7.6 tfw-cli
+
+- **Sorumluluk:** Komut satırı ayrıştırma, log/tanılama biçimi, çıkış kodları, `tfw new` iskeletleri (gömülü şablon site).
+- **Çıkış kodları:** `0` başarılı, `1` derleme hatası, `2` yapılandırma/kullanım hatası, `3` bağlantı denetimi hatası.
+- **Bağımlılıklar:** `clap`, `tracing-subscriber`, diğer tüm crate'ler.
+
+### 7.7 @tfw/web (Typst tarafı API)
+
+- **Sorumluluk:** Yazarın Typst içinden siteyle konuşması (FG-5, FG-6). `World` tarafından sanal olarak sunulan, sürümlü bir Typst paketi: `#import "@tfw/web:0.1.0": *`.
+- **Örnek API:**
+  ```typst
+  #import "@tfw/web:0.1.0": site, page, collection, page-link, class, raw-html, as-svg
+  #for p in collection("haberler").slice(0, 5) [
+    - #page-link(p.path)[#p.title] (#p.date)
+  ]
+  #class("uyari")[Bu bir uyarı kutusudur.]  // <div class="uyari">
+  #raw-html("<iframe src=...></iframe>")     // uyarıyla, açıkça
+  #as-svg[#diagram(...)]                     // zorla SVG
+  ```
+- **İç yapı:** Veriler paketin sanal JSON dosyalarından okunur (`index/haberler.json`, `page.json`, `site.json`). İşaretleme (sınıf, ham HTML, SVG zorlama), Typst'in kararlı **etiket (label)** mekanizmasıyla yapılır: `[#block(body)#label("tfw-class:uyari")]`. Dönüştürücü bu etiketleri tanır. Typst'in iç API'sine dokunmaz.
+- **Değiştirilebilirlik:** Paket sürümlüdür; yeni sürüm eklenince eski sürümler sunulmaya devam eder (geriye uyumluluk).
+
+## 8. Veri
+
+### 8.1 Veri modeli
+
+Doğruluk kaynağı (source of truth): git'teki proje dosyaları. `dist/` ve `.tfw/cache/` türetilmiş veridir, silinebilir.
+
+```mermaid
+erDiagram
+    SITE ||--o{ PAGE : contains
+    SITE ||--o{ COLLECTION : defines
+    SITE ||--o{ TAXONOMY : defines
+    COLLECTION ||--o{ PAGE : groups
+    TAXONOMY ||--o{ TERM : has
+    TERM }o--o{ PAGE : tags
+    PAGE ||--o{ PAGE : translation_of
+    PAGE ||--o{ ASSET : references
+    PAGE ||--o{ ALIAS : redirects_from
+```
+
+| Varlık | Temel alanlar |
+|---|---|
+| `Page` | `id` (kaynak yolu), `url`, `lang`, `kind` (page/list/term), `frontmatter`, `title`, `date`, `updated`, `summary`, `draft`, `weight`, `template`, `toc`, `word_count`, `reading_time`, `translations`, `body_html` |
+| `Collection` | `name`, `path`, `sort_by`, `paginate`, `template`, `feed: bool`, `pages` |
+| `Taxonomy` / `Term` | `name`, `slug`, `pages`, `feed: bool` |
+| `Asset` | `logical_path`, `published_path`, `hash`, `variants` (boyut/biçim) |
+| `CacheEntry` | `key` (blake3), `deps` [(yol, hash)], `index_deps` [koleksiyon adları], `result` |
+
+### 8.2 Depolama ve yaşam döngüsü
+
+- **Kaynak:** Proje klasörü (git).
+- **Çıktı:** `dist/`. Her derlemede atomik olarak yazılır: önce `dist.tmp/`, sonra yer değiştirme. Yarım kalmış bir derleme yayınlanmaz.
+- **Önbellek:** `.tfw/cache/` (gitignore'da). Dosya başına `postcard` ile kodlanmış kayıtlar. Anahtar: `blake3(tfw sürümü + typst sürümü + yapılandırma özeti + sayfa kaynağı)`. Sürüm damgası değişince önbellek bütünüyle geçersiz sayılır. Bozuk kayıt sessizce yok sayılır ve yeniden derlenir (önbellek asla doğruluğu etkilemez).
+- **Paketler:** typst-kit önbelleği (`~/.cache/typst/packages`) veya `vendor/packages/` (`tfw vendor` ile, çevrimdışı/Docker için).
+- **Şema sürümleme:** `site.toml` içinde `schema_version = 1`. Kırıcı değişiklikte `tfw migrate` dosyayı yeni şemaya çevirir. `@tfw/web` paketi semver ile sürümlenir.
+
+## 9. Temel akışlar
+
+### 9.1 Tam derleme (`tfw build`)
+
+İki geçiş, çünkü bazı sayfalar (ana sayfa, liste sayfaları) diğer sayfaların bilgisine ihtiyaç duyar:
+
+1. **Keşif:** `site.toml` okunur, `content/` taranır, her dosyaya URL atanır.
+2. **Geçiş 1 (paralel):** Tüm sayfalar derlenir. `@tfw/web` site indeksi bu geçişte "boş" sunulur ve hangi sayfaların indekse eriştiği kaydedilir.
+3. **İndeks:** Frontmatter'lardan koleksiyonlar, taksonomiler ve çeviriler oluşturulur.
+4. **Geçiş 2 (paralel):** Yalnızca indeksi okuyan sayfalar gerçek indeksle yeniden derlenir. Frontmatter'ı indekse bağlı olan sayfa hata verir (döngü).
+5. **Geçişler:** IR üzerinde anchor, dipnot, görsel, bağlantı geçişleri çalışır; kırık iç bağlantılar toplanır.
+6. **Şablon:** Her sayfa minijinja ile render edilir; liste/terim/sayfalama sayfaları üretilir.
+7. **Üreteçler:** Feed, sitemap, robots, yönlendirmeler, 404, arama indeksi, OG görselleri.
+8. **Yazım:** `dist.tmp/` → `dist/` atomik değişim; rapor (süreler, uyarılar).
+
+```mermaid
+sequenceDiagram
+    participant C as tfw-cli
+    participant S as tfw-site
+    participant T as tfw-typst
+    participant A as tfw-assets
+    participant D as dist
+    C->>S: build(options)
+    S->>S: site.toml + content/ keşfi
+    par Geçiş 1
+        S->>T: compile_page (boş indeks)
+        T-->>S: PageResult + indeks kullanımı
+    end
+    S->>S: SiteIndex oluştur
+    par Geçiş 2 (yalnız indeks kullananlar)
+        S->>T: compile_page (gerçek indeks)
+        T-->>S: PageResult
+    end
+    S->>A: assets/ işle
+    A-->>S: AssetManifest
+    S->>S: IR geçişleri + şablon + üreteçler
+    S->>D: dist.tmp → dist (atomik)
+    S-->>C: BuildReport (hatalar, uyarılar, süreler)
+```
+
+**Hata durumları:** Bir sayfada Typst hatası → o sayfa atlanmaz, derleme sonunda tüm hatalar birlikte raporlanır ve çıkış kodu `1` olur; `dist/` değiştirilmez. Paket indirilemezse → açık hata ("paket indirilemedi, internet veya `tfw vendor`"). Görsel işlenemezse → orijinal dosya kopyalanır, uyarı verilir.
+
+### 9.2 Geliştirme döngüsü (`tfw dev`)
+
+```mermaid
+sequenceDiagram
+    participant E as Editör
+    participant W as Dosya izleyici
+    participant S as tfw-site
+    participant V as tfw-server
+    participant B as Tarayıcı
+    E->>W: sayfa.typ kaydedildi
+    W->>S: rebuild([sayfa.typ]) (100 ms debounce)
+    S->>S: etkilenen sayfaları bul (deps + index_deps)
+    S->>S: yalnız onları derle ve yaz
+    alt başarılı
+        S-->>V: değişen URL'ler
+        V-->>B: SSE "reload"
+    else hata
+        S-->>V: tanılama
+        V-->>B: SSE "error" (hata ekranı)
+    end
+```
+
+**Hata durumları:** Derleme hatasında sunucu son başarılı sürümü sunmaya devam eder, tarayıcıda hata ekranı gösterilir; düzeltilince ekran kendiliğinden kapanır. İzleyici olay kaçırırsa (ör. git checkout) → tam yeniden tarama.
+
+### 9.3 Tek sayfanın Typst derlemesi
+
+1. `TfwWorld` bu sayfa için `main` dosyasını ayarlar (fontlar ve paketler paylaşılır, `comemo` önbelleği sayfalar arasında ortaktır).
+2. `typst_eval::eval` → `Content`.
+3. Döngü (≤ 5 tur): `realize(Document)` → dönüştürücü IR üretir ve `TagElem`'leri introspector'a besler → introspector stabil mi kontrol edilir.
+4. Frontmatter `query_label(<frontmatter>)` ile okunur; içindekiler başlıklardan, dipnotlar introspector'dan alınır.
+5. Dosya erişimleri `deps` olarak döner.
+
+## 10. Arayüzler ve API'ler
+
+### 10.1 CLI
+
+```text
+tfw new <isim> [--theme <ad>]       Yeni site iskeleti
+tfw build [--drafts] [--future] [--base-url <url>] [--env production] [--format human|json]
+tfw dev [--port 1111] [--open] [--drafts]
+tfw check [--external]              Derler, bağlantıları ve erişilebilirliği denetler, yazmaz
+tfw new-page <yol> [--collection]   Frontmatter'lı yeni sayfa
+tfw vendor                          Kullanılan paketleri vendor/packages/'a indirir
+tfw clean                           dist/ ve .tfw/ temizler
+tfw doctor                          Ortamı denetler (sürüm, fontlar, paket önbelleği)
+```
+
+### 10.2 `site.toml`
+
+```toml
+schema_version = 1
+title = "Romlab"
+base_url = "https://romlab.dev"
+default_lang = "tr"
+languages = ["tr"]            # ileride ["tr", "en"]
+theme = "romlab"              # isteğe bağlı, themes/romlab
+
+[menu]
+main = [
+  { title = "Haberler", url = "/haberler/" },
+  { title = "Hakkında", url = "/hakkinda/" },
+]
+
+[taxonomies]
+tags = { feed = true }
+
+[build]
+minify = true
+pdf = false
+search = true
+og_images = true
+
+[env.development]
+base_url = "http://localhost:1111"
+```
+
+`content/haberler/_collection.toml`:
+
+```toml
+sort_by = "date"     # date | weight | title
+order = "desc"
+paginate = 10
+template = "collection.html"
+feed = true
+```
+
+### 10.3 Frontmatter
+
+```typst
+#metadata((
+  title: "İlk haber",
+  date: datetime(year: 2026, month: 12, day: 1),
+  summary: "Kısa açıklama",
+  tags: ("duyuru", "typst"),
+))<frontmatter>
+```
+
+### 10.4 Şablon bağlamı
+
+Her şablona: `site` (yapılandırma + menü), `page` (alanlar + `content` HTML + `toc`), `collections`, `taxonomies`, `lang`, `t()` (çeviri), `asset()` (fingerprint'li yol), `url()`.
+
+```jinja
+{% extends "base.html" %}
+{% block main %}
+<article>
+  <h1>{{ page.title }}</h1>
+  <time datetime="{{ page.date }}">{{ page.date | date("long") }}</time>
+  {{ page.content | safe }}
+</article>
+{% endblock %}
+```
+
+### 10.5 Eleman → HTML eşleme tablosu
 
 | Typst elemanı | HTML | Not |
 |---|---|---|
-| `heading` | `<h1>`–`<h6>` | Seviye 1 → `<h1>`… 6'dan derinse `<h6>`. Etiket varsa `id` |
+| `heading` | `<h1>`–`<h6>` + `id` | Seviye > 6 → `<h6>`. `id` etiketten ya da başlık metninden (Türkçe karakterler ASCII'ye çevrilir) |
 | `par` | `<p>` | |
-| `strong` | `<strong>` | |
-| `emph` | `<em>` | |
-| `text`, `space`, `linebreak` | metin, boşluk, `<br>` | Metin HTML-escape edilir |
+| `text`, `space` | metin | Her zaman kaçışlanır |
+| `linebreak` | `<br>` | |
+| `strong` / `emph` | `<strong>` / `<em>` | |
 | `smartquote` | `“ ” ‘ ’` | Dile göre |
-| `list` / `list.item` | `<ul><li>` | |
-| `enum` / `enum.item` | `<ol><li>` | `start` ve özel numara desteklenir |
-| `terms` | `<dl><dt><dd>` | |
-| `link` | `<a href>` | İç bağlantılar (`<etiket>`) → `#id` |
-| `ref` | `<a href="#id">` | Metin Typst'in ürettiği (ör. "Şekil 1") |
-| `raw` (inline) | `<code>` | |
-| `raw` (blok) | `<pre><code class="language-x">` | Highlighting: `<span class="typ-…">`, renk CSS'ten |
-| `table` | `<table><thead><tbody><tr><th/td>` | `colspan`/`rowspan`; `table.header` → `<thead>` |
-| `figure` | `<figure>` + `<figcaption>` | |
-| `image` | `<img src alt>` | Dosya `dist/`'e kopyalanır; SVG/PNG/JPG/GIF/WebP |
-| `quote` | `<blockquote>` / `<q>` | `block: true` → blockquote, atıf → `<cite>` |
-| `footnote` | `<sup><a>` + sayfa sonunda `<section class="footnotes"><ol>` | |
-| `outline` | `<nav class="toc"><ol>` | Başlıklardan iç içe liste |
-| `line` (yatay) | `<hr>` | Yalnızca tam genişlikte yatay çizgi |
-| `box`, `block`, `align`, `pad`… | gövdesi işlenir, sarmalayıcı yok | Görsel stil kaybolur (bilinçli) |
-| `math.equation` | `<span class="math">` / `<div class="math">` + **SVG** | Yedek plan |
-| `rect`, `circle`, `curve`, `grid`, `place`, `stack`, `rotate`… | **SVG** | Yedek plan |
-| bilinmeyen eleman | **SVG** + uyarı | |
+| `underline`, `strike`, `overline` | `<u>`, `<s>`, `<span class="overline">` | |
+| `sub`, `super` | `<sub>`, `<sup>` | |
+| `highlight` | `<mark>` | |
+| `smallcaps` | `<span class="smallcaps">` | |
+| `list` / `enum` / `terms` | `<ul>` / `<ol start>` / `<dl>` | `enum` özel numaraları `value` ile |
+| `link` | `<a href>` | Dış: `rel="noopener"`; iç: denetlenir |
+| `ref` | `<a href="#id">` veya başka sayfaya | Metni Typst üretir ("Şekil 2") |
+| `cite` / `bibliography` | `<a href="#ref-x">` / `<section class="bibliography"><ol>` | Typst'in stil motoru metni üretir |
+| `raw` (inline / blok) | `<code>` / `<pre><code class="language-x">` | Highlighting: `<span class="hl-…">` |
+| `table` | `<table>`, `<thead>`, `<tbody>`, `<tfoot>`, `<th scope>`, `<td colspan rowspan>` | |
+| `grid` | `<div class="grid">` + içerik | Basit ızgara HTML'de; karmaşık hizalama → SVG |
+| `figure` | `<figure>` + `<figcaption>` | Numara Typst'ten |
+| `image` | `<img src alt width height loading="lazy" decoding="async">` / `<picture>` | `srcset` ve WebP/AVIF varyantları (görsel geçişi) |
+| `quote` | `<blockquote>` / `<q>` + `<cite>` | |
+| `footnote` | `<sup><a id href>` + `<section class="footnotes"><ol>` + geri dönüş bağlantısı | |
+| `outline` | `<nav class="toc"><ol>` | İç içe |
+| `line` (yatay, tam genişlik) | `<hr>` | Diğerleri → SVG |
+| `box`, `block`, `align`, `pad`, `h`, `v` | Sarmalayıcı yok; gövde işlenir | Görsel düzen CSS'in işi (KR-5) |
+| `columns` | `<div class="columns">` | |
+| `math.equation` | `<span class="math">`/`<div class="math">` + SVG; ileride MathML | KR-6 |
+| Çizim (`rect`, `circle`, `curve`, `polygon`, `path`), `place`, `stack`, `rotate`, `scale`, `move` | inline SVG | |
+| Bilinmeyen eleman | inline SVG + uyarı | |
 | `metadata`, `counter.update`, `state.update` | hiçbir şey | Yalnızca introspection |
-| `pagebreak`, `colbreak`, `page` set kuralı | yok sayılır | Uyarı verilir |
+| `pagebreak`, `colbreak`, `page` | yok sayılır | Uyarı |
+| `@tfw/web` işaretleri | `class` → `<div/span class>`, `raw-html` → ham HTML, `as-svg` → SVG | Etiket tabanlı (§7.7) |
 
-## 6. Kararlar (ADR)
+### 10.6 Sürümleme politikası
 
-### ADR-1: typst-html yerine kendi HTML katmanımız
-- **Bağlam:** `typst-html` deneysel; çıktısı her sürümde değişebilir.
-- **Karar:** Kendi `Output` + `Routines` + converter'ımızı yazarız. `typst-html` bağımlılık ağacında yoktur.
-- **Sonuç:** HTML çıktısını tamamen biz kontrol ederiz. Bedel: ~1500 satırlık converter'ı biz yazarız ve bakımını yaparız.
+- `tfw`: SemVer. 1.0'a kadar küçük sürümler kırıcı olabilir, her biri `CHANGELOG.md`'de geçiş notuyla.
+- `site.toml`: `schema_version` + `tfw migrate`.
+- `@tfw/web`: SemVer; eski sürümler en az bir büyük `tfw` sürümü boyunca sunulur.
+- HTML çıktısı: Sınıf adları ve yapı, temaların sözleşmesidir; değişiklik CHANGELOG'da "çıktı değişikliği" olarak işaretlenir.
 
-### ADR-2: Typst sürümü tam sabitlenir (`=0.15.1`)
-- **Bağlam:** Kullandığımız arayüzler (`Routines`, `Engine`, `realize`, `ElementIntrospectorBuilder`) **public ama kararlılık garantisi yok**; ara sürümlerde değişebilirler.
-- **Karar:** Tüm `typst-*` crate'leri `=0.15.1`. Typst'e dokunan kod tek modülde toplanır (`tfw-core::engine`). Güncelleme ayrı, bilinçli bir iş olarak yapılır; snapshot testleri neyin değiştiğini gösterir.
+## 11. Temel kararlar
 
-### ADR-3: Hedef `Target::Html`
-- **Karar:** Realization `Target::Html` ile yapılır. Böylece paketler ve kullanıcı kodu `target()` ile HTML'e özel davranabilir; `page` ayarları uyarıyla yok sayılır.
-- **Sonuç:** Typst'in `html` modülü (`html.elem`, `html.frame`) **kullanılamaz** (o modül typst-html'den gelir). İhtiyaç olursa ileride kendi `tfw` modülümüzü sunarız (ör. ham HTML).
-
-### ADR-4: Semantik önce, görsel stil CSS'ten
-- **Karar:** `set text(fill: red)`, `set text(size: …)` gibi görsel ayarlar HTML'e taşınmaz; görünüm tamamen sitenin CSS'inden gelir. Inline `style=` üretilmez.
-- **Sonuç:** Temiz HTML. Typst'teki görsel düzenin birebir korunması gereken yerler SVG yedeğiyle çözülür.
-
-### ADR-5: SVG yedeği gömülü (inline) SVG
-- **Karar:** Matematik ve desteklenmeyen elemanlar inline `<svg>` olarak gömülür; boyutu `em` cinsinden verilir ki metinle ölçeklensin. Matematik için `aria-label` olarak kaynak Typst kodu eklenir.
-- **Alternatif:** Ayrı `.svg` dosyası + `<img>`. Daha az sayfa boyutu ama renk/erişilebilirlik daha zor. İleride seçenek olabilir.
-
-### ADR-6: Syntax highlighting `typst-syntax` yerine `syntect`
-- **Karar:** Typst kodu için `typst_syntax::highlight`, diğer diller için `syntect` (CSS sınıflı çıktı, `ClassStyle::SpacedPrefixed`). Renkler tema CSS dosyasında.
-
-### ADR-7: Şablon motoru minijinja
-- **Karar:** `minijinja` (Jinja2 sözdizimi, saf Rust, hızlı). Şablona `site`, `page` (frontmatter + `content` HTML), `collections` verilir.
-
-### ADR-8: `tfw dev` için dosya izleme + küçük HTTP sunucusu
-- **Karar:** Dosya izleme `notify` (typst-kit `watcher` da olabilir), sunucu `tiny_http`/`axum`; live reload için sayfaya küçük bir script enjekte edilir (Server-Sent Events). Yalnızca `dev` modunda.
-
-## 7. Riskler
-
-| Risk | Etki | Önlem |
+| ID | Karar | Durum |
 |---|---|---|
-| Typst iç API'leri yeni sürümde değişir | Güncellemede derleme kırılır | ADR-2: tam sürüm sabitleme, tek modülde izolasyon, snapshot testleri |
-| Bazı paketler typst-html'e özel (`html.*`) kullanır | O paket çalışmaz | Hata mesajı net olur; çoğu paket (ör. matematik, tablo yardımcıları) etkilenmez |
-| Görsel stil kaybı (renk, boyut) | Yazar beklediğini görmeyebilir | Belgelenir; SVG yedeği veya CSS sınıfı (ileride `tfw.class`) ile çözülür |
-| Derleme bellek kullanımı | Küçük sunucuda Docker build zorlanabilir | Çok aşamalı Dockerfile; build aşamasında `-j` sınırı |
+| KR-1 | typst-html yerine kendi Routines + Output + dönüştürücümüz | Kabul edildi |
+| KR-2 | Typst'ten bağımsız HTML ara katmanı (DOM IR) ve geçiş hattı | Önerildi |
+| KR-3 | Typst sürümünü tam sabitleme ve tek crate'te izolasyon | Kabul edildi |
+| KR-4 | İki geçişli, paralel, artımlı derleme | Önerildi |
+| KR-5 | Semantik HTML; görsel stil CSS'ten | Önerildi |
+| KR-6 | Matematik: önce SVG, sonra MathML (+ SVG yedek) | Önerildi |
+| KR-7 | Şablon motoru: minijinja | Önerildi |
+| KR-8 | Typst tarafı API: sanal `@tfw/web` paketi, etiket tabanlı işaretleme | Önerildi |
+| KR-9 | Dev sunucu: axum + SSE | Önerildi |
+| KR-10 | Kod renklendirme: syntect + two-face, CSS sınıfları | Önerildi |
+| KR-11 | Eklenti sistemi yok; kapsamlı tek parça program | Kabul edildi |
 
-## 8. Doğrulama
+### KR-1: typst-html yerine kendi HTML katmanımız
 
-Aşama 0'da küçük bir prototip (`typst-*` 0.15.1, typst-html olmadan) şunları doğruladı:
+- **Durum:** Kabul edildi
+- **Bağlam:** H-1, H-3, KS-1. `typst-html` deneysel; çıktısı her sürümde değişebilir.
+- **Değerlendirilen seçenekler:**
 
-- `= Başlık` → realize sonrası `HeadingElem` olarak kaldı (native kural yok, semantik korundu).
-- `#show heading.where(level: 2): set text(fill: red)` → kullanıcı kuralı uygulandı (stil zincirinde renk görüldü).
-- `#context counter(heading).final()` → doğru değer (`1`), döngü 3 turda stabilize oldu. Yani introspection çalışıyor.
-- `$e^(i pi) + 1 = 0$` → `layout_frame` + `typst_svg::svg` ile geçerli SVG üretildi.
-- `#metadata((title: …, date: datetime(…)))<frontmatter>` → `query_label` ile sözlük olarak okundu.
+| Seçenek | Kararlılık | Uzun ömür | Esneklik | Karmaşıklık | Maliyet | Ekip yetkinliği |
+|---|---|---|---|---|---|---|
+| A: `typst-html` (resmi, `--features html`) | Düşük (deneysel) | Orta | Düşük (çıktı Typst'in elinde) | Düşük | Az kod | Kolay |
+| B: Typst → PDF/SVG sayfa | Yüksek | Yüksek | Düşük (metin seçilemez, SEO yok) | Düşük | Az kod | Kolay |
+| C: Kendi `Routines` + `Output` + dönüştürücü | Yüksek (prototiple doğrulandı) | Yüksek | Yüksek | Orta | ~3–5 bin satır | Claude yazar |
+| D: Pandoc ile Typst → HTML | Orta | Yüksek | Orta | Düşük | Dış bağımlılık | Kolay |
+
+- **Karar ve gerekçe:** C. Typst'in derleme hattı açık arayüzlerle kurulu: `Output` trait'i dışarıdan implement edilebiliyor, `LibraryBuilder::from_routines` kendi native kural tablomuzu kabul ediyor, `realize` native kural bulamadığı elemanı olduğu gibi bırakıyor, `ElementIntrospectorBuilder` herkese açık. Böylece kullanıcının show/set kuralları uygulanmış, ama `heading`, `list` gibi semantik elemanları korunmuş içerik elde edilir. D, Typst'in show kurallarını, paketlerini ve `context`'i değerlendiremez (H-2'yi karşılamaz).
+- **Sonuçlar:** HTML çıktısı tamamen bizde. Bedel: dönüştürücünün yazımı ve bakımı. Typst'in `html.*` modülü kullanılamaz; yerine `@tfw/web` (KR-8) sunulur.
+
+### KR-2: HTML ara katmanı (DOM IR) ve geçiş hattı
+
+- **Durum:** Önerildi
+- **Bağlam:** H-1, H-3, FOG-5, FOG-8. Typst'ten çıkan içerik; anchor atama, dipnot toplama, görsel yolu çözme, bağlantı denetimi gibi sayfa çapında işlemlerden geçmeli.
+- **Değerlendirilen seçenekler:**
+
+| Seçenek | Kararlılık | Uzun ömür | Esneklik | Karmaşıklık | Maliyet | Ekip yetkinliği |
+|---|---|---|---|---|---|---|
+| A: Dönüştürücü doğrudan string yazar | Orta | Düşük | Düşük | Düşük | Az | Kolay |
+| B: Kendi küçük DOM IR + geçişler | Yüksek | Yüksek | Yüksek | Orta | ~800 satır | Claude yazar |
+| C: `html5ever`/`kuchikiki` DOM'u | Orta (kuchiki bakımı zayıf) | Orta | Yüksek | Orta | Ağır bağımlılık | Orta |
+
+- **Karar ve gerekçe:** B. Kaçışlama (escape) yapısal olarak garanti edilir (FOG-8). Typst değişikliği yalnızca dönüştürücüyü etkiler, geçişler ve serileştirici etkilenmez (H-3). Geçişler bağımsız test edilir.
+- **Sonuçlar:** Bir katman daha var. Kazanç: esneklik ve güvenlik. `html5ever` yalnızca testlerde doğrulayıcı olarak kullanılır.
+
+### KR-3: Typst sürümünü tam sabitleme ve izolasyon
+
+- **Durum:** Kabul edildi
+- **Bağlam:** KS-2, H-3, FOG-9. Kullanılan arayüzler (`Routines`, `Engine`, `realize`, introspector) public ama kararlılık garantisi yok.
+- **Seçenekler:** A: `^0.15` (otomatik küçük güncelleme). B: `=0.15.1` + tek crate'te izolasyon + snapshot testleri.
+- **Karar ve gerekçe:** B. Typst'e dokunan tüm kod `tfw-typst`'te. Güncelleme süreci: ayrı dal → sürümleri yükselt → derle → snapshot farklarını incele → CHANGELOG. Typst yaklaşık 4–6 ayda bir küçük sürüm çıkarıyor; her yeni sürümün ilk yama sürümünden (`.1`) sonra bir ay içinde geçilir.
+- **Sonuçlar:** Güncellemeler bilinçli ve görünür. Bedel: her Typst sürümünde küçük bir uyum işi.
+
+### KR-4: İki geçişli, paralel, artımlı derleme
+
+- **Durum:** Önerildi
+- **Bağlam:** FG-5, FG-8, FOG-1, FOG-2, FOG-4.
+- **Değerlendirilen seçenekler:**
+
+| Seçenek | Kararlılık | Uzun ömür | Esneklik | Karmaşıklık | Maliyet | Ekip yetkinliği |
+|---|---|---|---|---|---|---|
+| A: Her seferinde tam, sıralı derleme | Yüksek | Yüksek | Düşük | Düşük | Yavaş (FOG-2 karşılanmaz) | Kolay |
+| B: `salsa` tabanlı sorgu motoru | Orta (API sık değişiyor) | Orta | Yüksek | Yüksek | Büyük | Zor |
+| C: `rayon` paralellik + dosya bağımlılık takibi + `comemo` bellek içi önbellek + disk önbelleği | Yüksek | Yüksek | Orta | Orta | Orta | Claude yazar |
+
+- **Karar ve gerekçe:** C. `World` her dosya erişimini kaydeder; değişen dosyaya bağlı sayfalar ve değişen koleksiyonu okuyan sayfalar yeniden derlenir. `comemo` (Typst'in kendi önbelleği) dev oturumu boyunca bellek içi artımlılık sağlar. Disk önbelleği soğuk başlangıcı hızlandırır. Önbellek yalnızca hız içindir; şüpheli durumda yok sayılır (doğruluk önce).
+- **Sonuçlar:** Önbellek geçersizleştirme mantığı test edilmeli: "önbellekli derleme = temiz derleme" testi CI'da her seferinde çalışır.
+
+### KR-5: Semantik HTML, görsel stil CSS'ten
+
+- **Durum:** Önerildi
+- **Bağlam:** H-1, FOG-5, FOG-7.
+- **Seçenekler:** A: Typst'in `text(fill, size)` gibi stillerini inline `style=` olarak taşı. B: Taşıma; görünüm tema CSS'inden, gerekirse `@tfw/web` `class` ile.
+- **Karar ve gerekçe:** B. Temiz, önbelleklenebilir, CSP uyumlu çıktı; tema değiştirmek içerik değiştirmeyi gerektirmez.
+- **Sonuçlar:** Yazar Typst'te renk verdiğinde HTML'de görmez; bu davranış belgelenir ve `tfw check` bir bilgi mesajı verebilir.
+
+### KR-6: Matematik gösterimi
+
+- **Durum:** Önerildi
+- **Bağlam:** FG-2, FOG-6, V-3.
+
+| Seçenek | Kararlılık | Uzun ömür | Esneklik | Karmaşıklık | Maliyet | Ekip yetkinliği |
+|---|---|---|---|---|---|---|
+| A: Inline SVG (Typst layout) | Yüksek | Yüksek | Orta | Düşük | Az | Kolay |
+| B: Kendi MathML Core dönüştürücümüz | Orta | Yüksek (W3C standardı) | Yüksek | Yüksek | ~1.500 satır | Orta |
+| C: KaTeX/MathJax (JS) | Yüksek | Orta | Düşük (Typst sözdizimi değil) | Orta | JS yükü | Kolay |
+
+- **Karar ve gerekçe:** Önce A (doğru ve Typst ile birebir aynı görünüm), sonra B (erişilebilirlik, metin seçimi, küçük boyut). MathML'e çevrilemeyen yapı A'ya düşer. C reddedildi: Typst matematiğini TeX'e çevirmek kayıplı.
+- **Sonuçlar:** İlk sürümlerde formüller seçilemez ama `aria-label` ile okunabilir.
+
+### KR-7: Şablon motoru
+
+- **Durum:** Önerildi
+- **Bağlam:** FG-12.
+- **Seçenekler:** A: minijinja 2. B: Tera (Zola'nın motoru). C: Sayfa iskeletini de Typst'te yazmak.
+- **Karar ve gerekçe:** A. Kararlı API, aktif bakım, Jinja2 bilgisi yaygın, kalıtım ve makro desteği. C, HTML iskeleti için ham HTML gerektirir ve `@tfw/web` olgunlaşmadan zor; evrim yolunda yeniden değerlendirilir.
+- **Sonuçlar:** Tema yazarı iki dil bilir: Typst (içerik) ve Jinja (iskelet).
+
+### KR-8: Typst tarafı API — `@tfw/web` sanal paketi
+
+- **Durum:** Önerildi
+- **Bağlam:** FG-5, FG-6, H-2, KR-1 (Typst'in `html` modülü yok).
+- **Seçenekler:** A: `sys.inputs` ile veri geçmek. B: Typst iç makrolarıyla kendi native fonksiyonlarımızı tanımlamak. C: Sanal, sürümlü Typst paketi + sanal JSON dosyaları + etiket tabanlı işaretleme.
+- **Karar ve gerekçe:** C. Yalnızca Typst'in kararlı, belgelenmiş özelliklerini (paket, `json()`, etiket) kullanır, iç API'ye dokunmaz. Sürümlenebilir (§10.6). A'daki veri her sayfada aynı kütüphaneyi bozar ve önbelleği zayıflatır. B, Typst iç makrolarına bağımlılık getirir (KR-3 ile çelişir).
+- **Sonuçlar:** Yazar `#import "@tfw/web:0.1.0"` satırını yazmalı (yeni sayfa şablonları bunu içerir).
+
+### KR-9: Geliştirme sunucusu
+
+- **Durum:** Önerildi
+- **Bağlam:** FG-21, H-5.
+- **Seçenekler:** A: `tiny_http` + WebSocket elle. B: `axum` 0.8 + SSE. C: typst-kit `http-server` özelliği.
+- **Karar ve gerekçe:** B. Tokio/axum ekosistemi fiilî standart ve uzun ömürlü; SSE tek yönlü yenileme için en basit standart yol. C'nin API'si typst-kit'in iç ihtiyaçlarına göre şekilleniyor ve hata ekranı gibi özellikler için yetersiz.
+- **Sonuçlar:** Tokio bağımlılığı yalnızca `tfw-server`'da.
+
+### KR-10: Kod renklendirme
+
+- **Durum:** Önerildi
+- **Bağlam:** FG-3.
+- **Seçenekler:** A: `syntect` + `two-face` (Typst'in kullandığı sözdizimi seti). B: `tree-sitter-highlight` (dil başına C derlemesi). C: Typst'in `raw` çıktısındaki renkleri kullanmak (inline renk, istenmiyor).
+- **Karar ve gerekçe:** A. Typst ile aynı dil kapsamı, saf Rust kurulumu, `ClassedHTMLGenerator` ile CSS sınıflı çıktı. Typst kodu için `typst_syntax::highlight` daha doğru olduğundan o kullanılır. Kullanıcının `raw(syntaxes: ...)` ile verdiği özel sözdizimleri desteklenir.
+- **Sonuçlar:** Tema CSS'i sınıf adlarıyla eşleşmeli; `tfw` hazır açık/koyu tema CSS'leri üretir (`tfw highlight-css`).
+
+### KR-11: Eklenti sistemi yok — kapsamlı tek parça program
+
+- **Durum:** Kabul edildi (proje sahibinin kararı)
+- **Bağlam:** H-4, FOG-9, KS-3. Araç birkaç sitede yıllarca kullanılacak; davranışı öngörülebilir olmalı.
+
+| Seçenek | Kararlılık | Uzun ömür | Esneklik | Karmaşıklık | Maliyet | Ekip yetkinliği |
+|---|---|---|---|---|---|---|
+| A: Eklenti sistemi (WASM/script) | Orta (eklenti API'si sürümlenmeli) | Orta | Yüksek | Yüksek | Büyük | Zor |
+| B: Tüm özellikler içinde, ayarla açılıp kapanır | Yüksek | Yüksek | Orta | Düşük | Orta | Claude yazar |
+
+- **Karar ve gerekçe:** B. Her özellik aynı testlerden geçer, aynı sürümle gelir; eklenti API'si gibi ayrıca korunması gereken bir sözleşme yoktur. Bu, kararlılığı (FOG-9) doğrudan artırır.
+- **Sonuçlar:** Yeni ihtiyaç = `tfw`'ye yeni özellik + yeni sürüm. Siteye özel küçük ihtiyaçlar şablonlar, tema CSS'i ve `@tfw/web` ile karşılanır.
+
+## 12. Ölçeklenebilirlik ve güvenilirlik
+
+- **Yük tahmini (tahmin):** Prototipte küçük bir sayfa, debug derlemede birkaç yüz ms içinde derlendi. Release derlemede sayfa başına ~20–60 ms (eval + realize + dönüştürme), SVG'li sayfalarda +20–100 ms varsayılırsa: 200 sayfa × 60 ms = 12 s sıralı → 4 çekirdekte ~3–4 s + görsel işleme. Görsel işleme ilk derlemede baskın olabilir (görsel başına ~100–300 ms × varyant sayısı); önbellek sonrası ~0. FOG-1 hedefi buna göre güvenli; kesin değerler 1. faz sonunda `criterion` benchmark'larıyla ölçülür.
+- **Ölçekleme stratejisi:** Tek makinede dikey: `rayon` tüm çekirdekleri kullanır. İlk beklenen darboğaz: görsel işleme ve geçiş 2'de çok sayıda sayfanın indeksi okuması. Önlem: indeksi koleksiyon bazında parçalamak (yalnızca okunan koleksiyon değişince yeniden derleme).
+- **Bellek:** `comemo` önbelleği uzun dev oturumlarında büyür; her yeniden derlemeden sonra `comemo::evict(N)` ile sınırlandırılır.
+- **Yedeklilik ve hata toleransı:** Statik çıktı; tek hata noktası derleme. Atomik `dist/` yazımı yarım yayını engeller. Docker imajı yalnızca başarılı derlemeyle oluşur, Coolify eski imajla çalışmaya devam eder.
+- **Yedekleme ve geri yükleme:** Kaynak git'te (uzak depo = yedek). Önbellek ve `dist/` yeniden üretilebilir. RPO = son push, RTO = bir Docker derlemesi (~birkaç dakika).
+- **Önbellekleme:** (1) `comemo` bellek içi; (2) `.tfw/cache` disk; (3) görsel varyantları; (4) yayında Caddy: fingerprint'li dosyalar `Cache-Control: max-age=31536000, immutable`, HTML `no-cache`.
+- **Asenkron işler:** Yok; derleme senkron ve idempotent (aynı girdi → aynı çıktı).
+
+## 13. Çapraz kesen konular
+
+- **Hata yönetimi:** Tüm hatalar `Diagnostic { severity, file, span, message, hints }` tipine çevrilir. Typst hataları Typst'in kendi ipuçlarıyla gelir. `--strict` uyarıları hataya çevirir (CI için). Panik yakalanır ve "bu bir tfw hatasıdır, şu dosyayla bildirin" mesajına dönüştürülür.
+- **Güvenlik:**
+  - Typst dosya erişimi proje köküyle sınırlı (`..` ile dışarı çıkılamaz); paketler yalnızca kendi klasörlerini okur.
+  - Ağ erişimi yalnızca Typst Universe paket indirme (HTTPS); `--offline` ile tamamen kapatılır.
+  - HTML kaçışlama IR serileştiricisinde zorunlu; ham HTML yalnızca `raw-html` ile ve derleme uyarısıyla.
+  - Çıktı yolları `dist/` dışına yazamaz (URL'den yol üretiminde doğrulama).
+  - Üretilen siteye uygun, sıkı bir `Content-Security-Policy` başlığı örnek Caddyfile'da (inline script/stil yok).
+  - Bağımlılıklar: `cargo-deny` (lisans + RustSec), Dependabot.
+- **Gözlemlenebilirlik:** `tracing` span'leri (sayfa, aşama). `--verbose`, `--timings` (en yavaş 10 sayfa ve aşama süreleri), `--format json`. Derleme raporu: sayfa sayısı, süre, önbellek isabet oranı, uyarılar.
+- **Yapılandırma:** §10.2. Öncelik: CLI > `TFW_*` ortam değişkeni > `[env.<ad>]` > `site.toml` > varsayılan. Bilinmeyen anahtar → hata (yazım hatası sessizce yutulmaz).
+- **Erişilebilirlik:** `<html lang>`, başlık sırası denetimi (h2'den h4'e atlama uyarısı), `alt`'sız görsel uyarısı, SVG'lerde `role="img"` + `aria-label`, dipnotlarda geri dönüş bağlantısı, "içeriğe atla" bağlantısı örnek temada.
+- **Test:**
+  - Birim: `tfw-html` serileştirme/kaçışlama (`proptest` ile rastgele girdiler), yönlendirme, yapılandırma.
+  - Snapshot (`insta`): her eleman için `tests/elements/<eleman>.typ` → `.html`. Her snapshot ayrıca `html5ever` ile ayrıştırılıp hatasızlığı denetlenir.
+  - Entegrasyon: `tests/sites/*` küçük siteler tam derlenir, `dist/` ağacı snapshot'lanır.
+  - Özellik testleri: "önbellekli derleme = temiz derleme", "iki derleme bayt bayt aynı" (FOG-4).
+  - Uçtan uca: `examples/romlab` CI'da derlenir, kırık bağlantı denetimi çalışır.
+  - Benchmark: `criterion` ile 1.000 sayfalık sentetik site; gerilemeler PR'da görünür.
+- **Dağıtım ve operasyon:**
+  - CI (GitHub Actions): `fmt`, `clippy -D warnings`, `test`, `cargo-deny`, örnek site derlemesi; Linux/macOS/Windows matrisi.
+  - Sürüm: etiket (`v0.x.y`) → `cargo-dist` ile hazır ikili dosyalar + `ghcr.io/efe-clk/tfw` Docker imajı.
+  - Site yayını: kökteki `Dockerfile` çok aşamalı: (1) `rust` imajında `tfw` derlenir (ya da hazır `tfw` imajı kullanılır), (2) `tfw build --env production`, (3) `caddy:2-alpine` imajına yalnızca `dist/` + `Caddyfile` kopyalanır. Coolify bu Dockerfile'ı doğrudan kullanır.
+
+## 14. Evrim ve genişleme yolu
+
+- **Büyüme eşikleri:**
+  - Site > 2.000 sayfa veya dev'de yeniden derleme > 1 s → indeks parçalama ve sayfa düzeyinde kalıcı önbellek ince ayarı.
+  - Birden fazla site aynı temayı kullanmaya başlarsa → temalar git deposu veya Typst paketi gibi sürümlü dağıtılır (`theme = "git+https://…#v1"`).
+- **Yeni özellik ekleme (kod içinde, eklenti sistemi yok — KR-11):** Yeni özellik `tfw`'nin kendisine eklenir ve yeni sürümle gelir. Kod, bunu kolaylaştıracak biçimde düzenlenir:
+  - `ElementHandler` tablosu: yeni Typst elemanı = `convert/` altında yeni modül.
+  - `Pass` ve `Generator` trait'leri: yeni IR dönüşümü veya yeni çıktı dosyası = yeni modül.
+  - `@tfw/web` paketi: yeni Typst tarafı yardımcılar (sürümlü).
+  - Her özellik `site.toml`'da bir ayarla açılır/kapanır.
+  - Şablon iskeletini Typst'te yazma (KR-7'nin yeniden değerlendirilmesi).
+- **Bakım ve güncelleme:** Typst güncellemesi KR-3 sürecine göre. Diğer bağımlılıklar Dependabot ile aylık. MSRV, Typst'in MSRV'sini izler. Kullanımdan kaldırma: bir küçük sürüm uyarı, sonraki büyük sürümde kaldırma.
+
+## 15. Riskler ve açık sorular
+
+**Riskler**
+
+| ID | Risk | Olasılık / etki | Önlem |
+|---|---|---|---|
+| R-1 | Typst iç API'leri (`Routines`, `realize`, introspector) yeni sürümde değişir | Yüksek / Orta | KR-3: sabitleme, `tfw-typst` izolasyonu, snapshot testleri |
+| R-2 | Typst ileride native kuralları zorunlu kılar veya `Output` trait'ini kapatır | Düşük / Yüksek | O sürüme geçilmez; Typst ekibiyle iletişim; son çare `typst-html`'in kararlı hale gelen kısmına geçiş (KR-1 yeniden değerlendirilir) |
+| R-3 | `html.*` kullanan Universe paketleri çalışmaz | Orta / Düşük | Net hata mesajı; `@tfw/web` karşılıkları |
+| R-4 | Görsel stil kaybı yazarı şaşırtır | Orta / Düşük | Belgeleme, `tfw check` bilgisi, `class`/`as-svg` |
+| R-5 | `lightningcss` hâlâ `1.0.0-alpha` sürüm numarasında | Orta / Düşük | Tam sürüm sabitleme; yalnızca `tfw-assets`'te; gerekirse CSS işleme kapatılabilir (dosya olduğu gibi kopyalanır) |
+| R-6 | Büyük derlemelerde bellek tükenmesi (makinede bir kez görüldü) | Orta / Orta | `comemo::evict`, `rayon` iş parçacığı sınırı (`--jobs`), Docker'da `-j` sınırı |
+| R-7 | Önbellek hatası eski içerik yayınlar | Düşük / Yüksek | Sürüm damgalı anahtarlar, "önbellekli = temiz" CI testi, `tfw build --no-cache` |
+| R-8 | Proje sahibi kodu okuyamadığı için gizli kalite sorunları | Orta / Orta | Katı CI kapıları, snapshot testleri, bu belge ve PLAN.md güncel tutulur |
+
+**Açık sorular**
+
+- [S-1] romlab.dev İngilizce sürüm de olacak mı, ne zaman? → Sahibi karar verir; çok dilli fazın önceliğini belirler.
+- [S-2] Site içi arama ilk yayında gerekli mi? → Sahibi; gerekmezse Faz 6'ya kalır.
+- [S-3] Kod deposu herkese açık mı olacak, lisans MIT mi Apache-2.0 mı? → Sahibi; CI ve dağıtım ayarlarını etkiler.
+- [S-4] romlab.dev için tasarım/tema hazır mı, yoksa örnek temayı biz mi tasarlayalım? → Sahibi; Faz 5'teki tema işinin boyutunu belirler.
+- [S-5] Sayfaların PDF sürümü isteniyor mu? → Sahibi; istenmezse FG-18 ertelenir.
+
+## 16. Uygulama aşamaları
+
+Her faz kendi içinde küçük adımlara bölünür (ayrıntı: `PLAN.md`). Her adımda `cargo build`, `cargo test`, `cargo clippy --all-targets -- -D warnings` temiz geçer ve commit atılır.
+
+1. **Faz 1 — Çekirdek dilim:** Workspace (6 crate), `tfw-html` IR + serileştirici, `TfwWorld`, derleme döngüsü, temel elemanlar (başlık, paragraf, vurgu, liste, bağlantı, kod), tanılama. `tfw build` tek bir `.typ` dosyasını HTML'e çevirir. — Bitti kriteri: snapshot testleri yeşil, prototipteki 5 doğrulama test olarak var.
+2. **Faz 2 — Tam eleman kapsamı:** Tablo, figür, görsel, alıntı, dipnot, içindekiler, çapraz referans, kaynakça, SVG yedeği, kod renklendirme, frontmatter, `@tfw/web` işaretleri. — Bitti kriteri: §10.5'teki her satırın snapshot testi var; HTML doğrulayıcısı hatasız.
+3. **Faz 3 — Site motoru:** `site.toml`, keşif ve yönlendirme, iki geçişli paralel derleme, site indeksi + `@tfw/web` veri API'si, koleksiyonlar, taksonomiler, sayfalama, taslaklar, şablonlar ve tema, `static/`, bağlantı denetimi, atomik yazım. — Bitti kriteri: `tests/sites/blog` tam derleniyor, iki derleme bayt bayt aynı.
+4. **Faz 4 — Geliştirici deneyimi:** `tfw new`, `tfw new-page`, `tfw dev` (canlı yenileme, hata ekranı), artımlı derleme ve disk önbelleği, `--timings`, `tfw check`, `tfw doctor`. — Bitti kriteri: kaydet → yenile p95 < 300 ms; "önbellekli = temiz" testi yeşil.
+5. **Faz 5 — Yayına hazır (romlab.dev canlı):** Varlık hattı (CSS, görsel, fingerprint), feed'ler, sitemap, robots, SEO/OG/JSON-LD, 404, yönlendirmeler, `tfw vendor`, `examples/romlab` + tema, Dockerfile + Caddyfile, CI, README ve Türkçe kullanım kılavuzu (`docs/`). — Bitti kriteri: romlab.dev Coolify'da yayında, Lighthouse ≥ 95.
+6. **Faz 6 — Gelişmiş özellikler:** Çok dillilik, arama (Pagefind), OG görsel üretimi, MathML, PDF sürümleri, hazır ikili sürümler (`cargo-dist`) ve `tfw` Docker imajı. — Bitti kriteri: her özellik için entegrasyon testi ve kullanım belgesi.
+
+## Revizyon geçmişi
+
+| Sürüm | Tarih | Değişiklik |
+|---|---|---|
+| 0.1 | 01.12.2026 | Aşama 0 araştırması: Typst 0.15.1 incelemesi, prototip doğrulaması, ilk mimari |
+| 0.2 | 01.12.2026 | Kapsamlı blueprint: DOM IR, 6 crate, iki geçişli artımlı derleme, `@tfw/web` API, varlık hattı, SEO/feed/arama/i18n, güvenlik, test ve dağıtım stratejisi, 6 fazlı plan. KR-11: eklenti sistemi yok, tek parça program |

@@ -14,7 +14,8 @@ It is shared infrastructure for all of the owner's sites; the first one is romla
 
 - The owner does not program; the project is developed entirely with Claude.
 - Talk to the owner in **Turkish**. Keep it short: what was done, then the next step.
-- Phase 1 is split into small steps; after each, report in one line what works and what is next.
+- Phases are split into small steps (`PLAN.md`); after each, report in one line what works and what is next.
+- The owner wants the tool comprehensive, advanced and stable — do not scope it down to a minimal MVP.
 - Ask before starting a new phase.
 
 ## Language rules
@@ -33,15 +34,22 @@ It is shared infrastructure for all of the owner's sites; the first one is romla
   `Routines` table with no HTML native rules, so semantic elements survive realization.
 - Unsupported elements and math fall back to `layout_frame` + `typst-svg` (inline SVG).
 - All `typst-*` crates are pinned with `=x.y.z` (currently `=0.15.1`). Upgrades are deliberate,
-  separate changes. Keep code touching Typst internals in one module (`tfw-core::engine`).
+  separate changes. Only `tfw-typst` may depend on `typst-*`; no Typst type leaks out of it.
+- **No plugin system.** `tfw` is one comprehensive program: every feature is built in and toggled
+  in `site.toml`. Never add loading of external code (Rust/WASM/script plugins). Internal traits
+  (`ElementHandler`, `Pass`, `Generator`) are for code organization only. Typst's own `plugin()`
+  keeps working because it is part of the Typst language.
 
 ## Layout
 
-```
-crates/tfw-core   World, compile loop, content → HTML, SVG fallback
-crates/tfw-site   site.toml, content scan, collections, templates, dist output
-crates/tfw-cli    the `tfw` binary (new, build, dev)
-examples/romlab   real example site
+```text
+crates/tfw-html     Typst-independent HTML DOM IR, safe serializer, pass infrastructure
+crates/tfw-typst    the only crate using typst-*: World, compile loop, converter, SVG, highlight
+crates/tfw-site     config, routing, site index, two-pass build, templates, generators, cache
+crates/tfw-assets   CSS processing, image variants, fingerprinting
+crates/tfw-server   `tfw dev`: axum, file watching, live reload
+crates/tfw-cli      the `tfw` binary
+examples/romlab     real example site
 ```
 
 ## Quality gates (every step)
