@@ -1,7 +1,7 @@
 # typst-for-web (tfw) — Blueprint
 
 - **Durum:** Taslak (onay bekliyor)
-- **Sürüm:** 0.5
+- **Sürüm:** 0.6
 - **Tarih:** 01.12.2026
 - **Kapsam:** `tfw` aracının tamamı: Typst entegrasyonu, HTML üretimi, site motoru, varlık (asset) hattı, geliştirme sunucusu, dağıtım ve uzun vadeli bakım.
 
@@ -188,7 +188,9 @@ flowchart TD
   ```
 - **İç yapı:**
   - `world.rs`: `TfwWorld`. Dosya erişimi proje köküyle sınırlı (`FsRoot`), font deposu (gömülü + `fonts/` + isteğe bağlı sistem), paketler (`typst-kit` Universe + yerel `vendor/` + sanal `@tfw`). Her dosya erişimi `deps` listesine kaydedilir (artımlı derleme için). `today()` = derleme tarihi (`SOURCE_DATE_EPOCH` desteklenir, FOG-4).
-  - `engine.rs`: `ROUTINES` (native kurallar: yalnızca `typst_layout::register`), `WebDocument: Output` (`Target::Html`), stabilize olana dek en fazla 5 tur derleme döngüsü, `ElementIntrospector` tabanlı introspector.
+  - `routines.rs`: `ROUTINES` (native kurallar: `typst_layout::register` (Paged, SVG yedeği için) + kendi Html kurallarımız).
+  - `rules.rs`: Html hedefi için satır içi işaretleme kuralları (aşağıdaki not).
+  - `engine.rs`: `WebDocument: Output` (`Target::Html`), stabilize olana dek en fazla 5 tur derleme döngüsü, `ElementIntrospector` tabanlı introspector.
   - `convert/`: Eleman başına bir modül (`heading.rs`, `list.rs`, `table.rs`…). `trait ElementHandler` ile kayıt tablosu; bilinmeyen eleman → SVG yedeği + uyarı.
   - `svg.rs`: `layout_frame` (Target::Paged) → `typst_svg::svg` → `em` birimli boyut, `role="img"`, `aria-label`. Aynı içerik için sonuç önbelleğe alınır.
   - `highlight.rs`, `frontmatter.rs` (Typst `Value` → JSON; `datetime` → ISO 8601), `diag.rs`.
@@ -510,7 +512,8 @@ Her şablona: `site` (yapılandırma + menü), `page` (alanlar + `content` HTML 
 | C: Kendi `Routines` + `Output` + dönüştürücü | Yüksek (prototiple doğrulandı) | Yüksek | Yüksek | Orta | ~3–5 bin satır | Claude yazar |
 | D: Pandoc ile Typst → HTML | Orta | Yüksek | Orta | Düşük | Dış bağımlılık | Kolay |
 
-- **Karar ve gerekçe:** C. Typst'in derleme hattı açık arayüzlerle kurulu: `Output` trait'i dışarıdan implement edilebiliyor, `LibraryBuilder::from_routines` kendi native kural tablomuzu kabul ediyor, `realize` native kural bulamadığı elemanı olduğu gibi bırakıyor, `ElementIntrospectorBuilder` herkese açık. Böylece kullanıcının show/set kuralları uygulanmış, ama `heading`, `list` gibi semantik elemanları korunmuş içerik elde edilir. D, Typst'in show kurallarını, paketlerini ve `context`'i değerlendiremez (H-2'yi karşılamaz).
+- **Karar ve gerekçe:** C. Typst'in derleme hattı açık arayüzlerle kurulu: `Output` trait'i dışarıdan implement edilebiliyor, `LibraryBuilder::from_routines` kendi native kural tablomuzu kabul ediyor, `realize` native kural bulamadığı elemanı olduğu gibi bırakıyor, `ElementIntrospectorBuilder` herkese açık. Böylece kullanıcının show/set kuralları uygulanmış, ama `heading`, `list` gibi semantik elemanları korunmuş içerik elde edilir.
+  **Satır içi elemanlar (Faz 1.4'te bulundu):** Paragraf gruplaması yalnızca metin, boşluk, `box` gibi birkaç tipi paragrafta tutar; `strong`, `emph`, `link`, satır içi `raw` vb. paragrafı böler. typst-html bunu kendi HTML elemanına çevirerek çözer. Biz Html hedefi için kendi native kurallarımızı kaydederiz: satır içi semantik eleman, ayrılmış `tfw-inline` etiketli bir `box`'a, blok varyantı (`raw`/`equation`/`quote` blok) `tfw-block` etiketli bir `block`'a sarılır. `realize` kutunun içine girmediği için eleman dönüştürücüye kullanıcı kuralları uygulanmış haliyle ulaşır; dönüştürücü işareti açıp `<strong>` vb. üretir. (Elemanı kendi native kuralından aynen döndürmek `realize`'ı sonsuz döngüye sokar; sarmalama bunu da önler.) `tfw-` önekli etiketler tfw'ye ayrılmıştır. D, Typst'in show kurallarını, paketlerini ve `context`'i değerlendiremez (H-2'yi karşılamaz).
 - **Sonuçlar:** HTML çıktısı tamamen bizde. Bedel: dönüştürücünün yazımı ve bakımı. Typst'in `html.*` modülü kullanılamaz; yerine `@tfw/web` (KR-8) sunulur.
 - **Not (Faz 1.3'te doğrulandı):** `typst-realize`, `typst-html`'e derleme zamanında bağımlıdır; yalnızca `HtmlElem` tipini tanımak için. Bu tip yalnızca `html` modülüyle oluşturulabilir ve biz o modülü tanımlamadığımız için bu kod yolu hiç çalışmaz. Yani `typst-html` ikili dosyaya girer ama HTML üretiminde kullanılmaz. Bizim kodumuzun `typst-html`'i veya `typst` ön yüz crate'ini doğrudan kullanmadığını bir test denetler (`crates/tfw-typst/tests/architecture.rs`).
 
@@ -710,3 +713,4 @@ Her faz kendi içinde küçük adımlara bölünür (ayrıntı: `PLAN.md`). Her 
 | 0.3 | 01.12.2026 | Sahibinin yanıtları: depo private (KS-6), arama ve PDF kesin özellik (KS-7), çok dillilik romlab'dan bağımsız (KS-8); S-1, S-2, S-3, S-5 kapandı |
 | 0.4 | 01.12.2026 | KS-9: bu depoda gerçek site üretilmez; romlab örneği yerine genel `examples/showcase` + `default` tema; S-4 kapandı |
 | 0.5 | 01.12.2026 | KR-1 notu: `typst-html`, `typst-realize` üzerinden dolaylı derleme bağımlılığı (kullanılmaz); paket indirme için `ureq` + rustls |
+| 0.6 | 01.12.2026 | KR-1: satır içi elemanların paragrafı bölmesi sorunu ve `tfw-inline`/`tfw-block` işaretli sarmalama çözümü |

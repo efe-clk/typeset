@@ -1,10 +1,10 @@
 //! Our own compiler routine table (architecture decision KR-1).
 //!
-//! It is identical to the one in the `typst` facade crate except for two
-//! things: it registers no HTML native show rules, so semantic elements such as
-//! headings and lists survive realization untouched, and it does not depend on
-//! `typst-html` at all. Paged native rules are registered because the SVG
-//! fallback lays content out with the paged target.
+//! It is identical to the one in the `typst` facade crate except that the HTML
+//! native show rules of `typst-html` are replaced by our own (see `rules.rs`),
+//! so semantic elements such as headings and lists survive realization. Paged
+//! native rules are registered because the SVG fallback lays content out with
+//! the paged target.
 
 use std::sync::LazyLock;
 
@@ -16,6 +16,7 @@ static ROUTINES: LazyLock<Routines> = LazyLock::new(|| Routines {
     rules: || {
         let mut rules = NativeRuleMap::new();
         typst_layout::register(&mut rules);
+        crate::rules::register(&mut rules);
         rules
     },
     eval_string: typst_eval::eval_string,

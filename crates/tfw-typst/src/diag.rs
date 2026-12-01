@@ -1,0 +1,104 @@
+//! Public, Typst-independent results and diagnostics.
+
+use typst_library::World;
+use typst_library::WorldExt;
+use typst_library::diag::{Severity as TypstSeverity, SourceDiagnostic};
+use typst_syntax::VirtualRoot;
+
+/// The outcome of compiling one page.
+#[derive(Debug)]
+pub struct Compiled {
+    /// The page, or the errors that prevented it.
+    pub output: Result<Page, Vec<Diagnostic>>,
+    /// Warnings, also present when compilation failed.
+    pub warnings: Vec<Diagnostic>,
+}
+
+/// A compiled page.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Page {
+    /// The page content as HTML nodes.
+    pub body: Vec<tfw_html::Node>,
+}
+
+/// How severe a diagnostic is.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Severity {
+    /// Compilation failed.
+    Error,
+    /// Compilation succeeded, but something deserves attention.
+    Warning,
+}
+
+/// An error or warning, with its position in the source if known.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Diagnostic {
+    /// Error or warning.
+    pub severity: Severity,
+    /// What went wrong.
+    pub message: String,
+    /// Suggestions for fixing it.
+    pub hints: Vec<String>,
+    /// Where it happened, if it can be attributed to a source position.
+    pub location: Option<SourceLocation>,
+}
+
+impl Diagnostic {
+    /// An error without a source position.
+    pub fn error(message: impl Into<String>) -> Self {
+        Self {
+            severity: Severity::Error,
+            message: message.into(),
+            hints: vec![],
+            location: None,
+        }
+    }
+}
+
+/// A position in a source file.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct SourceLocation {
+    /// The file: a path relative to the project root such as `content/a.typ`,
+    /// or `@preview/name:1.0.0/lib.typ` for package files.
+    pub file: String,
+    /// 1-based line.
+    pub line: usize,
+    /// 1-based column, in characters.
+    pub column: usize,
+}
+
+/// Converts Typst diagnostics into ours.
+pub(crate) fn convert(
+    world: &dyn World,
+    diags: impl IntoIterator<Item = SourceDiagnostic>,
+) -> Vec<Diagnostic> {
+    diags
+        .into_iter()
+        .map(|diag| Diagnostic {
+            severity: match diag.severity {
+                TypstSeverity::Error => Severity::Error,
+                TypstSeverity::Warning => Severity::Warning,
+            },
+            message: diag.message.to_string(),
+            hints: diag.hints.iter().map(|hint| hint.v.to_string()).collect(),
+            location: locate(world, &diag),
+        })
+        .collect()
+}
+
+fn locate(world: &dyn World, diag: &SourceDiagnostic) -> Option<SourceLocation> {
+    let id = diag.span.id()?;
+    let range = world.range(diag.span)?;
+    let source = world.source(id).ok()?;
+    let (line, column) = source.lines().byte_to_line_column(range.start)?;
+    let path = id.vpath().get_without_slash();
+    let file = match id.root() {
+        VirtualRoot::Project => path.to_owned(),
+        VirtualRoot::Package(spec) => format!("{spec}/{path}"),
+    };
+    Some(SourceLocation {
+        file,
+        line: line + 1,
+        column: column + 1,
+    })
+}

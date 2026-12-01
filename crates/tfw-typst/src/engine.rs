@@ -1,0 +1,250 @@
+//! Our compilation output type and the compile loop.
+//!
+//! Mirrors `typst::compile` from the facade crate, which we don't use, with
+//! [`WebDocument`] as the output: evaluate the main file once, then realize
+//! and convert repeatedly until all introspections (counters, queries, ...)
+//! stabilize.
+
+use std::num::NonZeroUsize;
+use std::path::Path;
+
+use comemo::{Track, Tracked};
+use ecow::{EcoString, EcoVec, eco_vec};
+use typst_library::World;
+use typst_library::diag::{SourceDiagnostic, SourceResult, StrResult, Warned};
+use typst_library::engine::{Engine, Route, Sink, Traced};
+use typst_library::foundations::{
+    Content, Label, Output, Selector, StyleChain, Target, TargetElem,
+};
+use typst_library::introspection::{
+    DocumentPosition, ElementIntrospector, EmptyIntrospector, Introspector, Location, MAX_ITERS,
+};
+use typst_library::model::Numbering;
+use typst_syntax::{Span, VirtualPath};
+use typst_utils::Protected;
+
+use crate::diag::{self, Compiled, Diagnostic, Page};
+use crate::world::{Environment, PageWorld};
+
+impl Environment {
+    /// Compiles one page. `path` is relative to the project root (or absolute
+    /// inside it).
+    pub fn compile_page(&self, path: &Path) -> Compiled {
+        let Some(world) = PageWorld::new(self, path) else {
+            return Compiled {
+                output: Err(vec![Diagnostic::error(format!(
+                    "`{}` is not inside the project root",
+                    path.display()
+                ))]),
+                warnings: Vec::new(),
+            };
+        };
+        let Warned { output, warnings } = compile(&world);
+        Compiled {
+            output: output
+                .map(|doc| Page { body: doc.nodes })
+                .map_err(|errors| diag::convert(&world, errors)),
+            warnings: diag::convert(&world, warnings),
+        }
+    }
+}
+
+/// The result of converting a Typst document to HTML.
+pub(crate) struct WebDocument {
+    pub(crate) nodes: Vec<tfw_html::Node>,
+    introspector: ElementIntrospector<()>,
+}
+
+impl WebDocument {
+    pub(crate) fn new(nodes: Vec<tfw_html::Node>, introspector: ElementIntrospector<()>) -> Self {
+        Self {
+            nodes,
+            introspector,
+        }
+    }
+}
+
+impl Output for WebDocument {
+    fn target() -> Target {
+        Target::Html
+    }
+
+    fn create(
+        engine: &mut Engine<'_>,
+        content: &Content,
+        styles: StyleChain<'_>,
+    ) -> SourceResult<Self> {
+        crate::convert::document(engine, content, styles)
+    }
+
+    fn introspector(&self) -> &dyn Introspector {
+        self
+    }
+}
+
+/// Compiles the world's main file.
+pub(crate) fn compile(world: &dyn World) -> Warned<SourceResult<WebDocument>> {
+    let mut sink = Sink::new();
+    let output =
+        compile_impl(world.track(), Traced::default().track(), &mut sink).map_err(deduplicate);
+    Warned {
+        output,
+        warnings: deduplicate(sink.warnings()),
+    }
+}
+
+fn compile_impl(
+    world: Tracked<'_, dyn World + '_>,
+    traced: Tracked<'_, Traced>,
+    sink: &mut Sink,
+) -> SourceResult<WebDocument> {
+    let library = world.library();
+    let base = StyleChain::new(&library.styles);
+    let target = TargetElem::target.set(Target::Html).wrap();
+    let styles = base.chain(&target);
+    let empty = EmptyIntrospector;
+
+    let main = world.main();
+    let main = world.source(main).map_err(|err| {
+        eco_vec![SourceDiagnostic::error(
+            Span::detached(),
+            EcoString::from(err)
+        )]
+    })?;
+
+    let content = typst_eval::eval(
+        world,
+        library,
+        traced,
+        sink.track_mut(),
+        Route::default().track(),
+        &main,
+    )?
+    .content();
+
+    let mut history: Vec<WebDocument> = Vec::with_capacity(MAX_ITERS - 1);
+    let document = loop {
+        let introspector: &dyn Introspector = history
+            .last()
+            .map_or(&empty, |doc| doc as &dyn Introspector);
+        let constraint = comemo::Constraint::new();
+        let mut subsink = Sink::new();
+        let mut engine = Engine {
+            library,
+            world,
+            introspector: Protected::new(introspector.track_with(&constraint)),
+            traced,
+            sink: subsink.track_mut(),
+            route: Route::default(),
+        };
+
+        let document = WebDocument::create(&mut engine, &content, styles)?;
+
+        if constraint.validate(document.introspector()) {
+            sink.extend_from_sink(subsink);
+            break document;
+        }
+
+        if history.len() == MAX_ITERS - 1 {
+            // Did not converge: explain which introspections kept changing.
+            let mut introspectors = [&empty as &dyn Introspector; MAX_ITERS + 1];
+            for (slot, doc) in introspectors[1..].iter_mut().zip(&history) {
+                *slot = doc;
+            }
+            introspectors[MAX_ITERS] = &document;
+            let warnings = typst_library::introspection::analyze(
+                world,
+                introspectors,
+                subsink.introspections(),
+            );
+            sink.extend_from_sink(subsink);
+            for warning in warnings {
+                sink.warn(warning);
+            }
+            break document;
+        }
+
+        history.push(document);
+    };
+
+    // Errors in show rules are delayed until the end.
+    let delayed = sink.delayed();
+    if !delayed.is_empty() {
+        return Err(delayed);
+    }
+
+    Ok(document)
+}
+
+/// Removes duplicate diagnostics (same span and message).
+fn deduplicate(mut diags: EcoVec<SourceDiagnostic>) -> EcoVec<SourceDiagnostic> {
+    let mut seen = std::collections::HashSet::new();
+    diags.retain(|d| seen.insert(typst_utils::hash128(&(&d.span, &d.message))));
+    diags
+}
+
+impl Introspector for WebDocument {
+    fn query(&self, selector: &Selector) -> EcoVec<Content> {
+        self.introspector.query(selector)
+    }
+
+    fn query_first(&self, selector: &Selector) -> Option<Content> {
+        self.introspector.query_first(selector)
+    }
+
+    fn query_unique(&self, selector: &Selector) -> StrResult<Content> {
+        self.introspector.query_unique(selector)
+    }
+
+    fn query_label(&self, label: Label) -> StrResult<&Content> {
+        self.introspector.query_label(label)
+    }
+
+    fn query_labelled(&self) -> EcoVec<Content> {
+        self.introspector.query_labelled()
+    }
+
+    fn query_count_before(&self, selector: &Selector, end: Location) -> usize {
+        self.introspector.query_count_before(selector, end)
+    }
+
+    fn label_count(&self, label: Label) -> usize {
+        self.introspector.label_count(label)
+    }
+
+    fn locator(&self, key: u128, base: Location) -> Option<Location> {
+        self.introspector.locator(key, base)
+    }
+
+    fn pages(&self, _: Location) -> Option<NonZeroUsize> {
+        None
+    }
+
+    fn page(&self, _: Location) -> Option<NonZeroUsize> {
+        None
+    }
+
+    fn position(&self, _: Location) -> Option<DocumentPosition> {
+        None
+    }
+
+    fn page_numbering(&self, _: Location) -> Option<&Numbering> {
+        None
+    }
+
+    fn page_supplement(&self, _: Location) -> Option<&Content> {
+        None
+    }
+
+    fn anchor(&self, _: Location) -> Option<&EcoString> {
+        None
+    }
+
+    fn document(&self, _: Location) -> Option<Location> {
+        None
+    }
+
+    fn path(&self, _: Location) -> Option<&VirtualPath> {
+        None
+    }
+}

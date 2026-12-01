@@ -1,0 +1,101 @@
+//! End-to-end tests of the compile pipeline through the public API.
+
+use std::fs;
+use std::path::Path;
+
+use tfw_typst::{Compiled, Environment, EnvironmentOptions, PackageOptions, Severity};
+
+/// Compiles `source` as `main.typ` in a fresh project.
+fn compile(source: &str) -> Compiled {
+    let dir = tempfile::tempdir().unwrap();
+    fs::write(dir.path().join("main.typ"), source).unwrap();
+    let mut options = EnvironmentOptions::new(dir.path());
+    options.packages = PackageOptions {
+        dirs: vec![],
+        cache: None,
+        online: false,
+    };
+    options.now = Some(0);
+    Environment::new(&options)
+        .unwrap()
+        .compile_page(Path::new("main.typ"))
+}
+
+/// Compiles and serializes the body, asserting there are no errors.
+fn html(source: &str) -> String {
+    let compiled = compile(source);
+    match compiled.output {
+        Ok(page) => tfw_html::serialize(&page.body),
+        Err(errors) => panic!("compilation failed: {errors:#?}"),
+    }
+}
+
+#[test]
+fn plain_paragraph() {
+    assert_eq!(html("Hello world"), "<p>Hello world</p>");
+}
+
+#[test]
+fn paragraphs_are_separated_by_blank_lines() {
+    assert_eq!(html("One\n\nTwo"), "<p>One</p>\n<p>Two</p>");
+}
+
+#[test]
+fn inline_semantics_do_not_split_paragraphs() {
+    assert_eq!(
+        html("a *b* c _d_ e"),
+        "<p>a <strong>b</strong> c <em>d</em> e</p>"
+    );
+}
+
+#[test]
+fn nested_inline_semantics() {
+    assert_eq!(
+        html("*bold _both_*"),
+        "<p><strong>bold <em>both</em></strong></p>"
+    );
+}
+
+#[test]
+fn user_show_rules_are_applied() {
+    assert_eq!(
+        html("#show strong: it => [!#it.body!]\na *b* c"),
+        "<p>a !b! c</p>"
+    );
+}
+
+#[test]
+fn introspection_converges() {
+    let source =
+        "#set heading(numbering: \"1.\")\n= A\n= B\n#context counter(heading).final().first()";
+    let compiled = compile(source);
+    let html = tfw_html::serialize(&compiled.output.unwrap().body);
+    assert!(html.ends_with("<p>2</p>"), "{html}");
+}
+
+#[test]
+fn errors_have_source_locations() {
+    let compiled = compile("ok\n#let x = ");
+    let errors = compiled.output.unwrap_err();
+    let location = errors[0].location.as_ref().unwrap();
+    assert_eq!(errors[0].severity, Severity::Error);
+    assert_eq!((location.file.as_str(), location.line), ("main.typ", 2));
+}
+
+#[test]
+fn unsupported_elements_warn() {
+    let compiled = compile("#rect()");
+    assert!(compiled.output.is_ok());
+    assert!(
+        compiled.warnings.iter().any(|w| w.message.contains("rect")),
+        "{:#?}",
+        compiled.warnings
+    );
+}
+
+#[test]
+fn page_outside_root_is_an_error() {
+    let dir = tempfile::tempdir().unwrap();
+    let env = Environment::new(&EnvironmentOptions::new(dir.path())).unwrap();
+    assert!(env.compile_page(Path::new("/etc/hostname")).output.is_err());
+}
