@@ -59,6 +59,7 @@ examples/showcase   generic example site exercising every feature
 cargo build
 cargo test
 cargo clippy --all-targets -- -D warnings
+cargo fmt --check
 ```
 
 - Every element mapping has an `insta` snapshot test: input `.typ` → expected HTML.

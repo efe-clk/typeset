@@ -1,0 +1,4 @@
+//! Site engine.
+//!
+//! Loads `site.toml`, discovers content, assigns URLs, builds the site index,
+//! orchestrates the two-pass build and writes the output directory.

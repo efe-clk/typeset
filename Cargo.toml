@@ -1,0 +1,56 @@
+[workspace]
+resolver = "3"
+members = ["crates/*"]
+
+[workspace.package]
+version = "0.1.0"
+edition = "2024"
+# Must stay >= the MSRV of the pinned Typst crates (0.15.1 requires 1.92).
+rust-version = "1.92"
+publish = false
+repository = "https://github.com/efe-clk/typst-for-web"
+
+[workspace.dependencies]
+# Internal crates
+tfw-html = { path = "crates/tfw-html" }
+tfw-typst = { path = "crates/tfw-typst" }
+tfw-site = { path = "crates/tfw-site" }
+tfw-assets = { path = "crates/tfw-assets" }
+tfw-server = { path = "crates/tfw-server" }
+
+# Typst: pinned to an exact version on purpose (see docs/ARCHITECTURE.md, KR-3).
+# Upgrade all of them together, deliberately, in a separate change.
+typst-library = "=0.15.1"
+typst-syntax = "=0.15.1"
+typst-eval = "=0.15.1"
+typst-realize = "=0.15.1"
+typst-layout = "=0.15.1"
+typst-svg = "=0.15.1"
+typst-utils = "=0.15.1"
+typst-kit = { version = "=0.15.1", default-features = false }
+# Versions required by the pinned Typst crates.
+comemo = "0.5.1"
+ecow = "0.2"
+
+# General
+clap = { version = "4.5", features = ["derive"] }
+
+[workspace.lints.rust]
+unsafe_code = "forbid"
+unused_qualifications = "warn"
+rust_2018_idioms = { level = "warn", priority = -1 }
+
+[workspace.lints.clippy]
+dbg_macro = "warn"
+todo = "warn"
+unimplemented = "warn"
+print_stdout = "warn"
+print_stderr = "warn"
+
+[profile.release]
+lto = "thin"
+codegen-units = 1
+
+# Typst is heavy; optimise dependencies even in debug builds so tests stay fast.
+[profile.dev.package."*"]
+opt-level = 2

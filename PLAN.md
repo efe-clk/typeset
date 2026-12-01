@@ -2,7 +2,7 @@
 
 Mimari ve kararlar: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md). Faz numaraları oradaki §16 ile aynıdır.
 
-Her adım bitince: `cargo build`, `cargo test`, `cargo clippy --all-targets -- -D warnings` temiz geçer ve küçük bir commit atılır.
+Her adım bitince: `cargo build`, `cargo test`, `cargo clippy --all-targets -- -D warnings`, `cargo fmt --check` temiz geçer ve küçük bir commit atılır.
 
 ## Faz 0 — Araştırma ve mimari ✅
 
@@ -15,7 +15,7 @@ Her adım bitince: `cargo build`, `cargo test`, `cargo clippy --all-targets -- -
 
 ## Faz 1 — Çekirdek dilim
 
-- [ ] 1.1 Workspace: `tfw-html`, `tfw-typst`, `tfw-site`, `tfw-assets`, `tfw-server`, `tfw-cli`; Typst crate'leri `=0.15.1`
+- [x] 1.1 Workspace: `tfw-html`, `tfw-typst`, `tfw-site`, `tfw-assets`, `tfw-server`, `tfw-cli`; Typst crate'leri `=0.15.1`
 - [ ] 1.2 `tfw-html`: DOM IR, güvenli serileştirici, kaçışlama testleri (`proptest`)
 - [ ] 1.3 `TfwWorld`: proje köküyle sınırlı dosya erişimi, gömülü fontlar, tarih (`SOURCE_DATE_EPOCH`)
 - [ ] 1.4 Derleme motoru: kendi `Routines` + `Output` + derleme döngüsü + introspector

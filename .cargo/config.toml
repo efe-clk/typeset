@@ -1,0 +1,4 @@
+# Compiling the Typst crates in parallel needs a lot of RAM; a fully parallel
+# build was OOM-killed on a 15 GB machine. Override with `cargo build -j N`.
+[build]
+jobs = 4
