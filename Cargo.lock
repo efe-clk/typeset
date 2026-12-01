@@ -2823,6 +2823,7 @@ dependencies = [
  "comemo",
  "ecow",
  "insta",
+ "roxmltree 0.21.2",
  "scraper",
  "tempfile",
  "tfw-html",

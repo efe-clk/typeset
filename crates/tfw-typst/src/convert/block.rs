@@ -1,14 +1,15 @@
 //! Block-level elements.
 
 use tfw_html::{Element, Node};
-use typst_library::diag::{SourceResult, warning};
+use typst_library::diag::{At, SourceResult, warning};
 use typst_library::foundations::{Content, NativeElement, Packed, Smart, StyleChain};
 use typst_library::introspection::{Counter, SplitLocator};
 use typst_library::layout::{AlignElem, BlockBody, BlockElem, PadElem};
+use typst_library::math::EquationElem;
 use typst_library::model::{
-    Attribution, BibliographyElem, CslIndentElem, Destination, EnumElem, FigureElem, HeadingElem,
-    LinkElem, LinkTarget, ListElem, OutlineElem, ParElem, ParbreakElem, QuoteElem, TableElem,
-    TermsElem,
+    Attribution, BibliographyElem, CslIndentElem, Destination, DividerElem, EnumElem, FigureElem,
+    HeadingElem, LinkElem, LinkTarget, ListElem, OutlineElem, ParElem, ParbreakElem, QuoteElem,
+    TableElem, TermsElem, TitleElem,
 };
 use typst_library::text::RawElem;
 use typst_library::visualize::ImageElem;
@@ -81,6 +82,14 @@ impl Converter<'_, '_> {
                 code = code.attr("class", format!("language-{lang}"));
             }
             out.push(Element::new("pre").child(code.text(raw_text(elem))).into());
+        } else if content.is::<DividerElem>() {
+            out.push(Element::new("hr").into());
+        } else if let Some(elem) = content.to_packed::<TitleElem>() {
+            // The document title; Typst headings start at `<h2>` (see `heading`).
+            let body = elem.resolve_body(styles).at(elem.span())?;
+            let children =
+                self.block_children(locator.next(&elem.span()), &body, styles, Mode::Fragment)?;
+            out.push(Element::new("h1").children(children).into());
         } else if let Some(elem) = content.to_packed::<BibliographyElem>() {
             out.push(self.bibliography(locator, elem, styles)?.into());
         } else if let Some(elem) = content.to_packed::<CslIndentElem>() {
@@ -92,6 +101,10 @@ impl Converter<'_, '_> {
                     .children(children)
                     .into(),
             );
+        } else if let Some(elem) = content.to_packed::<EquationElem>() {
+            if let Some(math) = self.equation(locator, elem, styles)? {
+                out.push(math.into());
+            }
         } else if let Some(elem) = content.to_packed::<OutlineElem>() {
             out.push(self.outline(locator, elem, styles)?.into());
         } else if let Some(elem) = content.to_packed::<TableElem>() {

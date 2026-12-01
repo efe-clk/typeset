@@ -470,9 +470,10 @@ Her şablona: `site` (yapılandırma + menü), `page` (alanlar + `content` HTML 
 | `line` (yatay, tam genişlik) | `<hr>` | Diğerleri → SVG |
 | `box`, `block`, `align`, `pad`, `h`, `v` | Sarmalayıcı yok; gövde işlenir (blok sarmalayıcıda satır içi içerik `<p>` olur); `h` → tek boşluk, `v` → hiçbir şey | Görsel düzen CSS'in işi (KR-5) |
 | `columns` | `<div class="columns">` | |
-| `math.equation` | `<span class="math">`/`<div class="math">` + SVG; ileride MathML | KR-6 |
-| Çizim (`rect`, `circle`, `curve`, `polygon`, `path`), `place`, `stack`, `rotate`, `scale`, `move` | inline SVG | |
-| Bilinmeyen eleman | inline SVG + uyarı | |
+| `math.equation` | `<span class="math">`/`<div class="math">` + SVG; numaralı denklemde numara HTML metni: `<span class="equation-number">`; ileride MathML | KR-6. Satır içi SVG `vertical-align` ile taban çizgisine oturur; `alt` yoksa `aria-label` denklemin düz metni |
+| Çizim (`rect`, `square`, `circle`, `ellipse`, `line`, `curve`, `polygon`), `place`, `stack`, `grid`, `columns`, `rotate`, `scale`, `skew`, `move`, `repeat`, `layout` | inline SVG; bloklar arasında `<div class="frame">` içinde | Uyarı yok. Siyah (`#000000`) `currentColor` olur (koyu tema). Görünür bir şey yoksa (`hide`) çıktı yok |
+| Bilinmeyen eleman | inline SVG + uyarı | `pagebreak`, `colbreak` sessizce atlanır |
+| `divider` / `title` | `<hr>` / `<h1>` | |
 | `metadata`, `counter.update`, `state.update` | hiçbir şey | Yalnızca introspection |
 | `pagebreak`, `colbreak`, `page` | yok sayılır | Uyarı |
 | `@tfw/web` işaretleri | `class` → `<div/span class>`, `raw-html` → ham HTML, `as-svg` → SVG | Etiket tabanlı (§7.7) |

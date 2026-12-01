@@ -10,6 +10,7 @@
 //! - `block.rs`: block-level elements
 //! - `media.rs`: images and figures
 //! - `refs.rs`: anchors, internal links, footnotes, outlines
+//! - `svg.rs`: the SVG fallback for math and drawings
 //! - `table.rs`: tables
 
 mod biblio;
@@ -17,13 +18,14 @@ mod block;
 mod inline;
 mod media;
 mod refs;
+mod svg;
 mod table;
 
 use std::collections::{HashMap, HashSet};
 
 use ecow::EcoString;
 use tfw_html::Node;
-use typst_library::diag::{SourceResult, warning};
+use typst_library::diag::SourceResult;
 use typst_library::engine::Engine;
 use typst_library::foundations::{Content, StyleChain};
 use typst_library::introspection::{
@@ -70,6 +72,7 @@ pub(crate) fn document(
         footnotes: HashMap::new(),
         figures: 0,
         citations: 0,
+        inline: false,
     };
     let mut nodes = converter.pairs(&mut locator, &pairs)?;
     if let Some(section) = converter.footnote_section(&mut locator, styles)? {
@@ -112,6 +115,9 @@ struct Converter<'a, 'e> {
     figures: usize,
     /// Citations seen so far, for their ids.
     citations: usize,
+    /// Whether output currently goes into a line of text (a paragraph or a
+    /// box) rather than between blocks.
+    inline: bool,
 }
 
 impl Converter<'_, '_> {
@@ -150,7 +156,11 @@ impl Converter<'_, '_> {
             body,
             styles,
         )?;
-        self.pairs(&mut locator, &pairs)
+        let outer = self.inline;
+        self.inline |= matches!(mode, Mode::Par);
+        let result = self.pairs(&mut locator, &pairs);
+        self.inline = outer;
+        result
     }
 
     /// Like [`Self::children`], for a new block: smart quote state starts over.
@@ -190,11 +200,11 @@ impl Converter<'_, '_> {
             });
         match result {
             Ok(true) => self.label_anchor(content, out, start),
-            Ok(false) => self.engine.sink.warn(warning!(
-                content.span(),
-                "{} is not supported in HTML output yet and was left out",
-                content.elem().name()
-            )),
+            Ok(false) => {
+                if let Err(errors) = self.fallback(locator, content, styles, out) {
+                    self.engine.delay::<()>(Err(errors));
+                }
+            }
             // Like errors in show rules: they may only exist because
             // introspection has not converged yet, so they are reported at
             // the end of compilation only if they persist.

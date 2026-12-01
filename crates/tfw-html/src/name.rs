@@ -19,18 +19,19 @@ impl fmt::Display for NameError {
 
 impl std::error::Error for NameError {}
 
-/// A lowercase HTML tag name such as `p` or `my-element`.
+/// A tag name such as `p`, `my-element` or (inside SVG) `clipPath`.
 #[derive(Debug, Clone, PartialEq, Eq, Hash)]
 pub struct TagName(String);
 
 impl TagName {
-    /// Validates a tag name: an ASCII lowercase letter followed by ASCII
-    /// lowercase letters, digits or `-`.
+    /// Validates a tag name: an ASCII letter followed by ASCII letters,
+    /// digits or `-`. Uppercase letters are for SVG names; HTML names are
+    /// lowercase by convention.
     pub fn new(name: impl Into<String>) -> Result<Self, NameError> {
         let name = name.into();
         let mut chars = name.chars();
-        let valid = chars.next().is_some_and(|c| c.is_ascii_lowercase())
-            && chars.all(|c| c.is_ascii_lowercase() || c.is_ascii_digit() || c == '-');
+        let valid = chars.next().is_some_and(|c| c.is_ascii_alphabetic())
+            && chars.all(|c| c.is_ascii_alphanumeric() || c == '-');
         if valid {
             Ok(Self(name))
         } else {
@@ -44,20 +45,18 @@ impl TagName {
     }
 }
 
-/// A lowercase HTML attribute name such as `href`, `data-id` or `aria-label`.
+/// An attribute name such as `href`, `aria-label` or (inside SVG) `viewBox`.
 #[derive(Debug, Clone, PartialEq, Eq, Hash)]
 pub struct AttrName(String);
 
 impl AttrName {
-    /// Validates an attribute name: an ASCII lowercase letter followed by ASCII
-    /// lowercase letters, digits, `-`, `_` or `:`.
+    /// Validates an attribute name: an ASCII letter followed by ASCII
+    /// letters, digits, `-`, `_` or `:`. Uppercase letters are for SVG names.
     pub fn new(name: impl Into<String>) -> Result<Self, NameError> {
         let name = name.into();
         let mut chars = name.chars();
-        let valid = chars.next().is_some_and(|c| c.is_ascii_lowercase())
-            && chars.all(|c| {
-                c.is_ascii_lowercase() || c.is_ascii_digit() || matches!(c, '-' | '_' | ':')
-            });
+        let valid = chars.next().is_some_and(|c| c.is_ascii_alphabetic())
+            && chars.all(|c| c.is_ascii_alphanumeric() || matches!(c, '-' | '_' | ':'));
         if valid {
             Ok(Self(name))
         } else {
@@ -77,28 +76,35 @@ mod tests {
 
     #[test]
     fn accepts_valid_tag_names() {
-        for name in ["p", "h1", "my-element"] {
+        for name in ["p", "h1", "my-element", "clipPath"] {
             assert!(TagName::new(name).is_ok(), "{name}");
         }
     }
 
     #[test]
     fn rejects_invalid_tag_names() {
-        for name in ["", "1h", "P", "a b", "a>", "x\"", "-x", "é"] {
+        for name in ["", "1h", "a b", "a>", "x\"", "-x", "é"] {
             assert!(TagName::new(name).is_err(), "{name}");
         }
     }
 
     #[test]
     fn accepts_valid_attr_names() {
-        for name in ["href", "data-id", "aria-label", "xml:lang", "x_y"] {
+        for name in [
+            "href",
+            "data-id",
+            "aria-label",
+            "xml:lang",
+            "x_y",
+            "viewBox",
+        ] {
             assert!(AttrName::new(name).is_ok(), "{name}");
         }
     }
 
     #[test]
     fn rejects_invalid_attr_names() {
-        for name in ["", "on click", "a=b", "a\"", "a>", "a/", "Href", "_x"] {
+        for name in ["", "on click", "a=b", "a\"", "a>", "a/", "_x"] {
             assert!(AttrName::new(name).is_err(), "{name}");
         }
     }

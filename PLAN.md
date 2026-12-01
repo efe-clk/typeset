@@ -23,7 +23,7 @@ Her adım bitince: `cargo build`, `cargo test`, `cargo clippy --all-targets -- -
 - [x] 1.6 Tanılama: dosya/satır/kaynak kesitli, renkli hata mesajları (`NO_COLOR` destekli)
 - [x] 1.7 `tfw render <dosya.typ>` tek dosyayı HTML'e çevirir (kalıcı yardımcı komut; `tfw build` site motoruyla Faz 3'te gelir)
 - [x] 1.8a Snapshot altyapısı (`insta`) + HTML doğrulayıcı (tarayıcı ayrıştırıcısıyla gidiş-dönüş testi)
-- [ ] 1.8b Prototipteki 5 doğrulamanın testleri (semantik, show kuralları, sayaç ✓; SVG → 2.5, frontmatter → 2.7)
+- [ ] 1.8b Prototipteki 5 doğrulamanın testleri (semantik, show kuralları, sayaç, SVG ✓; frontmatter → 2.7)
 
 ## Faz 2 — Tam eleman kapsamı
 
@@ -31,7 +31,7 @@ Her adım bitince: `cargo build`, `cargo test`, `cargo clippy --all-targets -- -
 - [x] 2.2 Dipnot (çift yönlü bağlantı, sayfa sonu bölümü), içindekiler, çapraz referans, iç bağlantılar, etiket → `id`, başlıklara otomatik `id`
 - [x] 2.3 Kaynakça (`cite`, `bibliography`): CSL stilleri, gruplanan atıflar, atıf ↔ kaynak çift yönlü bağlantı
 - [x] 2.4 Metin süslemeleri: altı çizili, üstü çizili, üst/alt simge, vurgulama, smallcaps
-- [ ] 2.5 SVG yedeği: matematik ve desteklenmeyen elemanlar, erişilebilirlik etiketleriyle
+- [x] 2.5 SVG yedeği: matematik (numara HTML olarak) ve desteklenmeyen elemanlar, erişilebilirlik etiketleriyle; `divider` → `<hr>`, `title` → `<h1>`
 - [ ] 2.6 Kod renklendirme (syntect + Typst highlighter), hazır açık/koyu tema CSS'i
 - [ ] 2.7 Frontmatter okuma ve doğrulama
 - [ ] 2.8 `@tfw/web` işaretleri: `class`, `raw-html`, `as-svg`
@@ -46,7 +46,7 @@ Her adım bitince: `cargo build`, `cargo test`, `cargo clippy --all-targets -- -
 - [ ] 3.6 Koleksiyonlar, sıralama, sayfalama
 - [ ] 3.7 Taksonomiler (etiket, kategori) ve terim sayfaları
 - [ ] 3.8 Taslaklar ve ileri tarihli yazılar
-- [ ] 3.9 IR geçişleri: anchor, dipnot, görsel, bağlantı, dış bağlantı
+- [ ] 3.9 IR geçişleri: anchor, dipnot, görsel, bağlantı, dış bağlantı, SVG glif tanımlarının sayfa içinde tekilleştirilmesi (şu an aynı `id` birden çok SVG'de tekrarlanabiliyor)
 - [ ] 3.10 Bağlantı denetimi, `static/` kopyalama, atomik `dist/` yazımı
 - [ ] 3.11 Tekrarlanabilirlik testi (iki derleme bayt bayt aynı)
 

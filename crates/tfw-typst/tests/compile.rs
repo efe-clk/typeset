@@ -3,6 +3,7 @@
 use std::fs;
 use std::path::Path;
 
+use tfw_html::Node;
 use tfw_typst::{Compiled, Environment, EnvironmentOptions, PackageOptions, Severity};
 
 /// Compiles `source` as `main.typ` in a fresh project.
@@ -83,14 +84,25 @@ fn errors_have_source_locations() {
 }
 
 #[test]
-fn unsupported_elements_warn() {
-    let compiled = compile("#rect()");
-    assert!(compiled.output.is_ok());
+fn unsupported_elements_become_svg_with_a_warning() {
+    let compiled = compile("#figure.caption[x]");
+    let page = compiled.output.unwrap();
+    assert!(matches!(&page.body[0], Node::Element(div) if div.get_attr("class") == Some("frame")));
     assert!(
-        compiled.warnings.iter().any(|w| w.message.contains("rect")),
+        compiled
+            .warnings
+            .iter()
+            .any(|w| w.message.contains("caption")),
         "{:#?}",
         compiled.warnings
     );
+}
+
+#[test]
+fn drawings_become_svg_without_a_warning() {
+    let compiled = compile("#rect()");
+    assert!(compiled.output.is_ok());
+    assert!(compiled.warnings.is_empty(), "{:#?}", compiled.warnings);
 }
 
 #[test]

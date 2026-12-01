@@ -5,6 +5,7 @@ use typst_library::diag::{SourceResult, warning};
 use typst_library::foundations::{Content, StyleChain};
 use typst_library::introspection::SplitLocator;
 use typst_library::layout::{BoxElem, HElem, VElem};
+use typst_library::math::EquationElem;
 use typst_library::model::{
     CiteGroup, CslLightElem, Destination, DirectLinkElem, EmphElem, FootnoteElem, LinkElem,
     QuoteElem, StrongElem,
@@ -137,6 +138,12 @@ impl Converter<'_, '_> {
             };
             let span = Element::new("span").attr("class", class);
             out.push(self.wrap(locator, span, &elem.body, styles)?.into());
+        } else if let Some(elem) = content.to_packed::<EquationElem>()
+            && !elem.block.get(styles)
+        {
+            if let Some(math) = self.equation(locator, elem, styles)? {
+                out.push(math.into());
+            }
         } else if let Some(elem) = content.to_packed::<SuperElem>() {
             let children = self.children(
                 locator.next(&elem.span()),
@@ -178,9 +185,11 @@ impl Converter<'_, '_> {
         } else if let Some(elem) = content.to_packed::<BoxElem>() {
             // Layout wrapper with no HTML meaning (KR-5): keep the content.
             if let Some(body) = elem.body.get_ref(styles) {
+                let outer = std::mem::replace(&mut self.inline, true);
                 let children =
-                    self.children(locator.next(&elem.span()), body, styles, Mode::Fragment)?;
-                out.extend(children);
+                    self.children(locator.next(&elem.span()), body, styles, Mode::Fragment);
+                self.inline = outer;
+                out.extend(children?);
             }
         } else {
             return Ok(false);
