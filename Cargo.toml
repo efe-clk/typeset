@@ -27,16 +27,26 @@ typst-realize = "=0.15.1"
 typst-layout = "=0.15.1"
 typst-svg = "=0.15.1"
 typst-utils = "=0.15.1"
-typst-kit = { version = "=0.15.1", default-features = false }
+typst-kit = { version = "=0.15.1", default-features = false, features = [
+    "datetime",
+    "embedded-fonts",
+    "scan-fonts",
+    "system-packages",
+    "universe-packages",
+] }
 # Versions required by the pinned Typst crates.
 comemo = "0.5.1"
 ecow = "0.2"
 
 # General
 clap = { version = "4.5", features = ["derive"] }
+thiserror = "2"
+# rustls + bundled root certificates: no system OpenSSL needed (portability, FOG-10).
+ureq = "3.5"
 
 # Testing
 proptest = "1.12"
+tempfile = "3"
 
 [workspace.lints.rust]
 unsafe_code = "forbid"

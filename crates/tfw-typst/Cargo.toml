@@ -22,3 +22,8 @@ typst-utils.workspace = true
 typst-kit.workspace = true
 comemo.workspace = true
 ecow.workspace = true
+thiserror.workspace = true
+ureq.workspace = true
+
+[dev-dependencies]
+tempfile.workspace = true

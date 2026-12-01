@@ -1,7 +1,7 @@
 # typst-for-web (tfw) — Blueprint
 
 - **Durum:** Taslak (onay bekliyor)
-- **Sürüm:** 0.4
+- **Sürüm:** 0.5
 - **Tarih:** 01.12.2026
 - **Kapsam:** `tfw` aracının tamamı: Typst entegrasyonu, HTML üretimi, site motoru, varlık (asset) hattı, geliştirme sunucusu, dağıtım ve uzun vadeli bakım.
 
@@ -141,7 +141,8 @@ flowchart TD
 | Katman | Teknoloji ve sürüm | Neden |
 |---|---|---|
 | Dil | Rust stable (MSRV: Typst'in MSRV'si, şu an 1.89+) | Typst ile aynı dil, tek ikili dosya, bellek güvenliği |
-| Typst çekirdeği | `typst-library`, `-syntax`, `-eval`, `-realize`, `-layout`, `-svg`, `-render`, `-pdf`, `-kit` `=0.15.1` | Kararlı çekirdek; `typst-html` hariç |
+| Typst çekirdeği | `typst-library`, `-syntax`, `-eval`, `-realize`, `-layout`, `-svg`, `-render`, `-pdf`, `-kit` `=0.15.1` | Kararlı çekirdek; `typst-html` doğrudan kullanılmaz (KR-1) |
+| Paket indirme | `ureq` 3.x (rustls + gömülü kök sertifikalar) | Sistem OpenSSL'i gerekmez: Docker, macOS, Windows'ta taşınabilir (FOG-10). typst-kit'in OpenSSL'li indiricisi yerine `Downloader` trait'i bununla uygulanır |
 | Şablon | `minijinja` 2.x | Jinja2 sözdizimi (yaygın bilgi), saf Rust, Armin Ronacher bakımında, kararlı API |
 | Paralellik | `rayon` 1.x | Sayfa başına veri paralelliği, olgun |
 | Dev sunucu | `axum` 0.8 + `tokio` 1.x + `notify` 8.x (debouncer) | Tokio ekosistemi fiilî standart; SSE/WebSocket desteği |
@@ -511,6 +512,7 @@ Her şablona: `site` (yapılandırma + menü), `page` (alanlar + `content` HTML 
 
 - **Karar ve gerekçe:** C. Typst'in derleme hattı açık arayüzlerle kurulu: `Output` trait'i dışarıdan implement edilebiliyor, `LibraryBuilder::from_routines` kendi native kural tablomuzu kabul ediyor, `realize` native kural bulamadığı elemanı olduğu gibi bırakıyor, `ElementIntrospectorBuilder` herkese açık. Böylece kullanıcının show/set kuralları uygulanmış, ama `heading`, `list` gibi semantik elemanları korunmuş içerik elde edilir. D, Typst'in show kurallarını, paketlerini ve `context`'i değerlendiremez (H-2'yi karşılamaz).
 - **Sonuçlar:** HTML çıktısı tamamen bizde. Bedel: dönüştürücünün yazımı ve bakımı. Typst'in `html.*` modülü kullanılamaz; yerine `@tfw/web` (KR-8) sunulur.
+- **Not (Faz 1.3'te doğrulandı):** `typst-realize`, `typst-html`'e derleme zamanında bağımlıdır; yalnızca `HtmlElem` tipini tanımak için. Bu tip yalnızca `html` modülüyle oluşturulabilir ve biz o modülü tanımlamadığımız için bu kod yolu hiç çalışmaz. Yani `typst-html` ikili dosyaya girer ama HTML üretiminde kullanılmaz. Bizim kodumuzun `typst-html`'i veya `typst` ön yüz crate'ini doğrudan kullanmadığını bir test denetler (`crates/tfw-typst/tests/architecture.rs`).
 
 ### KR-2: HTML ara katmanı (DOM IR) ve geçiş hattı
 
@@ -707,3 +709,4 @@ Her faz kendi içinde küçük adımlara bölünür (ayrıntı: `PLAN.md`). Her 
 | 0.2 | 01.12.2026 | Kapsamlı blueprint: DOM IR, 6 crate, iki geçişli artımlı derleme, `@tfw/web` API, varlık hattı, SEO/feed/arama/i18n, güvenlik, test ve dağıtım stratejisi, 6 fazlı plan. KR-11: eklenti sistemi yok, tek parça program |
 | 0.3 | 01.12.2026 | Sahibinin yanıtları: depo private (KS-6), arama ve PDF kesin özellik (KS-7), çok dillilik romlab'dan bağımsız (KS-8); S-1, S-2, S-3, S-5 kapandı |
 | 0.4 | 01.12.2026 | KS-9: bu depoda gerçek site üretilmez; romlab örneği yerine genel `examples/showcase` + `default` tema; S-4 kapandı |
+| 0.5 | 01.12.2026 | KR-1 notu: `typst-html`, `typst-realize` üzerinden dolaylı derleme bağımlılığı (kullanılmaz); paket indirme için `ureq` + rustls |
