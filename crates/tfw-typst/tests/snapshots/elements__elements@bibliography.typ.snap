@@ -1,0 +1,14 @@
+---
+source: crates/tfw-typst/tests/elements.rs
+expression: render(path)
+input_file: crates/tfw-typst/tests/elements/bibliography.typ
+---
+<p>Knuth wrote a classic <span class="citation" id="cite-1"><a href="#bib-1" role="doc-biblioref">[1]</a></span>. Turing came earlier <span class="citation" id="cite-2"><a href="#bib-1" role="doc-biblioref">[1]</a>, <a href="#bib-2" role="doc-biblioref">[2]</a></span>.</p>
+<p>As <span class="citation" id="cite-3"><a href="#bib-2" role="doc-biblioref">A. M. Turing [2]</a></span> showed, some numbers are not computable.</p>
+<section class="bibliography" role="doc-bibliography">
+<h2 id="references">References</h2>
+<ul>
+<li id="bib-1"><span class="prefix"><a href="#cite-1" role="doc-backlink">[1]</a></span> D. E. Knuth, <em>The Art of Computer Programming</em>. Addison-Wesley, 1968.</li>
+<li id="bib-2"><span class="prefix"><a href="#cite-2" role="doc-backlink">[2]</a></span> A. M. Turing, “On Computable Numbers,” <em>Proceedings of the London Mathematical Society</em>, 1936.</li>
+</ul>
+</section>

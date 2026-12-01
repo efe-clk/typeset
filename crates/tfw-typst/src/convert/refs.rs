@@ -1,4 +1,4 @@
-//! Anchors (`id`s), internal links, footnotes, outlines and references.
+//! Anchors (`id`s), internal links, footnotes and outlines.
 //!
 //! Every element that can be linked to gets an `id` and its location is
 //! recorded. Links look up the id assigned in the previous compile iteration
@@ -10,9 +10,7 @@ use tfw_html::{AttrName, Element, Node};
 use typst_library::diag::{At, SourceResult, warning};
 use typst_library::foundations::{Content, Context, NativeElement, Packed, StyleChain};
 use typst_library::introspection::{Introspector, Location, QueryIntrospection, SplitLocator};
-use typst_library::model::{
-    FigureElem, FootnoteElem, FootnoteEntry, OutlineElem, OutlineNode, RefElem,
-};
+use typst_library::model::{FigureElem, FootnoteElem, FootnoteEntry, OutlineElem, OutlineNode};
 use typst_syntax::Span;
 
 use super::{Converter, Mode};
@@ -213,22 +211,6 @@ impl Converter<'_, '_> {
             list = list.child(item);
         }
         Ok(list)
-    }
-
-    /// A reference (`@label`), as produced by Typst ("Figure 2", "Section 1.1").
-    pub(super) fn reference(
-        &mut self,
-        locator: &mut SplitLocator<'_>,
-        elem: &Packed<RefElem>,
-        styles: StyleChain<'_>,
-    ) -> SourceResult<Vec<Node>> {
-        let realized = elem.realize(self.engine, styles)?;
-        self.children(
-            locator.next(&elem.span()),
-            &realized,
-            styles,
-            Mode::Fragment,
-        )
     }
 }
 

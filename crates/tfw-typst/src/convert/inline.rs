@@ -6,7 +6,8 @@ use typst_library::foundations::{Content, StyleChain};
 use typst_library::introspection::SplitLocator;
 use typst_library::layout::{BoxElem, HElem, VElem};
 use typst_library::model::{
-    Destination, DirectLinkElem, EmphElem, FootnoteElem, LinkElem, QuoteElem, RefElem, StrongElem,
+    CiteGroup, CslLightElem, Destination, DirectLinkElem, EmphElem, FootnoteElem, LinkElem,
+    QuoteElem, StrongElem,
 };
 use typst_library::text::{
     LinebreakElem, RawElem, SmartQuoteElem, SmartQuotes, SpaceElem, SubElem, SuperElem, TextElem,
@@ -100,9 +101,17 @@ impl Converter<'_, '_> {
             out.push(a.children(children).into());
         } else if let Some(elem) = content.to_packed::<FootnoteElem>() {
             out.push(self.footnote(locator, elem, styles)?.into());
-        } else if let Some(elem) = content.to_packed::<RefElem>() {
-            let nodes = self.reference(locator, elem, styles)?;
-            out.extend(nodes);
+        } else if let Some(elem) = content.to_packed::<CiteGroup>() {
+            out.push(self.cite_group(locator, elem, styles)?.into());
+        } else if let Some(elem) = content.to_packed::<CslLightElem>() {
+            let children = self.children(
+                locator.next(&elem.span()),
+                &elem.body,
+                styles,
+                Mode::Fragment,
+            )?;
+            let span = Element::new("span").attr("class", "light");
+            out.push(span.children(children).into());
         } else if let Some(elem) = content.to_packed::<SuperElem>() {
             let children = self.children(
                 locator.next(&elem.span()),

@@ -6,8 +6,9 @@ use typst_library::foundations::{Content, NativeElement, Packed, Smart, StyleCha
 use typst_library::introspection::{Counter, SplitLocator};
 use typst_library::layout::{AlignElem, BlockBody, BlockElem, PadElem};
 use typst_library::model::{
-    Attribution, Destination, EnumElem, FigureElem, HeadingElem, LinkElem, LinkTarget, ListElem,
-    OutlineElem, ParElem, ParbreakElem, QuoteElem, TableElem, TermsElem,
+    Attribution, BibliographyElem, CslIndentElem, Destination, EnumElem, FigureElem, HeadingElem,
+    LinkElem, LinkTarget, ListElem, OutlineElem, ParElem, ParbreakElem, QuoteElem, TableElem,
+    TermsElem,
 };
 use typst_library::text::RawElem;
 use typst_library::visualize::ImageElem;
@@ -80,6 +81,17 @@ impl Converter<'_, '_> {
                 code = code.attr("class", format!("language-{lang}"));
             }
             out.push(Element::new("pre").child(code.text(raw_text(elem))).into());
+        } else if let Some(elem) = content.to_packed::<BibliographyElem>() {
+            out.push(self.bibliography(locator, elem, styles)?.into());
+        } else if let Some(elem) = content.to_packed::<CslIndentElem>() {
+            let mut children = Vec::new();
+            self.block_wrapper(locator, &elem.body, styles, &mut children)?;
+            out.push(
+                Element::new("div")
+                    .attr("class", "indent")
+                    .children(children)
+                    .into(),
+            );
         } else if let Some(elem) = content.to_packed::<OutlineElem>() {
             out.push(self.outline(locator, elem, styles)?.into());
         } else if let Some(elem) = content.to_packed::<TableElem>() {

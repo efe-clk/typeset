@@ -458,7 +458,7 @@ Her şablona: `site` (yapılandırma + menü), `page` (alanlar + `content` HTML 
 | `list` / `enum` / `terms` | `<ul>` / `<ol start>` / `<dl>` | `enum` özel numaraları `value` ile |
 | `link` | `<a href>` | Dış: `rel="noopener"`; iç: denetlenir |
 | `ref` | `<a href="#id">` veya başka sayfaya | Metni Typst üretir ("Şekil 2") |
-| `cite` / `bibliography` | `<a href="#ref-x">` / `<section class="bibliography"><ol>` | Typst'in stil motoru metni üretir |
+| `cite` / `bibliography` | `<span class="citation" id="cite-N"><a href="#bib-N" role="doc-biblioref">` / `<section class="bibliography" role="doc-bibliography"><ul><li id="bib-N">` + ilk atıfa geri bağlantı | Metni Typst'in CSL motoru üretir; yan yana atıflar tek grupta; temanın `ul` işaretlerini gizlemesi gerekir |
 | `raw` (inline / blok) | `<code>` / `<pre><code class="language-x">` | Highlighting: `<span class="hl-…">` |
 | `table` | `<table>`, `<thead>`, `<tbody>`, `<tfoot>`, `<th scope>`, `<td colspan rowspan>` | |
 | `grid` | `<div class="grid">` + içerik | Basit ızgara HTML'de; karmaşık hizalama → SVG |

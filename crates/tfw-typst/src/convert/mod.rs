@@ -6,11 +6,13 @@
 //! are realized lazily, one level at a time, like `typst-html` does.
 //!
 //! - `inline.rs`: text and inline-level elements
+//! - `biblio.rs`: citations and bibliographies
 //! - `block.rs`: block-level elements
 //! - `media.rs`: images and figures
-//! - `refs.rs`: anchors, internal links, footnotes, outlines, references
+//! - `refs.rs`: anchors, internal links, footnotes, outlines
 //! - `table.rs`: tables
 
+mod biblio;
 mod block;
 mod inline;
 mod media;
@@ -67,6 +69,7 @@ pub(crate) fn document(
         used_ids: HashSet::new(),
         footnotes: HashMap::new(),
         figures: 0,
+        citations: 0,
     };
     let mut nodes = converter.pairs(&mut locator, &pairs)?;
     if let Some(section) = converter.footnote_section(&mut locator, styles)? {
@@ -107,6 +110,8 @@ struct Converter<'a, 'e> {
     footnotes: HashMap<Location, usize>,
     /// Figures seen so far, for ids of unlabelled figures.
     figures: usize,
+    /// Citations seen so far, for their ids.
+    citations: usize,
 }
 
 impl Converter<'_, '_> {

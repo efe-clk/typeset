@@ -17,7 +17,8 @@ use typst_library::foundations::{
 use typst_library::layout::{BlockBody, BlockElem, BoxElem};
 use typst_library::math::EquationElem;
 use typst_library::model::{
-    CiteGroup, DirectLinkElem, EmphElem, FootnoteElem, LinkElem, QuoteElem, RefElem, StrongElem,
+    CiteGroup, CslLightElem, DirectLinkElem, EmphElem, FootnoteElem, LinkElem, QuoteElem, RefElem,
+    StrongElem,
 };
 use typst_library::text::{
     HighlightElem, OverlineElem, RawElem, SmallcapsElem, StrikeElem, SubElem, SuperElem,
@@ -63,9 +64,12 @@ pub(crate) fn register(rules: &mut NativeRuleMap) {
     rules.register::<StrikeElem>(Html, |elem, _, _| Ok(inline(elem.clone().pack())));
     rules.register::<HighlightElem>(Html, |elem, _, _| Ok(inline(elem.clone().pack())));
     rules.register::<SmallcapsElem>(Html, |elem, _, _| Ok(inline(elem.clone().pack())));
-    rules.register::<RefElem>(Html, |elem, _, _| Ok(inline(elem.clone().pack())));
+    // A reference turns into a link, or into a citation that realization
+    // then groups with neighbouring ones, like in `typst-html`.
+    rules.register::<RefElem>(Html, |elem, engine, styles| elem.realize(engine, styles));
     rules.register::<CiteGroup>(Html, |elem, _, _| Ok(inline(elem.clone().pack())));
     rules.register::<FootnoteElem>(Html, |elem, _, _| Ok(inline(elem.clone().pack())));
+    rules.register::<CslLightElem>(Html, |elem, _, _| Ok(inline(elem.clone().pack())));
 
     // Elements that are inline or block depending on a field.
     rules.register::<RawElem>(Html, |elem, _, styles| {
