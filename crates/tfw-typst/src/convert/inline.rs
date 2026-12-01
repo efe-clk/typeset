@@ -10,7 +10,8 @@ use typst_library::model::{
     QuoteElem, StrongElem,
 };
 use typst_library::text::{
-    LinebreakElem, RawElem, SmartQuoteElem, SmartQuotes, SpaceElem, SubElem, SuperElem, TextElem,
+    HighlightElem, LinebreakElem, OverlineElem, RawElem, SmallcapsElem, SmartQuoteElem,
+    SmartQuotes, SpaceElem, StrikeElem, SubElem, SuperElem, TextElem, UnderlineElem,
 };
 
 use super::{Converter, Mode};
@@ -112,6 +113,30 @@ impl Converter<'_, '_> {
             )?;
             let span = Element::new("span").attr("class", "light");
             out.push(span.children(children).into());
+        } else if let Some(elem) = content.to_packed::<UnderlineElem>() {
+            let span = Element::new("span").attr("class", "underline");
+            out.push(self.wrap(locator, span, &elem.body, styles)?.into());
+        } else if let Some(elem) = content.to_packed::<OverlineElem>() {
+            let span = Element::new("span").attr("class", "overline");
+            out.push(self.wrap(locator, span, &elem.body, styles)?.into());
+        } else if let Some(elem) = content.to_packed::<StrikeElem>() {
+            out.push(
+                self.wrap(locator, Element::new("s"), &elem.body, styles)?
+                    .into(),
+            );
+        } else if let Some(elem) = content.to_packed::<HighlightElem>() {
+            out.push(
+                self.wrap(locator, Element::new("mark"), &elem.body, styles)?
+                    .into(),
+            );
+        } else if let Some(elem) = content.to_packed::<SmallcapsElem>() {
+            let class = if elem.all.get(styles) {
+                "smallcaps all"
+            } else {
+                "smallcaps"
+            };
+            let span = Element::new("span").attr("class", class);
+            out.push(self.wrap(locator, span, &elem.body, styles)?.into());
         } else if let Some(elem) = content.to_packed::<SuperElem>() {
             let children = self.children(
                 locator.next(&elem.span()),
@@ -161,6 +186,18 @@ impl Converter<'_, '_> {
             return Ok(false);
         }
         Ok(true)
+    }
+
+    /// `element` with `body` converted as its children.
+    fn wrap(
+        &mut self,
+        locator: &mut SplitLocator<'_>,
+        element: Element,
+        body: &Content,
+        styles: StyleChain<'_>,
+    ) -> SourceResult<Element> {
+        let children = self.children(locator.next(&body.span()), body, styles, Mode::Fragment)?;
+        Ok(element.children(children))
     }
 }
 

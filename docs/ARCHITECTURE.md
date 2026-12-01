@@ -451,10 +451,10 @@ Her şablona: `site` (yapılandırma + menü), `page` (alanlar + `content` HTML 
 | `linebreak` | `<br>` | |
 | `strong` / `emph` | `<strong>` / `<em>` | |
 | `smartquote` | `“ ” ‘ ’` | Dile göre |
-| `underline`, `strike`, `overline` | `<u>`, `<s>`, `<span class="overline">` | |
+| `underline`, `strike`, `overline` | `<span class="underline">`, `<s>`, `<span class="overline">` | `<u>` modern HTML'de altı çizili değil, "açıklama" anlamı taşır; bu yüzden sınıf kullanılır |
 | `sub`, `super` | `<sub>`, `<sup>` | |
-| `highlight` | `<mark>` | |
-| `smallcaps` | `<span class="smallcaps">` | |
+| `highlight` | `<mark>` | `fill` rengi aktarılmaz; renk temadan |
+| `smallcaps` | `<span class="smallcaps">` (`all: true` → `class="smallcaps all"`) | Görünüm tema CSS'inden; satır içi stil yazılmaz |
 | `list` / `enum` / `terms` | `<ul>` / `<ol start>` / `<dl>` | `enum` özel numaraları `value` ile |
 | `link` | `<a href>` | Dış: `rel="noopener"`; iç: denetlenir |
 | `ref` | `<a href="#id">` veya başka sayfaya | Metni Typst üretir ("Şekil 2") |
