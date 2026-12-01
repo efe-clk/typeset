@@ -370,6 +370,7 @@ tfw build [--drafts] [--future] [--base-url <url>] [--env production] [--format 
 tfw dev [--port 1111] [--open] [--drafts]
 tfw check [--external]              Derler, bağlantıları ve erişilebilirliği denetler, yazmaz
 tfw new-page <yol> [--collection]   Frontmatter'lı yeni sayfa
+tfw render <dosya.typ> [--root] [--offline]   Tek dosyanın HTML gövdesini yazar (hata ayıklama)
 tfw vendor                          Kullanılan paketleri vendor/packages/'a indirir
 tfw clean                           dist/ ve .tfw/ temizler
 tfw doctor                          Ortamı denetler (sürüm, fontlar, paket önbelleği)

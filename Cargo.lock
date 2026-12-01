@@ -2783,9 +2783,14 @@ version = "0.1.0"
 name = "tfw-cli"
 version = "0.1.0"
 dependencies = [
+ "anstream",
+ "anstyle",
  "clap",
+ "tempfile",
+ "tfw-html",
  "tfw-server",
  "tfw-site",
+ "tfw-typst",
 ]
 
 [[package]]

@@ -65,6 +65,10 @@ pub struct SourceLocation {
     pub line: usize,
     /// 1-based column, in characters.
     pub column: usize,
+    /// The text of that line, without the line break.
+    pub line_text: String,
+    /// How many characters of the line the problem spans (at least 1).
+    pub length: usize,
 }
 
 /// Converts Typst diagnostics into ours.
@@ -90,7 +94,15 @@ fn locate(world: &dyn World, diag: &SourceDiagnostic) -> Option<SourceLocation> 
     let id = diag.span.id()?;
     let range = world.range(diag.span)?;
     let source = world.source(id).ok()?;
-    let (line, column) = source.lines().byte_to_line_column(range.start)?;
+    let lines = source.lines();
+    let (line, column) = lines.byte_to_line_column(range.start)?;
+    let line_range = lines.line_to_range(line)?;
+    let line_text = source.text()[line_range.clone()].trim_end_matches(['\n', '\r']);
+    let end = range.end.min(line_range.start + line_text.len());
+    let length = source
+        .text()
+        .get(range.start..end)
+        .map_or(1, |s| s.chars().count().max(1));
     let path = id.vpath().get_without_slash();
     let file = match id.root() {
         VirtualRoot::Project => path.to_owned(),
@@ -100,5 +112,7 @@ fn locate(world: &dyn World, diag: &SourceDiagnostic) -> Option<SourceLocation> 
         file,
         line: line + 1,
         column: column + 1,
+        line_text: line_text.to_owned(),
+        length,
     })
 }

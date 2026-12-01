@@ -1,0 +1,57 @@
+//! `tfw render` end to end: output, diagnostics and exit codes.
+
+use std::fs;
+use std::process::{Command, Output};
+
+fn tfw(dir: &std::path::Path, args: &[&str]) -> Output {
+    Command::new(env!("CARGO_BIN_EXE_tfw"))
+        .args(args)
+        .current_dir(dir)
+        .env("NO_COLOR", "1")
+        .output()
+        .unwrap()
+}
+
+#[test]
+fn renders_html_to_stdout() {
+    let dir = tempfile::tempdir().unwrap();
+    fs::write(dir.path().join("a.typ"), "= Title\n\nSome *bold* text.").unwrap();
+    let out = tfw(dir.path(), &["render", "a.typ", "--offline"]);
+    assert_eq!(out.status.code(), Some(0));
+    assert_eq!(
+        String::from_utf8(out.stdout).unwrap(),
+        "<h2>Title</h2>\n<p>Some <strong>bold</strong> text.</p>\n"
+    );
+}
+
+#[test]
+fn compile_error_exits_with_1_and_points_at_the_source() {
+    let dir = tempfile::tempdir().unwrap();
+    fs::write(dir.path().join("bad.typ"), "ok\n#let x = ").unwrap();
+    let out = tfw(dir.path(), &["render", "bad.typ", "--offline"]);
+    assert_eq!(out.status.code(), Some(1));
+    let stderr = String::from_utf8(out.stderr).unwrap();
+    assert!(stderr.contains("error: "), "{stderr}");
+    assert!(stderr.contains("--> bad.typ:2:9"), "{stderr}");
+    assert!(out.stdout.is_empty());
+}
+
+#[test]
+fn missing_root_exits_with_2() {
+    let dir = tempfile::tempdir().unwrap();
+    let out = tfw(dir.path(), &["render", "a.typ", "--root", "does-not-exist"]);
+    assert_eq!(out.status.code(), Some(2));
+}
+
+#[test]
+fn invalid_source_date_epoch_exits_with_2() {
+    let dir = tempfile::tempdir().unwrap();
+    fs::write(dir.path().join("a.typ"), "x").unwrap();
+    let out = Command::new(env!("CARGO_BIN_EXE_tfw"))
+        .args(["render", "a.typ", "--offline"])
+        .current_dir(dir.path())
+        .env("SOURCE_DATE_EPOCH", "yesterday")
+        .output()
+        .unwrap();
+    assert_eq!(out.status.code(), Some(2));
+}

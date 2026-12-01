@@ -15,6 +15,13 @@ name = "tfw"
 path = "src/main.rs"
 
 [dependencies]
+tfw-html.workspace = true
+tfw-typst.workspace = true
 tfw-site.workspace = true
 tfw-server.workspace = true
+anstream.workspace = true
+anstyle.workspace = true
 clap.workspace = true
+
+[dev-dependencies]
+tempfile.workspace = true
