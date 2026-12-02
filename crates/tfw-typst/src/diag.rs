@@ -71,6 +71,7 @@ pub fn content_hash(bytes: &[u8]) -> String {
 
 /// How severe a diagnostic is.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
+#[serde(rename_all = "lowercase")]
 pub enum Severity {
     /// Compilation failed.
     Error,

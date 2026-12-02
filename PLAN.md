@@ -58,7 +58,8 @@ Her adım bitince: `cargo build`, `cargo test`, `cargo clippy --all-targets -- -
 - [x] 4.3 Tarayıcıda hata ekranı (SSE `errors` olayı, Shadow DOM paneli, sonradan bağlanana da gider; başsız Chromium ile görsel olarak doğrulandı), son başarılı çıktıyı sunmaya devam
 - [x] 4.4 Artımlı derleme: sayfa başına bağımlılık kaydı (yol + BLAKE3), `.tfw/cache/pages/` disk önbelleği (ortam parmak izi, `site` verisi duyarlı; site verisi ya da tarih kullananlar ve hatalılar hariç), `--no-cache`; `tfw dev` de aynı önbelleği kullanır
 - [x] 4.5 "Önbellekli = temiz derleme" testi (`crates/tfw-site/tests/cached_equals_clean.rs`): deneme blogunun kopyasında 13 tür değişiklik, her adımda bütün çıktı baytları, hatalar ve uyarılar aynı; önbelleğe sokulan kasıtlı hatalarla testin onları yakaladığı doğrulandı
-- [ ] 4.6 `tfw check`, `tfw doctor`, `tfw clean`, `--timings`, `--format json`
+- [x] 4.6 `tfw doctor` (site.toml, içerik, şablonlar, çıktı klasörü, fontlar, paket klasörleri, önbellek), `tfw clean` (yalnızca site içi), `--timings` (aşamalar + en yavaş 10 sayfa), `--format json`, `--strict`; kaydet → yenile ölçüldü: p95 129 ms (hedef < 300 ms)
+- [ ] 4.7 `tfw check` ek denetimleri: dış bağlantılar (`--external`, eşzamanlı, zaman aşımlı, önbellekli), erişilebilirlik (alt metinsiz görsel, başlık sırası atlaması, boş bağlantı metni)
 
 ## Faz 5 — Yayına hazır
 

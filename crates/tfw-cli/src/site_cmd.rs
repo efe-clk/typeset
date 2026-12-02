@@ -2,16 +2,16 @@
 //! build also writes it.
 
 use std::io::Write;
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 use std::process::ExitCode;
-use std::time::Instant;
+use std::time::{Duration, Instant};
 
 use tfw_site::config::Override;
 use tfw_site::output::DEFAULT_OUT_DIR;
 use tfw_site::site::Exclusion;
 use tfw_site::{LoadOptions, Site, SiteOptions};
 
-use crate::{EXIT_FAILED, report};
+use crate::{EXIT_FAILED, EXIT_SETUP, report};
 
 /// Options shared by `tfw check` and `tfw build`.
 #[derive(Debug, clap::Args)]
@@ -52,6 +52,25 @@ pub(crate) struct SiteArgs {
     /// Compile every page, without the page cache in `.tfw/cache/`.
     #[arg(long)]
     no_cache: bool,
+
+    /// Fail on warnings too, not only on errors (for CI).
+    #[arg(long)]
+    strict: bool,
+
+    /// Show how long each phase and the slowest pages took.
+    #[arg(long)]
+    timings: bool,
+
+    /// How to report: `human` (on stderr) or `json` (one object on stdout).
+    #[arg(long, value_enum, default_value_t = Format::Human)]
+    format: Format,
+}
+
+/// How `tfw check` and `tfw build` report.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, clap::ValueEnum)]
+pub(crate) enum Format {
+    Human,
+    Json,
 }
 
 #[derive(Debug, clap::Args)]
@@ -117,68 +136,183 @@ pub(crate) fn has_base_url(args: &SiteArgs) -> bool {
 
 fn run(args: &SiteArgs, out: Option<&PathBuf>) -> ExitCode {
     let started = Instant::now();
+    let json = args.format == Format::Json;
+    let setup_error = |message: &str| {
+        if json {
+            let errors = [tfw_typst::Diagnostic::error(message)];
+            print_json(&serde_json::json!({ "status": "setup-error", "errors": errors }));
+            ExitCode::from(EXIT_SETUP)
+        } else {
+            report::setup_error(message)
+        }
+    };
     let (root, options) = match site_options(args, "production") {
         Ok(found) => found,
-        Err(message) => return report::setup_error(&message),
+        Err(message) => return setup_error(&message),
     };
     let site = match Site::load(&root, &options) {
         Ok(site) => site,
-        Err(err) => return report::setup_error(&err.to_string()),
+        Err(err) => return setup_error(&err.to_string()),
     };
+    let loaded = started.elapsed();
 
-    let build = site.build();
-    report::diagnostics(&build.warnings);
-    report::diagnostics(&build.errors);
-    let errors = &build.errors;
-    let output = &build.output;
+    let mut build = site.build();
+    let mut timings = build.timings.phases.clone();
+    timings.insert(0, ("load", loaded));
+    // With --strict, warnings fail the build like errors.
+    let failed = !build.errors.is_empty() || (args.strict && !build.warnings.is_empty());
 
-    let mut summary = format!(
-        "{} {} pages: {} errors, {} warnings",
-        if out.is_some() { "built" } else { "checked" },
-        site.content.pages.len(),
-        errors.len(),
-        build.warnings.len()
-    );
-    let count = |reason| {
-        build
+    let mut written = None;
+    if let (Some(out), Some(output), false) = (out, &build.output, failed) {
+        let writing = Instant::now();
+        match output.write(&site, out) {
+            Ok(()) => written = Some(output.files.len()),
+            Err(message) => build.errors.push(tfw_typst::Diagnostic::error(message)),
+        }
+        timings.push(("write", writing.elapsed()));
+    }
+    let failed = failed || !build.errors.is_empty();
+    let total = started.elapsed();
+
+    if json {
+        let excluded: Vec<_> = build
             .excluded
             .iter()
-            .filter(|page| page.reason == reason)
-            .count()
-    };
-    if build.cached > 0 {
-        summary += &format!(" ({} from the cache)", build.cached);
-    }
-    let (drafts, future) = (count(Exclusion::Draft), count(Exclusion::Future));
-    if drafts + future > 0 {
-        summary +=
-            &format!("; left out: {drafts} drafts (--drafts), {future} future pages (--future)");
-    }
-
-    let mut code = if errors.is_empty() {
-        ExitCode::SUCCESS
+            .map(|page| {
+                serde_json::json!({
+                    "path": slash(&page.path),
+                    "reason": match page.reason {
+                        Exclusion::Draft => "draft",
+                        Exclusion::Future => "future",
+                    },
+                })
+            })
+            .collect();
+        let mut summary = serde_json::json!({
+            "status": if failed { "failed" } else { "ok" },
+            "pages": site.content.pages.len(),
+            "cached": build.cached,
+            "excluded": excluded,
+            "errors": build.errors,
+            "warnings": build.warnings,
+        });
+        if let Some(out) = out {
+            summary["output"] = serde_json::json!({
+                "dir": slash(out),
+                "files": written,
+            });
+        }
+        if args.timings {
+            summary["timings"] = serde_json::json!({
+                "total_ms": millis(total),
+                "phases": timings
+                    .iter()
+                    .map(|(name, time)| serde_json::json!({ "name": name, "ms": millis(*time) }))
+                    .collect::<Vec<_>>(),
+                "pages": build.timings.pages
+                    .iter()
+                    .map(|(path, time)| serde_json::json!({ "path": slash(path), "ms": millis(*time) }))
+                    .collect::<Vec<_>>(),
+            });
+        }
+        print_json(&summary);
     } else {
-        ExitCode::from(EXIT_FAILED)
-    };
-    if let (Some(out), Some(output), true) = (out, output, errors.is_empty()) {
-        match output.write(&site, out) {
-            Ok(()) => {
+        report::diagnostics(&build.warnings);
+        report::diagnostics(&build.errors);
+        let mut summary = format!(
+            "{} {} pages: {} errors, {} warnings",
+            if out.is_some() { "built" } else { "checked" },
+            site.content.pages.len(),
+            build.errors.len(),
+            build.warnings.len()
+        );
+        let count = |reason| {
+            build
+                .excluded
+                .iter()
+                .filter(|page| page.reason == reason)
+                .count()
+        };
+        if build.cached > 0 {
+            summary += &format!(" ({} from the cache)", build.cached);
+        }
+        let (drafts, future) = (count(Exclusion::Draft), count(Exclusion::Future));
+        if drafts + future > 0 {
+            summary += &format!(
+                "; left out: {drafts} drafts (--drafts), {future} future pages (--future)"
+            );
+        }
+        if args.strict && build.errors.is_empty() && !build.warnings.is_empty() {
+            summary += "; warnings fail the build (--strict)";
+        }
+        match (out, written) {
+            (Some(out), Some(files)) => {
                 summary += &format!(
-                    "; wrote {} files to {} in {:.1} s",
-                    output.files.len(),
+                    "; wrote {files} files to {} in {:.1} s",
                     out.display(),
-                    started.elapsed().as_secs_f64()
+                    total.as_secs_f64()
                 );
             }
-            Err(message) => {
-                report::diagnostics(&[tfw_typst::Diagnostic::error(message)]);
-                code = ExitCode::from(EXIT_FAILED);
-            }
+            (Some(_), None) => summary += "; nothing was written",
+            (None, _) => {}
         }
-    } else if out.is_some() {
-        summary += "; nothing was written";
+        summary.push('\n');
+        if args.timings {
+            summary += &timings_table(&timings, &build.timings.pages, total);
+        }
+        let _ = anstream::stderr().lock().write_all(summary.as_bytes());
     }
-    summary.push('\n');
-    let _ = anstream::stderr().lock().write_all(summary.as_bytes());
-    code
+    if failed {
+        ExitCode::from(EXIT_FAILED)
+    } else {
+        ExitCode::SUCCESS
+    }
+}
+
+/// How many slowest pages `--timings` lists.
+const SLOWEST: usize = 10;
+
+/// The `--timings` report: every phase, then the slowest pages.
+fn timings_table(
+    phases: &[(&str, Duration)],
+    pages: &[(PathBuf, Duration)],
+    total: Duration,
+) -> String {
+    let mut out = String::from("\ntimings:\n");
+    let width = phases.iter().map(|(name, _)| name.len()).max().unwrap_or(0);
+    for (name, time) in phases {
+        out += &format!("  {name:<width$}  {:>8.1} ms\n", ms(*time));
+    }
+    out += &format!("  {:<width$}  {:>8.1} ms\n", "total", ms(total));
+    if !pages.is_empty() {
+        out += &format!(
+            "\nslowest pages ({} of {}):\n",
+            pages.len().min(SLOWEST),
+            pages.len()
+        );
+        for (path, time) in pages.iter().take(SLOWEST) {
+            out += &format!("  {:>8.1} ms  {}\n", ms(*time), slash(path));
+        }
+    }
+    out
+}
+
+fn ms(time: Duration) -> f64 {
+    time.as_secs_f64() * 1000.0
+}
+
+/// Milliseconds with one decimal, for JSON.
+fn millis(time: Duration) -> f64 {
+    (ms(time) * 10.0).round() / 10.0
+}
+
+/// A path with `/` on every system.
+fn slash(path: &Path) -> String {
+    path.to_string_lossy().replace('\\', "/")
+}
+
+/// Prints the `--format json` result on stdout, on one line.
+fn print_json(value: &serde_json::Value) {
+    let mut out = std::io::stdout().lock();
+    let _ = writeln!(out, "{value}");
 }

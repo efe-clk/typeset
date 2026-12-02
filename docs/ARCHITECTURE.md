@@ -469,15 +469,21 @@ sequenceDiagram
 
 ```text
 tfw new <klasör> [--lang tr]        Yeni site iskeleti (Türkçe ya da İngilizce örnek metinler)
-tfw build [--root] [--env] [--drafts] [--future] [--base-url <url>] [--out dist] [--offline] [--no-cache] [-j N] [--format human|json]
+tfw build [--root] [--env] [--drafts] [--future] [--base-url <url>] [--out dist] [--offline] [--no-cache] [-j N] [--strict] [--timings] [--format human|json]
 tfw dev [--port 1111] [--host 127.0.0.1] [--open] [--root] [--env] [--drafts] [--future] [--offline] [-j N]
-tfw check [--root] [--env] [--drafts] [--future] [--offline] [-j N] [--external]   Bütün sayfaları derler, bağlantıları ve erişilebilirliği denetler, yazmaz
+tfw check [build ile aynı seçenekler, --out hariç] [--external]   Bütün sayfaları derler, bağlantıları ve erişilebilirliği denetler, yazmaz
 tfw new-page <yol> [--collection] [--root]   Frontmatter'lı yeni sayfa (taslak) ya da koleksiyon
 tfw render <dosya.typ> [--root] [--offline]   Tek dosyanın HTML gövdesini yazar (hata ayıklama)
 tfw vendor                          Kullanılan paketleri vendor/packages/'a indirir
-tfw clean                           dist/ ve .tfw/ temizler
-tfw doctor                          Ortamı denetler (sürüm, fontlar, paket önbelleği)
+tfw clean [--root] [--out dist]     dist/ (ve yarım kalmış derlemenin artıklarını) ve .tfw/ siler; yalnızca site klasörünün içindekileri
+tfw doctor [--root] [--env] [--out dist]   Sayfaları derlemeden denetler: site.toml, içerik, şablonlar, çıktı klasörü, fontlar, paket klasörleri, önbellek
 ```
+
+Ortak raporlama seçenekleri (`build` ve `check`):
+
+- `--strict`: uyarılar da derlemeyi başarısız sayar (CI için).
+- `--timings`: aşama süreleri (yükleme, derleme 1. ve 2. geçiş, dizin ve bağlantılar, şablonlar, çıktı planı, yazma) ve en yavaş 10 sayfa.
+- `--format json`: stdout'a tek satır JSON: `status` (`ok`, `failed`, `setup-error`), `pages`, `cached`, `excluded` (`path`, `reason`), `errors` ve `warnings` (`severity`, `message`, `hints`, `location`: `file`, `line`, `column`, `line_text`, `length`), `build`'de `output` (`dir`, `files`), `--timings` ile `timings` (`total_ms`, `phases`, `pages`). Bu biçimde stderr'e bir şey yazılmaz.
 
 ### 10.2 `site.toml`
 
@@ -910,7 +916,7 @@ Kurallar:
   - Çıktı yolları `dist/` dışına yazamaz (URL'den yol üretiminde doğrulama).
   - Üretilen siteye uygun, sıkı bir `Content-Security-Policy` başlığı örnek Caddyfile'da (inline script/stil yok).
   - Bağımlılıklar: `cargo-deny` (lisans + RustSec), Dependabot.
-- **Gözlemlenebilirlik:** `tracing` span'leri (sayfa, aşama). `--verbose`, `--timings` (en yavaş 10 sayfa ve aşama süreleri), `--format json`. Derleme raporu: sayfa sayısı, süre, önbellek isabet oranı, uyarılar.
+- **Gözlemlenebilirlik:** `tracing` span'leri (sayfa, aşama). `--verbose`, `--timings` (en yavaş 10 sayfa ve aşama süreleri; `Build::timings`), `--format json`, `tfw doctor`. Derleme raporu: sayfa sayısı, süre, önbellek isabet oranı, uyarılar.
 - **Yapılandırma:** §10.2. Öncelik: CLI > `TFW_*` ortam değişkeni > `[env.<ad>]` > `site.toml` > varsayılan. Bilinmeyen anahtar → hata (yazım hatası sessizce yutulmaz).
 - **Erişilebilirlik:** `<html lang>`, başlık sırası denetimi (h2'den h4'e atlama uyarısı), `alt`'sız görsel uyarısı, SVG'lerde `role="img"` + `aria-label`, dipnotlarda geri dönüş bağlantısı, "içeriğe atla" bağlantısı örnek temada.
 - **Test:**
@@ -920,6 +926,7 @@ Kurallar:
   - Özellik testleri: "önbellekli derleme = temiz derleme", "iki derleme bayt bayt aynı" (FOG-4).
   - Uçtan uca: `examples/showcase` CI'da derlenir, kırık bağlantı denetimi çalışır.
   - Önbellek kabul testi (Faz 4): `tests/sites/blog`'un kopyasında art arda 13 tür değişiklik (içerik, yardımcı dosya, görsel, ekleme, silme, yeniden adlandırma, `site.toml`, şablon, koleksiyon ayarı, taslak, hata ve düzeltme, başka dil); her adımda önbellekli ve temiz derlemenin bütün çıktı baytları, hataları ve uyarıları aynı olmalıdır (`crates/tfw-site/tests/cached_equals_clean.rs`).
+  - Hız testi (Faz 4, FOG-2): `tfw dev` deneme blogunun kopyasını sunarken bir sayfa 30 kez kaydedilir; kayıttan `reload` olayına kadar geçen sürenin p95'i 300 ms'nin altında olmalıdır. Makineye bağlı olduğu için yalnızca istenince çalışır: `cargo test --release -p tfw-cli --test dev -- --ignored --nocapture`. İlk ölçüm (hata ayıklama derlemesi, 02.12.2026): p50 126 ms, p95 129 ms; bunun 100 ms'si dosya izleyicinin bekleme süresi.
   - Kabul testi: `tests/sites/blog` (Faz 3) hatasız/uyarısız derlenir, farklı iş parçacığı sayılarıyla bayt bayt aynı çıktı verir (`crates/tfw-cli/tests/reproducible.rs`).
   - Benchmark: `criterion` ile 1.000 sayfalık sentetik site; gerilemeler PR'da görünür.
 - **Dağıtım ve operasyon:**

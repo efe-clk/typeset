@@ -1,5 +1,8 @@
 //! The whole pipeline: compile, render, plan the output and check its links.
 
+use std::path::PathBuf;
+use std::time::{Duration, Instant};
+
 use tfw_typst::Diagnostic;
 
 use crate::output::Output;
@@ -17,6 +20,16 @@ pub struct Build {
     pub excluded: Vec<ExcludedPage>,
     /// How many pages came from the page cache.
     pub cached: u64,
+    pub timings: Timings,
+}
+
+/// How long a build took, for `--timings`.
+#[derive(Debug, Clone, Default)]
+pub struct Timings {
+    /// Each phase, in order.
+    pub phases: Vec<(&'static str, Duration)>,
+    /// Each page's compile time (both passes together), slowest first.
+    pub pages: Vec<(PathBuf, Duration)>,
 }
 
 impl Build {
@@ -31,7 +44,11 @@ impl Site {
     /// links. Nothing is written.
     pub fn build(&self) -> Build {
         let compilation = self.compile();
+        let mut timings = compilation.timings.clone();
+        let started = Instant::now();
         let rendering = self.render(&compilation);
+        timings.phases.push(("templates", started.elapsed()));
+        let started = Instant::now();
         let mut errors = compilation.errors.clone();
         errors.extend(rendering.errors.iter().cloned());
         let output = match Output::plan(self, &compilation, &rendering) {
@@ -44,12 +61,16 @@ impl Site {
                 None
             }
         };
+        timings
+            .phases
+            .push(("output plan and link check", started.elapsed()));
         Build {
             output,
             errors,
             warnings: compilation.warnings,
             excluded: compilation.excluded,
             cached: compilation.cached,
+            timings,
         }
     }
 }

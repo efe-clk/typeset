@@ -8,11 +8,13 @@
 use std::collections::{BTreeMap, HashMap};
 use std::fmt;
 use std::path::{Path, PathBuf};
+use std::time::{Duration, Instant};
 
 use rayon::prelude::*;
 use serde::Serialize;
 use tfw_typst::{Diagnostic, Environment, EnvironmentError, EnvironmentOptions, SiteData};
 
+use crate::build::Timings;
 use crate::cache::{Cache, Details};
 use crate::collections::{self, Collection, CollectionDef};
 use crate::config::{Config, ConfigError, LoadOptions};
@@ -152,6 +154,8 @@ pub struct Compilation {
     /// Errors of all pages; if any, the site must not be published.
     pub errors: Vec<Diagnostic>,
     pub warnings: Vec<Diagnostic>,
+    /// How long each compilation phase and each page took.
+    pub timings: Timings,
 }
 
 impl Compilation {
@@ -257,6 +261,7 @@ impl Site {
         let sources = &self.content.pages;
 
         // Pass 1.
+        let started = Instant::now();
         let provisional: Vec<IndexEntry> = sources
             .iter()
             .map(|source| IndexEntry::provisional(source, config))
@@ -282,7 +287,10 @@ impl Site {
             })
             .collect();
 
+        let mut phases = vec![("compile: pass 1", started.elapsed())];
+
         // Pass 2, with the index of pass 1.
+        let started = Instant::now();
         // Pages left out take no part in the site data and need no second pass.
         let left_out = |result: &PageResult| {
             result
@@ -320,6 +328,7 @@ impl Site {
             })
             .collect();
         for (i, mut result) in second {
+            result.time += results[i].time;
             // The frontmatter decides the URL and the index; if it depends on
             // the index itself, there is no consistent result.
             if let (Ok(before), Ok(after)) = (&results[i].page, &result.page)
@@ -333,6 +342,15 @@ impl Site {
             }
             results[i] = result;
         }
+
+        phases.push(("compile: pass 2", started.elapsed()));
+        let started = Instant::now();
+        let mut page_times: Vec<(PathBuf, Duration)> = sources
+            .iter()
+            .zip(&results)
+            .map(|(source, result)| (source.path.clone(), result.time))
+            .collect();
+        page_times.sort_by(|a, b| b.1.cmp(&a.1).then_with(|| a.0.cmp(&b.0)));
 
         let mut pages = Vec::new();
         let mut excluded_pages = Vec::new();
@@ -428,6 +446,7 @@ impl Site {
             }
             page.toc = passes::toc(&page.page.body);
         }
+        phases.push(("index, URLs and links", started.elapsed()));
 
         Compilation {
             pages,
@@ -448,6 +467,10 @@ impl Site {
                 .collect(),
             errors,
             warnings,
+            timings: Timings {
+                phases,
+                pages: page_times,
+            },
         }
     }
 
@@ -469,6 +492,18 @@ impl Site {
     }
 
     fn compile_page(&self, source: &Source, data: &SiteData, cache: Option<&Cache>) -> PageResult {
+        let started = Instant::now();
+        let mut result = self.compile_page_untimed(source, data, cache);
+        result.time = started.elapsed();
+        result
+    }
+
+    fn compile_page_untimed(
+        &self,
+        source: &Source,
+        data: &SiteData,
+        cache: Option<&Cache>,
+    ) -> PageResult {
         let (page, warnings, read_index) = match cache.and_then(|cache| cache.get(source)) {
             // Cached pages never read the site index.
             Some(hit) => (hit.page, hit.warnings, false),
@@ -481,6 +516,7 @@ impl Site {
                             page: Err(errors),
                             warnings: compiled.warnings,
                             read_index: compiled.read_index,
+                            time: Duration::ZERO,
                         };
                     }
                 };
@@ -507,6 +543,7 @@ impl Site {
             ))]),
             warnings: warnings.clone(),
             read_index,
+            time: Duration::ZERO,
         };
         let meta = match PageMeta::new(&page.frontmatter, &self.config) {
             Ok(meta) => meta,
@@ -542,6 +579,7 @@ impl Site {
             }),
             warnings,
             read_index,
+            time: Duration::ZERO,
         }
     }
 }
@@ -551,6 +589,8 @@ struct PageResult {
     warnings: Vec<Diagnostic>,
     /// Whether the page used `page()` or `pages()`.
     read_index: bool,
+    /// How long compiling took, both passes together.
+    time: Duration,
 }
 
 impl IndexEntry {

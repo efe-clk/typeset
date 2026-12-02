@@ -82,6 +82,19 @@ pub struct Environment {
     packages: Arc<Packages>,
     time: Time,
     fingerprint: String,
+    font_summary: FontSummary,
+    package_options: PackageOptions,
+}
+
+/// Which fonts an [`Environment`] has, for `tfw doctor`.
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub struct FontSummary {
+    /// Font families from the site's font folders, sorted, each once.
+    pub site_families: Vec<String>,
+    /// How many font faces come from the system (with `--system-fonts`).
+    pub system_faces: usize,
+    /// How many font faces are built into `tfw`.
+    pub embedded_faces: usize,
 }
 
 impl Environment {
@@ -99,13 +112,23 @@ impl Environment {
 
         // Order matters for fallback: project fonts, then system, then embedded.
         let mut fonts = FontStore::new();
+        let mut summary = FontSummary::default();
         for dir in options.font_dirs.iter().filter(|dir| dir.is_dir()) {
-            fonts.extend(typst_kit::fonts::scan(dir));
+            for (path, info) in typst_kit::fonts::scan(dir) {
+                summary.site_families.push(info.family.clone());
+                fonts.push((path, info));
+            }
         }
+        summary.site_families.sort();
+        summary.site_families.dedup();
         if options.system_fonts {
-            fonts.extend(typst_kit::fonts::system());
+            let system: Vec<_> = typst_kit::fonts::system().collect();
+            summary.system_faces = system.len();
+            fonts.extend(system);
         }
-        fonts.extend(typst_kit::fonts::embedded());
+        let embedded: Vec<_> = typst_kit::fonts::embedded().collect();
+        summary.embedded_faces = embedded.len();
+        fonts.extend(embedded);
 
         let packages = Arc::new(Packages::new(&options.packages));
         let loader = Loader {
@@ -121,6 +144,8 @@ impl Environment {
             packages,
             time,
             fingerprint: fingerprint(options),
+            font_summary: summary,
+            package_options: options.packages.clone(),
         })
     }
 
@@ -134,6 +159,16 @@ impl Environment {
     /// cached page is valid only for the same fingerprint.
     pub fn fingerprint(&self) -> &str {
         &self.fingerprint
+    }
+
+    /// Which fonts pages can use.
+    pub fn fonts(&self) -> &FontSummary {
+        &self.font_summary
+    }
+
+    /// Where packages are looked up.
+    pub fn packages(&self) -> &PackageOptions {
+        &self.package_options
     }
 
     /// Where a file the World served lives on disk, if it does (not for the

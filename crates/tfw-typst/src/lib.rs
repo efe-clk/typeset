@@ -20,4 +20,17 @@ pub use diag::{
 };
 pub use highlight::{highlight_css, highlight_themes};
 pub use packages::PackageOptions;
-pub use world::{Environment, EnvironmentError, EnvironmentOptions, SiteData};
+/// The Typst version `tfw` compiles with (the pinned `typst-*` crates).
+pub const TYPST_VERSION: &str = "0.15.1";
+
+pub use world::{Environment, EnvironmentError, EnvironmentOptions, FontSummary, SiteData};
+
+#[cfg(test)]
+mod tests {
+    #[test]
+    fn typst_version_matches_the_pinned_crates() {
+        let manifest = include_str!("../../../Cargo.toml");
+        let pin = format!("typst-library = \"={}\"", super::TYPST_VERSION);
+        assert!(manifest.contains(&pin), "update TYPST_VERSION");
+    }
+}

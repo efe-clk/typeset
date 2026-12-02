@@ -266,6 +266,61 @@ fn absolute(root: &Path, path: &Path) -> PathBuf {
     out
 }
 
+/// `tfw clean`: removes the output folder `out` (relative to the site
+/// folder), what an interrupted build left next to it, and the cache folder
+/// `.tfw/`. Only folders inside the site are removed. Returns what was
+/// removed.
+pub fn clean(root: &Path, out: &Path) -> Result<Vec<PathBuf>, String> {
+    if !root.join(crate::config::CONFIG_FILE).is_file() {
+        return Err(format!(
+            "`{}` has no `{}`; is it a site folder?",
+            root.display(),
+            crate::config::CONFIG_FILE
+        ));
+    }
+    let out = absolute(root, out);
+    check_out_dir(root, &out)
+        .map_err(|message| message.replace("write the site into", "remove"))?;
+    let real_root = fs::canonicalize(root).unwrap_or_else(|_| root.to_owned());
+    let real_out = match (out.parent(), out.file_name()) {
+        (Some(parent), Some(name)) => fs::canonicalize(parent)
+            .map(|parent| parent.join(name))
+            .unwrap_or_else(|_| out.clone()),
+        _ => out.clone(),
+    };
+    if !real_out.starts_with(&real_root) {
+        return Err(format!(
+            "refusing to remove `{}`: it is outside the site; remove it yourself",
+            out.display()
+        ));
+    }
+    let mut targets = vec![out.clone()];
+    if let (Some(parent), Some(name)) = (out.parent(), out.file_name()) {
+        let name = name.to_string_lossy();
+        targets.push(parent.join(format!(".{name}.tmp")));
+        targets.push(parent.join(format!(".{name}.old")));
+    }
+    targets.push(root.join(TFW_DIR));
+    let mut removed = Vec::new();
+    for target in targets {
+        if target.symlink_metadata().is_ok() {
+            fs::remove_dir_all(&target)
+                .map_err(|err| format!("cannot remove `{}`: {err}", target.display()))?;
+            removed.push(target);
+        }
+    }
+    Ok(removed)
+}
+
+/// Whether the site may be written into `out` (relative to the site
+/// folder); the reason if not.
+pub fn check_out(root: &Path, out: &Path) -> Result<(), String> {
+    check_out_dir(root, &absolute(root, out))
+}
+
+/// The folder of `tfw`'s own working files (the cache), in the site folder.
+pub const TFW_DIR: &str = ".tfw";
+
 /// Refuses output folders whose replacement would destroy something: the
 /// site itself, a folder containing it, one of its source folders, or a
 /// non-empty folder outside the site.

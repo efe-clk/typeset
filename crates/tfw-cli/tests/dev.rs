@@ -189,3 +189,55 @@ fn wait_for_event(stream: &mut TcpStream, name: &str) -> String {
         received.push_str(&String::from_utf8_lossy(&buffer[..read]));
     }
 }
+
+fn copy(from: &Path, to: &Path) {
+    fs::create_dir_all(to).unwrap();
+    for entry in fs::read_dir(from).unwrap() {
+        let entry = entry.unwrap();
+        let target = to.join(entry.file_name());
+        if entry.path().is_dir() {
+            copy(&entry.path(), &target);
+        } else {
+            fs::copy(entry.path(), target).unwrap();
+        }
+    }
+}
+
+/// The phase 4 target: from saving a page to the browser being told to
+/// reload, p95 under 300 ms on the example blog. Timing depends on the
+/// machine, so it runs only when asked:
+/// `cargo test --release -p tfw-cli --test dev -- --ignored --nocapture`.
+#[test]
+#[ignore = "measures speed; run with --release -- --ignored"]
+#[allow(clippy::print_stderr)] // the measurement is the point
+fn save_to_reload_p95_is_under_300_ms() {
+    let dir = tempfile::tempdir().unwrap();
+    let root = dir.path().join("blog");
+    copy(
+        &Path::new(env!("CARGO_MANIFEST_DIR")).join("../../tests/sites/blog"),
+        &root,
+    );
+    let server = Server::start(&root);
+    let page = root.join("content/hakkinda.typ");
+    let original = fs::read_to_string(&page).unwrap();
+    let mut events = server.events();
+    std::thread::sleep(Duration::from_millis(300));
+
+    let mut times = Vec::new();
+    for round in 0..30 {
+        let started = Instant::now();
+        fs::write(&page, format!("{original}\nDeğişiklik {round}.\n")).unwrap();
+        wait_for_event(&mut events, "reload");
+        times.push(started.elapsed());
+        // Let the watcher settle, as between two saves.
+        std::thread::sleep(Duration::from_millis(250));
+    }
+    times.sort();
+    let at = |q: f64| times[((times.len() as f64 * q).ceil() as usize - 1).min(times.len() - 1)];
+    let (p50, p95) = (at(0.5), at(0.95));
+    eprintln!(
+        "save → reload: p50 {p50:?}, p95 {p95:?}, max {:?}",
+        times.last().unwrap()
+    );
+    assert!(p95 < Duration::from_millis(300), "p95 {p95:?}");
+}

@@ -2,7 +2,9 @@
 //!
 //! Exit codes: 0 success, 1 compilation failed, 2 usage or setup error.
 
+mod clean;
 mod dev;
+mod doctor;
 mod highlight_css;
 mod new;
 mod render;
@@ -28,8 +30,12 @@ enum Command {
     Build(site_cmd::BuildArgs),
     /// Compile every page of the site and report problems, without writing anything.
     Check(site_cmd::SiteArgs),
+    /// Remove the output folder (`dist/`) and the cache (`.tfw/`).
+    Clean(clean::CleanArgs),
     /// Serve the site locally and rebuild it whenever a file changes.
     Dev(dev::DevArgs),
+    /// Check the site, its fonts, packages and cache, without compiling pages.
+    Doctor(doctor::DoctorArgs),
     /// Create a new site.
     New(new::NewArgs),
     /// Create a new page (or with --collection, a collection) in a site.
@@ -50,7 +56,9 @@ fn main() -> ExitCode {
     match cli.command {
         Command::Build(args) => site_cmd::build(&args),
         Command::Check(args) => site_cmd::check(&args),
+        Command::Clean(args) => clean::run(&args),
         Command::Dev(args) => dev::run(&args),
+        Command::Doctor(args) => doctor::run(&args),
         Command::New(args) => new::new_site(&args),
         Command::NewPage(args) => new::new_page(&args),
         Command::Render(args) => render::run(&args),

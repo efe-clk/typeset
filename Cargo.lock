@@ -3138,6 +3138,7 @@ dependencies = [
  "anstream",
  "anstyle",
  "clap",
+ "serde_json",
  "tempfile",
  "tfw-html",
  "tfw-server",
