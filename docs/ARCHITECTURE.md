@@ -143,7 +143,7 @@ flowchart TD
 | Dil | Rust stable (MSRV: Typst'in MSRV'si, şu an 1.89+) | Typst ile aynı dil, tek ikili dosya, bellek güvenliği |
 | Typst çekirdeği | `typst-library`, `-syntax`, `-eval`, `-realize`, `-layout`, `-svg`, `-render`, `-pdf`, `-kit` `=0.15.1` | Kararlı çekirdek; `typst-html` doğrudan kullanılmaz (KR-1) |
 | Paket indirme | `ureq` 3.x (rustls + gömülü kök sertifikalar) | Sistem OpenSSL'i gerekmez: Docker, macOS, Windows'ta taşınabilir (FOG-10). typst-kit'in OpenSSL'li indiricisi yerine `Downloader` trait'i bununla uygulanır |
-| Şablon | `minijinja` 2.x | Jinja2 sözdizimi (yaygın bilgi), saf Rust, Armin Ronacher bakımında, kararlı API |
+| Şablon | `minijinja` 3.x | Jinja2 sözdizimi (yaygın bilgi), saf Rust, Armin Ronacher bakımında, kararlı API |
 | Paralellik | `rayon` 1.x | Sayfa başına veri paralelliği, olgun |
 | Dev sunucu | `axum` 0.8 + `tokio` 1.x + `notify` 8.x (debouncer) | Tokio ekosistemi fiilî standart; SSE/WebSocket desteği |
 | CLI | `clap` 4.x (derive) | Standart, otomatik yardım ve tamamlama |
@@ -527,17 +527,42 @@ Kurallar:
   - Uzunluk, renk ve fonksiyon gibi JSON karşılığı olmayan değerler hata verir. Hata alanın yolunu gösterir, ör. `extra.size`.
 - Alanların yazılış sırası korunur.
 
-### 10.4 Şablon bağlamı
+### 10.4 Şablonlar ve şablon bağlamı
 
-Her şablona: `site` (yapılandırma + menü), `page` (alanlar + `content` HTML + `toc`), `collections`, `taxonomies`, `lang`, `t()` (çeviri), `asset()` (fingerprint'li yol), `url()`.
+**Arama sırası:**
+- Bir şablon önce sitenin `templates/` klasöründe, sonra temanın `themes/<ad>/templates/` klasöründe, en son `tfw`'ye gömülü şablonlarda aranır.
+  - Gömülü şablonlar `base.html` ve `page.html`'dir; sade, erişilebilir bir iskelet sunarlar.
+  - Böylece şablonsuz bir site de çalışır, site de temanın herhangi bir şablonunu tek başına ezebilir.
+  - Şablon adları klasör yoluyla verilir (`partials/header.html`).
+- Bir sayfa frontmatter'daki `template` ile şablon seçer; seçmezse `page.html` kullanılır.
+
+**Denetim:**
+- Bütün şablonlar site yüklenirken derlenir; sözdizimi hataları dosya ve satırla hemen raporlanır.
+- Tanımsız değer hata verir (katı mod); isteğe bağlı değerler için `is defined` ya da `default` kullanılır.
+- `.html` şablonlarında değerler kaçışlanır (`& < > " '`). `page.content` güvenli HTML'dir, kaçışlanmaz.
+
+**Bağlam:**
+- `site`: Typst'teki `site` ile aynıdır.
+- `page`: `pages` öğelerinin alanlarına ek olarak `permalink` (tam URL) ve `content` (gövde HTML'i).
+- `pages`: Bütün sayfalar, Typst'teki `pages()` ile aynı biçimde (`url` bağlantıya hazırdır).
+- `lang`: Sayfanın dili.
+
+**Fonksiyonlar ve filtreler:**
+- `url("/yol/")`: `base_url`'in yolunu ekler; `url("/yol/", absolute=true)` tam URL verir.
+- `date` filtresi: Typst'in `display` biçimiyle çalışır (`[day].[month].[year]`); biçim verilmezse `[year]-[month]-[day]`.
+- Sonra gelecekler:
+  - `collections` ve `taxonomies` (3.6, 3.7).
+  - `toc` (3.9).
+  - `asset()` (Faz 5).
+  - `t()` ve ay adları (6.1).
 
 ```jinja
 {% extends "base.html" %}
 {% block main %}
 <article>
   <h1>{{ page.title }}</h1>
-  <time datetime="{{ page.date }}">{{ page.date | date("long") }}</time>
-  {{ page.content | safe }}
+  {% if page.date %}<time datetime="{{ page.date }}">{{ page.date | date("[day].[month].[year]") }}</time>{% endif %}
+  {{ page.content }}
 </article>
 {% endblock %}
 ```
@@ -604,7 +629,7 @@ Her şablona: `site` (yapılandırma + menü), `page` (alanlar + `content` HTML 
 | KR-4 | İki geçişli, paralel, artımlı derleme | Önerildi |
 | KR-5 | Semantik HTML; görsel stil CSS'ten | Önerildi |
 | KR-6 | Matematik: önce SVG, sonra MathML (+ SVG yedek) | Önerildi |
-| KR-7 | Şablon motoru: minijinja | Önerildi |
+| KR-7 | Şablon motoru: minijinja | Kabul edildi |
 | KR-8 | Typst tarafı API: sanal `@tfw/web` paketi, etiket tabanlı işaretleme | Kabul edildi |
 | KR-9 | Dev sunucu: axum + SSE | Önerildi |
 | KR-10 | Kod renklendirme: syntect + two-face, CSS sınıfları | Kabul edildi |
@@ -690,9 +715,9 @@ Her şablona: `site` (yapılandırma + menü), `page` (alanlar + `content` HTML 
 
 ### KR-7: Şablon motoru
 
-- **Durum:** Önerildi
+- **Durum:** Kabul edildi (3.5)
 - **Bağlam:** FG-12.
-- **Seçenekler:** A: minijinja 2. B: Tera (Zola'nın motoru). C: Sayfa iskeletini de Typst'te yazmak.
+- **Seçenekler:** A: minijinja (2.x; uygulamada 3.x). B: Tera (Zola'nın motoru). C: Sayfa iskeletini de Typst'te yazmak.
 - **Karar ve gerekçe:** A. Kararlı API, aktif bakım, Jinja2 bilgisi yaygın, kalıtım ve makro desteği. C, HTML iskeleti için ham HTML gerektirir ve `@tfw/web` olgunlaşmadan zor; evrim yolunda yeniden değerlendirilir.
 - **Sonuçlar:** Tema yazarı iki dil bilir: Typst (içerik) ve Jinja (iskelet).
 

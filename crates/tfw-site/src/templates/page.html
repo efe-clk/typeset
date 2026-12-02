@@ -1,0 +1,8 @@
+{% extends "base.html" %}
+{% block main %}
+<article>
+{% if page.title %}<h1>{{ page.title }}</h1>
+{% endif %}{% if page.date %}<p><time datetime="{{ page.date }}">{{ page.date | date }}</time></p>
+{% endif %}{{ page.content }}
+</article>
+{% endblock %}

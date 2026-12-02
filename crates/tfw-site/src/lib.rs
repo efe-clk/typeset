@@ -10,6 +10,7 @@ mod links;
 pub mod meta;
 pub mod route;
 pub mod site;
+pub mod templates;
 
 pub use config::{Config, ConfigError, LoadOptions};
-pub use site::{Compilation, LoadError, Site, SiteOptions};
+pub use site::{Compilation, LoadError, RenderedPage, Rendering, Site, SiteOptions};

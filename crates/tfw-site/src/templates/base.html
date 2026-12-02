@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="{{ page.lang }}">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{% if page.title and page.url != url("/") %}{{ page.title }} · {% endif %}{{ site.title }}</title>
+{% if page.summary %}<meta name="description" content="{{ page.summary }}">
+{% endif %}<link rel="canonical" href="{{ page.permalink }}">
+{% block head %}{% endblock %}
+</head>
+<body>
+<header>
+<a href="{{ url('/') }}">{{ site.title }}</a>
+{% if site.menus.main is defined %}<nav>
+<ul>
+{% for item in site.menus.main %}<li><a href="{{ url(item.url) }}"{% if url(item.url) == page.url %} aria-current="page"{% endif %}>{{ item.title }}</a></li>
+{% endfor %}</ul>
+</nav>
+{% endif %}</header>
+<main id="main">
+{% block main %}{% endblock %}
+</main>
+</body>
+</html>

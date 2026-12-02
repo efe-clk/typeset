@@ -48,6 +48,8 @@ syntect = { version = "5.3", default-features = false, features = ["parsing", "h
 two-face = { version = "0.4", default-features = false, features = ["syntect-fancy"] }
 thiserror = "2"
 toml = "1"
+# Templates. `preserve_order` keeps frontmatter fields in written order.
+minijinja = { version = "3.1", features = ["serde", "json", "loop_controls", "preserve_order"] }
 rayon = "1.10"
 roxmltree = "0.21"
 serde = { version = "1", features = ["derive"] }

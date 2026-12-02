@@ -19,7 +19,12 @@ pub(crate) fn base_path(config: &Config) -> &str {
 
 /// `site` in Typst.
 pub(crate) fn site(config: &Config) -> Arc<str> {
-    let value = json!({
+    site_value(config).to_string().into()
+}
+
+/// `site` in Typst and templates.
+pub(crate) fn site_value(config: &Config) -> Value {
+    json!({
         "title": config.title,
         "base_url": config.base_url.as_str(),
         "default_lang": config.default_lang,
@@ -32,8 +37,7 @@ pub(crate) fn site(config: &Config) -> Arc<str> {
             (name.clone(), Value::Array(items))
         }).collect::<serde_json::Map<String, Value>>(),
         "extra": config.extra,
-    });
-    value.to_string().into()
+    })
 }
 
 /// One page, as `page()` and the items of `pages()` show it.

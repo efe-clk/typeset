@@ -5,7 +5,7 @@
 //! site index is built from the frontmatters. Every problem of every page is
 //! collected; nothing stops at the first error.
 
-use std::collections::HashMap;
+use std::collections::{BTreeMap, HashMap};
 use std::fmt;
 use std::path::{Path, PathBuf};
 
@@ -16,7 +16,10 @@ use tfw_typst::{Diagnostic, Environment, EnvironmentError, EnvironmentOptions, S
 use crate::config::{Config, ConfigError, LoadOptions};
 use crate::discover::{Content, DiscoverError, Source, discover};
 use crate::meta::PageMeta;
+use crate::templates::{self, Templates};
 use crate::{data, links, route};
+use minijinja::Value as TemplateValue;
+use minijinja::value::Serde;
 
 /// How to load a site.
 #[derive(Debug, Clone, Default)]
@@ -39,6 +42,7 @@ pub enum LoadError {
     Config(ConfigError),
     Content(Vec<DiscoverError>),
     Environment(EnvironmentError),
+    Templates(Vec<String>),
 }
 
 impl fmt::Display for LoadError {
@@ -55,6 +59,7 @@ impl fmt::Display for LoadError {
                 Ok(())
             }
             Self::Environment(err) => err.fmt(f),
+            Self::Templates(errors) => f.write_str(&errors.join("\n")),
         }
     }
 }
@@ -66,7 +71,26 @@ pub struct Site {
     pub config: Config,
     pub content: Content,
     env: Environment,
+    templates: Templates,
     jobs: Option<usize>,
+}
+
+/// A page as a complete HTML document.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct RenderedPage {
+    /// The source file, relative to the site root.
+    pub path: PathBuf,
+    /// The URL, relative to `base_url`.
+    pub url: String,
+    pub html: String,
+}
+
+/// The result of rendering the compiled pages with their templates.
+#[derive(Debug)]
+pub struct Rendering {
+    /// The pages that rendered, in path order.
+    pub pages: Vec<RenderedPage>,
+    pub errors: Vec<Diagnostic>,
 }
 
 /// A successfully compiled page.
@@ -118,7 +142,7 @@ pub struct IndexEntry {
     pub draft: bool,
     pub weight: i64,
     pub translation_key: Option<String>,
-    pub terms: std::collections::BTreeMap<String, Vec<String>>,
+    pub terms: BTreeMap<String, Vec<String>>,
     /// The whole frontmatter, free fields included.
     pub frontmatter: serde_json::Map<String, serde_json::Value>,
 }
@@ -133,10 +157,12 @@ impl Site {
         env_options.packages.online = !options.offline;
         env_options.now = options.now;
         let env = Environment::new(&env_options).map_err(LoadError::Environment)?;
+        let templates = Templates::load(root, &config).map_err(LoadError::Templates)?;
         Ok(Self {
             config,
             content,
             env,
+            templates,
             jobs: options.jobs,
         })
     }
@@ -150,15 +176,110 @@ impl Site {
     /// in pass 1 and used the site data gets its second chance in pass 2,
     /// but it is missing from the index the other pages see.
     pub fn compile(&self) -> Compilation {
+        self.in_pool(|| self.compile_passes())
+    }
+
+    /// Renders every compiled page with its template: the frontmatter's
+    /// `template`, or `page.html`.
+    pub fn render(&self, compilation: &Compilation) -> Rendering {
+        self.in_pool(|| self.render_pages(compilation))
+    }
+
+    /// Runs `f` on a thread pool of `--jobs` threads, if limited.
+    fn in_pool<T: Send>(&self, f: impl FnOnce() -> T + Send) -> T {
         match self.jobs.and_then(|jobs| {
             rayon::ThreadPoolBuilder::new()
                 .num_threads(jobs)
                 .build()
                 .ok()
         }) {
-            Some(pool) => pool.install(|| self.compile_passes()),
-            None => self.compile_passes(),
+            Some(pool) => pool.install(f),
+            None => f(),
         }
+    }
+
+    fn render_pages(&self, compilation: &Compilation) -> Rendering {
+        let config = &self.config;
+        let site = TemplateValue::from(Serde(data::site_value(config)));
+        let entries: HashMap<&str, &IndexEntry> = compilation
+            .index
+            .pages
+            .iter()
+            .map(|entry| (entry.path.as_str(), entry))
+            .collect();
+        let all: Vec<serde_json::Value> = compilation
+            .index
+            .pages
+            .iter()
+            .map(|entry| data::entry(entry, config))
+            .collect();
+        let all = TemplateValue::from(Serde(all));
+
+        let results: Vec<Result<RenderedPage, String>> = compilation
+            .pages
+            .par_iter()
+            .map(|page| {
+                let path = slash_path(&page.source.path);
+                let entry = entries[path.as_str()];
+                let name = page
+                    .meta
+                    .template
+                    .as_deref()
+                    .unwrap_or(templates::DEFAULT_TEMPLATE);
+                let context = minijinja::context! {
+                    site => site.clone(),
+                    page => self.page_value(entry, page),
+                    pages => all.clone(),
+                    lang => page.source.lang.clone(),
+                };
+                self.templates
+                    .render(name, &context)
+                    .map(|html| RenderedPage {
+                        path: page.source.path.clone(),
+                        url: page.url.clone(),
+                        html,
+                    })
+                    .map_err(|message| {
+                        format!(
+                            "{}: template `{name}`: {message}",
+                            page.source.path.display()
+                        )
+                    })
+            })
+            .collect();
+
+        let mut pages = Vec::new();
+        let mut errors = Vec::new();
+        for result in results {
+            match result {
+                Ok(page) => pages.push(page),
+                Err(message) => errors.push(Diagnostic::error(message)),
+            }
+        }
+        Rendering { pages, errors }
+    }
+
+    /// `page` in templates: the fields of `pages` items, plus `permalink`
+    /// (the full URL) and `content` (the HTML of the body).
+    fn page_value(&self, entry: &IndexEntry, page: &CompiledPage) -> TemplateValue {
+        let mut fields: BTreeMap<String, TemplateValue> = BTreeMap::new();
+        if let serde_json::Value::Object(map) = data::entry(entry, &self.config) {
+            for (key, value) in map {
+                fields.insert(key, TemplateValue::from(Serde(value)));
+            }
+        }
+        let permalink = self
+            .config
+            .base_url
+            .join(page.url.trim_start_matches('/'))
+            .map(String::from)
+            .unwrap_or_default();
+        fields.insert("permalink".into(), TemplateValue::from(permalink));
+        fields.insert(
+            "content".into(),
+            TemplateValue::from_safe_string(tfw_html::serialize(&page.page.body)),
+        );
+        TemplateValue::from(fields)
     }
 
     fn compile_passes(&self) -> Compilation {
@@ -346,7 +467,7 @@ impl IndexEntry {
             draft: false,
             weight: 0,
             translation_key: None,
-            terms: std::collections::BTreeMap::new(),
+            terms: BTreeMap::new(),
             frontmatter: serde_json::Map::new(),
         }
     }

@@ -63,16 +63,18 @@ pub(crate) fn run(args: &CheckArgs) -> ExitCode {
     };
 
     let compilation = site.compile();
+    let rendering = site.render(&compilation);
     report::diagnostics(&compilation.warnings);
     report::diagnostics(&compilation.errors);
+    report::diagnostics(&rendering.errors);
+    let errors = compilation.errors.len() + rendering.errors.len();
     let summary = format!(
-        "checked {} pages: {} errors, {} warnings\n",
+        "checked {} pages: {errors} errors, {} warnings\n",
         site.content.pages.len(),
-        compilation.errors.len(),
         compilation.warnings.len()
     );
     let _ = anstream::stderr().lock().write_all(summary.as_bytes());
-    if compilation.succeeded() {
+    if errors == 0 {
         ExitCode::SUCCESS
     } else {
         ExitCode::from(EXIT_FAILED)
