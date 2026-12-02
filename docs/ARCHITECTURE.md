@@ -665,7 +665,7 @@ Beslemeler (5.2, `feeds.rs`):
 - **Öğeler:** Kimlik ve bağlantı sayfanın tam adresidir. Başlık yoksa adres kullanılır. `summary` → Atom `summary`, JSON `summary`, RSS `description` (yoksa RSS `description` içeriktir). İçerik sayfanın bütün gövdesidir (şablonsuz), **küçültülmez**; RSS'te `content:encoded`'dadır. Sayfanın bütün taksonomi terimleri kategori/etiket olur.
 - **Mutlak adresler:** Bütün bağlantılar tam adrestir. İçerikteki `href`, `src`, `srcset`, `poster`, `cite`, `data`, `action` değerleri sayfanın tam adresine göre çözülür (`#dipnot` → `https://…/yazi/#dipnot`). `svg` ve `math` içine dokunulmaz (oradaki `href="#id"` aynı öğeyi gösterir); `raw-html` ile yazılan HTML olduğu gibi kalır.
 - **Tarihler:** Typst tarihlerinde saat dilimi yoktur; UTC sayılır. Atom ve JSON'da RFC 3339 (`2026-12-01T00:00:00Z`), RSS'te RFC 822 (`Tue, 01 Dec 2026 00:00:00 +0000`). Sayfanın `updated`'ı yoksa `date`'idir; beslemenin güncellenme tarihi sayfalarının en yenisidir, hiçbirinin tarihi yoksa derleme zamanıdır (`SOURCE_DATE_EPOCH`). Tarihsiz sayfada yayın tarihi (`published`, `pubDate`) yazılmaz.
-- **Yazar:** `site.toml`'daki `author`, yoksa site başlığı (Atom yazar ister).
+- **Yazar:** `site.toml`'daki `author`, yoksa site başlığı (Atom yazar ister). Yazı başına yazar (frontmatter `author`) 5.4'te gelir.
 - **Güvenlik:** XML'de `& < > " '` kaçışlanır, XML 1.0'ın izin vermediği denetim karakterleri atılır.
 - **Keşif:** Şablonlarda `feeds` değişkeni vardır; gömülü `base.html` her biri için `<link rel="alternate">` yazar.
 
