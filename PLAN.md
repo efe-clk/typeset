@@ -48,7 +48,7 @@ Her adım bitince: `cargo build`, `cargo test`, `cargo clippy --all-targets -- -
 - [x] 3.7 Taksonomiler (etiket, kategori, özel), dil bazında terim listeleri ve terim sayfaları (sayfalama), `term_links`, `@tfw/web` `terms()`; çizim kodu `render.rs`'e taşındı
 - [x] 3.8 Taslaklar ve ileri tarihli yazılar (yayından çıkar, `--drafts`/`--future`/profil ile dahil edilir; onlara `page-link` hata verir)
 - [x] 3.9 IR geçişleri: kök göreli yollara `base_url` yolu, yayınlanan dosyaların URL'leri ve çakışma denetimi, içindekiler (`page.toc`), SVG tanımlarının sayfa içinde tekilleştirilmesi; `rel="noopener"` gereksiz (target yok); `srcset` → 5.1, `minify` → 5.x
-- [ ] 3.10 Bağlantı denetimi, `static/` kopyalama, atomik `dist/` yazımı
+- [x] 3.10 Bağlantı denetimi (bitmiş HTML, `#parça` dahil, hedefe göre gruplanır), `static/` kopyalama, çıktı çakışmaları, atomik `dist/` yazımı, güvenli çıktı klasörü, `tfw build` (`--out`, `--base-url`)
 - [ ] 3.11 Tekrarlanabilirlik testi (iki derleme bayt bayt aynı)
 
 ## Faz 4 — Geliştirici deneyimi

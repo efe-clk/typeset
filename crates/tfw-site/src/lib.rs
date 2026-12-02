@@ -9,6 +9,7 @@ mod data;
 pub mod discover;
 mod links;
 pub mod meta;
+pub mod output;
 pub mod passes;
 pub mod render;
 pub mod route;

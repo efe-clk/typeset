@@ -70,6 +70,8 @@ impl std::error::Error for LoadError {}
 
 /// A site: its configuration, its pages and the Typst environment.
 pub struct Site {
+    /// The site's folder, with `site.toml`.
+    pub root: PathBuf,
     pub config: Config,
     pub content: Content,
     env: Environment,
@@ -192,6 +194,7 @@ impl Site {
         let env = Environment::new(&env_options).map_err(LoadError::Environment)?;
         let templates = Templates::load(root, &config).map_err(LoadError::Templates)?;
         Ok(Self {
+            root: root.to_owned(),
             config,
             content,
             env,

@@ -43,7 +43,7 @@ fn errors_of_all_pages_are_reported() {
     let dir = site(&[
         ("a.typ", "#let x ="),
         ("b.typ", "#let y ="),
-        ("c.typ", "ok"),
+        ("index.typ", "ok"),
     ]);
     let out = tfw(dir.path(), &["check", "--offline", "-j", "2"]);
     assert_eq!(out.status.code(), Some(1));

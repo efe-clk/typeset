@@ -1,0 +1,409 @@
+//! The output folder: what goes into it, checking its links, and writing it.
+//!
+//! - A page at `/news/first/` becomes `news/first/index.html`; files pages
+//!   use go to their URL; everything in `static/` is copied as it is.
+//! - Two outputs at one path are an error.
+//! - Every internal link and source in the finished HTML (templates
+//!   included) must point to an output, and a `#fragment` to an `id` on the
+//!   target page.
+//! - The folder is written next to the old one first and then swapped in, so
+//!   a failed build never leaves a half-written site.
+
+use std::collections::{BTreeMap, HashMap, HashSet};
+use std::fs;
+use std::io;
+use std::path::{Path, PathBuf};
+use std::sync::Arc;
+
+use percent_encoding::percent_decode_str;
+use rayon::prelude::*;
+use scraper::{Html, Selector};
+use tfw_typst::Diagnostic;
+use url::Url;
+
+use crate::render::Rendering;
+use crate::site::{Compilation, Site};
+
+/// Files copied into the output as they are.
+pub const STATIC_DIR: &str = "static";
+
+/// The default output folder, relative to the site root.
+pub const DEFAULT_OUT_DIR: &str = "dist";
+
+/// Folders of a site that must never be the output.
+const SOURCE_DIRS: &[&str] = &[
+    "content",
+    STATIC_DIR,
+    "templates",
+    "themes",
+    "assets",
+    "fonts",
+    "vendor",
+    "i18n",
+];
+
+/// What the output folder contains, by path relative to it (`/`-separated).
+#[derive(Debug, Default)]
+pub struct Output {
+    pub files: BTreeMap<String, OutputFile>,
+}
+
+/// The contents of an output file.
+#[derive(Debug, Clone)]
+pub enum OutputFile {
+    /// A rendered page, with the URL it is served at.
+    Page { url: String, html: Arc<str> },
+    /// A file a page uses.
+    Data(Arc<[u8]>),
+    /// A file from `static/`, by its path.
+    Copy(PathBuf),
+}
+
+impl Output {
+    /// Plans the output of a compiled and rendered site, including `static/`.
+    pub fn plan(
+        site: &Site,
+        compilation: &Compilation,
+        rendering: &Rendering,
+    ) -> Result<Self, Vec<Diagnostic>> {
+        let mut output = Self::default();
+        let mut sources: BTreeMap<String, Vec<String>> = BTreeMap::new();
+        let mut add = |path: String, file: OutputFile, source: String| {
+            sources.entry(path.clone()).or_default().push(source);
+            output.files.insert(path, file);
+        };
+
+        for page in &rendering.pages {
+            add(
+                format!("{}index.html", page.url.trim_start_matches('/')),
+                OutputFile::Page {
+                    url: page.url.clone(),
+                    html: page.html.as_str().into(),
+                },
+                page.path.display().to_string(),
+            );
+        }
+        for asset in &compilation.assets {
+            add(
+                asset.url.trim_start_matches('/').to_owned(),
+                OutputFile::Data(asset.data.clone()),
+                format!("file `{}`", asset.url),
+            );
+        }
+        let mut errors = Vec::new();
+        let static_dir = site.root.join(STATIC_DIR);
+        if static_dir.is_dir() {
+            match static_files(&static_dir) {
+                Ok(files) => {
+                    for (relative, path) in files {
+                        add(
+                            relative.clone(),
+                            OutputFile::Copy(path),
+                            format!("{STATIC_DIR}/{relative}"),
+                        );
+                    }
+                }
+                Err(err) => errors.push(Diagnostic::error(format!("{STATIC_DIR}: {err}"))),
+            }
+        }
+
+        for (path, users) in &sources {
+            if users.len() > 1 {
+                errors.push(Diagnostic::error(format!(
+                    "several outputs would be written to `{path}`: {}",
+                    users.join(", ")
+                )));
+            }
+        }
+        if errors.is_empty() {
+            Ok(output)
+        } else {
+            Err(errors)
+        }
+    }
+
+    /// Checks the internal links and sources of every page. Links to the same
+    /// broken target are reported once, with the pages that use them.
+    pub fn check_links(&self, site: &Site) -> Vec<Diagnostic> {
+        let config = &site.config;
+        // Every path that exists, decoded, relative to the site: `/news/`.
+        let mut paths: HashSet<String> = HashSet::new();
+        let mut pages: HashMap<String, usize> = HashMap::new();
+        let page_list: Vec<(&String, &Arc<str>)> = self
+            .files
+            .iter()
+            .filter_map(|(path, file)| match file {
+                OutputFile::Page { url, html } => {
+                    paths.insert(format!("/{path}"));
+                    Some((url, html))
+                }
+                _ => {
+                    paths.insert(format!("/{path}"));
+                    None
+                }
+            })
+            .collect();
+        for (i, (url, _)) in page_list.iter().enumerate() {
+            paths.insert((*url).clone());
+            pages.insert((*url).clone(), i);
+        }
+
+        // Ids and links of every page, parsed in parallel.
+        let parsed: Vec<(HashSet<String>, Vec<String>)> =
+            page_list.par_iter().map(|(_, html)| parse(html)).collect();
+
+        // Broken target → pages that link to it.
+        let mut broken: BTreeMap<String, (String, Vec<String>)> = BTreeMap::new();
+        for (i, (url, _)) in page_list.iter().enumerate() {
+            let Ok(page_url) = config.base_url.join(url.trim_start_matches('/')) else {
+                continue;
+            };
+            for link in &parsed[i].1 {
+                let Some(problem) =
+                    check(link, &page_url, &config.base_url, &paths, &pages, &parsed)
+                else {
+                    continue;
+                };
+                broken
+                    .entry(link.clone())
+                    .or_insert_with(|| (problem, Vec::new()))
+                    .1
+                    .push((*url).clone());
+            }
+        }
+
+        broken
+            .into_iter()
+            .map(|(link, (problem, mut users))| {
+                users.dedup();
+                let shown: Vec<&str> = users.iter().take(3).map(String::as_str).collect();
+                let more = match users.len() {
+                    0..=3 => String::new(),
+                    n => format!(" and {} more", n - 3),
+                };
+                Diagnostic::error(format!(
+                    "broken link `{link}` ({problem}), on {}{more}",
+                    shown.join(", ")
+                ))
+            })
+            .collect()
+    }
+
+    /// Writes the output to `out`, replacing what is there only when
+    /// everything was written.
+    pub fn write(&self, site: &Site, out: &Path) -> Result<(), String> {
+        let out = absolute(&site.root, out);
+        check_out_dir(&site.root, &out)?;
+        let name = out
+            .file_name()
+            .and_then(|name| name.to_str())
+            .ok_or_else(|| format!("`{}` is not a folder name", out.display()))?;
+        let parent = out.parent().unwrap_or(Path::new("/"));
+        let temp = parent.join(format!(".{name}.tmp"));
+        let old = parent.join(format!(".{name}.old"));
+        let fail = |what: &str, path: &Path, err: io::Error| {
+            format!("cannot {what} `{}`: {err}", path.display())
+        };
+
+        for leftover in [&temp, &old] {
+            if leftover.exists() {
+                fs::remove_dir_all(leftover).map_err(|err| fail("remove", leftover, err))?;
+            }
+        }
+        fs::create_dir_all(&temp).map_err(|err| fail("create", &temp, err))?;
+        let written: Result<(), String> = self.files.par_iter().try_for_each(|(path, file)| {
+            let target = temp.join(path);
+            if let Some(dir) = target.parent() {
+                fs::create_dir_all(dir).map_err(|err| fail("create", dir, err))?;
+            }
+            match file {
+                OutputFile::Page { html, .. } => fs::write(&target, html.as_bytes()),
+                OutputFile::Data(data) => fs::write(&target, data),
+                OutputFile::Copy(source) => fs::copy(source, &target).map(|_| ()),
+            }
+            .map_err(|err| fail("write", &target, err))
+        });
+        if let Err(err) = written {
+            let _ = fs::remove_dir_all(&temp);
+            return Err(err);
+        }
+
+        // Swap the new folder in.
+        if out.exists() {
+            fs::rename(&out, &old).map_err(|err| fail("move", &out, err))?;
+        }
+        if let Err(err) = fs::rename(&temp, &out) {
+            // Put the old output back.
+            let _ = fs::rename(&old, &out);
+            return Err(fail("move", &temp, err));
+        }
+        if old.exists() {
+            fs::remove_dir_all(&old).map_err(|err| fail("remove", &old, err))?;
+        }
+        Ok(())
+    }
+}
+
+/// `path` relative to `root` unless it is absolute, with `.` and `..`
+/// resolved.
+fn absolute(root: &Path, path: &Path) -> PathBuf {
+    let path = if path.is_absolute() {
+        path.to_owned()
+    } else {
+        root.join(path)
+    };
+    let path = std::path::absolute(&path).unwrap_or(path);
+    let mut out = PathBuf::new();
+    for component in path.components() {
+        match component {
+            std::path::Component::CurDir => {}
+            std::path::Component::ParentDir => {
+                out.pop();
+            }
+            other => out.push(other),
+        }
+    }
+    out
+}
+
+/// Refuses output folders whose replacement would destroy something: the
+/// site itself, a folder containing it, one of its source folders, or a
+/// non-empty folder outside the site.
+fn check_out_dir(root: &Path, out: &Path) -> Result<(), String> {
+    let root = fs::canonicalize(root).unwrap_or_else(|_| root.to_owned());
+    // The folder may not exist yet: resolve its parent.
+    let out = match (out.parent(), out.file_name()) {
+        (Some(parent), Some(name)) => fs::canonicalize(parent)
+            .map(|parent| parent.join(name))
+            .unwrap_or_else(|_| out.to_owned()),
+        _ => out.to_owned(),
+    };
+    let refuse = |why: &str| {
+        Err(format!(
+            "refusing to write the site into `{}`: {why}",
+            out.display()
+        ))
+    };
+    if root.starts_with(&out) {
+        return refuse("it is the site's folder or contains it");
+    }
+    if let Ok(inside) = out.strip_prefix(&root) {
+        if let Some(first) = inside.components().next()
+            && SOURCE_DIRS.contains(&first.as_os_str().to_string_lossy().as_ref())
+        {
+            return refuse("it is one of the site's source folders");
+        }
+        return Ok(());
+    }
+    let empty = fs::read_dir(&out).map_or(true, |mut entries| entries.next().is_none());
+    if !empty {
+        return refuse("it is outside the site and not empty");
+    }
+    Ok(())
+}
+
+/// The files under `dir`, by path relative to it, in path order. Symbolic
+/// links are followed if they stay inside `dir`.
+fn static_files(dir: &Path) -> io::Result<Vec<(String, PathBuf)>> {
+    let root = fs::canonicalize(dir)?;
+    let mut files = Vec::new();
+    let mut stack = vec![(dir.to_owned(), String::new())];
+    while let Some((folder, prefix)) = stack.pop() {
+        let mut entries: Vec<_> = fs::read_dir(&folder)?.collect::<Result<_, _>>()?;
+        entries.sort_by_key(|entry| entry.file_name());
+        for entry in entries {
+            let name = entry.file_name();
+            let Some(name) = name.to_str() else {
+                return Err(io::Error::other(format!(
+                    "`{}` has a name that is not valid UTF-8",
+                    entry.path().display()
+                )));
+            };
+            let path = entry.path();
+            let real = fs::canonicalize(&path)?;
+            if !real.starts_with(&root) {
+                return Err(io::Error::other(format!(
+                    "`{}` is a symbolic link that leads outside `{STATIC_DIR}/`",
+                    path.display()
+                )));
+            }
+            let relative = format!("{prefix}{name}");
+            if real.is_dir() {
+                stack.push((path, format!("{relative}/")));
+            } else {
+                files.push((relative, path));
+            }
+        }
+    }
+    files.sort();
+    Ok(files)
+}
+
+/// The ids and the checked links of a page.
+fn parse(html: &str) -> (HashSet<String>, Vec<String>) {
+    let document = Html::parse_document(html);
+    let ids = document
+        .select(&Selector::parse("[id]").expect("valid selector"))
+        .filter_map(|element| element.value().attr("id"))
+        .map(str::to_owned)
+        .collect();
+    let links = document
+        .select(
+            &Selector::parse(
+                "a[href], area[href], link[href], img[src], script[src], source[src], \
+                 iframe[src], video[src], audio[src], track[src]",
+            )
+            .expect("valid selector"),
+        )
+        .filter_map(|element| {
+            let value = element.value();
+            value.attr("href").or_else(|| value.attr("src"))
+        })
+        .map(str::to_owned)
+        .collect();
+    (ids, links)
+}
+
+/// What is wrong with an internal link, if anything. External links (other
+/// hosts, other schemes, paths outside `base_url`) are not checked.
+fn check(
+    link: &str,
+    page_url: &Url,
+    base_url: &Url,
+    paths: &HashSet<String>,
+    pages: &HashMap<String, usize>,
+    parsed: &[(HashSet<String>, Vec<String>)],
+) -> Option<String> {
+    let target = page_url.join(link).ok()?;
+    if target.origin() != base_url.origin() {
+        return None;
+    }
+    let site_path = target
+        .path()
+        .strip_prefix(base_url.path().trim_end_matches('/'))?;
+    let path = percent_decode_str(site_path)
+        .decode_utf8()
+        .ok()?
+        .into_owned();
+    let path = if path.is_empty() {
+        "/".to_owned()
+    } else {
+        path
+    };
+
+    // `/news/first/`, `/news/first/index.html` and `/news/first` are one page.
+    let page = [
+        path.strip_suffix("index.html").unwrap_or(&path).to_owned(),
+        path.clone(),
+        format!("{path}/"),
+    ]
+    .into_iter()
+    .find(|candidate| paths.contains(candidate));
+    let Some(page) = page else {
+        return Some("no such page or file".into());
+    };
+    let fragment = target.fragment().filter(|fragment| !fragment.is_empty())?;
+    let fragment = percent_decode_str(fragment).decode_utf8().ok()?;
+    let ids = &parsed[*pages.get(&page)?].0;
+    (!ids.contains(fragment.as_ref())).then(|| format!("no element with id `{fragment}` there"))
+}

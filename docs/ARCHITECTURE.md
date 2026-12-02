@@ -362,6 +362,27 @@ sequenceDiagram
     S-->>C: BuildReport (hatalar, uyarılar, süreler)
 ```
 
+**Çıktı** (3.10, `output.rs`):
+
+- **Dosya yerleşimi:**
+  - `/haberler/ilk/` adresindeki sayfa `haberler/ilk/index.html` olarak yazılır.
+  - Sayfaların kullandığı dosyalar URL'lerine yazılır.
+  - `static/` olduğu gibi kopyalanır; `.well-known/` gibi gizli klasörler dahildir. Sembolik bağlantılar `static/` dışına çıkamaz.
+  - Aynı yola iki çıktı düşerse hata verilir (ör. `content/hakkinda.typ` ile `static/hakkinda/index.html`).
+- **Bağlantı denetimi:**
+  - Bitmiş HTML (şablonlar dahil) gerçek bir HTML ayrıştırıcısıyla (`scraper`/html5ever) okunur.
+  - Denetlenen öğeler: `a`, `area`, `link`, `img`, `script`, `source`, `iframe`, `video`, `audio`, `track`. Her iç bağlantı bir çıktıya, `#parça` da hedef sayfadaki bir `id`'ye varmalıdır.
+  - `/x/`, `/x/index.html` ve `/x` aynı sayfa sayılır; yüzde kodlaması (`%E6…`) çözülür.
+  - Başka sunuculara ve `base_url` yolunun dışına giden bağlantılar denetlenmez (dış bağlantı denetimi: `--external`, sonra).
+  - Aynı kırık hedef bir kez raporlanır; onu kullanan ilk üç sayfa ve kalan sayı gösterilir.
+  - `tfw check` de bu denetimi yapar.
+- **Yazma:**
+  - Herhangi bir hata varsa hiçbir şey yazılmaz.
+  - Yoksa çıktı önce yandaki `.<ad>.tmp/` klasörüne yazılır, sonra eski klasörle yer değiştirir (`.<ad>.old/` üzerinden); eski çıktı ancak yeni çıktı tamamen yazıldıktan sonra silinir.
+- **Çıktı klasörünün güvenliği:**
+  - Sitenin klasörü, onu içeren bir klasör ya da kaynak klasörlerinden biri (`content`, `static`, `templates`, `themes`, `assets`, `fonts`, `vendor`, `i18n`) reddedilir.
+  - Site dışında, içi dolu bir klasör de reddedilir.
+
 **Sayfa bilgileri** (3.3): Frontmatter'ın tanınan alanları `PageMeta` olarak okunur. Frontmatter'daki `lang`, sayfanın klasöründen ya da dosya adından gelen dille aynı olmalıdır; dil yalnızca yoldan belirlenir. `site.toml`'daki özel taksonomilerin alanları (ör. `series`) metin ya da metin dizisi olmalıdır. Site indeksi her sayfanın URL'sini, dilini, tanınan alanlarını ve bütün frontmatter'ını URL sırasıyla tutar. Derleme sonucu, iş parçacığı sayısından bağımsız olarak aynıdır.
 
 **Hata durumları:** Bir sayfada Typst hatası → o sayfa atlanmaz, derleme sonunda tüm hatalar birlikte raporlanır ve çıkış kodu `1` olur; `dist/` değiştirilmez. Paket indirilemezse → açık hata ("paket indirilemedi, internet veya `tfw vendor`"). Görsel işlenemezse → orijinal dosya kopyalanır, uyarı verilir.
@@ -404,7 +425,7 @@ sequenceDiagram
 
 ```text
 tfw new <isim> [--theme <ad>]       Yeni site iskeleti
-tfw build [--drafts] [--future] [--base-url <url>] [--env production] [--format human|json]
+tfw build [--root] [--env] [--drafts] [--future] [--base-url <url>] [--out dist] [--offline] [-j N] [--format human|json]
 tfw dev [--port 1111] [--open] [--drafts]
 tfw check [--root] [--env] [--drafts] [--future] [--offline] [-j N] [--external]   Bütün sayfaları derler, bağlantıları ve erişilebilirliği denetler, yazmaz
 tfw new-page <yol> [--collection]   Frontmatter'lı yeni sayfa

@@ -50,6 +50,8 @@ thiserror = "2"
 toml = "1"
 # Templates. `preserve_order` keeps frontmatter fields in written order.
 minijinja = { version = "3.1", features = ["serde", "json", "loop_controls", "preserve_order"] }
+# Percent-decoding of URLs in the link check (already used by `url`).
+percent-encoding = "2.3"
 rayon = "1.10"
 roxmltree = "0.21"
 serde = { version = "1", features = ["derive"] }

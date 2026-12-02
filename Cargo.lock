@@ -2833,7 +2833,9 @@ name = "tfw-site"
 version = "0.1.0"
 dependencies = [
  "minijinja",
+ "percent-encoding",
  "rayon",
+ "scraper",
  "serde",
  "serde_json",
  "tempfile",

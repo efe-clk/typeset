@@ -2,10 +2,10 @@
 //!
 //! Exit codes: 0 success, 1 compilation failed, 2 usage or setup error.
 
-mod check;
 mod highlight_css;
 mod render;
 mod report;
+mod site_cmd;
 
 use std::path::PathBuf;
 use std::process::ExitCode;
@@ -22,8 +22,10 @@ struct Cli {
 
 #[derive(Debug, Subcommand)]
 enum Command {
+    /// Build the site into the output folder (`dist/`).
+    Build(site_cmd::BuildArgs),
     /// Compile every page of the site and report problems, without writing anything.
-    Check(check::CheckArgs),
+    Check(site_cmd::SiteArgs),
     /// Compile one Typst file and print its HTML body (for checking a page).
     Render(render::RenderArgs),
     /// Print the stylesheet for highlighted code (light and dark themes).
@@ -38,7 +40,8 @@ pub(crate) const EXIT_SETUP: u8 = 2;
 fn main() -> ExitCode {
     let cli = Cli::parse();
     match cli.command {
-        Command::Check(args) => check::run(&args),
+        Command::Build(args) => site_cmd::build(&args),
+        Command::Check(args) => site_cmd::check(&args),
         Command::Render(args) => render::run(&args),
         Command::HighlightCss(args) => highlight_css::run(&args),
     }
