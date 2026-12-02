@@ -34,7 +34,7 @@ Her adım bitince: `cargo build`, `cargo test`, `cargo clippy --all-targets -- -
 - [x] 2.5 SVG yedeği: matematik (numara HTML olarak) ve desteklenmeyen elemanlar, erişilebilirlik etiketleriyle; `divider` → `<hr>`, `title` → `<h1>`
 - [x] 2.6 Kod renklendirme (syntect + Typst highlighter, kullanıcı sözdizimleri), hazır açık/koyu tema CSS'i: `tfw highlight-css`
 - [x] 2.7 Frontmatter okuma ve doğrulama (tanınan alanların tür denetimi, serbest alanlar → JSON, `datetime` → ISO 8601)
-- [ ] 2.8 `@tfw/web` işaretleri: `class`, `raw-html`, `as-svg`
+- [x] 2.8 `@tfw/web` işaretleri: `class`, `raw-html`, `as-svg` (gömülü paket, `@tfw` ad alanı ayrılmış)
 
 ## Faz 3 — Site motoru
 

@@ -16,6 +16,7 @@
 mod biblio;
 mod block;
 mod inline;
+mod marks;
 mod media;
 mod refs;
 mod svg;

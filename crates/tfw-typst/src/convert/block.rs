@@ -122,8 +122,11 @@ impl Converter<'_, '_> {
         {
             out.push(self.block_quote(locator, elem, styles)?.into());
         } else if let Some(elem) = content.to_packed::<BlockElem>() {
-            // Layout wrappers have no HTML meaning (KR-5): keep the content.
-            if let Some(BlockBody::Content(body)) = elem.body.get_ref(styles) {
+            // Layout wrappers have no HTML meaning (KR-5): keep the content,
+            // unless the block is an `@tfw/web` mark.
+            if let Some(BlockBody::Content(body)) = elem.body.get_ref(styles)
+                && !self.mark(locator, content, body, false, styles, out)?
+            {
                 self.block_wrapper(locator, body, styles, out)?;
             }
         } else if let Some(elem) = content.to_packed::<AlignElem>() {
@@ -139,7 +142,7 @@ impl Converter<'_, '_> {
     /// The content of a block-level layout wrapper (`block`, `align`, `pad`).
     /// The wrapper itself is dropped; inline content becomes a paragraph since
     /// it stands on its own between blocks.
-    fn block_wrapper(
+    pub(super) fn block_wrapper(
         &mut self,
         locator: &mut SplitLocator<'_>,
         body: &Content,

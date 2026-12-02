@@ -194,8 +194,11 @@ impl Converter<'_, '_> {
             )?;
             out.push(Element::new("q").children(children).into());
         } else if let Some(elem) = content.to_packed::<BoxElem>() {
-            // Layout wrapper with no HTML meaning (KR-5): keep the content.
-            if let Some(body) = elem.body.get_ref(styles) {
+            // Layout wrapper with no HTML meaning (KR-5): keep the content,
+            // unless the box is an `@tfw/web` mark.
+            if let Some(body) = elem.body.get_ref(styles)
+                && !self.mark(locator, content, body, true, styles, out)?
+            {
                 let outer = std::mem::replace(&mut self.inline, true);
                 let children =
                     self.children(locator.next(&elem.span()), body, styles, Mode::Fragment);

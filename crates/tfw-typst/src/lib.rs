@@ -12,6 +12,7 @@ mod packages;
 mod routines;
 mod rules;
 mod sandbox;
+mod tfw_pkg;
 mod world;
 
 pub use diag::{Asset, Compiled, Diagnostic, Page, Severity, SourceLocation};

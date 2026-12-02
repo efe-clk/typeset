@@ -132,6 +132,9 @@ impl FileLoader for Loader {
     fn load(&self, id: FileId) -> FileResult<Bytes> {
         match id.root() {
             VirtualRoot::Project => self.project.load(id.vpath()),
+            VirtualRoot::Package(spec) if spec.namespace == crate::tfw_pkg::NAMESPACE => {
+                crate::tfw_pkg::load(spec, id.vpath())
+            }
             VirtualRoot::Package(spec) => self.packages.obtain(spec)?.load(id.vpath()),
         }
     }
@@ -191,6 +194,7 @@ mod tests {
     use typst_library::diag::FileError;
 
     use super::*;
+    use typst_library::diag::PackageError;
 
     fn env_in(dir: &Path) -> Environment {
         let mut options = EnvironmentOptions::new(dir);
@@ -244,6 +248,34 @@ mod tests {
         )
         .intern();
         assert_eq!(world.source(id).unwrap().text(), "#let x = 1");
+    }
+
+    #[test]
+    fn tfw_packages_are_built_in_and_cannot_be_overridden() {
+        let dir = tempfile::tempdir().unwrap();
+        let pkg = dir.path().join("vendor/packages/tfw/web/0.1.0");
+        fs::create_dir_all(&pkg).unwrap();
+        fs::write(pkg.join("lib.typ"), "#let fake = 1").unwrap();
+        fs::write(dir.path().join("main.typ"), "").unwrap();
+        let env = env_in(dir.path());
+        let world = PageWorld::new(&env, Path::new("main.typ")).unwrap();
+        let file = |spec: &str, path: &str| {
+            RootedPath::new(
+                VirtualRoot::Package(spec.parse().unwrap()),
+                VirtualPath::new(path).unwrap(),
+            )
+            .intern()
+        };
+        let lib = world.source(file("@tfw/web:0.1.0", "lib.typ")).unwrap();
+        assert!(lib.text().contains("#let class("));
+        assert!(matches!(
+            world.file(file("@tfw/web:9.9.9", "lib.typ")),
+            Err(FileError::Package(PackageError::NotFound(_)))
+        ));
+        assert!(matches!(
+            world.file(file("@tfw/web:0.1.0", "missing.typ")),
+            Err(FileError::NotFound(_))
+        ));
     }
 
     #[test]

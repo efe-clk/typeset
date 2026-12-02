@@ -244,11 +244,19 @@ flowchart TD
   #for p in collection("haberler").slice(0, 5) [
     - #page-link(p.path)[#p.title] (#p.date)
   ]
-  #class("uyari")[Bu bir uyarı kutusudur.]  // <div class="uyari">
-  #raw-html("<iframe src=...></iframe>")     // uyarıyla, açıkça
-  #as-svg[#diagram(...)]                     // zorla SVG
+  #class("uyari")[Bu bir uyarı kutusudur.]          // <div class="uyari">
+  #class("rozet", inline: true)[yeni]                // <span class="rozet">
+  #raw-html("<iframe src=...></iframe>")             // denetlenmeden, açıkça
+  #as-svg(alt: "Akış şeması")[#diagram(...)]         // zorla SVG
   ```
 - **İç yapı:** Veriler paketin sanal JSON dosyalarından okunur (`index/haberler.json`, `page.json`, `site.json`). İşaretleme (sınıf, ham HTML, SVG zorlama), Typst'in kararlı **etiket (label)** mekanizmasıyla yapılır: `[#block(body)#label("tfw-class:uyari")]`. Dönüştürücü bu etiketleri tanır. Typst'in iç API'sine dokunmaz.
+  - Paket dosyaları `crates/tfw-typst/src/tfw_pkg/` altında, ikili dosyaya gömülüdür. `@tfw` ad alanı ayrılmıştır: diskte ya da internette aranmaz, `vendor/` ile ezilemez.
+  - Ayrılmış etiketler:
+    - `tfw-class:<sınıflar>`: `block` → `<div class>`, `box` → `<span class>`.
+    - `tfw-raw-html`: gövdedeki `metadata` metni olduğu gibi HTML'e yazılır.
+    - `tfw-svg` / `tfw-svg:<alt>`: gövde SVG olur. Blok ise `<div class="frame">` içine konur. Erişilebilirlik etiketi `alt`'tır, yoksa gövdenin düz metni kullanılır.
+  - Her işaret `inline: true` ile satır içinde kullanılabilir. PDF çıktısında işaretlerin içerik dışında bir etkisi yoktur.
+  - `raw-html` için uyarı verilmez. Verilseydi uyarı yazarın satırını değil, paketin içini gösterirdi. Ayrıca `raw-html` yazarın açık bir tercihidir.
 - **Değiştirilebilirlik:** Paket sürümlüdür; yeni sürüm eklenince eski sürümler sunulmaya devam eder (geriye uyumluluk).
 
 ## 8. Veri
@@ -491,7 +499,7 @@ Her şablona: `site` (yapılandırma + menü), `page` (alanlar + `content` HTML 
 | `divider` / `title` | `<hr>` / `<h1>` | |
 | `metadata`, `counter.update`, `state.update` | hiçbir şey | Yalnızca introspection |
 | `pagebreak`, `colbreak`, `page` | yok sayılır | Uyarı |
-| `@tfw/web` işaretleri | `class` → `<div/span class>`, `raw-html` → ham HTML, `as-svg` → SVG | Etiket tabanlı (§7.7) |
+| `@tfw/web` işaretleri | `class` → `<div class>` / `<span class>`, `raw-html` → ham HTML, `as-svg` → `<div class="frame"><svg role="img" aria-label>` (satır içinde yalın `<svg>`) | Etiket tabanlı (§7.7); `as-svg` uyarı vermez |
 
 ### 10.6 Sayfa içi çapalar (`id`)
 
@@ -519,7 +527,7 @@ Her şablona: `site` (yapılandırma + menü), `page` (alanlar + `content` HTML 
 | KR-5 | Semantik HTML; görsel stil CSS'ten | Önerildi |
 | KR-6 | Matematik: önce SVG, sonra MathML (+ SVG yedek) | Önerildi |
 | KR-7 | Şablon motoru: minijinja | Önerildi |
-| KR-8 | Typst tarafı API: sanal `@tfw/web` paketi, etiket tabanlı işaretleme | Önerildi |
+| KR-8 | Typst tarafı API: sanal `@tfw/web` paketi, etiket tabanlı işaretleme | Kabul edildi |
 | KR-9 | Dev sunucu: axum + SSE | Önerildi |
 | KR-10 | Kod renklendirme: syntect + two-face, CSS sınıfları | Kabul edildi |
 | KR-11 | Eklenti sistemi yok; kapsamlı tek parça program | Kabul edildi |
@@ -612,7 +620,7 @@ Her şablona: `site` (yapılandırma + menü), `page` (alanlar + `content` HTML 
 
 ### KR-8: Typst tarafı API — `@tfw/web` sanal paketi
 
-- **Durum:** Önerildi
+- **Durum:** Kabul edildi (işaretler 2.8'de uygulandı; veri API'si 3.4'te)
 - **Bağlam:** FG-5, FG-6, H-2, KR-1 (Typst'in `html` modülü yok).
 - **Seçenekler:** A: `sys.inputs` ile veri geçmek. B: Typst iç makrolarıyla kendi native fonksiyonlarımızı tanımlamak. C: Sanal, sürümlü Typst paketi + sanal JSON dosyaları + etiket tabanlı işaretleme.
 - **Karar ve gerekçe:** C. Yalnızca Typst'in kararlı, belgelenmiş özelliklerini (paket, `json()`, etiket) kullanır, iç API'ye dokunmaz. Sürümlenebilir (§10.6). A'daki veri her sayfada aynı kütüphaneyi bozar ve önbelleği zayıflatır. B, Typst iç makrolarına bağımlılık getirir (KR-3 ile çelişir).
@@ -663,7 +671,7 @@ Her şablona: `site` (yapılandırma + menü), `page` (alanlar + `content` HTML 
 - **Güvenlik:**
   - Typst dosya erişimi proje köküyle sınırlı (`..` ile dışarı çıkılamaz); paketler yalnızca kendi klasörlerini okur.
   - Ağ erişimi yalnızca Typst Universe paket indirme (HTTPS); `--offline` ile tamamen kapatılır.
-  - HTML kaçışlama IR serileştiricisinde zorunlu; ham HTML yalnızca `raw-html` ile ve derleme uyarısıyla.
+  - HTML kaçışlama IR serileştiricisinde zorunlu; ham HTML yalnızca `raw-html` ile, yazarın açık tercihiyle girer.
   - Çıktı yolları `dist/` dışına yazamaz (URL'den yol üretiminde doğrulama).
   - Üretilen siteye uygun, sıkı bir `Content-Security-Policy` başlığı örnek Caddyfile'da (inline script/stil yok).
   - Bağımlılıklar: `cargo-deny` (lisans + RustSec), Dependabot.

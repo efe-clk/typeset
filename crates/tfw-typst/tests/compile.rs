@@ -138,3 +138,22 @@ fn images_are_returned_as_assets_once() {
     assert_eq!(page.assets[0].src, "/img/a.svg");
     assert_eq!(&*page.assets[0].data, svg.as_bytes());
 }
+
+#[test]
+fn class_name_must_not_be_empty() {
+    let compiled = compile("#import \"@tfw/web:0.1.0\": class\n#class(\" \")[x]");
+    let errors = compiled.output.unwrap_err();
+    assert!(
+        errors[0]
+            .message
+            .contains("the class name must be a non-empty string"),
+        "{errors:#?}"
+    );
+}
+
+#[test]
+fn marks_have_no_effect_on_svg_output() {
+    // A class inside a forced SVG only affects HTML; the SVG still renders.
+    let out = html("#import \"@tfw/web:0.1.0\": class, as-svg\n#as-svg[#class(\"x\")[Hi]]");
+    assert!(out.starts_with("<div class=\"frame\"><svg"), "{out}");
+}
