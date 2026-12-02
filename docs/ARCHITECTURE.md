@@ -218,7 +218,7 @@ flowchart TD
     - `rel="noopener"` eklenmez: yalnızca `target="_blank"` ile anlamlıdır ve modern tarayıcılar bunu zaten uygular; `tfw` `target` koymaz.
     - Sonra eklenenler: `srcset` ve görsel varyantları (5.1b), küçültme (`minify`, 5.1c, bitmiş sayfada), kırık iç bağlantı denetimi (3.10).
   - `templates.rs`: minijinja ortamı, tema + site katmanları, filtreler (`date`, `url`, `asset`, `t` (çeviri), `markdownify` yok).
-  - `feeds.rs` (5.2): Atom, RSS 2.0 ve JSON Feed (kurallar §10.2'de). Sonra gelecek üreteçler: `sitemap`, `robots`, `aliases`, `notfound`, `search`, `og_images`, `pdf`.
+  - `feeds.rs` (5.2): Atom, RSS 2.0 ve JSON Feed; `sitemap.rs` (5.3): `sitemap.xml` ve `robots.txt` (kurallar §10.2'de). Üretilen dosyalar (`GeneratedFile`) sayfalarla birlikte çıktı planına girer. Sonra gelecek üreteçler: `aliases`, `notfound`, `search`, `og_images`, `pdf`.
   - `cache.rs`: `.tfw/cache/` (§8.2).
 - **Bağımlılıklar:** `tfw-typst`, `tfw-html`, `tfw-assets`, `minijinja`, `rayon`.
 - **Değiştirilebilirlik:** Geçişler ve üreteçler, kod içinde düzen için trait arkasında durur; bu bir iç yapıdır, dışarıya eklenti arayüzü olarak açılmaz (KR-11). Şablon motoru `trait Renderer` arkasındadır.
@@ -294,7 +294,7 @@ flowchart TD
   ```
 - **Veri API'si (3.4):**
   - `site`: `site.toml`'dan `title`, `author`, `base_url`, `default_lang`, `languages`, `menus`, `extra`.
-  - `pages()`: Bütün sayfalar, URL sırasıyla. Alanlar: `path`, `url`, `lang`, `title`, `date`, `updated`, `summary`, `draft`, `weight`, `translation_key`, `terms` (taksonomi başına), `frontmatter`.
+  - `pages()`: Bütün sayfalar, URL sırasıyla. Alanlar: `path`, `url`, `lang`, `title`, `date`, `updated`, `summary`, `draft`, `noindex`, `weight`, `translation_key`, `terms` (taksonomi başına), `frontmatter`.
     - `path` site köküne göredir ve `/` ile başlar (`/content/haberler/ilk.typ`); doğrudan `page-link`'e verilebilir.
     - `url` bağlantıya hazırdır ve `base_url`'in yolunu içerir (`/blog/haberler/ilk/`).
     - `date` ve `updated` Typst `datetime` değeridir (`.display()` ile biçimlenir).
@@ -411,7 +411,7 @@ sequenceDiagram
 **İskelet ve yeni sayfa** (4.1, `crates/tfw-cli/src/new.rs`):
 
 - **`tfw new`:**
-  - Boş ya da olmayan bir klasöre gömülü iskeleti yazar: `site.toml` (başlık klasör adından, `[env.development]` taslakları gösterir), ana sayfa, hakkında sayfası, bir yazı koleksiyonu ve ilk yazısı, `static/robots.txt`, `.gitignore` (`dist/`, `.tfw/`).
+  - Boş ya da olmayan bir klasöre gömülü iskeleti yazar: `site.toml` (başlık klasör adından, `[env.development]` taslakları gösterir), ana sayfa, hakkında sayfası, bir yazı koleksiyonu ve ilk yazısı, `.gitignore` (`dist/`, `.tfw/`).
   - Şablon kopyalanmaz; gömülü şablonlar kullanılır.
   - `--lang tr` Türkçe, diğer diller İngilizce örnek metin verir.
   - İskelet hatasız ve uyarısız derlenir (test edilir).
@@ -536,6 +536,8 @@ search = true
 og_images = false
 drafts = false
 future = false
+sitemap = true                # sitemap.xml
+robots = true                 # robots.txt (static/robots.txt yoksa)
 
 [images]                      # sayfalardaki JPEG/PNG görseller (KR-12)
 widths = [480, 800, 1200, 1600, 2000]
@@ -564,7 +566,7 @@ Kurallar (`crates/tfw-site/src/config.rs`):
 - **`theme`:** `themes/` altında bir klasör adıdır (harf, rakam, `-`, `_`).
 - **Menü:** Her bağlantı `/` ile başlar ya da mutlak bir URL'dir.
 - **Taksonomiler:** `[taxonomies]` yoksa `tags` ve `categories` vardır. Varsa yalnızca orada yazılanlar vardır. Her taksonomi `feed` ve `paginate` (terim sayfaları için, en az 1) alabilir: `tags = { paginate = 20 }`.
-- **`[build]`:** Varsayılanlar: `minify = true`, `pdf = false`, `search = true`, `og_images = false`, `drafts = false`, `future = false`.
+- **`[build]`:** Varsayılanlar: `minify = true`, `pdf = false`, `search = true`, `og_images = false`, `drafts = false`, `future = false`, `sitemap = true`, `robots = true`.
 - **`[images]`:** `widths` 16–8192 piksel arasıdır (sıralanır, tekrarlar atılır); `quality` 1–100'dür.
 - **`author`:** İsteğe bağlıdır, boş olamaz. Yoksa beslemelerde yazar olarak site başlığı yazılır.
 - **`[feeds]`:** `formats` `atom`, `rss`, `json`'dan en az birini içerir (varsayılan üçü de); `limit` en az 1'dir (varsayılan 20).
@@ -669,6 +671,22 @@ Beslemeler (5.2, `feeds.rs`):
 - **Güvenlik:** XML'de `& < > " '` kaçışlanır, XML 1.0'ın izin vermediği denetim karakterleri atılır.
 - **Keşif:** Şablonlarda `feeds` değişkeni vardır; gömülü `base.html` her biri için `<link rel="alternate">` yazar.
 
+Site haritası, `robots.txt` ve kanonik URL (5.3, `sitemap.rs`):
+
+- **`sitemap.xml`:** Sitenin kökündedir. Yayındaki her sayfayı içerir (üretilen liste, taksonomi ve terim sayfaları, sayfalama sayfaları dahil); URL sırasıyla, tam adresle.
+  - Dışarıda kalanlar: `noindex: true` olan sayfalar ve kanonik adresi kendisi olmayan sayfalar (site haritası yalnızca kanonik adresleri listeler).
+  - `lastmod`: sayfanın `updated`'ı, yoksa `date`'i. Yalnızca tarih ise `2026-12-01`, saatli ise UTC sayılır: `2026-12-01T09:30:00Z`. Üretilen sayfalarda yoktur.
+  - 50 000 adres (protokol sınırı) aşılırsa `sitemap-1.xml`, `sitemap-2.xml`… dosyalarına bölünür, `sitemap.xml` bunların dizini (`sitemapindex`) olur.
+- **`robots.txt`:** Her şeye izin verir ve site haritasını gösterir (`Sitemap: https://…/sitemap.xml`; site haritası kapalıysa bu satır yoktur).
+  - `static/robots.txt` varsa o kullanılır, üretilmez (çakışma hatası olmaz).
+  - Tarayıcılar `robots.txt`'yi yalnızca sunucunun kökünde okur; `base_url`'in yolu varsa (`https://example.com/blog/`) üretilmez.
+- **Kapatma:** `[build] sitemap = false`, `robots = false`.
+- **Kanonik URL:** Her sayfanın `<head>`'inde `<link rel="canonical">` vardır (gömülü `base.html`, `page.canonical`).
+  - Varsayılan sayfanın kendi tam adresidir; sayfalama sayfalarında o sayfanın adresidir.
+  - Frontmatter'daki `canonical` bunu değiştirir: `/` ile başlayan site yolu (`base_url`'e göre, `"/haberler/ilk/"`) ya da mutlak `http(s)` adresi (başka bir sitede ilk yayımlanmış yazı). Başka bir şey (göreli yol, `//…`, başka şema) derleme hatasıdır.
+- **`noindex`:** `noindex: true` olan sayfaya `<meta name="robots" content="noindex">` yazılır ve site haritasından çıkar. Sayfa yine yayımlanır ve bağlanabilir.
+- **`tfw new`:** İskelet artık `static/robots.txt` yazmaz; dosya üretilir.
+
 Taslaklar ve ileri tarihli sayfalar (3.8):
 
 - **Yayından çıkanlar:**
@@ -698,7 +716,7 @@ Kurallar:
 
 - Sayfada en fazla bir `<frontmatter>` olabilir ve `metadata` içinde bir sözlük olmalıdır. Başka bir dosyadan `#include` ile de gelebilir. Frontmatter'ı olmayan sayfanın frontmatter'ı boştur.
 - Tanınan alanların türü denetlenir. Tür yanlışsa derleme hata verir ve hata `#metadata` satırını gösterir.
-  - `title`, `summary`, `template`, `slug`, `lang`, `translation_key`, `image` metin olmalıdır. İçerik (`[...]`) de kabul edilir ve düz metne çevrilir.
+  - `title`, `summary`, `template`, `slug`, `lang`, `translation_key`, `image`, `canonical` metin olmalıdır. İçerik (`[...]`) de kabul edilir ve düz metne çevrilir.
   - `date`, `updated` tarih içeren bir `datetime` olmalıdır. JSON'a ISO 8601 olarak yazılır: `2026-12-01` ya da `2026-12-01T09:30:00`. Saat dilimi yazılmaz, çünkü Typst tarihlerinde saat dilimi yoktur.
   - `draft`, `noindex` mantıksal değer (bool), `weight` tam sayı olmalıdır.
   - `tags`, `categories`, `aliases` metin dizisi olmalıdır. Tek bir metin, tek elemanlı dizi sayılır. Böylece `("a")` yazımındaki yaygın Typst tuzağı da sorun çıkarmaz.
@@ -725,7 +743,7 @@ Kurallar:
 
 **Bağlam:**
 - `site`: Typst'teki `site` ile aynıdır.
-- `page`: `pages` öğelerinin alanlarına ek olarak `permalink` (tam URL), `content` (gövde HTML'i) ve `toc` (iç içe başlıklar: `level` (HTML düzeyi, `h2` → 2), `id`, `title`, `number`, `children`).
+- `page`: `pages` öğelerinin alanlarına ek olarak `permalink` (tam URL), `canonical` (frontmatter'daki `canonical`'ın tam URL'si, yoksa `permalink`), `content` (gövde HTML'i) ve `toc` (iç içe başlıklar: `level` (HTML düzeyi, `h2` → 2), `id`, `title`, `number`, `children`).
 - `pages`: Bütün sayfalar, Typst'teki `pages()` ile aynı biçimde (`url` bağlantıya hazırdır).
 - `lang`: Sayfanın dili.
 - `collections`: Sayfanın dilindeki koleksiyonlar, ada göre (`collections.haberler`), sıralı sayfalarıyla.
@@ -1063,3 +1081,4 @@ Her faz kendi içinde küçük adımlara bölünür (ayrıntı: `PLAN.md`). Her 
 | 0.9 | 01.12.2026 | Sayfa içi çapa (`id`) kuralları (§10.6), dipnot ve içindekiler eşlemesi |
 | 0.10 | 02.12.2026 | Faz 4 araçları (`doctor`, `clean`, `--timings`, `--format json`, erişilebilirlik, `--external`); varlık hattı (5.1a) ve görsel varyantları; KR-12 (AVIF, WebP yok) |
 | 0.11 | 02.12.2026 | Beslemeler (5.2): Atom, RSS 2.0, JSON Feed; `site.toml`'da `author` ve `[feeds]`; şablonlarda `feeds` |
+| 0.12 | 02.12.2026 | Site haritası, `robots.txt`, kanonik URL (5.3): frontmatter `canonical`, `noindex` uygulanır, `[build] sitemap`/`robots` |

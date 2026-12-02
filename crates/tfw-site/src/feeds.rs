@@ -22,6 +22,7 @@ use url::Url;
 use crate::collections::{self, Order, SortBy};
 use crate::config::{Config, FeedFormat};
 use crate::passes;
+use crate::render::GeneratedFile;
 use crate::site::{Compilation, CompiledPage, IndexEntry, slash_path};
 
 /// What tfw names itself in feeds.
@@ -74,16 +75,6 @@ impl FeedSource {
     }
 }
 
-/// A generated feed file.
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub struct FeedFile {
-    /// The URL, relative to `base_url`: `/news/atom.xml`.
-    pub url: String,
-    pub data: String,
-    /// Where it comes from, for error messages.
-    pub origin: String,
-}
-
 /// The collections and terms that get feeds.
 pub(crate) fn sources(config: &Config, compilation: &Compilation) -> Vec<FeedSource> {
     let mut sources = Vec::new();
@@ -131,7 +122,7 @@ pub(crate) fn generate(
     compilation: &Compilation,
     sources: &[FeedSource],
     now: &str,
-) -> Vec<FeedFile> {
+) -> Vec<GeneratedFile> {
     let entries = &compilation.index.pages;
     let compiled: HashMap<String, &CompiledPage> = compilation
         .pages
@@ -182,7 +173,7 @@ pub(crate) fn generate(
                 FeedFormat::Rss => feed.rss(&self_url),
                 FeedFormat::Json => feed.json(&self_url),
             };
-            files.push(FeedFile {
+            files.push(GeneratedFile {
                 url: source.feed_url(format),
                 data,
                 origin: format!("{} feed of {}", format.file_name(), source.origin),
@@ -408,7 +399,7 @@ impl Feed<'_> {
 
 /// Text for XML content and attribute values: `& < > " '` escaped, and
 /// characters XML 1.0 does not allow left out.
-fn xml(text: &str) -> String {
+pub(crate) fn xml(text: &str) -> String {
     let mut out = String::with_capacity(text.len());
     for c in text.chars() {
         match c {
@@ -427,7 +418,7 @@ fn xml(text: &str) -> String {
 
 /// `2026-12-01` or `2026-12-01T09:30:00` (UTC) as RFC 3339:
 /// `2026-12-01T00:00:00Z`.
-fn rfc3339(date: &str) -> String {
+pub(crate) fn rfc3339(date: &str) -> String {
     if date.contains('T') {
         format!("{date}Z")
     } else {

@@ -64,11 +64,6 @@ const SKELETON: &[(&str, &str, &str)] = &[
         include_str!("skeleton/en/post.typ"),
     ),
     (
-        "static/robots.txt",
-        include_str!("skeleton/robots.txt"),
-        include_str!("skeleton/robots.txt"),
-    ),
-    (
         ".gitignore",
         include_str!("skeleton/gitignore"),
         include_str!("skeleton/gitignore"),

@@ -99,6 +99,10 @@ pub struct Build {
     pub drafts: bool,
     /// Include pages dated in the future.
     pub future: bool,
+    /// Write `sitemap.xml`.
+    pub sitemap: bool,
+    /// Write `robots.txt`, unless `static/` has one.
+    pub robots: bool,
 }
 
 impl Default for Build {
@@ -110,6 +114,8 @@ impl Default for Build {
             og_images: false,
             drafts: false,
             future: false,
+            sitemap: true,
+            robots: true,
         }
     }
 }

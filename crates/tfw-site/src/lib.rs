@@ -19,6 +19,7 @@ pub mod passes;
 pub mod render;
 pub mod route;
 pub mod site;
+pub mod sitemap;
 pub mod taxonomies;
 pub mod templates;
 

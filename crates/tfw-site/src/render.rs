@@ -16,8 +16,8 @@ use tfw_typst::Diagnostic;
 use crate::collections::{self, Collection};
 use crate::config::Config;
 use crate::data;
-use crate::feeds::{self, FeedFile, FeedSource};
-use crate::site::{Compilation, CompiledPage, slash_path};
+use crate::feeds::{self, FeedSource};
+use crate::site::{self, Compilation, CompiledPage, slash_path};
 use crate::taxonomies::{Taxonomy, Term};
 use crate::templates::{self, ASSETS_VAR, Templates};
 
@@ -37,6 +37,11 @@ pub struct RenderedPage {
     /// The URL, relative to `base_url`.
     pub url: String,
     pub html: String,
+    /// Whether the page belongs in the sitemap: not `noindex`, and its
+    /// canonical URL is its own.
+    pub sitemap: bool,
+    /// When the page last changed (`updated`, else `date`), ISO 8601.
+    pub lastmod: Option<String>,
 }
 
 /// The result of rendering the compiled site.
@@ -45,9 +50,20 @@ pub struct Rendering {
     /// The pages that rendered: compiled pages first (in path order), then
     /// generated ones.
     pub pages: Vec<RenderedPage>,
-    /// The feeds of collections and terms (see [`crate::feeds`]).
-    pub feeds: Vec<FeedFile>,
+    /// Generated files: feeds ([`crate::feeds`]), the sitemap and
+    /// `robots.txt` ([`crate::sitemap`]).
+    pub files: Vec<GeneratedFile>,
     pub errors: Vec<Diagnostic>,
+}
+
+/// A generated file that is not a page.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct GeneratedFile {
+    /// The URL, relative to `base_url`: `/news/atom.xml`.
+    pub url: String,
+    pub data: String,
+    /// Where it comes from, for error messages.
+    pub origin: String,
 }
 
 /// What an output page shows.
@@ -217,7 +233,7 @@ pub(crate) fn render(
     }
     Rendering {
         pages,
-        feeds: feeds::generate(config, compilation, &feed_sources, now),
+        files: feeds::generate(config, compilation, &feed_sources, now),
         errors,
     }
 }
@@ -316,6 +332,7 @@ fn render_job(
                 "updated": null,
                 "summary": null,
                 "draft": false,
+                "noindex": false,
                 "weight": 0,
                 "translation_key": null,
                 "terms": {},
@@ -335,7 +352,16 @@ fn render_job(
         .join(url.trim_start_matches('/'))
         .map(String::from)
         .unwrap_or_default();
+    // A `canonical` was checked when the page was compiled.
+    let canonical = source
+        .and_then(|page| page.meta.canonical.as_deref())
+        .and_then(|canonical| site::canonical_url(canonical, config).ok())
+        .unwrap_or_else(|| permalink.clone());
+    let noindex = source.is_some_and(|page| page.meta.noindex);
+    let sitemap = !noindex && canonical == permalink;
+    let lastmod = source.and_then(|page| page.meta.updated.clone().or(page.meta.date.clone()));
     fields.insert("permalink".into(), Value::from(permalink));
+    fields.insert("canonical".into(), Value::from(canonical));
     let content = source
         .map(|page| tfw_html::serialize(&page.page.body))
         .unwrap_or_default();
@@ -432,6 +458,8 @@ fn render_job(
         .map(|html| RenderedPage {
             path: path.clone(),
             url,
+            sitemap,
+            lastmod,
             html: if config.build.minify {
                 tfw_html::minify(&html)
             } else {

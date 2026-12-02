@@ -98,6 +98,7 @@ fn the_blog_builds_the_same_every_time() {
             "hakkinda/index.html",
             "index.html",
             "robots.txt",
+            "sitemap.xml",
             "tags/duyuru/atom.xml",
             "tags/duyuru/feed.json",
             "tags/duyuru/index.html",

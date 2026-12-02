@@ -27,7 +27,7 @@ use crate::passes::{self, TocEntry};
 use crate::render::{self, Rendering};
 use crate::taxonomies::{self, Taxonomy};
 use crate::templates::{THEMES_DIR, Templates};
-use crate::{data, links, route};
+use crate::{data, links, route, sitemap};
 
 /// How to load a site.
 #[derive(Debug, Clone, Default)]
@@ -189,6 +189,8 @@ pub struct IndexEntry {
     pub updated: Option<String>,
     pub summary: Option<String>,
     pub draft: bool,
+    /// Kept out of search engines and the sitemap.
+    pub noindex: bool,
     pub weight: i64,
     pub translation_key: Option<String>,
     pub terms: BTreeMap<String, Vec<String>>,
@@ -238,9 +240,22 @@ impl Site {
     }
 
     /// Renders every compiled page with its template (the frontmatter's
-    /// `template`, or `page.html`) and makes the feeds.
+    /// `template`, or `page.html`) and makes the feeds, the sitemap and
+    /// `robots.txt`.
     pub fn render(&self, compilation: &Compilation) -> Rendering {
-        self.in_pool(|| render::render(&self.config, &self.templates, compilation, &self.now))
+        let mut rendering =
+            self.in_pool(|| render::render(&self.config, &self.templates, compilation, &self.now));
+        let static_robots = self
+            .root
+            .join(crate::output::STATIC_DIR)
+            .join(sitemap::ROBOTS)
+            .exists();
+        rendering.files.extend(sitemap::generate(
+            &self.config,
+            &rendering.pages,
+            static_robots,
+        ));
+        rendering
     }
 
     /// Runs `f` on a thread pool of `--jobs` threads, if limited.
@@ -689,6 +704,11 @@ impl Site {
                 ));
             }
         }
+        if let Some(canonical) = &meta.canonical
+            && let Err(message) = canonical_url(canonical, &self.config)
+        {
+            return error(message);
+        }
         let url = match route::url(source, meta.slug.as_deref(), &self.config) {
             Ok(url) => url,
             Err(message) => return error(message),
@@ -729,6 +749,7 @@ impl IndexEntry {
             updated: None,
             summary: None,
             draft: false,
+            noindex: false,
             weight: 0,
             translation_key: None,
             terms: BTreeMap::new(),
@@ -750,6 +771,7 @@ impl SiteIndex {
                 updated: page.meta.updated.clone(),
                 summary: page.meta.summary.clone(),
                 draft: page.meta.draft,
+                noindex: page.meta.noindex,
                 weight: page.meta.weight,
                 translation_key: page.meta.translation_key.clone(),
                 terms: page.meta.terms.clone(),
@@ -758,6 +780,31 @@ impl SiteIndex {
             .collect();
         entries.sort_by(|a, b| a.url.cmp(&b.url).then_with(|| a.path.cmp(&b.path)));
         Self { pages: entries }
+    }
+}
+
+/// The full URL of a frontmatter `canonical`: a site path (`/x/`, under
+/// `base_url`) or an absolute http(s) URL.
+pub(crate) fn canonical_url(canonical: &str, config: &Config) -> Result<String, String> {
+    let wrong = || {
+        format!(
+            "frontmatter field `canonical` must be a site path starting with `/` or an \
+             absolute http(s) URL, not `{canonical}`"
+        )
+    };
+    if let Some(path) = canonical.strip_prefix('/') {
+        if path.starts_with('/') {
+            return Err(wrong());
+        }
+        return config
+            .base_url
+            .join(path)
+            .map(String::from)
+            .map_err(|_| wrong());
+    }
+    match url::Url::parse(canonical) {
+        Ok(url) if matches!(url.scheme(), "http" | "https") && url.has_host() => Ok(url.into()),
+        _ => Err(wrong()),
     }
 }
 

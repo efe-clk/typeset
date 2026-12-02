@@ -35,12 +35,14 @@ fn builds_into_dist() {
     let stderr = String::from_utf8(out.stderr).unwrap();
     assert_eq!(out.status.code(), Some(0), "{stderr}");
     assert!(
-        stderr.starts_with("built 2 pages: 0 errors, 0 warnings; wrote 2 files to dist in "),
+        stderr.starts_with("built 2 pages: 0 errors, 0 warnings; wrote 4 files to dist in "),
         "{stderr}"
     );
     let home = fs::read_to_string(dir.path().join("dist/index.html")).unwrap();
     assert!(home.contains("<p>Hello</p>"), "{home}");
     assert!(dir.path().join("dist/about/index.html").is_file());
+    assert!(dir.path().join("dist/sitemap.xml").is_file());
+    assert!(dir.path().join("dist/robots.txt").is_file());
 }
 
 #[test]

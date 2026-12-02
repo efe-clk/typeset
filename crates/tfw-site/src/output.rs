@@ -1,7 +1,7 @@
 //! The output folder: what goes into it, checking its links, and writing it.
 //!
-//! - A page at `/news/first/` becomes `news/first/index.html`; feeds and
-//!   files pages use go to their URL; everything in `static/` is copied as
+//! - A page at `/news/first/` becomes `news/first/index.html`; generated
+//!   files (feeds, sitemap) and files pages use go to their URL; everything in `static/` is copied as
 //!   it is.
 //! - Two outputs at one path are an error.
 //! - Every internal link and source in the finished HTML (templates
@@ -96,11 +96,11 @@ impl Output {
                 page.path.display().to_string(),
             );
         }
-        for feed in &rendering.feeds {
+        for file in &rendering.files {
             add(
-                feed.url.trim_start_matches('/').to_owned(),
-                OutputFile::Data(feed.data.as_bytes().into()),
-                feed.origin.clone(),
+                file.url.trim_start_matches('/').to_owned(),
+                OutputFile::Data(file.data.as_bytes().into()),
+                file.origin.clone(),
             );
         }
         for asset in &compilation.assets {

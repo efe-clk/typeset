@@ -26,6 +26,9 @@ pub struct PageMeta {
     pub lang: Option<String>,
     pub translation_key: Option<String>,
     pub image: Option<String>,
+    /// Where the page really lives, if not here: a site path (`/x/`) or an
+    /// absolute http(s) URL.
+    pub canonical: Option<String>,
     pub aliases: Vec<String>,
     /// Terms per taxonomy of `site.toml`, e.g. `tags` → `["news"]`.
     pub terms: BTreeMap<String, Vec<String>>,
@@ -68,6 +71,7 @@ impl PageMeta {
             lang: text("lang"),
             translation_key: text("translation_key"),
             image: text("image"),
+            canonical: text("canonical"),
             aliases: match frontmatter.get("aliases") {
                 Some(value) => text_list("aliases", value)?,
                 None => Vec::new(),

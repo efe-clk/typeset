@@ -96,7 +96,8 @@ fn writes_pages_files_and_static() {
             "index.html",
             "news/a/index.html",
             "news/dot.svg",
-            "robots.txt"
+            "robots.txt",
+            "sitemap.xml"
         ]
     );
 

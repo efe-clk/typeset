@@ -5,7 +5,8 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>{% if page.title and page.url != url("/") %}{{ page.title }} · {% endif %}{{ site.title }}</title>
 {% if page.summary %}<meta name="description" content="{{ page.summary }}">
-{% endif %}<link rel="canonical" href="{{ page.permalink }}">
+{% endif %}{% if page.noindex %}<meta name="robots" content="noindex">
+{% endif %}<link rel="canonical" href="{{ page.canonical }}">
 {% for feed in feeds %}<link rel="alternate" type="{{ feed.type }}" title="{{ feed.title }}" href="{{ feed.url }}">
 {% endfor %}{% block head %}{% endblock %}
 </head>
