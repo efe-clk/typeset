@@ -181,7 +181,7 @@ flowchart TD
       pub fn render_pdf(&self, req: &PageRequest) -> Result<Vec<u8>>;
   }
   pub struct PageResult {
-      pub body: tfw_html::Document, pub frontmatter: serde_json::Value,
+      pub body: tfw_html::Document, pub frontmatter: serde_json::Map<String, serde_json::Value>,
       pub toc: Vec<TocEntry>, pub footnotes: Vec<..>, pub assets: Vec<AssetRef>,
       pub links: Vec<LinkRef>, pub deps: Vec<Dependency>, pub diagnostics: Vec<Diagnostic>,
   }
@@ -425,6 +425,21 @@ feed = true
   tags: ("duyuru", "typst"),
 ))<frontmatter>
 ```
+
+Kurallar:
+
+- Sayfada en fazla bir `<frontmatter>` olabilir ve `metadata` içinde bir sözlük olmalıdır. Başka bir dosyadan `#include` ile de gelebilir. Frontmatter'ı olmayan sayfanın frontmatter'ı boştur.
+- Tanınan alanların türü denetlenir. Tür yanlışsa derleme hata verir ve hata `#metadata` satırını gösterir.
+  - `title`, `summary`, `template`, `slug`, `lang`, `translation_key`, `image` metin olmalıdır. İçerik (`[...]`) de kabul edilir ve düz metne çevrilir.
+  - `date`, `updated` tarih içeren bir `datetime` olmalıdır. JSON'a ISO 8601 olarak yazılır: `2026-12-01` ya da `2026-12-01T09:30:00`. Saat dilimi yazılmaz, çünkü Typst tarihlerinde saat dilimi yoktur.
+  - `draft`, `noindex` mantıksal değer (bool), `weight` tam sayı olmalıdır.
+  - `tags`, `categories`, `aliases` metin dizisi olmalıdır. Tek bir metin, tek elemanlı dizi sayılır. Böylece `("a")` yazımındaki yaygın Typst tuzağı da sorun çıkarmaz.
+  - Değeri `none` olan tanınan alan yazılmamış sayılır.
+- Serbest alanlar olduğu gibi JSON'a çevrilir:
+  - `none` → `null`; mantıksal değer, sayı ve metin aynı kalır.
+  - İçerik düz metin olur, `datetime` ISO 8601 olur, dizi ve sözlük iç içe çevrilir.
+  - Uzunluk, renk ve fonksiyon gibi JSON karşılığı olmayan değerler hata verir. Hata alanın yolunu gösterir, ör. `extra.size`.
+- Alanların yazılış sırası korunur.
 
 ### 10.4 Şablon bağlamı
 

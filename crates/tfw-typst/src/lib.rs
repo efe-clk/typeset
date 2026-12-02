@@ -6,6 +6,7 @@
 mod convert;
 mod diag;
 mod engine;
+mod frontmatter;
 mod highlight;
 mod packages;
 mod routines;

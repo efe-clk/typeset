@@ -46,6 +46,7 @@ impl Environment {
                 .map(|doc| Page {
                     body: doc.nodes,
                     assets: doc.assets,
+                    frontmatter: doc.frontmatter,
                 })
                 .map_err(|errors| diag::convert(&world, errors)),
             warnings: diag::convert(&world, warnings),
@@ -57,6 +58,7 @@ impl Environment {
 pub(crate) struct WebDocument {
     pub(crate) nodes: Vec<tfw_html::Node>,
     pub(crate) assets: Vec<diag::Asset>,
+    pub(crate) frontmatter: serde_json::Map<String, serde_json::Value>,
     /// The `id` of each linkable location, for internal links.
     anchors: HashMap<Location, EcoString>,
     introspector: ElementIntrospector<()>,
@@ -72,6 +74,7 @@ impl WebDocument {
         Self {
             nodes,
             assets,
+            frontmatter: serde_json::Map::new(),
             anchors,
             introspector,
         }
@@ -187,6 +190,8 @@ fn compile_impl(
         return Err(delayed);
     }
 
+    let mut document = document;
+    document.frontmatter = crate::frontmatter::read(&document)?;
     Ok(document)
 }
 

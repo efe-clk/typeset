@@ -21,6 +21,12 @@ pub struct Page {
     pub body: Vec<tfw_html::Node>,
     /// Files the page refers to (images), each once.
     pub assets: Vec<Asset>,
+    /// The fields of `#metadata((..))<frontmatter>`, in the order written;
+    /// empty if the page has none. Known fields are type-checked: strings
+    /// (content becomes plain text), dates as ISO 8601 (`2026-12-01`), and
+    /// `tags`, `categories` and `aliases` always as arrays. A known field set
+    /// to `none` is left out.
+    pub frontmatter: serde_json::Map<String, serde_json::Value>,
 }
 
 /// A file a page refers to, such as an image.
