@@ -12,3 +12,10 @@ workspace = true
 
 [dependencies]
 tfw-site.workspace = true
+tfw-typst.workspace = true
+axum.workspace = true
+comemo.workspace = true
+notify-debouncer-full.workspace = true
+percent-encoding.workspace = true
+tokio.workspace = true
+tokio-stream.workspace = true

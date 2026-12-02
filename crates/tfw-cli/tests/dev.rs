@@ -1,0 +1,160 @@
+//! `tfw dev` end to end: serving, live reload and keeping the last good
+//! version.
+
+use std::fs;
+use std::io::{BufRead, BufReader, Read, Write};
+use std::net::TcpStream;
+use std::path::Path;
+use std::process::{Child, Command, Stdio};
+use std::sync::mpsc;
+use std::time::{Duration, Instant};
+
+/// The server; killed when dropped.
+struct Server {
+    child: Child,
+    address: String,
+    lines: mpsc::Receiver<String>,
+}
+
+impl Drop for Server {
+    fn drop(&mut self) {
+        let _ = self.child.kill();
+        let _ = self.child.wait();
+    }
+}
+
+impl Server {
+    fn start(root: &Path) -> Self {
+        let mut child = Command::new(env!("CARGO_BIN_EXE_tfw"))
+            .args(["dev", "--offline", "--drafts", "--port", "0", "--root"])
+            .arg(root)
+            .env("NO_COLOR", "1")
+            .env_remove("TFW_ENV")
+            .stderr(Stdio::piped())
+            .spawn()
+            .unwrap();
+        let stderr = child.stderr.take().unwrap();
+        let (send, lines) = mpsc::channel();
+        std::thread::spawn(move || {
+            for line in BufReader::new(stderr).lines() {
+                let Ok(line) = line else { break };
+                if send.send(line).is_err() {
+                    break;
+                }
+            }
+        });
+        let mut server = Self {
+            child,
+            address: String::new(),
+            lines,
+        };
+        let line = server.wait_for("serving the site at");
+        let url = line.split_whitespace().nth(4).unwrap();
+        server.address = url
+            .trim_start_matches("http://")
+            .trim_end_matches('/')
+            .to_owned();
+        server
+    }
+
+    /// Waits for a line of output containing `text`.
+    fn wait_for(&self, text: &str) -> String {
+        let deadline = Instant::now() + Duration::from_secs(60);
+        while let Some(left) = deadline.checked_duration_since(Instant::now()) {
+            match self.lines.recv_timeout(left) {
+                Ok(line) if line.contains(text) => return line,
+                Ok(_) => {}
+                Err(_) => break,
+            }
+        }
+        panic!("no output containing `{text}`");
+    }
+
+    /// `GET path`: the status code and body.
+    fn get(&self, path: &str) -> (u16, String) {
+        let mut stream = TcpStream::connect(&self.address).unwrap();
+        write!(
+            stream,
+            "GET {path} HTTP/1.1\r\nHost: {}\r\nConnection: close\r\n\r\n",
+            self.address
+        )
+        .unwrap();
+        let mut response = String::new();
+        stream.read_to_string(&mut response).unwrap();
+        let status = response[9..12].parse().unwrap();
+        let body = response
+            .split_once("\r\n\r\n")
+            .map(|(_, body)| body.to_owned())
+            .unwrap_or_default();
+        (status, body)
+    }
+
+    /// Subscribes to the live reload events.
+    fn events(&self) -> TcpStream {
+        let mut stream = TcpStream::connect(&self.address).unwrap();
+        write!(
+            stream,
+            "GET /__tfw/events HTTP/1.1\r\nHost: {}\r\n\r\n",
+            self.address
+        )
+        .unwrap();
+        stream
+            .set_read_timeout(Some(Duration::from_secs(30)))
+            .unwrap();
+        stream
+    }
+}
+
+/// Reads from the event stream until a `reload` event.
+fn wait_for_reload(stream: &mut TcpStream) {
+    let mut received = String::new();
+    let mut buffer = [0; 1024];
+    while !received.contains("event: reload") {
+        let read = stream.read(&mut buffer).expect("a reload event in time");
+        assert!(read > 0, "the event stream closed: {received}");
+        received.push_str(&String::from_utf8_lossy(&buffer[..read]));
+    }
+}
+
+#[test]
+fn serves_reloads_and_keeps_the_last_good_version() {
+    let dir = tempfile::tempdir().unwrap();
+    fs::write(
+        dir.path().join("site.toml"),
+        "schema_version = 1\ntitle = \"T\"\nbase_url = \"https://example.com/blog/\"\n",
+    )
+    .unwrap();
+    fs::create_dir_all(dir.path().join("content/news")).unwrap();
+    fs::write(dir.path().join("content/index.typ"), "First version").unwrap();
+    fs::write(dir.path().join("content/news/a.typ"), "A").unwrap();
+    let draft = "#metadata((draft: true))<frontmatter>\nDraft";
+    fs::write(dir.path().join("content/draft.typ"), draft).unwrap();
+
+    let server = Server::start(dir.path());
+    let (status, home) = server.get("/");
+    assert_eq!(status, 200);
+    assert!(home.contains("<p>First version</p>"), "{home}");
+    // Served at the server's own address, with the reload script.
+    assert!(home.contains("<a href=\"/\">T</a>"), "{home}");
+    assert!(
+        home.contains("new EventSource(\"/__tfw/events\")"),
+        "{home}"
+    );
+    // Drafts are shown with --drafts (or a profile with `build.drafts`).
+    assert_eq!(server.get("/draft/").0, 200);
+    assert_eq!(server.get("/draft").0, 301);
+    assert_eq!(server.get("/missing/").0, 404);
+
+    // A change rebuilds the site and reloads browsers.
+    let mut events = server.events();
+    std::thread::sleep(Duration::from_millis(200));
+    fs::write(dir.path().join("content/index.typ"), "Second version").unwrap();
+    wait_for_reload(&mut events);
+    server.wait_for("rebuilt after `content/index.typ` changed");
+    assert!(server.get("/").1.contains("<p>Second version</p>"));
+
+    // A broken page keeps the last good version.
+    fs::write(dir.path().join("content/index.typ"), "#let x =").unwrap();
+    server.wait_for("still serving the last good version");
+    assert!(server.get("/").1.contains("<p>Second version</p>"));
+}

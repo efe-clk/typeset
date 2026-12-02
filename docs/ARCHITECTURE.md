@@ -234,7 +234,20 @@ flowchart TD
 ### 7.5 tfw-server (geliştirme sunucusu)
 
 - **Sorumluluk:** `tfw dev`: HTTP sunucusu, dosya izleme, değişiklikte `Site::rebuild`, canlı yenileme (Server-Sent Events), hata ekranı.
-- **İç yapı:** `axum` router: `dist/` bellekten veya diskten sunulur; `/__tfw/events` SSE ucu; HTML yanıtlarına küçük bir istemci scripti eklenir (yalnızca dev). Derleme ayrı bir thread'de çalışır, sunucu her zaman son başarılı çıktıyı sunar. CSS değişikliğinde tam yenileme yerine yalnızca stil dosyası değiştirilir.
+- **İç yapı (4.2):**
+  - **Bellekten sunum:** Site bellekte derlenir (`Site::build`) ve oradan sunulur; diske bir şey yazılmaz.
+  - **Adres:** Sunucu önce dinlemeye başlar, sonra site `base_url` = sunucunun adresi olacak şekilde derlenir; böylece bütün bağlantılar yerelde çalışır. `--base-url` reddedilir.
+  - **Profil:** Varsayılan profil `development`'tır (taslaklar ve ileri tarihli yazılar profil ya da `--drafts`/`--future` ile görünür).
+  - **İzleme:** `notify-debouncer-full` site klasörünü izler. 100 ms içindeki değişiklikler birlikte işlenir. Çıktı klasörü, `target/` ve gizli klasörler (`.git`, `.tfw`) yok sayılır. Derleme sürerken gelen değişiklikler bir sonraki derlemede toplanır.
+  - **Derleme:** Ayrı bir thread'de çalışır; her değişiklikte site yeniden yüklenir (`site.toml` ve şablon değişiklikleri de geçerli olur).
+  - **Yenileme:** Başarılı derleme sunulan siteyi değiştirir ve `/__tfw/events` (SSE) üzerinden `reload` olayı gönderilir. HTML yanıtlarına bunu dinleyen küçük bir script eklenir (yalnızca dev).
+  - **Hata:** Hatalı derlemede son başarılı sürüm sunulmaya devam eder, hatalar terminalde gösterilir. Hiç başarılı derleme yoksa 503 sayfası sunulur; o da düzelince yenilenir.
+  - **İstekler:** `/x` → `/x/` yönlendirilir (301), bilinmeyen adres 404'tür. Yanıtlar `Cache-Control: no-store` ile gönderilir.
+  - **Bellek:** Typst önbelleği her derlemeden sonra `comemo::evict(10)` ile sınırlanır.
+  - **Sonra gelecekler:**
+    - Tarayıcıda hata ekranı (4.3).
+    - Yalnızca etkilenen sayfaları derleme (4.4).
+    - CSS değişikliğinde yalnızca stilin yenilenmesi (varlık hattıyla, Faz 5).
 - **Bağımlılıklar:** `axum`, `tokio`, `notify-debouncer-full`, `tfw-site`.
 - **Değiştirilebilirlik:** Tokio yalnızca bu crate'te; derleme yolu senkron kalır.
 
@@ -439,7 +452,7 @@ sequenceDiagram
 ```text
 tfw new <klasör> [--lang tr]        Yeni site iskeleti (Türkçe ya da İngilizce örnek metinler)
 tfw build [--root] [--env] [--drafts] [--future] [--base-url <url>] [--out dist] [--offline] [-j N] [--format human|json]
-tfw dev [--port 1111] [--open] [--drafts]
+tfw dev [--port 1111] [--host 127.0.0.1] [--open] [--root] [--env] [--drafts] [--future] [--offline] [-j N]
 tfw check [--root] [--env] [--drafts] [--future] [--offline] [-j N] [--external]   Bütün sayfaları derler, bağlantıları ve erişilebilirliği denetler, yazmaz
 tfw new-page <yol> [--collection] [--root]   Frontmatter'lı yeni sayfa (taslak) ya da koleksiyon
 tfw render <dosya.typ> [--root] [--offline]   Tek dosyanın HTML gövdesini yazar (hata ayıklama)
@@ -732,7 +745,7 @@ Kurallar:
 | KR-6 | Matematik: önce SVG, sonra MathML (+ SVG yedek) | Önerildi |
 | KR-7 | Şablon motoru: minijinja | Kabul edildi |
 | KR-8 | Typst tarafı API: sanal `@tfw/web` paketi, etiket tabanlı işaretleme | Kabul edildi |
-| KR-9 | Dev sunucu: axum + SSE | Önerildi |
+| KR-9 | Dev sunucu: axum + SSE | Kabul edildi |
 | KR-10 | Kod renklendirme: syntect + two-face, CSS sınıfları | Kabul edildi |
 | KR-11 | Eklenti sistemi yok; kapsamlı tek parça program | Kabul edildi |
 
@@ -832,7 +845,7 @@ Kurallar:
 
 ### KR-9: Geliştirme sunucusu
 
-- **Durum:** Önerildi
+- **Durum:** Kabul edildi (4.2)
 - **Bağlam:** FG-21, H-5.
 - **Seçenekler:** A: `tiny_http` + WebSocket elle. B: `axum` 0.8 + SSE. C: typst-kit `http-server` özelliği.
 - **Karar ve gerekçe:** B. Tokio/axum ekosistemi fiilî standart ve uzun ömürlü; SSE tek yönlü yenileme için en basit standart yol. C'nin API'si typst-kit'in iç ihtiyaçlarına göre şekilleniyor ve hata ekranı gibi özellikler için yetersiz.

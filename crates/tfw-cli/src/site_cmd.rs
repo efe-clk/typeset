@@ -7,7 +7,7 @@ use std::process::ExitCode;
 use std::time::Instant;
 
 use tfw_site::config::Override;
-use tfw_site::output::{DEFAULT_OUT_DIR, Output};
+use tfw_site::output::DEFAULT_OUT_DIR;
 use tfw_site::site::Exclusion;
 use tfw_site::{LoadOptions, Site, SiteOptions};
 
@@ -70,18 +70,15 @@ pub(crate) fn build(args: &BuildArgs) -> ExitCode {
     run(&args.site, Some(&args.out))
 }
 
-fn run(args: &SiteArgs, out: Option<&PathBuf>) -> ExitCode {
-    let started = Instant::now();
-    let root = match crate::root(args.root.as_ref()) {
-        Ok(root) => root,
-        Err(message) => return report::setup_error(&message),
-    };
-    let now = match crate::source_date_epoch() {
-        Ok(now) => now,
-        Err(message) => return report::setup_error(&message),
-    };
+/// The site folder and how to load the site, from the options.
+pub(crate) fn site_options(
+    args: &SiteArgs,
+    default_profile: &str,
+) -> Result<(PathBuf, SiteOptions), String> {
+    let root = crate::root(args.root.as_ref())?;
+    let now = crate::source_date_epoch()?;
     if args.jobs == Some(0) {
-        return report::setup_error("--jobs must be at least 1");
+        return Err("--jobs must be at least 1".into());
     }
     let mut overrides = Vec::new();
     if args.drafts {
@@ -96,7 +93,7 @@ fn run(args: &SiteArgs, out: Option<&PathBuf>) -> ExitCode {
     let options = SiteOptions {
         config: LoadOptions {
             profile: args.env.clone(),
-            default_profile: "production".into(),
+            default_profile: default_profile.into(),
             vars: std::env::vars().collect(),
             overrides,
         },
@@ -105,37 +102,40 @@ fn run(args: &SiteArgs, out: Option<&PathBuf>) -> ExitCode {
         now,
         jobs: args.jobs,
     };
+    Ok((root, options))
+}
+
+/// Whether `--base-url` was given.
+pub(crate) fn has_base_url(args: &SiteArgs) -> bool {
+    args.base_url.is_some()
+}
+
+fn run(args: &SiteArgs, out: Option<&PathBuf>) -> ExitCode {
+    let started = Instant::now();
+    let (root, options) = match site_options(args, "production") {
+        Ok(found) => found,
+        Err(message) => return report::setup_error(&message),
+    };
     let site = match Site::load(&root, &options) {
         Ok(site) => site,
         Err(err) => return report::setup_error(&err.to_string()),
     };
 
-    let compilation = site.compile();
-    let rendering = site.render(&compilation);
-    let mut errors = compilation.errors.clone();
-    errors.extend(rendering.errors.iter().cloned());
-    let output = match Output::plan(&site, &compilation, &rendering) {
-        Ok(output) => {
-            errors.extend(output.check_links(&site));
-            Some(output)
-        }
-        Err(problems) => {
-            errors.extend(problems);
-            None
-        }
-    };
-    report::diagnostics(&compilation.warnings);
-    report::diagnostics(&errors);
+    let build = site.build();
+    report::diagnostics(&build.warnings);
+    report::diagnostics(&build.errors);
+    let errors = &build.errors;
+    let output = &build.output;
 
     let mut summary = format!(
         "{} {} pages: {} errors, {} warnings",
         if out.is_some() { "built" } else { "checked" },
         site.content.pages.len(),
         errors.len(),
-        compilation.warnings.len()
+        build.warnings.len()
     );
     let count = |reason| {
-        compilation
+        build
             .excluded
             .iter()
             .filter(|page| page.reason == reason)
@@ -152,7 +152,7 @@ fn run(args: &SiteArgs, out: Option<&PathBuf>) -> ExitCode {
     } else {
         ExitCode::from(EXIT_FAILED)
     };
-    if let (Some(out), Some(output), true) = (out, &output, errors.is_empty()) {
+    if let (Some(out), Some(output), true) = (out, output, errors.is_empty()) {
         match output.write(&site, out) {
             Ok(()) => {
                 summary += &format!(

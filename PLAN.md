@@ -54,7 +54,7 @@ Her adım bitince: `cargo build`, `cargo test`, `cargo clippy --all-targets -- -
 ## Faz 4 — Geliştirici deneyimi
 
 - [x] 4.1 `tfw new <klasör> [--lang]` (Türkçe/İngilizce iskelet, hatasız derlenir) ve `tfw new-page <yol> [--collection]` (taslak olarak); `--theme` → temalar dağıtılınca
-- [ ] 4.2 `tfw dev`: axum sunucu, dosya izleme, canlı yenileme (SSE)
+- [x] 4.2 `tfw dev`: axum sunucu (bellekten, kendi adresiyle), dosya izleme (100 ms), canlı yenileme (SSE), hatada son başarılı sürüm; derleme hattı `Site::build` olarak `tfw-site`'a taşındı
 - [ ] 4.3 Tarayıcıda hata ekranı, son başarılı çıktıyı sunmaya devam
 - [ ] 4.4 Artımlı derleme (bağımlılık takibi) + disk önbelleği
 - [ ] 4.5 "Önbellekli = temiz derleme" testi
