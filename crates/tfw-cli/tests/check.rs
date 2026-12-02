@@ -175,3 +175,12 @@ fn timings_list_phases_and_pages() {
     assert_eq!(report["timings"]["pages"].as_array().unwrap().len(), 2);
     assert!(report["timings"]["total_ms"].as_f64().unwrap() > 0.0);
 }
+
+#[test]
+fn external_needs_the_network() {
+    let dir = site(&[("index.typ", "Hello")]);
+    let out = tfw(dir.path(), &["check", "--external", "--offline"]);
+    assert_eq!(out.status.code(), Some(2));
+    let stderr = String::from_utf8(out.stderr).unwrap();
+    assert!(stderr.contains("--external needs the network"), "{stderr}");
+}

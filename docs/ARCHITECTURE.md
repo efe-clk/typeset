@@ -417,9 +417,18 @@ sequenceDiagram
   - Bitmiş HTML (şablonlar dahil) gerçek bir HTML ayrıştırıcısıyla (`scraper`/html5ever) okunur.
   - Denetlenen öğeler: `a`, `area`, `link`, `img`, `script`, `source`, `iframe`, `video`, `audio`, `track`. Her iç bağlantı bir çıktıya, `#parça` da hedef sayfadaki bir `id`'ye varmalıdır.
   - `/x/`, `/x/index.html` ve `/x` aynı sayfa sayılır; yüzde kodlaması (`%E6…`) çözülür.
-  - Başka sunuculara ve `base_url` yolunun dışına giden bağlantılar denetlenmez (dış bağlantı denetimi: `--external`, sonra).
+  - Başka sunuculara ve `base_url` yolunun dışına giden http(s) bağlantıları derlemede denetlenmez, yalnızca toplanır (`Build::external_links`, `#parça` atılmış hâlde).
   - Aynı kırık hedef bir kez raporlanır; onu kullanan ilk üç sayfa ve kalan sayı gösterilir.
   - `tfw check` de bu denetimi yapar.
+- **Erişilebilirlik denetimi** (`crates/tfw-site/src/a11y.rs`, her derlemede, aynı ayrıştırmayla):
+  - `<html lang>` yok ya da boş; `alt` özniteliği olmayan `img` (boş `alt` süs görseli sayılır, geçerlidir); başlık seviyesi atlaması (`h2` → `h4`; `role="heading" aria-level` dahil); metni, `aria-label`'ı, `title`'ı ya da `alt`'lı görseli olmayan bağlantı.
+  - Uyarıdır, hata değildir (`--strict` ile başarısız sayılır). Aynı sorun bir kez, onu taşıyan sayfalarla raporlanır.
+  - Typst `image()`'ından gelen `alt`'sız görseller derlemede kaynak konumuyla zaten uyarıldığından burada tekrar raporlanmaz.
+- **Dış bağlantı denetimi** (`tfw check --external`, `crates/tfw-site/src/external.rs`):
+  - Her dış bağlantı bir kez, 8 eşzamanlı istekle, 10 sn zaman aşımıyla sorulur: önce `HEAD`, başarısızsa `GET`; yönlendirmeler izlenir.
+  - 400 ve üstü ya da ulaşılamayan sunucu uyarıdır. 401, 403 ve 429 genellikle "robot istemiyorum" anlamına geldiği için raporlanmaz.
+  - Çalışan bağlantılar `.tfw/cache/links.json`'da bir gün hatırlanır; kırık ve belirsiz olanlar her seferinde yeniden sorulur. `--no-cache` hafızayı kullanmaz.
+  - `--offline` ile birlikte kullanılamaz. User-Agent `tfw-link-check/<sürüm>`'dür; kullanıcıya dair bilgi gönderilmez.
 - **Yazma:**
   - Herhangi bir hata varsa hiçbir şey yazılmaz.
   - Yoksa çıktı önce yandaki `.<ad>.tmp/` klasörüne yazılır, sonra eski klasörle yer değiştirir (`.<ad>.old/` üzerinden); eski çıktı ancak yeni çıktı tamamen yazıldıktan sonra silinir.
@@ -918,7 +927,7 @@ Kurallar:
   - Bağımlılıklar: `cargo-deny` (lisans + RustSec), Dependabot.
 - **Gözlemlenebilirlik:** `tracing` span'leri (sayfa, aşama). `--verbose`, `--timings` (en yavaş 10 sayfa ve aşama süreleri; `Build::timings`), `--format json`, `tfw doctor`. Derleme raporu: sayfa sayısı, süre, önbellek isabet oranı, uyarılar.
 - **Yapılandırma:** §10.2. Öncelik: CLI > `TFW_*` ortam değişkeni > `[env.<ad>]` > `site.toml` > varsayılan. Bilinmeyen anahtar → hata (yazım hatası sessizce yutulmaz).
-- **Erişilebilirlik:** `<html lang>`, başlık sırası denetimi (h2'den h4'e atlama uyarısı), `alt`'sız görsel uyarısı, SVG'lerde `role="img"` + `aria-label`, dipnotlarda geri dönüş bağlantısı, "içeriğe atla" bağlantısı örnek temada.
+- **Erişilebilirlik:** `<html lang>`, başlık sırası denetimi (h2'den h4'e atlama uyarısı), `alt`'sız görsel ve metinsiz bağlantı uyarısı (bitmiş HTML'de, şablonlar dahil), SVG'lerde `role="img"` + `aria-label`, dipnotlarda geri dönüş bağlantısı, "içeriğe atla" bağlantısı örnek temada.
 - **Test:**
   - Birim: `tfw-html` serileştirme/kaçışlama (`proptest` ile rastgele girdiler), yönlendirme, yapılandırma.
   - Snapshot (`insta`): her eleman için `tests/elements/<eleman>.typ` → `.html`. Her snapshot ayrıca `html5ever` ile ayrıştırılıp hatasızlığı denetlenir.

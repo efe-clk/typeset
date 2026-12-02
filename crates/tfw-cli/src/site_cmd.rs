@@ -7,6 +7,7 @@ use std::process::ExitCode;
 use std::time::{Duration, Instant};
 
 use tfw_site::config::Override;
+use tfw_site::external::ExternalOptions;
 use tfw_site::output::DEFAULT_OUT_DIR;
 use tfw_site::site::Exclusion;
 use tfw_site::{LoadOptions, Site, SiteOptions};
@@ -74,6 +75,17 @@ pub(crate) enum Format {
 }
 
 #[derive(Debug, clap::Args)]
+pub(crate) struct CheckArgs {
+    #[command(flatten)]
+    site: SiteArgs,
+
+    /// Also check links to other sites (needs the network; working links
+    /// are remembered for a day in `.tfw/cache/`).
+    #[arg(long)]
+    external: bool,
+}
+
+#[derive(Debug, clap::Args)]
 pub(crate) struct BuildArgs {
     #[command(flatten)]
     site: SiteArgs,
@@ -84,13 +96,13 @@ pub(crate) struct BuildArgs {
 }
 
 /// `tfw check`.
-pub(crate) fn check(args: &SiteArgs) -> ExitCode {
-    run(args, None)
+pub(crate) fn check(args: &CheckArgs) -> ExitCode {
+    run(&args.site, None, args.external)
 }
 
 /// `tfw build`.
 pub(crate) fn build(args: &BuildArgs) -> ExitCode {
-    run(&args.site, Some(&args.out))
+    run(&args.site, Some(&args.out), false)
 }
 
 /// The site folder and how to load the site, from the options.
@@ -134,7 +146,7 @@ pub(crate) fn has_base_url(args: &SiteArgs) -> bool {
     args.base_url.is_some()
 }
 
-fn run(args: &SiteArgs, out: Option<&PathBuf>) -> ExitCode {
+fn run(args: &SiteArgs, out: Option<&PathBuf>, external: bool) -> ExitCode {
     let started = Instant::now();
     let json = args.format == Format::Json;
     let setup_error = |message: &str| {
@@ -146,6 +158,9 @@ fn run(args: &SiteArgs, out: Option<&PathBuf>) -> ExitCode {
             report::setup_error(message)
         }
     };
+    if external && args.offline {
+        return setup_error("--external needs the network; it cannot be used with --offline");
+    }
     let (root, options) = match site_options(args, "production") {
         Ok(found) => found,
         Err(message) => return setup_error(&message),
@@ -159,6 +174,12 @@ fn run(args: &SiteArgs, out: Option<&PathBuf>) -> ExitCode {
     let mut build = site.build();
     let mut timings = build.timings.phases.clone();
     timings.insert(0, ("load", loaded));
+    if external && build.output.is_some() {
+        let checking = Instant::now();
+        let broken = site.check_external(&build.external_links, &ExternalOptions::default());
+        build.warnings.extend(broken);
+        timings.push(("external links", checking.elapsed()));
+    }
     // With --strict, warnings fail the build like errors.
     let failed = !build.errors.is_empty() || (args.strict && !build.warnings.is_empty());
 

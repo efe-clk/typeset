@@ -83,7 +83,7 @@ pub struct Site {
     templates: Templates,
     collection_defs: Vec<CollectionDef>,
     jobs: Option<usize>,
-    use_cache: bool,
+    pub(crate) use_cache: bool,
     /// The current time in UTC, `YYYY-MM-DDTHH:MM:SS`, for future pages.
     now: String,
 }

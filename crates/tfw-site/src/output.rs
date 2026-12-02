@@ -6,6 +6,8 @@
 //! - Every internal link and source in the finished HTML (templates
 //!   included) must point to an output, and a `#fragment` to an `id` on the
 //!   target page.
+//! - Accessibility problems in the finished HTML are warnings
+//!   ([`crate::a11y`]).
 //! - The folder is written next to the old one first and then swapped in, so
 //!   a failed build never leaves a half-written site.
 
@@ -21,6 +23,7 @@ use scraper::{Html, Selector};
 use tfw_typst::Diagnostic;
 use url::Url;
 
+use crate::a11y;
 use crate::render::Rendering;
 use crate::site::{Compilation, Site};
 
@@ -41,6 +44,15 @@ const SOURCE_DIRS: &[&str] = &[
     "vendor",
     "i18n",
 ];
+
+/// What [`Output::check`] found.
+#[derive(Debug, Default)]
+pub struct Checks {
+    pub errors: Vec<Diagnostic>,
+    pub warnings: Vec<Diagnostic>,
+    /// External http(s) links (without fragment) → the pages using them.
+    pub external: BTreeMap<String, Vec<String>>,
+}
 
 /// What the output folder contains, by path relative to it (`/`-separated).
 #[derive(Debug, Default)]
@@ -122,9 +134,11 @@ impl Output {
         }
     }
 
-    /// Checks the internal links and sources of every page. Links to the same
-    /// broken target are reported once, with the pages that use them.
-    pub fn check_links(&self, site: &Site) -> Vec<Diagnostic> {
+    /// Checks every finished page: internal links and sources (errors),
+    /// accessibility (warnings, see [`crate::a11y`]). Problems with the same
+    /// message are reported once, with the pages that have them. Also
+    /// collects the external links, for [`Site::check_external`].
+    pub fn check(&self, site: &Site, compilation: &Compilation) -> Checks {
         let config = &site.config;
         // Every path that exists, decoded, relative to the site: `/news/`.
         let mut paths: HashSet<String> = HashSet::new();
@@ -132,14 +146,11 @@ impl Output {
         let page_list: Vec<(&String, &Arc<str>)> = self
             .files
             .iter()
-            .filter_map(|(path, file)| match file {
-                OutputFile::Page { url, html } => {
-                    paths.insert(format!("/{path}"));
-                    Some((url, html))
-                }
-                _ => {
-                    paths.insert(format!("/{path}"));
-                    None
+            .filter_map(|(path, file)| {
+                paths.insert(format!("/{path}"));
+                match file {
+                    OutputFile::Page { url, html } => Some((url, html)),
+                    _ => None,
                 }
             })
             .collect();
@@ -147,46 +158,65 @@ impl Output {
             paths.insert((*url).clone());
             pages.insert((*url).clone(), i);
         }
+        // Files from Typst's `image()`: a missing `alt` was reported while
+        // compiling, with the place in the source.
+        let typst_files: HashSet<Url> = compilation
+            .assets
+            .iter()
+            .filter_map(|asset| config.base_url.join(asset.url.trim_start_matches('/')).ok())
+            .collect();
 
-        // Ids and links of every page, parsed in parallel.
-        let parsed: Vec<(HashSet<String>, Vec<String>)> =
-            page_list.par_iter().map(|(_, html)| parse(html)).collect();
+        // Every page, parsed in parallel.
+        let parsed: Vec<Parsed> = page_list.par_iter().map(|(_, html)| parse(html)).collect();
 
-        // Broken target → pages that link to it.
-        let mut broken: BTreeMap<String, (String, Vec<String>)> = BTreeMap::new();
+        // Problem → pages that have it.
+        let mut broken: BTreeMap<String, Vec<String>> = BTreeMap::new();
+        let mut inaccessible: BTreeMap<String, Vec<String>> = BTreeMap::new();
+        let mut external: BTreeMap<String, Vec<String>> = BTreeMap::new();
         for (i, (url, _)) in page_list.iter().enumerate() {
             let Ok(page_url) = config.base_url.join(url.trim_start_matches('/')) else {
                 continue;
             };
-            for link in &parsed[i].1 {
-                let Some(problem) =
-                    check(link, &page_url, &config.base_url, &paths, &pages, &parsed)
-                else {
-                    continue;
+            let ids: Vec<&HashSet<String>> = parsed.iter().map(|page| &page.ids).collect();
+            for link in &parsed[i].links {
+                match check(link, &page_url, &config.base_url, &paths, &pages, &ids) {
+                    Target::Fine => {}
+                    Target::Broken(problem) => broken
+                        .entry(format!("broken link `{link}` ({problem})"))
+                        .or_default()
+                        .push((*url).clone()),
+                    Target::External(target) => {
+                        external.entry(target).or_default().push((*url).clone());
+                    }
+                }
+            }
+            for problem in &parsed[i].problems {
+                let message = match problem {
+                    a11y::Problem::MissingAlt(src) => {
+                        if page_url
+                            .join(src)
+                            .is_ok_and(|target| typst_files.contains(&target))
+                        {
+                            continue;
+                        }
+                        format!("the image `{src}` has no alternative text (`alt`)")
+                    }
+                    a11y::Problem::Other(message) => message.clone(),
                 };
-                broken
-                    .entry(link.clone())
-                    .or_insert_with(|| (problem, Vec::new()))
-                    .1
+                inaccessible
+                    .entry(format!("accessibility: {message}"))
+                    .or_default()
                     .push((*url).clone());
             }
         }
-
-        broken
-            .into_iter()
-            .map(|(link, (problem, mut users))| {
-                users.dedup();
-                let shown: Vec<&str> = users.iter().take(3).map(String::as_str).collect();
-                let more = match users.len() {
-                    0..=3 => String::new(),
-                    n => format!(" and {} more", n - 3),
-                };
-                Diagnostic::error(format!(
-                    "broken link `{link}` ({problem}), on {}{more}",
-                    shown.join(", ")
-                ))
-            })
-            .collect()
+        for users in external.values_mut() {
+            users.dedup();
+        }
+        Checks {
+            errors: grouped(broken, Diagnostic::error),
+            warnings: grouped(inaccessible, Diagnostic::warning),
+            external,
+        }
     }
 
     /// Writes the output to `out`, replacing what is there only when
@@ -395,7 +425,14 @@ fn static_files(dir: &Path) -> io::Result<Vec<(String, PathBuf)>> {
 }
 
 /// The ids and the checked links of a page.
-fn parse(html: &str) -> (HashSet<String>, Vec<String>) {
+/// What the checks need from a page.
+struct Parsed {
+    ids: HashSet<String>,
+    links: Vec<String>,
+    problems: Vec<a11y::Problem>,
+}
+
+fn parse(html: &str) -> Parsed {
     let document = Html::parse_document(html);
     let ids = document
         .select(&Selector::parse("[id]").expect("valid selector"))
@@ -416,30 +453,75 @@ fn parse(html: &str) -> (HashSet<String>, Vec<String>) {
         })
         .map(str::to_owned)
         .collect();
-    (ids, links)
+    Parsed {
+        ids,
+        links,
+        problems: a11y::problems(&document),
+    }
 }
 
-/// What is wrong with an internal link, if anything. External links (other
-/// hosts, other schemes, paths outside `base_url`) are not checked.
+/// Where a link leads.
+enum Target {
+    /// To something that exists, or nowhere checkable (`mailto:`, ...).
+    Fine,
+    /// Into the site, to something that does not exist.
+    Broken(String),
+    /// Out of the site, over http(s): the URL without fragment.
+    External(String),
+}
+
+/// One diagnostic per problem, with the pages that have it.
+pub(crate) fn grouped(
+    problems: BTreeMap<String, Vec<String>>,
+    diagnostic: fn(String) -> Diagnostic,
+) -> Vec<Diagnostic> {
+    problems
+        .into_iter()
+        .map(|(problem, mut users)| {
+            users.dedup();
+            let shown: Vec<&str> = users.iter().take(3).map(String::as_str).collect();
+            let more = match users.len() {
+                0..=3 => String::new(),
+                n => format!(" and {} more", n - 3),
+            };
+            diagnostic(format!("{problem}, on {}{more}", shown.join(", ")))
+        })
+        .collect()
+}
+
+/// Where a link leads and, inside the site, what is wrong with it. Links
+/// to other hosts or outside `base_url`'s path are external.
 fn check(
     link: &str,
     page_url: &Url,
     base_url: &Url,
     paths: &HashSet<String>,
     pages: &HashMap<String, usize>,
-    parsed: &[(HashSet<String>, Vec<String>)],
-) -> Option<String> {
-    let target = page_url.join(link).ok()?;
+    ids: &[&HashSet<String>],
+) -> Target {
+    let Ok(target) = page_url.join(link) else {
+        return Target::Fine;
+    };
+    let external = |mut target: Url| {
+        if !matches!(target.scheme(), "http" | "https") {
+            return Target::Fine;
+        }
+        target.set_fragment(None);
+        Target::External(target.into())
+    };
     if target.origin() != base_url.origin() {
-        return None;
+        return external(target);
     }
-    let site_path = target
+    let Some(site_path) = target
         .path()
-        .strip_prefix(base_url.path().trim_end_matches('/'))?;
-    let path = percent_decode_str(site_path)
-        .decode_utf8()
-        .ok()?
-        .into_owned();
+        .strip_prefix(base_url.path().trim_end_matches('/'))
+    else {
+        return external(target);
+    };
+    let Ok(path) = percent_decode_str(site_path).decode_utf8() else {
+        return Target::Fine;
+    };
+    let path = path.into_owned();
     let path = if path.is_empty() {
         "/".to_owned()
     } else {
@@ -455,10 +537,20 @@ fn check(
     .into_iter()
     .find(|candidate| paths.contains(candidate));
     let Some(page) = page else {
-        return Some("no such page or file".into());
+        return Target::Broken("no such page or file".into());
     };
-    let fragment = target.fragment().filter(|fragment| !fragment.is_empty())?;
-    let fragment = percent_decode_str(fragment).decode_utf8().ok()?;
-    let ids = &parsed[*pages.get(&page)?].0;
-    (!ids.contains(fragment.as_ref())).then(|| format!("no element with id `{fragment}` there"))
+    let Some(fragment) = target.fragment().filter(|fragment| !fragment.is_empty()) else {
+        return Target::Fine;
+    };
+    let Ok(fragment) = percent_decode_str(fragment).decode_utf8() else {
+        return Target::Fine;
+    };
+    let Some(&index) = pages.get(&page) else {
+        return Target::Fine;
+    };
+    if ids[index].contains(fragment.as_ref()) {
+        Target::Fine
+    } else {
+        Target::Broken(format!("no element with id `{fragment}` there"))
+    }
 }

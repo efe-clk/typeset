@@ -52,7 +52,13 @@ fn plan(site: &Site) -> Result<Output, Vec<String>> {
         .collect();
     match Output::plan(site, &compilation, &rendering) {
         Ok(output) => {
-            errors.extend(output.check_links(site).into_iter().map(|e| e.message));
+            errors.extend(
+                output
+                    .check(site, &compilation)
+                    .errors
+                    .into_iter()
+                    .map(|e| e.message),
+            );
             if errors.is_empty() {
                 Ok(output)
             } else {
@@ -202,4 +208,51 @@ fn dangerous_output_folders_are_refused() {
     let empty = tempfile::tempdir().unwrap();
     output.write(&site, &empty.path().join("www")).unwrap();
     assert!(empty.path().join("www/index.html").is_file());
+}
+
+#[test]
+fn accessibility_problems_are_warnings_once_per_problem() {
+    let dir = site(
+        "",
+        &[
+            // Typst images without `alt` are reported while compiling.
+            ("content/a.typ", "== Deep\n#image(\"dot.svg\")"),
+            ("content/dot.svg", SVG),
+            (
+                "content/b.typ",
+                "== Deep\n#link(\"https://example.org/x#part\")[]",
+            ),
+            (
+                "content/c.typ",
+                "= Fine\n#link(\"mailto:a@example.com\")[Mail]",
+            ),
+            ("content/index.typ", "Home"),
+            ("static/logo.png", "png"),
+            (
+                "templates/page.html",
+                "{% extends \"base.html\" %}{% block main %}<h1>T</h1><img src=\"{{ url('/logo.png') }}\">\
+                 {{ page.content }}{% endblock %}",
+            ),
+        ],
+    );
+    let site = load(dir.path());
+    let build = site.build();
+    assert!(build.errors.is_empty(), "{:#?}", build.errors);
+    let warnings: Vec<&str> = build.warnings.iter().map(|w| w.message.as_str()).collect();
+    assert_eq!(
+        warnings,
+        [
+            "image has no alternative text",
+            "accessibility: heading levels skip from 1 to 3 at \"Deep\", on /a/, /b/",
+            "accessibility: the image `/logo.png` has no alternative text (`alt`), \
+             on /a/, /b/, /c/ and 1 more",
+            "accessibility: the link to `https://example.org/x#part` has no text for screen readers, on /b/",
+        ]
+    );
+    assert!(build.warnings[1..].iter().all(|w| w.location.is_none()));
+    // External links, without fragment; `mailto:` is not one.
+    assert_eq!(
+        build.external_links.into_iter().collect::<Vec<_>>(),
+        [("https://example.org/x".to_owned(), vec!["/b/".to_owned()])]
+    );
 }

@@ -1,5 +1,6 @@
 //! The whole pipeline: compile, render, plan the output and check its links.
 
+use std::collections::BTreeMap;
 use std::path::PathBuf;
 use std::time::{Duration, Instant};
 
@@ -20,6 +21,9 @@ pub struct Build {
     pub excluded: Vec<ExcludedPage>,
     /// How many pages came from the page cache.
     pub cached: u64,
+    /// External http(s) links → the pages using them, for
+    /// [`Site::check_external`].
+    pub external_links: BTreeMap<String, Vec<String>>,
     pub timings: Timings,
 }
 
@@ -51,9 +55,14 @@ impl Site {
         let started = Instant::now();
         let mut errors = compilation.errors.clone();
         errors.extend(rendering.errors.iter().cloned());
+        let mut warnings = compilation.warnings.clone();
+        let mut external = BTreeMap::new();
         let output = match Output::plan(self, &compilation, &rendering) {
             Ok(output) => {
-                errors.extend(output.check_links(self));
+                let checks = output.check(self, &compilation);
+                errors.extend(checks.errors);
+                warnings.extend(checks.warnings);
+                external = checks.external;
                 Some(output)
             }
             Err(problems) => {
@@ -67,7 +76,8 @@ impl Site {
         Build {
             output,
             errors,
-            warnings: compilation.warnings,
+            warnings,
+            external_links: external,
             excluded: compilation.excluded,
             cached: compilation.cached,
             timings,

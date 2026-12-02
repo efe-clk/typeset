@@ -102,6 +102,14 @@ impl Diagnostic {
             location: None,
         }
     }
+
+    /// A warning without a source position.
+    pub fn warning(message: impl Into<String>) -> Self {
+        Self {
+            severity: Severity::Warning,
+            ..Self::error(message)
+        }
+    }
 }
 
 /// A position in a source file.

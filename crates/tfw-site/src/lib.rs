@@ -3,12 +3,14 @@
 //! Loads `site.toml`, discovers content, assigns URLs, builds the site index,
 //! orchestrates the two-pass build and writes the output directory.
 
+mod a11y;
 pub mod build;
 pub mod cache;
 pub mod collections;
 pub mod config;
 mod data;
 pub mod discover;
+pub mod external;
 mod links;
 pub mod meta;
 pub mod output;

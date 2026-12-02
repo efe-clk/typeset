@@ -29,7 +29,7 @@ enum Command {
     /// Build the site into the output folder (`dist/`).
     Build(site_cmd::BuildArgs),
     /// Compile every page of the site and report problems, without writing anything.
-    Check(site_cmd::SiteArgs),
+    Check(site_cmd::CheckArgs),
     /// Remove the output folder (`dist/`) and the cache (`.tfw/`).
     Clean(clean::CleanArgs),
     /// Serve the site locally and rebuild it whenever a file changes.
