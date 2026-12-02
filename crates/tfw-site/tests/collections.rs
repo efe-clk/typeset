@@ -157,7 +157,12 @@ fn members_and_list_pages() {
         html(&rendering, "/news/"),
         "<!doctype html>\n<html lang=\"en\">\n<head>\n<meta charset=\"utf-8\">\n\
          <meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">\n\
-         <title>News · T</title>\n<link rel=\"canonical\" href=\"https://example.com/news/\">\n\n\
+         <title>News · T</title>\n<link rel=\"canonical\" href=\"https://example.com/news/\">\n\
+         <meta property=\"og:type\" content=\"website\">\n\
+         <meta property=\"og:title\" content=\"News\">\n\
+         <meta property=\"og:url\" content=\"https://example.com/news/\">\n\
+         <meta property=\"og:site_name\" content=\"T\">\n\
+         <meta name=\"twitter:card\" content=\"summary\">\n\n\
          </head>\n<body>\n<header>\n<a href=\"/\">T</a>\n</header>\n<main id=\"main\">\n\n\
          <section class=\"collection\">\n<h1>News</h1>\n<p>Latest news.</p>\n\
          <ul class=\"collection-pages\">\n\

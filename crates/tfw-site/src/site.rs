@@ -25,6 +25,7 @@ use crate::discover::{Content, DiscoverError, Source, discover};
 use crate::meta::PageMeta;
 use crate::passes::{self, TocEntry};
 use crate::render::{self, Rendering};
+use crate::seo::{self, ImageRef};
 use crate::taxonomies::{self, Taxonomy};
 use crate::templates::{THEMES_DIR, Templates};
 use crate::{data, links, route, sitemap};
@@ -127,6 +128,9 @@ pub struct CompiledPage {
     pub page: tfw_typst::Page,
     /// The table of contents, from the headings.
     pub toc: Vec<TocEntry>,
+    /// The full URL of the page's preview image (frontmatter `image`, else
+    /// `[seo] image`), if any.
+    pub image: Option<String>,
 }
 
 /// A file pages use (an image), as it is published.
@@ -503,6 +507,54 @@ impl Site {
         }
         let images_time = images_started.elapsed();
 
+        // Preview images: files are published as they are, next to the
+        // images of pages.
+        let default_image = seo::default_image(config);
+        for page in &mut pages {
+            let reference = page
+                .meta
+                .image
+                .as_deref()
+                .map(|image| seo::image_ref(image, &page.source.path, config));
+            page.image = match reference {
+                None => default_image.clone(),
+                // Checked when the page was compiled.
+                Some(Err(_)) => None,
+                Some(Ok(ImageRef::Url(url))) => Some(url),
+                Some(Ok(ImageRef::File(file))) => {
+                    let url = passes::asset_url(&format!("/{file}"));
+                    let data = match std::fs::read(self.root.join(&file)) {
+                        Ok(data) => std::sync::Arc::<[u8]>::from(data),
+                        Err(err) => {
+                            errors.push(Diagnostic::error(format!(
+                                "{}: frontmatter field `image`: cannot read `{file}`: {err}",
+                                page.source.path.display()
+                            )));
+                            continue;
+                        }
+                    };
+                    match assets.get(&url) {
+                        Some((published, _)) if *published != data => {
+                            errors.push(Diagnostic::error(format!(
+                                "{}: the preview image `{file}` would be published at `{url}`, \
+                                 where another file is",
+                                page.source.path.display()
+                            )));
+                        }
+                        Some(_) => {}
+                        None => {
+                            assets.insert(url.clone(), (data, Vec::new()));
+                        }
+                    }
+                    config
+                        .base_url
+                        .join(url.trim_start_matches('/'))
+                        .ok()
+                        .map(String::from)
+                }
+            };
+        }
+
         let mut hrefs: HashMap<PathBuf, Result<String, &str>> = pages
             .iter()
             .map(|page| (page.source.path.clone(), Ok(format!("{base}{}", page.url))))
@@ -712,6 +764,11 @@ impl Site {
         {
             return error(message);
         }
+        if let Some(image) = &meta.image
+            && let Err(message) = seo::image_ref(image, &source.path, &self.config)
+        {
+            return error(message);
+        }
         let url = match route::url(source, meta.slug.as_deref(), &self.config) {
             Ok(url) => url,
             Err(message) => return error(message),
@@ -723,6 +780,7 @@ impl Site {
                 meta,
                 page,
                 toc: Vec::new(),
+                image: None,
             }),
             warnings,
             read_index,

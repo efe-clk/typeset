@@ -549,6 +549,10 @@ quality = 70                  # AVIF kalitesi, 1–100
 formats = ["atom", "rss", "json"]
 limit = 20                    # beslemedeki en yeni sayfa sayısı
 
+[seo]                         # bağlantı önizlemeleri (isteğe bağlı)
+image = "/images/kart.png"    # kendi image'ı olmayan sayfaların görseli
+twitter = "@hesap"            # sitenin X hesabı
+
 [extra]                       # şablonlar için serbest değerler
 author = "..."
 
@@ -688,6 +692,17 @@ Site haritası, `robots.txt` ve kanonik URL (5.3, `sitemap.rs`):
 - **`noindex`:** `noindex: true` olan sayfaya `<meta name="robots" content="noindex">` yazılır ve site haritasından çıkar. Sayfa yine yayımlanır ve bağlanabilir.
 - **`tfw new`:** İskelet artık `static/robots.txt` yazmaz; dosya üretilir.
 
+Open Graph ve Twitter kartları (5.4b, `seo.rs`):
+
+- **Görsel:** Sayfanın frontmatter `image`'ı, yoksa `[seo] image`.
+  - `image` üç biçimde yazılır: tam `http(s)` adresi; `/` ile başlayan site yolu (`base_url`'e göre, ör. `static/`'teki bir dosya); sayfanın dosyasına göre yol (`kapak.jpg`, `../ortak/kart.png`). Üçüncüsünde dosya, sayfa görselleri gibi proje yolundan yayımlanır (`content/haberler/kapak.jpg` → `/haberler/kapak.jpg`), küçük sürümleri üretilmez. Dosya okunamazsa ya da yol siteden çıkarsa derleme hatasıdır; `//…` ve başka şemalar da hatadır.
+  - `[seo] image` yalnızca site yolu ya da tam adres olabilir.
+  - `og:image` bağlantı denetiminden geçer: site içindeki bir adres var olmayan dosyayı gösteriyorsa hatadır.
+- **Tür:** Tarihli sayfa `article`'dır: `article:published_time`, `article:modified_time` (`updated`, yoksa `date`; UTC), her yazar için `article:author`, her terim için (bütün taksonomilerden, tekrarsız) `article:tag`. Diğer sayfalar (üretilen liste ve terim sayfaları dahil) `website`'tır.
+- **Diğer etiketler:** `og:title` (sayfa başlığı, yoksa site başlığı), `og:url` (kanonik adres), `og:site_name`, `og:description` (`summary`), `og:locale` (yalnızca bölgeli dillerde: `en-US` → `en_US`; bölge tahmin edilmez), `<meta name="author">` (yazarlar, virgülle).
+- **Twitter:** Görsel varsa `summary_large_image`, yoksa `summary`. `[seo] twitter` varsa `twitter:site`; `@` yazılmasa da eklenir, ad 1–15 harf, rakam ya da `_`'dir. Başlık, açıklama ve görsel için X, Open Graph etiketlerini okur; tekrarlanmaz.
+- **Şablonlar:** Değerler `page.seo`'dadır (`type`, `title`, `description`, `image`, `locale`, `published`, `modified`, `authors`, `tags`, `twitter_card`, `twitter_site`); gömülü `base.html` etiketleri bunlardan yazar.
+
 Taslaklar ve ileri tarihli sayfalar (3.8):
 
 - **Yayından çıkanlar:**
@@ -745,7 +760,7 @@ Kurallar:
 
 **Bağlam:**
 - `site`: Typst'teki `site` ile aynıdır.
-- `page`: `pages` öğelerinin alanlarına ek olarak `permalink` (tam URL), `canonical` (frontmatter'daki `canonical`'ın tam URL'si, yoksa `permalink`), `content` (gövde HTML'i) ve `toc` (iç içe başlıklar: `level` (HTML düzeyi, `h2` → 2), `id`, `title`, `number`, `children`).
+- `page`: `pages` öğelerinin alanlarına ek olarak `permalink` (tam URL), `canonical` (frontmatter'daki `canonical`'ın tam URL'si, yoksa `permalink`), `content` (gövde HTML'i), `seo` (Open Graph ve Twitter değerleri, 5.4b) ve `toc` (iç içe başlıklar: `level` (HTML düzeyi, `h2` → 2), `id`, `title`, `number`, `children`).
 - `pages`: Bütün sayfalar, Typst'teki `pages()` ile aynı biçimde (`url` bağlantıya hazırdır).
 - `lang`: Sayfanın dili.
 - `collections`: Sayfanın dilindeki koleksiyonlar, ada göre (`collections.haberler`), sıralı sayfalarıyla.
@@ -1085,3 +1100,4 @@ Her faz kendi içinde küçük adımlara bölünür (ayrıntı: `PLAN.md`). Her 
 | 0.11 | 02.12.2026 | Beslemeler (5.2): Atom, RSS 2.0, JSON Feed; `site.toml`'da `author` ve `[feeds]`; şablonlarda `feeds` |
 | 0.12 | 02.12.2026 | Site haritası, `robots.txt`, kanonik URL (5.3): frontmatter `canonical`, `noindex` uygulanır, `[build] sitemap`/`robots` |
 | 0.13 | 03.12.2026 | Yazı başına yazar (5.4a): frontmatter `author`, sayfa verisinde `authors`, beslemelerde öğe yazarları; 5.3'ün iki kararı onaylandı (alt yolda `robots.txt` yok, sayfalama sayfaları site haritasında) |
+| 0.14 | 03.12.2026 | Open Graph ve Twitter kartları (5.4b): `[seo]` (`image`, `twitter`), frontmatter `image`'ın üç biçimi, şablonlarda `page.seo` |

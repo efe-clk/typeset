@@ -71,7 +71,7 @@ Her adım bitince: `cargo build`, `cargo test`, `cargo clippy --all-targets -- -
 - [x] 5.3 `sitemap.xml` (`noindex` ve başka adrese kanonik olanlar hariç, `lastmod`, 50 000 adreste bölünür), `robots.txt` (`Sitemap:` satırıyla; `static/robots.txt` kazanır; `base_url` alt yoldaysa üretilmez), kanonik URL (frontmatter `canonical`), `noindex` → `<meta name="robots">`; `[build] sitemap`/`robots`
 - [ ] 5.4 SEO
   - [x] 5.4a Yazı başına yazar: frontmatter `author` (metin ya da metin dizisi; yoksa `site.toml`'daki `author`), sayfa verisinde ve şablonlarda `authors`, beslemelerde öğe yazarları (Atom `author`, RSS `dc:creator`, JSON `authors`)
-  - [ ] 5.4b Open Graph ve Twitter kartları
+  - [x] 5.4b Open Graph ve Twitter kartları: `[seo]` (`image`, `twitter`), frontmatter `image` (tam adres, site yolu ya da sayfaya göre dosya; dosya yayımlanır), tarihli sayfa `article`, `og:locale` yalnızca bölgeli dillerde, şablonlarda `page.seo`
   - [ ] 5.4c JSON-LD
 - [ ] 5.5 404 sayfası, `aliases` yönlendirmeleri
 - [ ] 5.6 `tfw vendor` (çevrimdışı paketler)

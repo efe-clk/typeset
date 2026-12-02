@@ -87,6 +87,14 @@ fn built_in_templates_make_a_complete_page() {
 <title>Hakkında &lt;biz&gt; · Site &amp; Co</title>
 <meta name="description" content="Kısa">
 <link rel="canonical" href="https://example.com/about/">
+<meta property="og:type" content="article">
+<meta property="og:title" content="Hakkında &lt;biz&gt;">
+<meta property="og:url" content="https://example.com/about/">
+<meta property="og:site_name" content="Site &amp; Co">
+<meta property="og:description" content="Kısa">
+<meta property="article:published_time" content="2026-12-01T00:00:00Z">
+<meta property="article:modified_time" content="2026-12-01T00:00:00Z">
+<meta name="twitter:card" content="summary">
 
 </head>
 <body>

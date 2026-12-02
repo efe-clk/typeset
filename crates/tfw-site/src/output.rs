@@ -458,13 +458,17 @@ fn parse(html: &str) -> Parsed {
         .select(
             &Selector::parse(
                 "a[href], area[href], link[href], img[src], script[src], source[src], \
-                 iframe[src], video[src], audio[src], track[src]",
+                 iframe[src], video[src], audio[src], track[src], \
+                 meta[property=\"og:image\"][content]",
             )
             .expect("valid selector"),
         )
         .filter_map(|element| {
             let value = element.value();
-            value.attr("href").or_else(|| value.attr("src"))
+            value
+                .attr("href")
+                .or_else(|| value.attr("src"))
+                .or_else(|| value.attr("content"))
         })
         .map(str::to_owned)
         .collect();

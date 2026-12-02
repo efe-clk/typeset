@@ -58,6 +58,7 @@ pub struct Config {
     pub build: Build,
     pub images: Images,
     pub feeds: Feeds,
+    pub seo: Seo,
     /// Free values for templates and pages (`[extra]`).
     pub extra: serde_json::Map<String, serde_json::Value>,
 }
@@ -164,6 +165,17 @@ impl Default for Feeds {
     }
 }
 
+/// Search engines and link previews, `[seo]`.
+#[derive(Debug, Clone, Default, PartialEq, Eq, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Seo {
+    /// The preview image of pages without their own `image`: a site path
+    /// (`/images/card.png`) or an absolute http(s) URL.
+    pub image: Option<String>,
+    /// The site's X (Twitter) account, `@name`.
+    pub twitter: Option<String>,
+}
+
 /// A feed format.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Deserialize, serde::Serialize)]
 #[serde(rename_all = "lowercase")]
@@ -198,6 +210,8 @@ struct Raw {
     images: Images,
     #[serde(default)]
     feeds: Feeds,
+    #[serde(default)]
+    seo: Seo,
     #[serde(default)]
     extra: Table,
     // Checked separately; present here so that it is not an unknown key.
@@ -519,6 +533,31 @@ fn validate(raw: Raw, profile: String) -> Result<Config, String> {
         return Err("`author` must not be empty; leave it out instead".into());
     }
 
+    let mut seo = raw.seo;
+    if let Some(image) = &seo.image {
+        let site_path = image.starts_with('/') && !image.starts_with("//");
+        let absolute = Url::parse(image)
+            .is_ok_and(|url| matches!(url.scheme(), "http" | "https") && url.has_host());
+        if !site_path && !absolute {
+            return Err(format!(
+                "seo: `image` must be a site path starting with `/` or an absolute http(s) \
+                 URL, not `{image}`"
+            ));
+        }
+    }
+    if let Some(twitter) = &seo.twitter {
+        let name = twitter.strip_prefix('@').unwrap_or(twitter);
+        let valid = (1..=15).contains(&name.len())
+            && name.chars().all(|c| c.is_ascii_alphanumeric() || c == '_');
+        if !valid {
+            return Err(format!(
+                "seo: `twitter` must be an account name like \"@name\" (up to 15 letters, \
+                 digits or `_`), not `{twitter}`"
+            ));
+        }
+        seo.twitter = Some(format!("@{name}"));
+    }
+
     let extra = match serde_json::to_value(&raw.extra) {
         Ok(serde_json::Value::Object(map)) => map,
         _ => return Err("`extra` cannot be converted to JSON".into()),
@@ -537,6 +576,7 @@ fn validate(raw: Raw, profile: String) -> Result<Config, String> {
         build: raw.build,
         images,
         feeds,
+        seo,
         extra,
     })
 }

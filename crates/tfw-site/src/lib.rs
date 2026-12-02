@@ -18,6 +18,7 @@ pub mod output;
 pub mod passes;
 pub mod render;
 pub mod route;
+mod seo;
 pub mod site;
 pub mod sitemap;
 pub mod taxonomies;

@@ -17,6 +17,7 @@ use crate::collections::{self, Collection};
 use crate::config::Config;
 use crate::data;
 use crate::feeds::{self, FeedSource};
+use crate::seo::{self, PageSeo};
 use crate::site::{self, Compilation, CompiledPage, slash_path};
 use crate::taxonomies::{Taxonomy, Term};
 use crate::templates::{self, ASSETS_VAR, Templates};
@@ -369,6 +370,44 @@ fn render_job(
     fields.insert("content".into(), Value::from_safe_string(content));
     let toc = source.map(|page| page.toc.as_slice()).unwrap_or_default();
     fields.insert("toc".into(), Value::from(Serde(toc)));
+    let default_authors: Vec<String> = config.author.iter().cloned().collect();
+    let default_image = seo::default_image(config);
+    let page_seo = match source {
+        Some(page) => PageSeo {
+            title: page.meta.title.as_deref().or(title.as_deref()),
+            description: page.meta.summary.as_deref(),
+            lang: &lang,
+            image: page.image.as_deref(),
+            date: page.meta.date.as_deref(),
+            updated: page.meta.updated.as_deref(),
+            authors: if page.meta.authors.is_empty() {
+                &default_authors
+            } else {
+                &page.meta.authors
+            },
+            tags: page
+                .meta
+                .terms
+                .values()
+                .flatten()
+                .map(String::as_str)
+                .collect(),
+        },
+        None => PageSeo {
+            title: title.as_deref(),
+            description: None,
+            lang: &lang,
+            image: default_image.as_deref(),
+            date: None,
+            updated: None,
+            authors: &default_authors,
+            tags: Vec::new(),
+        },
+    };
+    fields.insert(
+        "seo".into(),
+        Value::from(Serde(seo::page_json(&page_seo, config))),
+    );
 
     let mut feeds = shared
         .collection_feeds
