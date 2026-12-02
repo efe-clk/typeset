@@ -1,0 +1,504 @@
+//! The site configuration: `site.toml`.
+//!
+//! Settings come from several layers; a later layer wins:
+//!
+//! 1. defaults,
+//! 2. `site.toml`,
+//! 3. the selected profile, `[env.<name>]` in `site.toml`,
+//! 4. environment variables: `TFW_BASE_URL`, `TFW_BUILD__MINIFY`, ... (`__`
+//!    separates table levels),
+//! 5. command-line options.
+//!
+//! Every layer is checked on its own, so an error names the layer that
+//! caused it. Unknown keys are errors: a typo is never silently ignored.
+
+use std::collections::BTreeMap;
+use std::fmt;
+use std::path::{Path, PathBuf};
+
+use serde::Deserialize;
+use toml::{Table, Value};
+use url::Url;
+
+/// The configuration file, at the root of a site.
+pub const CONFIG_FILE: &str = "site.toml";
+
+/// The only `schema_version` this version of tfw understands.
+pub const SCHEMA_VERSION: u32 = 1;
+
+/// Environment variables starting with this prefix set configuration keys.
+const VAR_PREFIX: &str = "TFW_";
+
+/// Environment variables with the prefix that are not configuration keys.
+const RESERVED_VARS: &[&str] = &["TFW_ENV"];
+
+/// A validated site configuration.
+#[derive(Debug, Clone, PartialEq)]
+pub struct Config {
+    /// The selected profile, e.g. `production`.
+    pub profile: String,
+    /// The site's name.
+    pub title: String,
+    /// Where the site is published; an absolute `http(s)` URL whose path
+    /// ends with `/`.
+    pub base_url: Url,
+    /// The language of pages that don't state one, e.g. `tr`.
+    pub default_lang: String,
+    /// All languages of the site, `default_lang` first.
+    pub languages: Vec<String>,
+    /// The theme folder under `themes/`, if any.
+    pub theme: Option<String>,
+    /// Named menus, e.g. `main`.
+    pub menus: BTreeMap<String, Vec<MenuItem>>,
+    /// Taxonomies, by name (`tags`, `categories`, ...).
+    pub taxonomies: BTreeMap<String, Taxonomy>,
+    /// Build switches.
+    pub build: Build,
+    /// Free values for templates and pages (`[extra]`).
+    pub extra: serde_json::Map<String, serde_json::Value>,
+}
+
+/// An entry of a menu.
+#[derive(Debug, Clone, PartialEq, Eq, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct MenuItem {
+    /// The text of the link.
+    pub title: String,
+    /// A site path starting with `/`, or an absolute URL.
+    pub url: String,
+}
+
+/// Settings of a taxonomy.
+#[derive(Debug, Clone, Default, PartialEq, Eq, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Taxonomy {
+    /// Whether each term gets a feed.
+    #[serde(default)]
+    pub feed: bool,
+}
+
+/// Build switches, `[build]`.
+#[derive(Debug, Clone, PartialEq, Eq, Deserialize)]
+#[serde(deny_unknown_fields, default)]
+pub struct Build {
+    /// Minify HTML, CSS and JavaScript.
+    pub minify: bool,
+    /// Publish a PDF of every page.
+    pub pdf: bool,
+    /// Build the search index.
+    pub search: bool,
+    /// Generate social media preview images.
+    pub og_images: bool,
+    /// Include drafts (`draft: true`).
+    pub drafts: bool,
+    /// Include pages dated in the future.
+    pub future: bool,
+}
+
+impl Default for Build {
+    fn default() -> Self {
+        Self {
+            minify: true,
+            pdf: false,
+            search: true,
+            og_images: false,
+            drafts: false,
+            future: false,
+        }
+    }
+}
+
+/// `site.toml` as written, before validation.
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+struct Raw {
+    schema_version: Option<u32>,
+    title: String,
+    base_url: String,
+    #[serde(default = "default_lang")]
+    default_lang: String,
+    #[serde(default)]
+    languages: Vec<String>,
+    theme: Option<String>,
+    #[serde(default)]
+    menu: BTreeMap<String, Vec<MenuItem>>,
+    taxonomies: Option<BTreeMap<String, Taxonomy>>,
+    #[serde(default)]
+    build: Build,
+    #[serde(default)]
+    extra: Table,
+    // Checked separately; present here so that it is not an unknown key.
+    #[serde(default, rename = "env")]
+    _env: Table,
+}
+
+fn default_lang() -> String {
+    "en".into()
+}
+
+/// A command-line option that sets a configuration key.
+#[derive(Debug, Clone, PartialEq)]
+pub struct Override {
+    /// The option, for error messages, e.g. `--base-url`.
+    pub option: String,
+    /// The key, with `.` between table levels, e.g. `build.drafts`.
+    pub key: String,
+    pub value: Value,
+}
+
+/// What, besides `site.toml`, decides the configuration.
+#[derive(Debug, Clone, Default)]
+pub struct LoadOptions {
+    /// The profile chosen on the command line, if any. Otherwise `TFW_ENV`
+    /// decides, then `default_profile`.
+    pub profile: Option<String>,
+    /// The profile of the command when nothing else chooses one, e.g.
+    /// `production` for `tfw build`. It need not exist in `site.toml`.
+    pub default_profile: String,
+    /// The process environment (`std::env::vars()`); only `TFW_*` variables
+    /// are used.
+    pub vars: Vec<(String, String)>,
+    /// Command-line options, in order.
+    pub overrides: Vec<Override>,
+}
+
+/// Why the configuration could not be loaded.
+#[derive(Debug, thiserror::Error)]
+pub enum ConfigError {
+    #[error("cannot read `{}`: {source}", path.display())]
+    Read {
+        path: PathBuf,
+        #[source]
+        source: std::io::Error,
+    },
+    #[error("{origin}{}: {message}", location.map(|(l, c)| format!(":{l}:{c}")).unwrap_or_default())]
+    Invalid {
+        /// Where the bad setting comes from: `site.toml`, `[env.production]
+        /// in site.toml`, `environment variable TFW_X` or `option --x`.
+        origin: String,
+        /// Line and column (1-based) in `site.toml`, if known.
+        location: Option<(usize, usize)>,
+        message: String,
+    },
+}
+
+impl ConfigError {
+    fn invalid(origin: impl fmt::Display, message: impl Into<String>) -> Self {
+        Self::Invalid {
+            origin: origin.to_string(),
+            location: None,
+            message: message.into(),
+        }
+    }
+}
+
+impl Config {
+    /// Loads `site.toml` from the site's root folder.
+    pub fn load(root: &Path, options: &LoadOptions) -> Result<Self, ConfigError> {
+        let path = root.join(CONFIG_FILE);
+        let text =
+            std::fs::read_to_string(&path).map_err(|source| ConfigError::Read { path, source })?;
+        Self::parse(&text, options)
+    }
+
+    /// Parses the text of `site.toml`.
+    pub fn parse(text: &str, options: &LoadOptions) -> Result<Self, ConfigError> {
+        // The file on its own, with positions for errors.
+        let base: Table = toml::from_str(text).map_err(|err| syntax_error(text, &err))?;
+        let raw: Raw = toml::from_str(text).map_err(|err| syntax_error(text, &err))?;
+        validate(raw, String::new())
+            .map_err(|message| ConfigError::invalid(CONFIG_FILE, message))?;
+
+        let mut profiles = match base.get("env") {
+            None => Table::new(),
+            Some(Value::Table(table)) => table.clone(),
+            Some(_) => {
+                return Err(ConfigError::invalid(
+                    CONFIG_FILE,
+                    "`env` must be a table of profiles, like `[env.production]`",
+                ));
+            }
+        };
+        let mut layered = base;
+        layered.remove("env");
+
+        // Every profile is checked, not only the selected one, so a mistake
+        // shows up before the day the profile is used.
+        for (name, profile) in &profiles {
+            let origin = format!("[env.{name}] in {CONFIG_FILE}");
+            let Value::Table(profile) = profile else {
+                return Err(ConfigError::invalid(origin, "a profile must be a table"));
+            };
+            if profile.contains_key("schema_version") || profile.contains_key("env") {
+                return Err(ConfigError::invalid(
+                    origin,
+                    "a profile cannot set `schema_version` or `env`",
+                ));
+            }
+            check(&merged(&layered, profile), name)
+                .map_err(|m| ConfigError::invalid(&origin, m))?;
+        }
+
+        let var = |name: &str| {
+            options
+                .vars
+                .iter()
+                .find(|(key, _)| key == name)
+                .map(|(_, value)| value.clone())
+        };
+        let (profile, explicit) = match (&options.profile, var("TFW_ENV")) {
+            (Some(profile), _) => (profile.clone(), Some("option --env".to_owned())),
+            (None, Some(profile)) => (profile, Some("environment variable TFW_ENV".to_owned())),
+            (None, None) => (options.default_profile.clone(), None),
+        };
+        match profiles.remove(&profile) {
+            Some(Value::Table(table)) => layered = merged(&layered, &table),
+            _ => {
+                if let Some(origin) = explicit {
+                    let known: Vec<&String> = profiles.keys().collect();
+                    return Err(ConfigError::invalid(
+                        origin,
+                        format!(
+                            "there is no profile `[env.{profile}]` in {CONFIG_FILE} (defined: {known:?})"
+                        ),
+                    ));
+                }
+            }
+        }
+
+        // Environment variables, then command-line options, one at a time so
+        // that an error names its source.
+        let mut vars: Vec<&(String, String)> = options
+            .vars
+            .iter()
+            .filter(|(key, _)| {
+                key.starts_with(VAR_PREFIX) && !RESERVED_VARS.contains(&key.as_str())
+            })
+            .collect();
+        vars.sort();
+        for (name, value) in vars {
+            let origin = format!("environment variable {name}");
+            let key = name[VAR_PREFIX.len()..].to_lowercase().replace("__", ".");
+            let table =
+                keyed(&key, parse_var(value)).map_err(|m| ConfigError::invalid(&origin, m))?;
+            layered = merged(&layered, &table);
+            check(&layered, &profile).map_err(|m| ConfigError::invalid(&origin, m))?;
+        }
+        for item in &options.overrides {
+            let origin = format!("option {}", item.option);
+            let table = keyed(&item.key, item.value.clone())
+                .map_err(|m| ConfigError::invalid(&origin, m))?;
+            layered = merged(&layered, &table);
+            check(&layered, &profile).map_err(|m| ConfigError::invalid(&origin, m))?;
+        }
+
+        check(&layered, &profile).map_err(|message| ConfigError::invalid(CONFIG_FILE, message))
+    }
+}
+
+/// Deserializes and validates a merged table.
+fn check(table: &Table, profile: &str) -> Result<Config, String> {
+    let raw: Raw = table
+        .clone()
+        .try_into()
+        .map_err(|err: toml::de::Error| err.message().to_owned())?;
+    validate(raw, profile.to_owned())
+}
+
+/// Checks what the types alone don't.
+fn validate(raw: Raw, profile: String) -> Result<Config, String> {
+    match raw.schema_version {
+        None => {
+            return Err(format!(
+                "`schema_version` is missing; add `schema_version = {SCHEMA_VERSION}` at the top"
+            ));
+        }
+        Some(SCHEMA_VERSION) => {}
+        Some(version) if version > SCHEMA_VERSION => {
+            return Err(format!(
+                "`schema_version = {version}` is for a newer tfw; this one understands {SCHEMA_VERSION}"
+            ));
+        }
+        Some(version) => {
+            return Err(format!(
+                "`schema_version = {version}` is not supported; this tfw understands {SCHEMA_VERSION}"
+            ));
+        }
+    }
+
+    if raw.title.trim().is_empty() {
+        return Err("`title` must not be empty".into());
+    }
+
+    let mut base_url = Url::parse(&raw.base_url)
+        .map_err(|err| format!("`base_url` is not a valid URL ({err}): `{}`", raw.base_url))?;
+    if !matches!(base_url.scheme(), "http" | "https") || base_url.host().is_none() {
+        return Err(format!(
+            "`base_url` must be an absolute http(s) URL like `https://example.com`, not `{}`",
+            raw.base_url
+        ));
+    }
+    if base_url.query().is_some() || base_url.fragment().is_some() {
+        return Err("`base_url` must not have a query (`?`) or fragment (`#`)".into());
+    }
+    if !base_url.path().ends_with('/') {
+        let path = format!("{}/", base_url.path());
+        base_url.set_path(&path);
+    }
+
+    check_lang(&raw.default_lang, "default_lang")?;
+    let mut languages = vec![raw.default_lang.clone()];
+    for lang in &raw.languages {
+        check_lang(lang, "languages")?;
+        if !languages.contains(lang) {
+            languages.push(lang.clone());
+        }
+    }
+    if !raw.languages.is_empty() && !raw.languages.contains(&raw.default_lang) {
+        return Err(format!(
+            "`languages` must include `default_lang` (`{}`)",
+            raw.default_lang
+        ));
+    }
+
+    if let Some(theme) = &raw.theme
+        && !is_name(theme)
+    {
+        return Err(format!(
+            "`theme` must be a folder name in `themes/` (letters, digits, `-`, `_`), not `{theme}`"
+        ));
+    }
+
+    for (name, items) in &raw.menu {
+        for item in items {
+            let absolute = Url::parse(&item.url).is_ok_and(|url| url.has_host());
+            if !item.url.starts_with('/') && !absolute {
+                return Err(format!(
+                    "menu `{name}`: `{}` must start with `/` or be an absolute URL",
+                    item.url
+                ));
+            }
+        }
+    }
+
+    let taxonomies = raw.taxonomies.unwrap_or_else(|| {
+        ["tags", "categories"]
+            .into_iter()
+            .map(|name| (name.to_owned(), Taxonomy::default()))
+            .collect()
+    });
+    for name in taxonomies.keys() {
+        if !is_name(name) {
+            return Err(format!(
+                "taxonomy `{name}`: names may only contain letters, digits, `-` and `_`"
+            ));
+        }
+    }
+
+    let extra = match serde_json::to_value(&raw.extra) {
+        Ok(serde_json::Value::Object(map)) => map,
+        _ => return Err("`extra` cannot be converted to JSON".into()),
+    };
+
+    Ok(Config {
+        profile,
+        title: raw.title,
+        base_url,
+        default_lang: raw.default_lang,
+        languages,
+        theme: raw.theme,
+        menus: raw.menu,
+        taxonomies,
+        build: raw.build,
+        extra,
+    })
+}
+
+/// A BCP 47 language tag in its common form: `tr`, `en-US`, `zh-Hant`.
+fn check_lang(lang: &str, key: &str) -> Result<(), String> {
+    let mut parts = lang.split('-');
+    let primary = parts.next().unwrap_or_default();
+    let valid = (2..=3).contains(&primary.len())
+        && primary.chars().all(|c| c.is_ascii_lowercase())
+        && parts.all(|part| {
+            (1..=8).contains(&part.len()) && part.chars().all(|c| c.is_ascii_alphanumeric())
+        });
+    if valid {
+        Ok(())
+    } else {
+        Err(format!(
+            "`{key}`: `{lang}` is not a language code like `tr`, `en` or `en-US`"
+        ))
+    }
+}
+
+/// A safe name for folders and URLs.
+fn is_name(name: &str) -> bool {
+    !name.is_empty()
+        && name
+            .chars()
+            .all(|c| c.is_ascii_alphanumeric() || c == '-' || c == '_')
+}
+
+/// `over` merged into `base`: tables merge key by key, other values replace.
+fn merged(base: &Table, over: &Table) -> Table {
+    let mut out = base.clone();
+    for (key, value) in over {
+        let value = match (out.get(key), value) {
+            (Some(Value::Table(old)), Value::Table(new)) => Value::Table(merged(old, new)),
+            _ => value.clone(),
+        };
+        out.insert(key.clone(), value);
+    }
+    out
+}
+
+/// A table that sets the dotted `key` to `value`.
+fn keyed(key: &str, value: Value) -> Result<Table, String> {
+    let parts: Vec<&str> = key.split('.').collect();
+    if parts.iter().any(|part| part.is_empty()) {
+        return Err(format!("`{key}` is not a valid key"));
+    }
+    if matches!(parts[0], "schema_version" | "env") {
+        return Err(format!("`{}` can only be set in {CONFIG_FILE}", parts[0]));
+    }
+    let mut value = value;
+    for part in parts.iter().rev() {
+        let mut table = Table::new();
+        table.insert((*part).to_owned(), value);
+        value = Value::Table(table);
+    }
+    match value {
+        Value::Table(table) => Ok(table),
+        _ => unreachable!("built from at least one part"),
+    }
+}
+
+/// An environment variable's value: a TOML value if it is one (`true`, `3`,
+/// `["a"]`), otherwise the text itself.
+fn parse_var(text: &str) -> Value {
+    toml::from_str::<Table>(&format!("v = {text}"))
+        .ok()
+        .and_then(|mut table| table.remove("v"))
+        .unwrap_or_else(|| Value::String(text.to_owned()))
+}
+
+fn syntax_error(text: &str, err: &toml::de::Error) -> ConfigError {
+    let location = err.span().map(|span| {
+        let before = &text[..span.start.min(text.len())];
+        let line = before.matches('\n').count() + 1;
+        let column = before
+            .rsplit('\n')
+            .next()
+            .unwrap_or_default()
+            .chars()
+            .count()
+            + 1;
+        (line, column)
+    });
+    ConfigError::Invalid {
+        origin: CONFIG_FILE.into(),
+        location,
+        message: err.message().to_owned(),
+    }
+}

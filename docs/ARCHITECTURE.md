@@ -407,11 +407,44 @@ tags = { feed = true }
 minify = true
 pdf = false
 search = true
-og_images = true
+og_images = false
+drafts = false
+future = false
+
+[extra]                       # şablonlar için serbest değerler
+author = "..."
 
 [env.development]
 base_url = "http://localhost:1111"
 ```
+
+Kurallar (`crates/tfw-site/src/config.rs`):
+
+- **Zorunlu alanlar:** `schema_version`, `title`, `base_url`. Dosya profiller olmadan da tek başına geçerli olmalıdır; profiller yalnızca üzerine yazar.
+- **`base_url`:** Mutlak bir `http(s)` adresi olmalıdır. Sorgu (`?`) ya da `#` içeremez. Sonuna `/` kendiliğinden eklenir.
+- **Diller:**
+  - `default_lang` için varsayılan `en`'dir.
+  - `languages` boşsa `[default_lang]` sayılır. Doluysa `default_lang`'ı içermelidir.
+  - Dil kodları `tr`, `en-US` biçimindedir.
+- **`theme`:** `themes/` altında bir klasör adıdır (harf, rakam, `-`, `_`).
+- **Menü:** Her bağlantı `/` ile başlar ya da mutlak bir URL'dir.
+- **Taksonomiler:** `[taxonomies]` yoksa `tags` ve `categories` vardır. Varsa yalnızca orada yazılanlar vardır.
+- **`[build]`:** Varsayılanlar: `minify = true`, `pdf = false`, `search = true`, `og_images = false`, `drafts = false`, `future = false`.
+- **`[extra]`:** Serbest değerlerdir; şablonlara JSON olarak geçer.
+- **Profiller:**
+  - Profil adı şu sırayla belirlenir: `--env` seçeneği, `TFW_ENV` ortam değişkeni, komutun varsayılanı (`tfw build` → `production`, `tfw dev` → `development`).
+  - Komutun varsayılan profilinin `site.toml`'da yazılı olması gerekmez. Açıkça seçilen bir profil yoksa hata verilir.
+  - Profil, tabloları anahtar anahtar birleştirir: `[env.development] build = { drafts = true }` dosyadaki öteki `[build]` ayarlarını silmez.
+  - Profil `schema_version` ve `env` alanlarını değiştiremez.
+  - Seçilmemiş profiller de her derlemede denetlenir.
+- **Ortam değişkenleri:**
+  - `TFW_<ANAHTAR>` biçimindedir; tablo düzeyleri `__` ile ayrılır: `TFW_BASE_URL`, `TFW_BUILD__MINIFY=false`.
+  - Değer TOML değeri olarak okunur (`true`, `3`, `["a"]`). Okunamazsa düz metin sayılır.
+  - `TFW_ENV` ayrılmıştır.
+- **Öncelik:** komut satırı > ortam değişkeni > profil > `site.toml` > varsayılan.
+- **Hatalar:**
+  - Bilinmeyen anahtar hata verir.
+  - Hata kaynağını adlandırır: `site.toml:7:1`, `[env.staging] in site.toml`, `environment variable TFW_X` ya da `option --x`.
 
 `content/haberler/_collection.toml`:
 

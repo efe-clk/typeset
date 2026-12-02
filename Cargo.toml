@@ -47,11 +47,14 @@ clap = { version = "4.5", features = ["derive"] }
 syntect = { version = "5.3", default-features = false, features = ["parsing", "html", "regex-fancy", "yaml-load"] }
 two-face = { version = "0.4", default-features = false, features = ["syntect-fancy"] }
 thiserror = "2"
+toml = "1"
 roxmltree = "0.21"
+serde = { version = "1", features = ["derive"] }
 # Frontmatter as JSON; `preserve_order` keeps fields in the order written.
 serde_json = { version = "1", features = ["preserve_order"] }
 # rustls + bundled root certificates: no system OpenSSL needed (portability, FOG-10).
 ureq = "3.5"
+url = "2.5"
 
 # Testing
 insta = { version = "1.49", features = ["glob"] }
