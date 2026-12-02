@@ -130,31 +130,46 @@ pub struct Collection {
 impl Collection {
     /// How many list pages there are (at least one).
     pub fn page_count(&self) -> usize {
-        match self.config.paginate {
-            Some(size) => self.pages.len().div_ceil(size).max(1),
-            None => 1,
-        }
+        page_count(self.pages.len(), self.config.paginate)
     }
 
     /// The URL of list page `number` (1-based).
     pub fn page_url(&self, number: usize) -> String {
-        if number <= 1 {
-            self.url.clone()
-        } else {
-            format!("{}page/{number}/", self.url)
-        }
+        page_url(&self.url, number)
     }
 
     /// The members on list page `number` (1-based).
     pub fn page_items(&self, number: usize) -> &[usize] {
-        match self.config.paginate {
-            Some(size) => {
-                let start = ((number - 1) * size).min(self.pages.len());
-                let end = (start + size).min(self.pages.len());
-                &self.pages[start..end]
-            }
-            None => &self.pages,
+        page_items(&self.pages, self.config.paginate, number)
+    }
+}
+
+/// How many list pages `len` items need with `paginate` per page.
+pub(crate) fn page_count(len: usize, paginate: Option<usize>) -> usize {
+    match paginate {
+        Some(size) => len.div_ceil(size).max(1),
+        None => 1,
+    }
+}
+
+/// The URL of list page `number` (1-based) of a list at `url`.
+pub(crate) fn page_url(url: &str, number: usize) -> String {
+    if number <= 1 {
+        url.to_owned()
+    } else {
+        format!("{url}page/{number}/")
+    }
+}
+
+/// The items on list page `number` (1-based).
+pub(crate) fn page_items(items: &[usize], paginate: Option<usize>, number: usize) -> &[usize] {
+    match paginate {
+        Some(size) => {
+            let start = ((number - 1) * size).min(items.len());
+            let end = (start + size).min(items.len());
+            &items[start..end]
         }
+        None => items,
     }
 }
 
@@ -240,10 +255,25 @@ fn list_url(dirs: &[String], lang: &str, config: &Config) -> String {
 }
 
 fn sort(collection: &mut Collection, entries: &[IndexEntry]) {
-    let sort_by = collection.config.sort_by;
-    let descending = collection.config.order() == Order::Desc;
+    let order = collection.config.order();
+    sort_pages(
+        &mut collection.pages,
+        entries,
+        collection.config.sort_by,
+        order,
+    );
+}
+
+/// Sorts positions in the site index; ties by title, then path.
+pub(crate) fn sort_pages(
+    pages: &mut [usize],
+    entries: &[IndexEntry],
+    sort_by: SortBy,
+    order: Order,
+) {
+    let descending = order == Order::Desc;
     let title = |i: usize| entries[i].title.as_ref().map(|t| t.to_lowercase());
-    collection.pages.sort_by(|&a, &b| {
+    pages.sort_by(|&a, &b| {
         let (x, y) = (&entries[a], &entries[b]);
         let primary = match sort_by {
             SortBy::Date => missing_last(x.date.as_ref(), y.date.as_ref(), descending),

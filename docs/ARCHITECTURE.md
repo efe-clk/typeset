@@ -260,6 +260,8 @@ flowchart TD
     - Yol sayfanın klasörüne göredir (`"ilk.typ"`, `"../hakkinda.typ"`). `/` ile başlıyorsa site köküne göredir. `#parça` alabilir.
     - Önce `<a href="tfw-page:...">` olur; derleme sonunda site motoru bunu hedefin son URL'sine çevirir (hedefin `slug`'ı da hesaba katılır).
     - Olmayan sayfaya bağlantı hata verir. Metin verilmezse yol gösterilir.
+  - `terms(taksonomi, lang: auto)`: Taksonominin terimleri (`name`, `slug`, `url`, `pages`), sayfanın dilinde. Bilinmeyen taksonomi hata verir.
+  - `site.taxonomies`: Tanımlı taksonomilerin adları.
   - `collection(ad, lang: auto)`: Koleksiyonun sıralı sayfaları (`pages()` öğeleri), sayfanın dilinde. Bilinmeyen ad hata verir ve var olanları listeler.
 - **İki geçiş:**
   - Geçiş 1'de veri geçicidir: indeks bütün sayfaların yolunu, dilini ve `slug` öncesi URL'sini içerir, frontmatter alanları `none`'dır.
@@ -447,7 +449,7 @@ Kurallar (`crates/tfw-site/src/config.rs`):
   - Dil kodları `tr`, `en-US` biçimindedir.
 - **`theme`:** `themes/` altında bir klasör adıdır (harf, rakam, `-`, `_`).
 - **Menü:** Her bağlantı `/` ile başlar ya da mutlak bir URL'dir.
-- **Taksonomiler:** `[taxonomies]` yoksa `tags` ve `categories` vardır. Varsa yalnızca orada yazılanlar vardır.
+- **Taksonomiler:** `[taxonomies]` yoksa `tags` ve `categories` vardır. Varsa yalnızca orada yazılanlar vardır. Her taksonomi `feed` ve `paginate` (terim sayfaları için, en az 1) alabilir: `tags = { paginate = 20 }`.
 - **`[build]`:** Varsayılanlar: `minify = true`, `pdf = false`, `search = true`, `og_images = false`, `drafts = false`, `future = false`.
 - **`[extra]`:** Serbest değerlerdir; şablonlara JSON olarak geçer.
 - **Profiller:**
@@ -522,6 +524,20 @@ Koleksiyon kuralları (`collections.rs`):
 - **Şablon:** Liste sayfasının şablonu sırasıyla `index.typ`'nin `template`'i, `_collection.toml`'un `template`'i, sonra `collection.html`'dir (gömülü varsayılan vardır).
 - **Hatalar:** Bilinmeyen anahtar ya da geçersiz değer hata verir; hata dosya adıyla gösterilir.
 
+Taksonomi kuralları (`taxonomies.rs`):
+
+- **Adresler:**
+  - Bir taksonomi, terimi olan her dilde vardır.
+  - Terim listesi `/<taksonomi>/` adresindedir (diğer dillerde `/en/<taksonomi>/`), her terimin sayfası `/<taksonomi>/<slug>/` adresindedir.
+  - Bu URL'ler de çakışma denetimine girer.
+- **Terim adları:**
+  - Terim adları, başlık ve dosya adlarıyla aynı kuralla slug'a çevrilir; `Typst` ile `typst` tek terimdir.
+  - Görünen ad, onu kullanan ilk sayfanın (yol sırasıyla) yazımıdır.
+  - Harf ya da rakam içermeyen terim, sayfasında hata verir.
+- **Sıralama:** Terimler slug sırasıyla dizilir. Bir terimin sayfaları en yeniden eskiye sıralanır (tarihe göre sıralanan koleksiyon gibi). `paginate` varsa terim sayfaları da `page/N/` ile bölünür.
+- **Tanımlı olmayan taksonomiler:** `site.toml`'da tanımlı olmayan bir taksonominin alanı (ör. `[taxonomies]` yalnızca `series` içeriyorsa `tags`) serbest frontmatter alanı sayılır, sayfa üretmez.
+- **Veri:** Her sayfanın verisinde, tanımlı her taksonomi için `terms` (adlar) ve `term_links` (`name`, `url`) bulunur. Bunlar boş olsa da her zaman vardır; böylece verinin biçimi iki geçişte de aynı kalır.
+
 ### 10.3 Frontmatter
 
 ```typst
@@ -552,7 +568,7 @@ Kurallar:
 
 **Arama sırası:**
 - Bir şablon önce sitenin `templates/` klasöründe, sonra temanın `themes/<ad>/templates/` klasöründe, en son `tfw`'ye gömülü şablonlarda aranır.
-  - Gömülü şablonlar `base.html`, `page.html` ve `collection.html`'dir; sade, erişilebilir bir iskelet sunarlar.
+  - Gömülü şablonlar `base.html`, `page.html`, `collection.html`, `taxonomy.html` ve `term.html`'dir; sade, erişilebilir bir iskelet sunarlar.
   - Böylece şablonsuz bir site de çalışır, site de temanın herhangi bir şablonunu tek başına ezebilir.
   - Şablon adları klasör yoluyla verilir (`partials/header.html`).
 - Bir sayfa frontmatter'daki `template` ile şablon seçer; seçmezse `page.html` kullanılır.
@@ -572,13 +588,14 @@ Kurallar:
   - `collection`: `name`, `lang`, `url`, `title`, `pages` (bütün sıralı sayfalar).
   - `paginator`: `number`, `total`, `pages` (bu sayfadakiler), `urls`, `previous`, `next`.
   - `page.url` ve `page.permalink` o anki liste sayfasının adresidir.
+- `taxonomies`: Sayfanın dilindeki taksonomiler, ada göre: `url`, `terms` (`name`, `slug`, `url`, `count`).
+- Taksonomi sayfasında `taxonomy`, terim sayfasında ayrıca `term` (`name`, `slug`, `url`, `taxonomy`, `pages`) ve `paginator` vardır. Şablonları `taxonomy.html` ve `term.html`'dir.
 - `none` değeri hiçbir şey yazdırmaz.
 
 **Fonksiyonlar ve filtreler:**
 - `url("/yol/")`: `base_url`'in yolunu ekler; `url("/yol/", absolute=true)` tam URL verir.
 - `date` filtresi: Typst'in `display` biçimiyle çalışır (`[day].[month].[year]`); biçim verilmezse `[year]-[month]-[day]`.
 - Sonra gelecekler:
-  - `taxonomies` (3.7).
   - `toc` (3.9).
   - `asset()` (Faz 5).
   - `t()` ve ay adları (6.1).

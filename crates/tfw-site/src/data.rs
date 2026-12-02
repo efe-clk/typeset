@@ -12,6 +12,7 @@ use serde_json::{Value, json};
 use crate::collections::Collection;
 use crate::config::Config;
 use crate::site::IndexEntry;
+use crate::taxonomies::{self, Taxonomy};
 
 /// The path of `base_url` without the trailing `/`: `""` or `/blog`.
 pub(crate) fn base_path(config: &Config) -> &str {
@@ -37,6 +38,7 @@ pub(crate) fn site_value(config: &Config) -> Value {
                 .collect();
             (name.clone(), Value::Array(items))
         }).collect::<serde_json::Map<String, Value>>(),
+        "taxonomies": config.taxonomies.keys().collect::<Vec<_>>(),
         "extra": config.extra,
     })
 }
@@ -46,14 +48,38 @@ pub(crate) fn entry(entry: &IndexEntry, config: &Config) -> Value {
     let mut value = serde_json::to_value(entry).expect("index entries are plain data");
     value["path"] = Value::String(format!("/{}", entry.path));
     value["url"] = Value::String(format!("{}{}", base_path(config), entry.url));
+    // Terms and links to them for every taxonomy of `site.toml`, empty if
+    // the page has none, so that the shape of the data never changes.
+    let mut terms = serde_json::Map::new();
+    let mut links = serde_json::Map::new();
+    for taxonomy in config.taxonomies.keys() {
+        let names = entry
+            .terms
+            .get(taxonomy)
+            .map(Vec::as_slice)
+            .unwrap_or_default();
+        terms.insert(taxonomy.clone(), json!(names));
+        let urls: Vec<Value> = names
+            .iter()
+            .filter_map(|name| {
+                let url = taxonomies::term_url(taxonomy, name, &entry.lang, config)?;
+                Some(json!({ "name": name, "url": format!("{}{url}", base_path(config)) }))
+            })
+            .collect();
+        links.insert(taxonomy.clone(), Value::Array(urls));
+    }
+    value["terms"] = Value::Object(terms);
+    value["term_links"] = Value::Object(links);
     value
 }
 
-/// `pages()` and `collection()` in Typst: all pages, and per collection and
-/// language the positions of its sorted pages in that list.
+/// `pages()`, `collection()` and `terms()` in Typst: all pages; per
+/// collection and language the positions of its sorted pages in that list;
+/// per taxonomy and language its terms with the positions of their pages.
 pub(crate) fn index(
     entries: &[IndexEntry],
     collections: &[Collection],
+    taxonomies: &[Taxonomy],
     config: &Config,
 ) -> Arc<str> {
     let pages: Vec<Value> = entries.iter().map(|e| entry(e, config)).collect();
@@ -64,7 +90,25 @@ pub(crate) fn index(
             .or_insert_with(|| json!({}));
         languages[&collection.lang] = json!(collection.pages);
     }
-    json!({ "pages": pages, "collections": groups })
+    let mut terms = serde_json::Map::new();
+    for taxonomy in taxonomies {
+        let languages = terms
+            .entry(taxonomy.name.clone())
+            .or_insert_with(|| json!({}));
+        languages[&taxonomy.lang] = taxonomy
+            .terms
+            .iter()
+            .map(|term| {
+                json!({
+                    "name": term.name,
+                    "slug": term.slug,
+                    "url": format!("{}{}", base_path(config), term.url),
+                    "pages": term.pages,
+                })
+            })
+            .collect();
+    }
+    json!({ "pages": pages, "collections": groups, "taxonomies": terms })
         .to_string()
         .into()
 }

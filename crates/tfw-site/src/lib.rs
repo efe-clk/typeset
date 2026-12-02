@@ -9,9 +9,12 @@ mod data;
 pub mod discover;
 mod links;
 pub mod meta;
+pub mod render;
 pub mod route;
 pub mod site;
+pub mod taxonomies;
 pub mod templates;
 
 pub use config::{Config, ConfigError, LoadOptions};
-pub use site::{Compilation, LoadError, RenderedPage, Rendering, Site, SiteOptions};
+pub use render::{RenderedPage, Rendering};
+pub use site::{Compilation, LoadError, Site, SiteOptions};

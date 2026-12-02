@@ -75,6 +75,8 @@ pub struct Taxonomy {
     /// Whether each term gets a feed.
     #[serde(default)]
     pub feed: bool,
+    /// Pages per term page; no pagination if missing.
+    pub paginate: Option<usize>,
 }
 
 /// Build switches, `[build]`.
@@ -387,11 +389,14 @@ fn validate(raw: Raw, profile: String) -> Result<Config, String> {
             .map(|name| (name.to_owned(), Taxonomy::default()))
             .collect()
     });
-    for name in taxonomies.keys() {
+    for (name, taxonomy) in &taxonomies {
         if !is_name(name) {
             return Err(format!(
                 "taxonomy `{name}`: names may only contain letters, digits, `-` and `_`"
             ));
+        }
+        if taxonomy.paginate == Some(0) {
+            return Err(format!("taxonomy `{name}`: `paginate` must be at least 1"));
         }
     }
 

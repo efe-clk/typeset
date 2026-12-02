@@ -1,0 +1,371 @@
+//! Rendering every output page with its template.
+//!
+//! Output pages are the compiled pages, the list pages of collections (from
+//! `index.typ` or generated, once per page of a paginated list), the term
+//! lists of taxonomies and the pages of terms.
+
+use std::collections::{BTreeMap, HashMap};
+use std::path::PathBuf;
+
+use minijinja::Value;
+use minijinja::value::Serde;
+use rayon::prelude::*;
+use serde_json::{Value as Json, json};
+use tfw_typst::Diagnostic;
+
+use crate::collections::{self, Collection};
+use crate::config::Config;
+use crate::data;
+use crate::site::{Compilation, CompiledPage, slash_path};
+use crate::taxonomies::{Taxonomy, Term};
+use crate::templates::{self, Templates};
+
+/// The template of a taxonomy's list of terms.
+pub const TAXONOMY_TEMPLATE: &str = "taxonomy.html";
+
+/// The template of a term's page.
+pub const TERM_TEMPLATE: &str = "term.html";
+
+/// A page as a complete HTML document.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct RenderedPage {
+    /// Where the page comes from: the source file relative to the site root,
+    /// the folder of a collection for a generated list page, or
+    /// ``taxonomy `tags` `` for taxonomy and term pages.
+    pub path: PathBuf,
+    /// The URL, relative to `base_url`.
+    pub url: String,
+    pub html: String,
+}
+
+/// The result of rendering the compiled site.
+#[derive(Debug)]
+pub struct Rendering {
+    /// The pages that rendered: compiled pages first (in path order), then
+    /// generated ones.
+    pub pages: Vec<RenderedPage>,
+    pub errors: Vec<Diagnostic>,
+}
+
+/// What an output page shows.
+enum Kind<'a> {
+    Page(&'a CompiledPage),
+    /// A collection's list page, from its `index.typ` if it has one.
+    Collection(Option<&'a CompiledPage>, &'a Collection),
+    Taxonomy(&'a Taxonomy),
+    Term(&'a Taxonomy, &'a Term),
+}
+
+struct Job<'a> {
+    kind: Kind<'a>,
+    /// The page of a paginated list, 1-based.
+    number: usize,
+}
+
+/// Values shared by all pages.
+struct Shared {
+    site: Value,
+    pages: Value,
+    /// The JSON of each index entry, as templates see it.
+    entries: Vec<Json>,
+    /// `collections` and `taxonomies` per language.
+    collections: HashMap<String, Value>,
+    taxonomies: HashMap<String, Value>,
+}
+
+/// Renders every output page.
+pub(crate) fn render(
+    config: &Config,
+    templates: &Templates,
+    compilation: &Compilation,
+) -> Rendering {
+    let entries: Vec<Json> = compilation
+        .index
+        .pages
+        .iter()
+        .map(|entry| data::entry(entry, config))
+        .collect();
+    let mut collections = HashMap::new();
+    let mut taxonomies = HashMap::new();
+    for lang in &config.languages {
+        let map: BTreeMap<&str, Vec<&Json>> = compilation
+            .collections
+            .iter()
+            .filter(|c| &c.lang == lang)
+            .map(|c| {
+                (
+                    c.name.as_str(),
+                    c.pages.iter().map(|&i| &entries[i]).collect(),
+                )
+            })
+            .collect();
+        collections.insert(lang.clone(), Value::from(Serde(map)));
+        let map: BTreeMap<&str, Json> = compilation
+            .taxonomies
+            .iter()
+            .filter(|t| &t.lang == lang)
+            .map(|t| (t.name.as_str(), taxonomy_json(t, config)))
+            .collect();
+        taxonomies.insert(lang.clone(), Value::from(Serde(map)));
+    }
+    let shared = Shared {
+        site: Value::from(Serde(data::site_value(config))),
+        pages: Value::from(Serde(&entries)),
+        entries,
+        collections,
+        taxonomies,
+    };
+
+    let mut jobs = Vec::new();
+    for page in &compilation.pages {
+        let collection = compilation
+            .collections
+            .iter()
+            .find(|c| c.list_page.as_ref() == Some(&page.source.path));
+        match collection {
+            Some(c) => jobs.extend((1..=c.page_count()).map(|number| Job {
+                kind: Kind::Collection(Some(page), c),
+                number,
+            })),
+            None => jobs.push(Job {
+                kind: Kind::Page(page),
+                number: 1,
+            }),
+        }
+    }
+    for c in compilation
+        .collections
+        .iter()
+        .filter(|c| c.list_page.is_none())
+    {
+        jobs.extend((1..=c.page_count()).map(|number| Job {
+            kind: Kind::Collection(None, c),
+            number,
+        }));
+    }
+    for taxonomy in &compilation.taxonomies {
+        jobs.push(Job {
+            kind: Kind::Taxonomy(taxonomy),
+            number: 1,
+        });
+        for term in &taxonomy.terms {
+            jobs.extend((1..=term.page_count(taxonomy)).map(|number| Job {
+                kind: Kind::Term(taxonomy, term),
+                number,
+            }));
+        }
+    }
+
+    let positions: HashMap<&str, usize> = compilation
+        .index
+        .pages
+        .iter()
+        .enumerate()
+        .map(|(i, entry)| (entry.path.as_str(), i))
+        .collect();
+    let results: Vec<Result<RenderedPage, String>> = jobs
+        .par_iter()
+        .map(|job| render_job(job, &shared, &positions, config, templates))
+        .collect();
+    let mut pages = Vec::new();
+    let mut errors = Vec::new();
+    for result in results {
+        match result {
+            Ok(page) => pages.push(page),
+            Err(message) => errors.push(Diagnostic::error(message)),
+        }
+    }
+    Rendering { pages, errors }
+}
+
+fn render_job(
+    job: &Job<'_>,
+    shared: &Shared,
+    positions: &HashMap<&str, usize>,
+    config: &Config,
+    templates: &Templates,
+) -> Result<RenderedPage, String> {
+    let base = data::base_path(config);
+    let href = |url: &str| format!("{base}{url}");
+    let items =
+        |indices: &[usize]| -> Vec<&Json> { indices.iter().map(|&i| &shared.entries[i]).collect() };
+
+    // The compiled page shown, if any.
+    let source = match job.kind {
+        Kind::Page(page) | Kind::Collection(Some(page), _) => Some(page),
+        _ => None,
+    };
+    let taxonomy_path = |t: &Taxonomy| PathBuf::from(format!("taxonomy `{}`", t.name));
+    let (path, lang, url, default_template, title) = match job.kind {
+        Kind::Page(page) => (
+            page.source.path.clone(),
+            page.source.lang.clone(),
+            page.url.clone(),
+            templates::DEFAULT_TEMPLATE,
+            None,
+        ),
+        Kind::Collection(page, c) => (
+            page.map_or_else(|| c.path.clone(), |page| page.source.path.clone()),
+            c.lang.clone(),
+            c.page_url(job.number),
+            c.config
+                .template
+                .as_deref()
+                .unwrap_or(collections::DEFAULT_TEMPLATE),
+            c.config.title.clone(),
+        ),
+        Kind::Taxonomy(t) => (
+            taxonomy_path(t),
+            t.lang.clone(),
+            t.url.clone(),
+            TAXONOMY_TEMPLATE,
+            Some(t.name.clone()),
+        ),
+        Kind::Term(t, term) => (
+            taxonomy_path(t),
+            t.lang.clone(),
+            term.page_url(job.number),
+            TERM_TEMPLATE,
+            Some(term.name.clone()),
+        ),
+    };
+    let name = source
+        .and_then(|page| page.meta.template.as_deref())
+        .unwrap_or(default_template);
+
+    // `page`: the index entry, or for a generated page what is known.
+    let mut fields: BTreeMap<String, Value> = BTreeMap::new();
+    match source {
+        Some(page) => {
+            let i = positions[slash_path(&page.source.path).as_str()];
+            if let Json::Object(map) = &shared.entries[i] {
+                for (key, value) in map {
+                    fields.insert(key.clone(), Value::from(Serde(value)));
+                }
+            }
+        }
+        None => {
+            let generated = json!({
+                "path": format!("/{}", slash_path(&path)),
+                "lang": lang,
+                "title": title,
+                "date": null,
+                "updated": null,
+                "summary": null,
+                "draft": false,
+                "weight": 0,
+                "translation_key": null,
+                "terms": {},
+                "term_links": {},
+                "frontmatter": {},
+            });
+            if let Json::Object(map) = generated {
+                for (key, value) in map {
+                    fields.insert(key, Value::from(Serde(value)));
+                }
+            }
+        }
+    }
+    fields.insert("url".into(), Value::from(href(&url)));
+    let permalink = config
+        .base_url
+        .join(url.trim_start_matches('/'))
+        .map(String::from)
+        .unwrap_or_default();
+    fields.insert("permalink".into(), Value::from(permalink));
+    let content = source
+        .map(|page| tfw_html::serialize(&page.page.body))
+        .unwrap_or_default();
+    fields.insert("content".into(), Value::from_safe_string(content));
+
+    let mut context = BTreeMap::from([
+        ("site", shared.site.clone()),
+        ("page", Value::from(fields)),
+        ("pages", shared.pages.clone()),
+        (
+            "collections",
+            shared.collections.get(&lang).cloned().unwrap_or_default(),
+        ),
+        (
+            "taxonomies",
+            shared.taxonomies.get(&lang).cloned().unwrap_or_default(),
+        ),
+        ("lang", Value::from(lang)),
+    ]);
+
+    // A paginated list: (URL of its first page, all items, per page).
+    let mut list: Option<(&str, &[usize], Option<usize>)> = None;
+    match job.kind {
+        Kind::Collection(_, c) => {
+            context.insert(
+                "collection",
+                Value::from(Serde(json!({
+                    "name": c.name,
+                    "lang": c.lang,
+                    "url": href(&c.url),
+                    "title": c.config.title,
+                    "pages": items(&c.pages),
+                }))),
+            );
+            list = Some((&c.url, &c.pages, c.config.paginate));
+        }
+        Kind::Taxonomy(t) => {
+            context.insert("taxonomy", Value::from(Serde(taxonomy_json(t, config))));
+        }
+        Kind::Term(t, term) => {
+            context.insert("taxonomy", Value::from(Serde(taxonomy_json(t, config))));
+            context.insert(
+                "term",
+                Value::from(Serde(json!({
+                    "name": term.name,
+                    "slug": term.slug,
+                    "url": href(&term.url),
+                    "taxonomy": t.name,
+                    "pages": items(&term.pages),
+                }))),
+            );
+            list = Some((&term.url, &term.pages, t.config.paginate));
+        }
+        Kind::Page(_) => {}
+    }
+    if let Some((first, all, paginate)) = list {
+        let total = collections::page_count(all.len(), paginate);
+        let page_url = |number: usize| href(&collections::page_url(first, number));
+        context.insert(
+            "paginator",
+            Value::from(Serde(json!({
+                "number": job.number,
+                "total": total,
+                "pages": items(collections::page_items(all, paginate, job.number)),
+                "urls": (1..=total).map(page_url).collect::<Vec<_>>(),
+                "previous": (job.number > 1).then(|| page_url(job.number - 1)),
+                "next": (job.number < total).then(|| page_url(job.number + 1)),
+            }))),
+        );
+    }
+
+    templates
+        .render(name, &Value::from(context))
+        .map(|html| RenderedPage {
+            path: path.clone(),
+            url,
+            html,
+        })
+        .map_err(|message| format!("{}: template `{name}`: {message}", path.display()))
+}
+
+/// A taxonomy as templates see it.
+fn taxonomy_json(taxonomy: &Taxonomy, config: &Config) -> Json {
+    let base = data::base_path(config);
+    json!({
+        "name": taxonomy.name,
+        "lang": taxonomy.lang,
+        "url": format!("{base}{}", taxonomy.url),
+        "terms": taxonomy.terms.iter().map(|term| json!({
+            "name": term.name,
+            "slug": term.slug,
+            "url": format!("{base}{}", term.url),
+            "count": term.pages.len(),
+        })).collect::<Vec<_>>(),
+    })
+}

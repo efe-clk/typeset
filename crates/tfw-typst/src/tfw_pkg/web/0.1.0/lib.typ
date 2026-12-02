@@ -55,7 +55,7 @@
 }
 
 // The site settings from `site.toml`: `title`, `base_url`, `default_lang`,
-// `languages`, `menus`, `extra`.
+// `languages`, `menus`, `taxonomies` (their names), `extra`.
 #let site = json("data/site.json")
 
 // The current page, with the same fields as the items of `pages()`.
@@ -95,4 +95,24 @@
   )
   let lang = if lang == auto { json("data/page.json").at("lang", default: none) } else { lang }
   collections.at(name).at(lang, default: ()).map(i => _page(index.pages.at(i)))
+}
+
+// The terms of a taxonomy (`"tags"`, `"categories"`, ...), ordered by slug,
+// in the current page's language unless `lang` is given. Each term has
+// `name`, `slug`, `url` and `pages` (newest first, like `pages()` items).
+// Like `pages()`, calling this compiles the page a second time.
+#let terms(taxonomy, lang: auto) = {
+  let names = site.at("taxonomies", default: ())
+  assert(
+    taxonomy in names,
+    message: "terms: there is no taxonomy `" + taxonomy + "`; taxonomies: "
+      + if names.len() == 0 { "none" } else { names.join(", ") },
+  )
+  let index = json("data/index.json")
+  let lang = if lang == auto { json("data/page.json").at("lang", default: none) } else { lang }
+  let languages = index.at("taxonomies", default: (:)).at(taxonomy, default: (:))
+  languages.at(lang, default: ()).map(term => {
+    term.pages = term.pages.map(i => _page(index.pages.at(i)))
+    term
+  })
 }

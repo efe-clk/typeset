@@ -1,0 +1,14 @@
+{% extends "base.html" %}
+{% block main %}
+<section class="term">
+<h1>{{ page.title }}</h1>
+<ul class="collection-pages">
+{% for item in paginator.pages %}<li><a href="{{ item.url }}">{% if item.title %}{{ item.title }}{% else %}{{ item.url }}{% endif %}</a>{% if item.date %} <time datetime="{{ item.date }}">{{ item.date | date }}</time>{% endif %}</li>
+{% endfor %}</ul>
+{% if paginator.total > 1 %}<nav class="pagination">
+<ol>
+{% for url in paginator.urls %}<li><a href="{{ url }}"{% if loop.index == paginator.number %} aria-current="page"{% endif %}>{{ loop.index }}</a></li>
+{% endfor %}</ol>
+</nav>
+{% endif %}</section>
+{% endblock %}

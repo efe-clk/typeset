@@ -17,10 +17,10 @@ use crate::collections::{self, Collection, CollectionDef};
 use crate::config::{Config, ConfigError, LoadOptions};
 use crate::discover::{Content, DiscoverError, Source, discover};
 use crate::meta::PageMeta;
-use crate::templates::{self, Templates};
+use crate::render::{self, Rendering};
+use crate::taxonomies::{self, Taxonomy};
+use crate::templates::Templates;
 use crate::{data, links, route};
-use minijinja::Value as TemplateValue;
-use minijinja::value::Serde;
 
 /// How to load a site.
 #[derive(Debug, Clone, Default)]
@@ -77,25 +77,6 @@ pub struct Site {
     jobs: Option<usize>,
 }
 
-/// A page as a complete HTML document.
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub struct RenderedPage {
-    /// The source file, relative to the site root; for a generated list
-    /// page, the collection's folder.
-    pub path: PathBuf,
-    /// The URL, relative to `base_url`.
-    pub url: String,
-    pub html: String,
-}
-
-/// The result of rendering the compiled pages with their templates.
-#[derive(Debug)]
-pub struct Rendering {
-    /// The pages that rendered, in path order.
-    pub pages: Vec<RenderedPage>,
-    pub errors: Vec<Diagnostic>,
-}
-
 /// A successfully compiled page.
 #[derive(Debug, Clone)]
 pub struct CompiledPage {
@@ -115,6 +96,8 @@ pub struct Compilation {
     /// Collections per language, by name; their pages are positions in
     /// `index.pages`.
     pub collections: Vec<Collection>,
+    /// Taxonomies per language, with their terms.
+    pub taxonomies: Vec<Taxonomy>,
     /// Errors of all pages; if any, the site must not be published.
     pub errors: Vec<Diagnostic>,
     pub warnings: Vec<Diagnostic>,
@@ -190,7 +173,7 @@ impl Site {
     /// Renders every compiled page with its template: the frontmatter's
     /// `template`, or `page.html`.
     pub fn render(&self, compilation: &Compilation) -> Rendering {
-        self.in_pool(|| self.render_pages(compilation))
+        self.in_pool(|| render::render(&self.config, &self.templates, compilation))
     }
 
     /// Runs `f` on a thread pool of `--jobs` threads, if limited.
@@ -204,220 +187,6 @@ impl Site {
             Some(pool) => pool.install(f),
             None => f(),
         }
-    }
-
-    fn render_pages(&self, compilation: &Compilation) -> Rendering {
-        let config = &self.config;
-        let entries: Vec<serde_json::Value> = compilation
-            .index
-            .pages
-            .iter()
-            .map(|entry| data::entry(entry, config))
-            .collect();
-        let shared = Shared {
-            site: TemplateValue::from(Serde(data::site_value(config))),
-            pages: TemplateValue::from(Serde(&entries)),
-            collections: config
-                .languages
-                .iter()
-                .map(|lang| {
-                    let map: BTreeMap<&str, Vec<&serde_json::Value>> = compilation
-                        .collections
-                        .iter()
-                        .filter(|c| &c.lang == lang)
-                        .map(|c| {
-                            (
-                                c.name.as_str(),
-                                c.pages.iter().map(|&i| &entries[i]).collect(),
-                            )
-                        })
-                        .collect();
-                    (lang.clone(), TemplateValue::from(Serde(map)))
-                })
-                .collect(),
-            entries: &entries,
-        };
-        let positions: HashMap<&str, usize> = compilation
-            .index
-            .pages
-            .iter()
-            .enumerate()
-            .map(|(i, entry)| (entry.path.as_str(), i))
-            .collect();
-
-        // Every output page: compiled pages (list pages once per list page)
-        // and generated list pages.
-        let mut jobs: Vec<Job<'_>> = Vec::new();
-        for page in &compilation.pages {
-            let path = slash_path(&page.source.path);
-            let collection = compilation
-                .collections
-                .iter()
-                .find(|c| c.list_page.as_ref() == Some(&page.source.path));
-            let job = |number| Job {
-                entry: Some(positions[path.as_str()]),
-                page: Some(page),
-                collection,
-                number,
-            };
-            match collection {
-                Some(c) => jobs.extend((1..=c.page_count()).map(job)),
-                None => jobs.push(job(1)),
-            }
-        }
-        for collection in compilation
-            .collections
-            .iter()
-            .filter(|c| c.list_page.is_none())
-        {
-            jobs.extend((1..=collection.page_count()).map(|number| Job {
-                entry: None,
-                page: None,
-                collection: Some(collection),
-                number,
-            }));
-        }
-
-        let results: Vec<Result<RenderedPage, String>> = jobs
-            .par_iter()
-            .map(|job| self.render_job(job, &shared))
-            .collect();
-        let mut pages = Vec::new();
-        let mut errors = Vec::new();
-        for result in results {
-            match result {
-                Ok(page) => pages.push(page),
-                Err(message) => errors.push(Diagnostic::error(message)),
-            }
-        }
-        Rendering { pages, errors }
-    }
-
-    fn render_job(&self, job: &Job<'_>, shared: &Shared<'_>) -> Result<RenderedPage, String> {
-        let config = &self.config;
-        let (path, lang, url) = match (job.page, job.collection) {
-            (Some(page), _) => (
-                page.source.path.clone(),
-                page.source.lang.clone(),
-                page.url.clone(),
-            ),
-            (None, Some(c)) => (c.path.clone(), c.lang.clone(), c.url.clone()),
-            (None, None) => unreachable!("a job has a page or a collection"),
-        };
-        let url = match job.collection {
-            Some(c) => c.page_url(job.number),
-            None => url,
-        };
-        let name = job
-            .page
-            .and_then(|page| page.meta.template.as_deref())
-            .or_else(|| job.collection.and_then(|c| c.config.template.as_deref()))
-            .unwrap_or(if job.collection.is_some() {
-                collections::DEFAULT_TEMPLATE
-            } else {
-                templates::DEFAULT_TEMPLATE
-            });
-
-        // `page`: the index entry, or for a generated list page what is
-        // known about it.
-        let mut fields: BTreeMap<String, TemplateValue> = BTreeMap::new();
-        match job.entry {
-            Some(i) => {
-                if let serde_json::Value::Object(map) = &shared.entries[i] {
-                    for (key, value) in map {
-                        fields.insert(key.clone(), TemplateValue::from(Serde(value)));
-                    }
-                }
-            }
-            None => {
-                let c = job.collection.expect("generated pages are list pages");
-                for (key, value) in [
-                    (
-                        "path",
-                        TemplateValue::from(format!("/{}/", slash_path(&c.path))),
-                    ),
-                    ("lang", TemplateValue::from(c.lang.clone())),
-                    ("title", TemplateValue::from(c.config.title.clone())),
-                    ("date", TemplateValue::from(())),
-                    ("updated", TemplateValue::from(())),
-                    ("summary", TemplateValue::from(())),
-                    ("draft", TemplateValue::from(false)),
-                    ("weight", TemplateValue::from(0)),
-                    ("translation_key", TemplateValue::from(())),
-                    (
-                        "terms",
-                        TemplateValue::from(BTreeMap::<String, Vec<String>>::new()),
-                    ),
-                    (
-                        "frontmatter",
-                        TemplateValue::from(BTreeMap::<String, String>::new()),
-                    ),
-                ] {
-                    fields.insert(key.into(), value);
-                }
-            }
-        }
-        let base = data::base_path(config);
-        fields.insert("url".into(), TemplateValue::from(format!("{base}{url}")));
-        let permalink = config
-            .base_url
-            .join(url.trim_start_matches('/'))
-            .map(String::from)
-            .unwrap_or_default();
-        fields.insert("permalink".into(), TemplateValue::from(permalink));
-        let content = job
-            .page
-            .map(|page| tfw_html::serialize(&page.page.body))
-            .unwrap_or_default();
-        fields.insert("content".into(), TemplateValue::from_safe_string(content));
-
-        let mut context = BTreeMap::from([
-            ("site", shared.site.clone()),
-            ("page", TemplateValue::from(fields)),
-            ("pages", shared.pages.clone()),
-            (
-                "collections",
-                shared.collections.get(&lang).cloned().unwrap_or_default(),
-            ),
-            ("lang", TemplateValue::from(lang)),
-        ]);
-        if let Some(c) = job.collection {
-            let items = |indices: &[usize]| -> Vec<&serde_json::Value> {
-                indices.iter().map(|&i| &shared.entries[i]).collect()
-            };
-            let total = c.page_count();
-            let page_url = |number: usize| format!("{base}{}", c.page_url(number));
-            context.insert(
-                "collection",
-                TemplateValue::from(Serde(serde_json::json!({
-                    "name": c.name,
-                    "lang": c.lang,
-                    "url": page_url(1),
-                    "title": c.config.title,
-                    "pages": items(&c.pages),
-                }))),
-            );
-            context.insert(
-                "paginator",
-                TemplateValue::from(Serde(serde_json::json!({
-                    "number": job.number,
-                    "total": total,
-                    "pages": items(c.page_items(job.number)),
-                    "urls": (1..=total).map(page_url).collect::<Vec<_>>(),
-                    "previous": (job.number > 1).then(|| page_url(job.number - 1)),
-                    "next": (job.number < total).then(|| page_url(job.number + 1)),
-                }))),
-            );
-        }
-
-        self.templates
-            .render(name, &TemplateValue::from(context))
-            .map(|html| RenderedPage {
-                path: path.clone(),
-                url,
-                html,
-            })
-            .map_err(|message| format!("{}: template `{name}`: {message}", path.display()))
     }
 
     fn compile_passes(&self) -> Compilation {
@@ -435,7 +204,8 @@ impl Site {
             .map(|source| (slash_path(&source.path), source))
             .collect();
         let groups = collections::build(&self.collection_defs, &provisional, &by_path, config);
-        let index = data::index(&provisional, &groups, config);
+        let terms = taxonomies::build(&provisional, config);
+        let index = data::index(&provisional, &groups, &terms, config);
         let mut results: Vec<PageResult> = sources
             .par_iter()
             .zip(&provisional)
@@ -457,7 +227,8 @@ impl Site {
             .collect();
         let entries = SiteIndex::new(&first).pages;
         let groups = collections::build(&self.collection_defs, &entries, &by_path, config);
-        let index = data::index(&entries, &groups, config);
+        let terms = taxonomies::build(&entries, config);
+        let index = data::index(&entries, &groups, &terms, config);
         let again: Vec<usize> = (0..results.len())
             .filter(|&i| results[i].read_index)
             .collect();
@@ -506,6 +277,7 @@ impl Site {
 
         let index = SiteIndex::new(&pages);
         let groups = collections::build(&self.collection_defs, &index.pages, &by_path, config);
+        let terms = taxonomies::build(&index.pages, config);
 
         // Pages, generated list pages and further pages of paginated lists.
         let mut urls: Vec<(String, PathBuf)> = pages
@@ -516,6 +288,15 @@ impl Site {
             let first = if collection.list_page.is_some() { 2 } else { 1 };
             for number in first..=collection.page_count() {
                 urls.push((collection.page_url(number), collection.path.clone()));
+            }
+        }
+        for taxonomy in &terms {
+            let path = PathBuf::from(format!("taxonomy `{}`", taxonomy.name));
+            urls.push((taxonomy.url.clone(), path.clone()));
+            for term in &taxonomy.terms {
+                for number in 1..=term.page_count(taxonomy) {
+                    urls.push((term.page_url(number), path.clone()));
+                }
             }
         }
         let conflicts = route::conflicts(urls.iter().map(|(url, path)| (url.as_str(), path)));
@@ -543,6 +324,7 @@ impl Site {
             pages,
             index,
             collections: groups,
+            taxonomies: terms,
             errors,
             warnings,
         }
@@ -583,6 +365,13 @@ impl Site {
                 source.lang
             ));
         }
+        for (taxonomy, names) in &meta.terms {
+            if let Some(name) = names.iter().find(|name| tfw_html::slug(name).is_empty()) {
+                return error(format!(
+                    "the {taxonomy} term `{name}` has no letters or digits to make a URL from"
+                ));
+            }
+        }
         let url = match route::url(source, meta.slug.as_deref(), &self.config) {
             Ok(url) => url,
             Err(message) => return error(message),
@@ -598,27 +387,6 @@ impl Site {
             read_index,
         }
     }
-}
-
-/// Template values shared by all pages.
-struct Shared<'a> {
-    site: TemplateValue,
-    pages: TemplateValue,
-    /// `collections` per language.
-    collections: HashMap<String, TemplateValue>,
-    /// The JSON of each index entry.
-    entries: &'a [serde_json::Value],
-}
-
-/// One output page to render.
-struct Job<'a> {
-    /// Position in the site index; `None` for a generated list page.
-    entry: Option<usize>,
-    page: Option<&'a CompiledPage>,
-    /// The collection, if this is one of its list pages.
-    collection: Option<&'a Collection>,
-    /// The list page number, 1-based.
-    number: usize,
 }
 
 struct PageResult {
@@ -673,7 +441,7 @@ impl SiteIndex {
 }
 
 /// A relative path with `/` separators on every system.
-fn slash_path(path: &Path) -> String {
+pub(crate) fn slash_path(path: &Path) -> String {
     let parts: Vec<String> = path
         .components()
         .map(|part| part.as_os_str().to_string_lossy().into_owned())
