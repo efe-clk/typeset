@@ -13,6 +13,7 @@ use rayon::prelude::*;
 use serde::Serialize;
 use tfw_typst::{Diagnostic, Environment, EnvironmentError, EnvironmentOptions, SiteData};
 
+use crate::collections::{self, Collection, CollectionDef};
 use crate::config::{Config, ConfigError, LoadOptions};
 use crate::discover::{Content, DiscoverError, Source, discover};
 use crate::meta::PageMeta;
@@ -72,13 +73,15 @@ pub struct Site {
     pub content: Content,
     env: Environment,
     templates: Templates,
+    collection_defs: Vec<CollectionDef>,
     jobs: Option<usize>,
 }
 
 /// A page as a complete HTML document.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct RenderedPage {
-    /// The source file, relative to the site root.
+    /// The source file, relative to the site root; for a generated list
+    /// page, the collection's folder.
     pub path: PathBuf,
     /// The URL, relative to `base_url`.
     pub url: String,
@@ -109,6 +112,9 @@ pub struct Compilation {
     /// The pages that compiled, in path order.
     pub pages: Vec<CompiledPage>,
     pub index: SiteIndex,
+    /// Collections per language, by name; their pages are positions in
+    /// `index.pages`.
+    pub collections: Vec<Collection>,
     /// Errors of all pages; if any, the site must not be published.
     pub errors: Vec<Diagnostic>,
     pub warnings: Vec<Diagnostic>,
@@ -152,6 +158,7 @@ impl Site {
     pub fn load(root: &Path, options: &SiteOptions) -> Result<Self, LoadError> {
         let config = Config::load(root, &options.config).map_err(LoadError::Config)?;
         let content = discover(root, &config).map_err(LoadError::Content)?;
+        let collection_defs = collections::load(root, &content).map_err(LoadError::Content)?;
         let mut env_options = EnvironmentOptions::new(root);
         env_options.system_fonts = options.system_fonts;
         env_options.packages.online = !options.offline;
@@ -163,6 +170,7 @@ impl Site {
             content,
             env,
             templates,
+            collection_defs,
             jobs: options.jobs,
         })
     }
@@ -200,54 +208,80 @@ impl Site {
 
     fn render_pages(&self, compilation: &Compilation) -> Rendering {
         let config = &self.config;
-        let site = TemplateValue::from(Serde(data::site_value(config)));
-        let entries: HashMap<&str, &IndexEntry> = compilation
-            .index
-            .pages
-            .iter()
-            .map(|entry| (entry.path.as_str(), entry))
-            .collect();
-        let all: Vec<serde_json::Value> = compilation
+        let entries: Vec<serde_json::Value> = compilation
             .index
             .pages
             .iter()
             .map(|entry| data::entry(entry, config))
             .collect();
-        let all = TemplateValue::from(Serde(all));
-
-        let results: Vec<Result<RenderedPage, String>> = compilation
+        let shared = Shared {
+            site: TemplateValue::from(Serde(data::site_value(config))),
+            pages: TemplateValue::from(Serde(&entries)),
+            collections: config
+                .languages
+                .iter()
+                .map(|lang| {
+                    let map: BTreeMap<&str, Vec<&serde_json::Value>> = compilation
+                        .collections
+                        .iter()
+                        .filter(|c| &c.lang == lang)
+                        .map(|c| {
+                            (
+                                c.name.as_str(),
+                                c.pages.iter().map(|&i| &entries[i]).collect(),
+                            )
+                        })
+                        .collect();
+                    (lang.clone(), TemplateValue::from(Serde(map)))
+                })
+                .collect(),
+            entries: &entries,
+        };
+        let positions: HashMap<&str, usize> = compilation
+            .index
             .pages
-            .par_iter()
-            .map(|page| {
-                let path = slash_path(&page.source.path);
-                let entry = entries[path.as_str()];
-                let name = page
-                    .meta
-                    .template
-                    .as_deref()
-                    .unwrap_or(templates::DEFAULT_TEMPLATE);
-                let context = minijinja::context! {
-                    site => site.clone(),
-                    page => self.page_value(entry, page),
-                    pages => all.clone(),
-                    lang => page.source.lang.clone(),
-                };
-                self.templates
-                    .render(name, &context)
-                    .map(|html| RenderedPage {
-                        path: page.source.path.clone(),
-                        url: page.url.clone(),
-                        html,
-                    })
-                    .map_err(|message| {
-                        format!(
-                            "{}: template `{name}`: {message}",
-                            page.source.path.display()
-                        )
-                    })
-            })
+            .iter()
+            .enumerate()
+            .map(|(i, entry)| (entry.path.as_str(), i))
             .collect();
 
+        // Every output page: compiled pages (list pages once per list page)
+        // and generated list pages.
+        let mut jobs: Vec<Job<'_>> = Vec::new();
+        for page in &compilation.pages {
+            let path = slash_path(&page.source.path);
+            let collection = compilation
+                .collections
+                .iter()
+                .find(|c| c.list_page.as_ref() == Some(&page.source.path));
+            let job = |number| Job {
+                entry: Some(positions[path.as_str()]),
+                page: Some(page),
+                collection,
+                number,
+            };
+            match collection {
+                Some(c) => jobs.extend((1..=c.page_count()).map(job)),
+                None => jobs.push(job(1)),
+            }
+        }
+        for collection in compilation
+            .collections
+            .iter()
+            .filter(|c| c.list_page.is_none())
+        {
+            jobs.extend((1..=collection.page_count()).map(|number| Job {
+                entry: None,
+                page: None,
+                collection: Some(collection),
+                number,
+            }));
+        }
+
+        let results: Vec<Result<RenderedPage, String>> = jobs
+            .par_iter()
+            .map(|job| self.render_job(job, &shared))
+            .collect();
         let mut pages = Vec::new();
         let mut errors = Vec::new();
         for result in results {
@@ -259,27 +293,131 @@ impl Site {
         Rendering { pages, errors }
     }
 
-    /// `page` in templates: the fields of `pages` items, plus `permalink`
-    /// (the full URL) and `content` (the HTML of the body).
-    fn page_value(&self, entry: &IndexEntry, page: &CompiledPage) -> TemplateValue {
+    fn render_job(&self, job: &Job<'_>, shared: &Shared<'_>) -> Result<RenderedPage, String> {
+        let config = &self.config;
+        let (path, lang, url) = match (job.page, job.collection) {
+            (Some(page), _) => (
+                page.source.path.clone(),
+                page.source.lang.clone(),
+                page.url.clone(),
+            ),
+            (None, Some(c)) => (c.path.clone(), c.lang.clone(), c.url.clone()),
+            (None, None) => unreachable!("a job has a page or a collection"),
+        };
+        let url = match job.collection {
+            Some(c) => c.page_url(job.number),
+            None => url,
+        };
+        let name = job
+            .page
+            .and_then(|page| page.meta.template.as_deref())
+            .or_else(|| job.collection.and_then(|c| c.config.template.as_deref()))
+            .unwrap_or(if job.collection.is_some() {
+                collections::DEFAULT_TEMPLATE
+            } else {
+                templates::DEFAULT_TEMPLATE
+            });
+
+        // `page`: the index entry, or for a generated list page what is
+        // known about it.
         let mut fields: BTreeMap<String, TemplateValue> = BTreeMap::new();
-        if let serde_json::Value::Object(map) = data::entry(entry, &self.config) {
-            for (key, value) in map {
-                fields.insert(key, TemplateValue::from(Serde(value)));
+        match job.entry {
+            Some(i) => {
+                if let serde_json::Value::Object(map) = &shared.entries[i] {
+                    for (key, value) in map {
+                        fields.insert(key.clone(), TemplateValue::from(Serde(value)));
+                    }
+                }
+            }
+            None => {
+                let c = job.collection.expect("generated pages are list pages");
+                for (key, value) in [
+                    (
+                        "path",
+                        TemplateValue::from(format!("/{}/", slash_path(&c.path))),
+                    ),
+                    ("lang", TemplateValue::from(c.lang.clone())),
+                    ("title", TemplateValue::from(c.config.title.clone())),
+                    ("date", TemplateValue::from(())),
+                    ("updated", TemplateValue::from(())),
+                    ("summary", TemplateValue::from(())),
+                    ("draft", TemplateValue::from(false)),
+                    ("weight", TemplateValue::from(0)),
+                    ("translation_key", TemplateValue::from(())),
+                    (
+                        "terms",
+                        TemplateValue::from(BTreeMap::<String, Vec<String>>::new()),
+                    ),
+                    (
+                        "frontmatter",
+                        TemplateValue::from(BTreeMap::<String, String>::new()),
+                    ),
+                ] {
+                    fields.insert(key.into(), value);
+                }
             }
         }
-        let permalink = self
-            .config
+        let base = data::base_path(config);
+        fields.insert("url".into(), TemplateValue::from(format!("{base}{url}")));
+        let permalink = config
             .base_url
-            .join(page.url.trim_start_matches('/'))
+            .join(url.trim_start_matches('/'))
             .map(String::from)
             .unwrap_or_default();
         fields.insert("permalink".into(), TemplateValue::from(permalink));
-        fields.insert(
-            "content".into(),
-            TemplateValue::from_safe_string(tfw_html::serialize(&page.page.body)),
-        );
-        TemplateValue::from(fields)
+        let content = job
+            .page
+            .map(|page| tfw_html::serialize(&page.page.body))
+            .unwrap_or_default();
+        fields.insert("content".into(), TemplateValue::from_safe_string(content));
+
+        let mut context = BTreeMap::from([
+            ("site", shared.site.clone()),
+            ("page", TemplateValue::from(fields)),
+            ("pages", shared.pages.clone()),
+            (
+                "collections",
+                shared.collections.get(&lang).cloned().unwrap_or_default(),
+            ),
+            ("lang", TemplateValue::from(lang)),
+        ]);
+        if let Some(c) = job.collection {
+            let items = |indices: &[usize]| -> Vec<&serde_json::Value> {
+                indices.iter().map(|&i| &shared.entries[i]).collect()
+            };
+            let total = c.page_count();
+            let page_url = |number: usize| format!("{base}{}", c.page_url(number));
+            context.insert(
+                "collection",
+                TemplateValue::from(Serde(serde_json::json!({
+                    "name": c.name,
+                    "lang": c.lang,
+                    "url": page_url(1),
+                    "title": c.config.title,
+                    "pages": items(&c.pages),
+                }))),
+            );
+            context.insert(
+                "paginator",
+                TemplateValue::from(Serde(serde_json::json!({
+                    "number": job.number,
+                    "total": total,
+                    "pages": items(c.page_items(job.number)),
+                    "urls": (1..=total).map(page_url).collect::<Vec<_>>(),
+                    "previous": (job.number > 1).then(|| page_url(job.number - 1)),
+                    "next": (job.number < total).then(|| page_url(job.number + 1)),
+                }))),
+            );
+        }
+
+        self.templates
+            .render(name, &TemplateValue::from(context))
+            .map(|html| RenderedPage {
+                path: path.clone(),
+                url,
+                html,
+            })
+            .map_err(|message| format!("{}: template `{name}`: {message}", path.display()))
     }
 
     fn compile_passes(&self) -> Compilation {
@@ -292,7 +430,12 @@ impl Site {
             .iter()
             .map(|source| IndexEntry::provisional(source, config))
             .collect();
-        let index = data::index(&provisional, config);
+        let by_path: HashMap<String, &Source> = sources
+            .iter()
+            .map(|source| (slash_path(&source.path), source))
+            .collect();
+        let groups = collections::build(&self.collection_defs, &provisional, &by_path, config);
+        let index = data::index(&provisional, &groups, config);
         let mut results: Vec<PageResult> = sources
             .par_iter()
             .zip(&provisional)
@@ -313,7 +456,8 @@ impl Site {
             .filter_map(|result| result.page.as_ref().ok().cloned())
             .collect();
         let entries = SiteIndex::new(&first).pages;
-        let index = data::index(&entries, config);
+        let groups = collections::build(&self.collection_defs, &entries, &by_path, config);
+        let index = data::index(&entries, &groups, config);
         let again: Vec<usize> = (0..results.len())
             .filter(|&i| results[i].read_index)
             .collect();
@@ -360,11 +504,21 @@ impl Site {
             }
         }
 
-        let conflicts = route::conflicts(
-            pages
-                .iter()
-                .map(|page| (page.url.as_str(), &page.source.path)),
-        );
+        let index = SiteIndex::new(&pages);
+        let groups = collections::build(&self.collection_defs, &index.pages, &by_path, config);
+
+        // Pages, generated list pages and further pages of paginated lists.
+        let mut urls: Vec<(String, PathBuf)> = pages
+            .iter()
+            .map(|page| (page.url.clone(), page.source.path.clone()))
+            .collect();
+        for collection in &groups {
+            let first = if collection.list_page.is_some() { 2 } else { 1 };
+            for number in first..=collection.page_count() {
+                urls.push((collection.page_url(number), collection.path.clone()));
+            }
+        }
+        let conflicts = route::conflicts(urls.iter().map(|(url, path)| (url.as_str(), path)));
         errors.extend(
             conflicts
                 .iter()
@@ -385,10 +539,10 @@ impl Site {
             }
         }
 
-        let index = SiteIndex::new(&pages);
         Compilation {
             pages,
             index,
+            collections: groups,
             errors,
             warnings,
         }
@@ -444,6 +598,27 @@ impl Site {
             read_index,
         }
     }
+}
+
+/// Template values shared by all pages.
+struct Shared<'a> {
+    site: TemplateValue,
+    pages: TemplateValue,
+    /// `collections` per language.
+    collections: HashMap<String, TemplateValue>,
+    /// The JSON of each index entry.
+    entries: &'a [serde_json::Value],
+}
+
+/// One output page to render.
+struct Job<'a> {
+    /// Position in the site index; `None` for a generated list page.
+    entry: Option<usize>,
+    page: Option<&'a CompiledPage>,
+    /// The collection, if this is one of its list pages.
+    collection: Option<&'a Collection>,
+    /// The list page number, 1-based.
+    number: usize,
 }
 
 struct PageResult {

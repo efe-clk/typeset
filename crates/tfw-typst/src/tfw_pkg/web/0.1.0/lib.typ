@@ -79,3 +79,20 @@
   assert(body.len() <= 1, message: "page-link: expected the path and at most one body")
   link("tfw-page:" + path, if body.len() == 1 { body.first() } else { path })
 }
+
+// The pages of a collection (a folder with `_collection.toml`), sorted as
+// the collection says, in the current page's language unless `lang` is
+// given. `name` is the folder below `content/` as it appears in URLs:
+// `"news"`, `"blog/notes"`. Like `pages()`, calling this compiles the page a
+// second time.
+#let collection(name, lang: auto) = {
+  let index = json("data/index.json")
+  let collections = index.at("collections", default: (:))
+  assert(
+    name in collections,
+    message: "collection: there is no collection `" + name + "`; collections: "
+      + if collections.len() == 0 { "none" } else { collections.keys().join(", ") },
+  )
+  let lang = if lang == auto { json("data/page.json").at("lang", default: none) } else { lang }
+  collections.at(name).at(lang, default: ()).map(i => _page(index.pages.at(i)))
+}

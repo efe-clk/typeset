@@ -9,6 +9,7 @@ use std::sync::Arc;
 
 use serde_json::{Value, json};
 
+use crate::collections::Collection;
 use crate::config::Config;
 use crate::site::IndexEntry;
 
@@ -48,8 +49,22 @@ pub(crate) fn entry(entry: &IndexEntry, config: &Config) -> Value {
     value
 }
 
-/// `pages()` in Typst.
-pub(crate) fn index(entries: &[IndexEntry], config: &Config) -> Arc<str> {
+/// `pages()` and `collection()` in Typst: all pages, and per collection and
+/// language the positions of its sorted pages in that list.
+pub(crate) fn index(
+    entries: &[IndexEntry],
+    collections: &[Collection],
+    config: &Config,
+) -> Arc<str> {
     let pages: Vec<Value> = entries.iter().map(|e| entry(e, config)).collect();
-    json!({ "pages": pages }).to_string().into()
+    let mut groups = serde_json::Map::new();
+    for collection in collections {
+        let languages = groups
+            .entry(collection.name.clone())
+            .or_insert_with(|| json!({}));
+        languages[&collection.lang] = json!(collection.pages);
+    }
+    json!({ "pages": pages, "collections": groups })
+        .to_string()
+        .into()
 }

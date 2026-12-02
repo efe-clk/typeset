@@ -4,7 +4,7 @@ use std::fs;
 use std::path::{Path, PathBuf};
 
 use tfw_site::config::{Config, LoadOptions};
-use tfw_site::discover::{Content, DiscoverError, discover};
+use tfw_site::discover::{CollectionDir, Content, DiscoverError, discover};
 use tfw_site::route::{conflicts, url};
 
 fn config(languages: &str) -> Config {
@@ -96,7 +96,14 @@ fn helpers_hidden_files_and_other_files_are_skipped() {
             Path::new("content/page.typ")
         ]
     );
-    assert_eq!(content.collections, [PathBuf::from("content/news")]);
+    assert_eq!(
+        content.collections,
+        [CollectionDir {
+            path: PathBuf::from("content/news"),
+            dirs: vec!["news".into()],
+            lang: None,
+        }]
+    );
 }
 
 #[test]

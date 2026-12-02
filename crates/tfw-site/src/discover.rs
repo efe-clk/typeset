@@ -44,8 +44,21 @@ pub struct Source {
 pub struct Content {
     /// Pages, in path order.
     pub pages: Vec<Source>,
-    /// Folders with a `_collection.toml`, relative to the site root.
-    pub collections: Vec<PathBuf>,
+    /// Folders with a `_collection.toml`, in path order.
+    pub collections: Vec<CollectionDir>,
+}
+
+/// A folder with a `_collection.toml`.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct CollectionDir {
+    /// The folder, relative to the site root: `content/news`.
+    pub path: PathBuf,
+    /// URL segments of the folder below `content/` and below the language
+    /// folder, like [`Source::dirs`]: `["news"]`.
+    pub dirs: Vec<String>,
+    /// The language, if the folder is inside a language folder; then the
+    /// settings apply to that language only.
+    pub lang: Option<String>,
 }
 
 /// A problem with a file or folder in `content/`.
@@ -128,7 +141,15 @@ impl Walker<'_> {
                 continue;
             };
             if file_name == COLLECTION_FILE {
-                self.content.collections.push(rel.to_owned());
+                let (lang, rest) = self.split_lang(names);
+                match rest.iter().map(|name| segment(name)).collect() {
+                    Ok(dirs) => self.content.collections.push(CollectionDir {
+                        path: rel.to_owned(),
+                        dirs,
+                        lang: lang.map(str::to_owned),
+                    }),
+                    Err(message) => self.error(rel, message),
+                }
                 continue;
             }
             if file_name.starts_with(['.', '_']) {
@@ -169,18 +190,27 @@ impl Walker<'_> {
         }
     }
 
+    /// Whether `code` is one of the site's languages, on a site with several.
+    fn is_lang(&self, code: &str) -> bool {
+        let languages = &self.config.languages;
+        languages.len() > 1 && languages.iter().any(|lang| lang == code)
+    }
+
+    /// Splits off a top-level language folder from the folder names below
+    /// `content/`.
+    fn split_lang<'n>(&self, names: &'n [String]) -> (Option<&'n str>, &'n [String]) {
+        match names.split_first() {
+            Some((first, rest)) if self.is_lang(first) => (Some(first.as_str()), rest),
+            _ => (None, names),
+        }
+    }
+
     /// The page for the file named `<stem>.typ` in the folders `names`.
     fn source(&self, path: &Path, names: &[String], stem: &str) -> Result<Source, String> {
         let config = self.config;
-        let multilingual = config.languages.len() > 1;
-        let is_lang = |code: &str| multilingual && config.languages.iter().any(|l| l == code);
-
-        let (folder_lang, names) = match names.split_first() {
-            Some((first, rest)) if is_lang(first) => (Some(first.as_str()), rest),
-            _ => (None, names),
-        };
+        let (folder_lang, names) = self.split_lang(names);
         let (stem, suffix_lang) = match stem.rsplit_once('.') {
-            Some((base, code)) if is_lang(code) => (base, Some(code)),
+            Some((base, code)) if self.is_lang(code) => (base, Some(code)),
             _ => (stem, None),
         };
         let lang = match (folder_lang, suffix_lang) {

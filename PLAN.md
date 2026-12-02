@@ -44,7 +44,7 @@ Her adım bitince: `cargo build`, `cargo test`, `cargo clippy --all-targets -- -
 - [x] 3.3 Paralel derleme (`rayon`, `--jobs`), `slug` uygulanması, son URL'lerle çakışma denetimi, site indeksi, bütün hataların birlikte raporlanması, `tfw check` komutu
 - [x] 3.4 `@tfw/web` veri API'si: `site`, `page()`, `pages()`, `page-link` (kırık bağlantı = hata); ikinci geçiş (yalnızca indeksi okuyan sayfalar yeniden derlenir); `collection()` → 3.6
 - [x] 3.5 Şablonlar (minijinja 3), tema klasörü, site dosyalarının temayı ezmesi, gömülü varsayılan şablonlar, `url()` ve `date`; `tfw check` şablonları da denetler
-- [ ] 3.6 Koleksiyonlar, sıralama, sayfalama; `@tfw/web` `collection(ad)`
+- [x] 3.6 Koleksiyonlar (dil bazında, iç içe), sıralama, sayfalama, üretilen liste sayfaları, gömülü `collection.html`; `@tfw/web` `collection(ad)`
 - [ ] 3.7 Taksonomiler (etiket, kategori) ve terim sayfaları
 - [ ] 3.8 Taslaklar ve ileri tarihli yazılar
 - [ ] 3.9 IR geçişleri: anchor, dipnot, görsel, bağlantı, dış bağlantı, SVG glif tanımlarının sayfa içinde tekilleştirilmesi (şu an aynı `id` birden çok SVG'de tekrarlanabiliyor)

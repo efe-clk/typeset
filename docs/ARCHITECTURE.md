@@ -260,7 +260,7 @@ flowchart TD
     - Yol sayfanın klasörüne göredir (`"ilk.typ"`, `"../hakkinda.typ"`). `/` ile başlıyorsa site köküne göredir. `#parça` alabilir.
     - Önce `<a href="tfw-page:...">` olur; derleme sonunda site motoru bunu hedefin son URL'sine çevirir (hedefin `slug`'ı da hesaba katılır).
     - Olmayan sayfaya bağlantı hata verir. Metin verilmezse yol gösterilir.
-  - `collection(ad)`: koleksiyon kurallarıyla birlikte 3.6'da gelir.
+  - `collection(ad, lang: auto)`: Koleksiyonun sıralı sayfaları (`pages()` öğeleri), sayfanın dilinde. Bilinmeyen ad hata verir ve var olanları listeler.
 - **İki geçiş:**
   - Geçiş 1'de veri geçicidir: indeks bütün sayfaların yolunu, dilini ve `slug` öncesi URL'sini içerir, frontmatter alanları `none`'dır.
   - Yalnızca `page()` ya da `pages()` çağıran sayfalar (Typst tarafında hangi veri dosyasının okunduğu izlenir) geçiş 2'de, geçiş 1'den kurulan indeksle yeniden derlenir. `site`, `class` gibi araçlar yeniden derleme gerektirmez.
@@ -494,12 +494,33 @@ Kurallar (`crates/tfw-site/src/config.rs`):
 `content/haberler/_collection.toml`:
 
 ```toml
-sort_by = "date"     # date | weight | title
-order = "desc"
-paginate = 10
+title = "Haberler"   # üretilen liste sayfasının başlığı (isteğe bağlı)
+sort_by = "date"     # date | weight | title (varsayılan date)
+order = "desc"       # varsayılan: tarihte desc, diğerlerinde asc
+paginate = 10        # isteğe bağlı; en az 1
 template = "collection.html"
 feed = true
 ```
+
+Koleksiyon kuralları (`collections.rs`):
+
+- **Üyelik:**
+  - Bir sayfa, kendisini içeren en yakın koleksiyon klasörüne aittir; alt klasörler de dahildir.
+  - İç içe koleksiyonda sayfa iç koleksiyona aittir.
+  - Klasörün `index.typ`'si üye değil, koleksiyonun liste sayfasıdır. `index.typ` yoksa liste sayfası üretilir.
+- **Ad:** Koleksiyonun adı, klasörün URL'deki yoludur: `haberler`, `blog/notlar`.
+- **Diller:**
+  - Koleksiyon her dil için ayrıdır.
+  - `content/haberler/_collection.toml` bütün dillere uygulanır. Dil klasöründeki (`content/en/haberler/_collection.toml`) yalnızca o dile uygulanır ve önceliklidir.
+  - Varsayılan dil dışındaki bir dilde ne üye ne liste sayfası varsa o dilde koleksiyon oluşmaz.
+- **Sıralama:**
+  - Tarih ya da başlığı olmayan sayfalar her iki sırada da sona düşer. Başlık sıralaması büyük/küçük harfe duyarsızdır.
+  - Eşitlikte önce başlık, sonra kaynak yolu belirler; sıra her zaman aynıdır.
+- **Sayfalama:**
+  - İlk liste sayfası koleksiyonun URL'sindedir, sonrakiler `<url>page/2/`, `<url>page/3/`… adreslerindedir.
+  - Bu URL'ler de çakışma denetimine girer.
+- **Şablon:** Liste sayfasının şablonu sırasıyla `index.typ`'nin `template`'i, `_collection.toml`'un `template`'i, sonra `collection.html`'dir (gömülü varsayılan vardır).
+- **Hatalar:** Bilinmeyen anahtar ya da geçersiz değer hata verir; hata dosya adıyla gösterilir.
 
 ### 10.3 Frontmatter
 
@@ -531,7 +552,7 @@ Kurallar:
 
 **Arama sırası:**
 - Bir şablon önce sitenin `templates/` klasöründe, sonra temanın `themes/<ad>/templates/` klasöründe, en son `tfw`'ye gömülü şablonlarda aranır.
-  - Gömülü şablonlar `base.html` ve `page.html`'dir; sade, erişilebilir bir iskelet sunarlar.
+  - Gömülü şablonlar `base.html`, `page.html` ve `collection.html`'dir; sade, erişilebilir bir iskelet sunarlar.
   - Böylece şablonsuz bir site de çalışır, site de temanın herhangi bir şablonunu tek başına ezebilir.
   - Şablon adları klasör yoluyla verilir (`partials/header.html`).
 - Bir sayfa frontmatter'daki `template` ile şablon seçer; seçmezse `page.html` kullanılır.
@@ -546,12 +567,18 @@ Kurallar:
 - `page`: `pages` öğelerinin alanlarına ek olarak `permalink` (tam URL) ve `content` (gövde HTML'i).
 - `pages`: Bütün sayfalar, Typst'teki `pages()` ile aynı biçimde (`url` bağlantıya hazırdır).
 - `lang`: Sayfanın dili.
+- `collections`: Sayfanın dilindeki koleksiyonlar, ada göre (`collections.haberler`), sıralı sayfalarıyla.
+- Liste sayfalarında ayrıca şunlar vardır:
+  - `collection`: `name`, `lang`, `url`, `title`, `pages` (bütün sıralı sayfalar).
+  - `paginator`: `number`, `total`, `pages` (bu sayfadakiler), `urls`, `previous`, `next`.
+  - `page.url` ve `page.permalink` o anki liste sayfasının adresidir.
+- `none` değeri hiçbir şey yazdırmaz.
 
 **Fonksiyonlar ve filtreler:**
 - `url("/yol/")`: `base_url`'in yolunu ekler; `url("/yol/", absolute=true)` tam URL verir.
 - `date` filtresi: Typst'in `display` biçimiyle çalışır (`[day].[month].[year]`); biçim verilmezse `[year]-[month]-[day]`.
 - Sonra gelecekler:
-  - `collections` ve `taxonomies` (3.6, 3.7).
+  - `taxonomies` (3.7).
   - `toc` (3.9).
   - `asset()` (Faz 5).
   - `t()` ve ay adları (6.1).

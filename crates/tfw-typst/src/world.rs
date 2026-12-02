@@ -218,7 +218,7 @@ impl Default for SiteData {
         Self {
             site: "{}".into(),
             page: "{}".into(),
-            index: "{\"pages\": []}".into(),
+            index: "{\"pages\": [], \"collections\": {}}".into(),
         }
     }
 }

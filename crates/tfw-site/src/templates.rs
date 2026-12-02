@@ -2,8 +2,8 @@
 //!
 //! A template is looked up in the site's `templates/` folder, then in the
 //! theme's (`themes/<theme>/templates/`), then among the templates built into
-//! tfw (`base.html`, `page.html`). So a site works without any template, and
-//! a site can replace any single template of its theme.
+//! tfw (`base.html`, `page.html`, `collection.html`). So a site works without
+//! any template, and a site can replace any single template of its theme.
 //!
 //! Every template is compiled when the site is loaded, so syntax errors show
 //! up at once. Undefined values are errors (a typo is never silently empty);
@@ -35,6 +35,7 @@ pub const DEFAULT_TEMPLATE: &str = "page.html";
 const BUILT_IN: &[(&str, &str)] = &[
     ("base.html", include_str!("templates/base.html")),
     ("page.html", include_str!("templates/page.html")),
+    ("collection.html", include_str!("templates/collection.html")),
 ];
 
 /// The loaded templates of a site.
@@ -173,18 +174,21 @@ fn describe(err: &Error) -> String {
     message
 }
 
-/// Writes a value into the output. In HTML, only `&`, `<`, `>`, `"` and `'`
-/// are escaped; minijinja's default also escapes `/`, which makes URLs hard
-/// to read without making anything safer.
+/// Writes a value into the output. `none` prints nothing. In HTML, only `&`,
+/// `<`, `>`, `"` and `'` are escaped; minijinja's default also escapes `/`,
+/// which makes URLs hard to read without making anything safer.
 fn format_value(
     out: &mut Output<'_>,
     state: &mut State<'_, '_>,
     value: &Value,
 ) -> Result<(), Error> {
+    // `none` prints nothing, rather than the word "none".
+    if value.is_none() {
+        return Ok(());
+    }
     let escape = matches!(state.auto_escape(), AutoEscape::Html)
         && !value.is_safe()
-        && !value.is_undefined()
-        && !value.is_none();
+        && !value.is_undefined();
     if !escape {
         return minijinja::escape_formatter(out, state, value);
     }
