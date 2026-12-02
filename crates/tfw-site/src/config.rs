@@ -148,6 +148,17 @@ pub struct Override {
     pub value: Value,
 }
 
+impl Override {
+    /// An option that sets `key` (dotted, like `build.drafts`) to `value`.
+    pub fn new(option: impl Into<String>, key: impl Into<String>, value: impl Into<Value>) -> Self {
+        Self {
+            option: option.into(),
+            key: key.into(),
+            value: value.into(),
+        }
+    }
+}
+
 /// What, besides `site.toml`, decides the configuration.
 #[derive(Debug, Clone, Default)]
 pub struct LoadOptions {

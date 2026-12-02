@@ -46,7 +46,7 @@ Her adım bitince: `cargo build`, `cargo test`, `cargo clippy --all-targets -- -
 - [x] 3.5 Şablonlar (minijinja 3), tema klasörü, site dosyalarının temayı ezmesi, gömülü varsayılan şablonlar, `url()` ve `date`; `tfw check` şablonları da denetler
 - [x] 3.6 Koleksiyonlar (dil bazında, iç içe), sıralama, sayfalama, üretilen liste sayfaları, gömülü `collection.html`; `@tfw/web` `collection(ad)`
 - [x] 3.7 Taksonomiler (etiket, kategori, özel), dil bazında terim listeleri ve terim sayfaları (sayfalama), `term_links`, `@tfw/web` `terms()`; çizim kodu `render.rs`'e taşındı
-- [ ] 3.8 Taslaklar ve ileri tarihli yazılar
+- [x] 3.8 Taslaklar ve ileri tarihli yazılar (yayından çıkar, `--drafts`/`--future`/profil ile dahil edilir; onlara `page-link` hata verir)
 - [ ] 3.9 IR geçişleri: anchor, dipnot, görsel, bağlantı, dış bağlantı, SVG glif tanımlarının sayfa içinde tekilleştirilmesi (şu an aynı `id` birden çok SVG'de tekrarlanabiliyor)
 - [ ] 3.10 Bağlantı denetimi, `static/` kopyalama, atomik `dist/` yazımı
 - [ ] 3.11 Tekrarlanabilirlik testi (iki derleme bayt bayt aynı)

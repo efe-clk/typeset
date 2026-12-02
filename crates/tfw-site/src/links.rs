@@ -13,12 +13,13 @@ use tfw_html::{AttrName, Node};
 const PREFIX: &str = "tfw-page:";
 
 /// Rewrites the page links in `nodes`, from the page at `page_path`.
-/// `hrefs` maps source paths (relative to the site root) to link targets.
-/// Returns a message for each link to a page that does not exist.
+/// `hrefs` maps source paths (relative to the site root) to link targets,
+/// or to why the page is not published. Returns a message for each link to a
+/// page that does not exist or is not published.
 pub(crate) fn resolve(
     nodes: &mut [Node],
     page_path: &Path,
-    hrefs: &HashMap<PathBuf, String>,
+    hrefs: &HashMap<PathBuf, Result<String, &str>>,
 ) -> Vec<String> {
     let mut errors = Vec::new();
     for node in nodes {
@@ -35,14 +36,19 @@ pub(crate) fn resolve(
                 Some((file, fragment)) => (file, Some(fragment)),
                 None => (target.as_str(), None),
             };
-            match locate(page_path, file).and_then(|path| hrefs.get(&path)) {
-                Some(href) => {
+            let path = locate(page_path, file);
+            match path.as_ref().and_then(|path| hrefs.get(path)) {
+                Some(Ok(href)) => {
                     let href = match fragment {
                         Some(fragment) => format!("{href}#{fragment}"),
                         None => href.clone(),
                     };
                     element.set_attr(AttrName::new("href").expect("valid name"), href);
                 }
+                Some(Err(reason)) => errors.push(format!(
+                    "page-link to `{target}`: `{}` is {reason} and not published",
+                    path.as_ref().expect("found by path").display()
+                )),
                 None => errors.push(format!(
                     "page-link to `{target}`: there is no page compiled from `{}`",
                     locate(page_path, file)

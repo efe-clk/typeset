@@ -28,7 +28,8 @@ fn build(root: &Path) -> (Compilation, Rendering) {
             ..LoadOptions::default()
         },
         offline: true,
-        now: Some(0),
+        // 2027-01-01: after every date in these tests.
+        now: Some(1_798_761_600),
         ..SiteOptions::default()
     };
     let site = Site::load(root, &options).unwrap_or_else(|err| panic!("{err}"));

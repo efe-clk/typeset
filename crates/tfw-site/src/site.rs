@@ -75,6 +75,33 @@ pub struct Site {
     templates: Templates,
     collection_defs: Vec<CollectionDef>,
     jobs: Option<usize>,
+    /// The current time in UTC, `YYYY-MM-DDTHH:MM:SS`, for future pages.
+    now: String,
+}
+
+/// Why a page is left out of the site.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Exclusion {
+    /// `draft: true`, and drafts are not included.
+    Draft,
+    /// Dated after now, and future pages are not included.
+    Future,
+}
+
+impl Exclusion {
+    fn describe(self) -> &'static str {
+        match self {
+            Self::Draft => "a draft",
+            Self::Future => "dated in the future",
+        }
+    }
+}
+
+/// A page that compiled but is left out of the site.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct ExcludedPage {
+    pub path: PathBuf,
+    pub reason: Exclusion,
 }
 
 /// A successfully compiled page.
@@ -98,6 +125,8 @@ pub struct Compilation {
     pub collections: Vec<Collection>,
     /// Taxonomies per language, with their terms.
     pub taxonomies: Vec<Taxonomy>,
+    /// Pages left out: drafts and future pages, unless included.
+    pub excluded: Vec<ExcludedPage>,
     /// Errors of all pages; if any, the site must not be published.
     pub errors: Vec<Diagnostic>,
     pub warnings: Vec<Diagnostic>,
@@ -155,6 +184,11 @@ impl Site {
             templates,
             collection_defs,
             jobs: options.jobs,
+            now: utc_timestamp(options.now.unwrap_or_else(|| {
+                std::time::SystemTime::now()
+                    .duration_since(std::time::UNIX_EPOCH)
+                    .map_or(0, |elapsed| elapsed.as_secs() as i64)
+            })),
         })
     }
 
@@ -221,8 +255,16 @@ impl Site {
             .collect();
 
         // Pass 2, with the index of pass 1.
+        // Pages left out take no part in the site data and need no second pass.
+        let left_out = |result: &PageResult| {
+            result
+                .page
+                .as_ref()
+                .is_ok_and(|page| self.exclusion(&page.meta).is_some())
+        };
         let first: Vec<CompiledPage> = results
             .iter()
+            .filter(|result| !left_out(result))
             .filter_map(|result| result.page.as_ref().ok().cloned())
             .collect();
         let entries = SiteIndex::new(&first).pages;
@@ -230,7 +272,7 @@ impl Site {
         let terms = taxonomies::build(&entries, config);
         let index = data::index(&entries, &groups, &terms, config);
         let again: Vec<usize> = (0..results.len())
-            .filter(|&i| results[i].read_index)
+            .filter(|&i| results[i].read_index && !left_out(&results[i]))
             .collect();
         let second: Vec<(usize, PageResult)> = again
             .par_iter()
@@ -265,12 +307,16 @@ impl Site {
         }
 
         let mut pages = Vec::new();
+        let mut excluded_pages = Vec::new();
         let mut errors = Vec::new();
         let mut warnings = Vec::new();
         for result in results {
             warnings.extend(result.warnings);
             match result.page {
-                Ok(page) => pages.push(page),
+                Ok(page) => match self.exclusion(&page.meta) {
+                    Some(reason) => excluded_pages.push((page, reason)),
+                    None => pages.push(page),
+                },
                 Err(page_errors) => errors.extend(page_errors),
             }
         }
@@ -307,10 +353,13 @@ impl Site {
         );
 
         let base = data::base_path(config);
-        let hrefs: HashMap<PathBuf, String> = pages
+        let mut hrefs: HashMap<PathBuf, Result<String, &str>> = pages
             .iter()
-            .map(|page| (page.source.path.clone(), format!("{base}{}", page.url)))
+            .map(|page| (page.source.path.clone(), Ok(format!("{base}{}", page.url))))
             .collect();
+        for (page, reason) in &excluded_pages {
+            hrefs.insert(page.source.path.clone(), Err(reason.describe()));
+        }
         for page in &mut pages {
             for message in links::resolve(&mut page.page.body, &page.source.path, &hrefs) {
                 errors.push(Diagnostic::error(format!(
@@ -325,9 +374,33 @@ impl Site {
             index,
             collections: groups,
             taxonomies: terms,
+            excluded: excluded_pages
+                .into_iter()
+                .map(|(page, reason)| ExcludedPage {
+                    path: page.source.path,
+                    reason,
+                })
+                .collect(),
             errors,
             warnings,
         }
+    }
+
+    /// Why a page is left out of the site, if it is.
+    fn exclusion(&self, meta: &PageMeta) -> Option<Exclusion> {
+        let build = &self.config.build;
+        if meta.draft && !build.drafts {
+            return Some(Exclusion::Draft);
+        }
+        // A date without a time is published on that day.
+        let future = meta.date.as_ref().is_some_and(|date| {
+            if date.contains('T') {
+                date.as_str() > self.now.as_str()
+            } else {
+                date.as_str() > &self.now[..10]
+            }
+        });
+        (future && !build.future).then_some(Exclusion::Future)
     }
 
     fn compile_page(&self, source: &Source, data: &SiteData) -> PageResult {
@@ -447,4 +520,39 @@ pub(crate) fn slash_path(path: &Path) -> String {
         .map(|part| part.as_os_str().to_string_lossy().into_owned())
         .collect();
     parts.join("/")
+}
+
+/// A Unix timestamp as `YYYY-MM-DDTHH:MM:SS` in UTC.
+fn utc_timestamp(seconds: i64) -> String {
+    let days = seconds.div_euclid(86_400);
+    let time = seconds.rem_euclid(86_400);
+    // Civil date from days since 1970-01-01 (Howard Hinnant's algorithm).
+    let z = days + 719_468;
+    let era = z.div_euclid(146_097);
+    let doe = z.rem_euclid(146_097);
+    let yoe = (doe - doe / 1460 + doe / 36_524 - doe / 146_096) / 365;
+    let doy = doe - (365 * yoe + yoe / 4 - yoe / 100);
+    let mp = (5 * doy + 2) / 153;
+    let day = doy - (153 * mp + 2) / 5 + 1;
+    let month = if mp < 10 { mp + 3 } else { mp - 9 };
+    let year = yoe + era * 400 + i64::from(month <= 2);
+    format!(
+        "{year:04}-{month:02}-{day:02}T{:02}:{:02}:{:02}",
+        time / 3600,
+        time % 3600 / 60,
+        time % 60
+    )
+}
+
+#[cfg(test)]
+mod tests {
+    use super::utc_timestamp;
+
+    #[test]
+    fn timestamps() {
+        assert_eq!(utc_timestamp(0), "1970-01-01T00:00:00");
+        assert_eq!(utc_timestamp(951_782_400), "2000-02-29T00:00:00");
+        assert_eq!(utc_timestamp(1_796_084_130), "2026-12-01T00:15:30");
+        assert_eq!(utc_timestamp(-1), "1969-12-31T23:59:59");
+    }
 }

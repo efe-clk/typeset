@@ -397,7 +397,7 @@ sequenceDiagram
 tfw new <isim> [--theme <ad>]       Yeni site iskeleti
 tfw build [--drafts] [--future] [--base-url <url>] [--env production] [--format human|json]
 tfw dev [--port 1111] [--open] [--drafts]
-tfw check [--root] [--env] [--offline] [-j N] [--external]   Bütün sayfaları derler, bağlantıları ve erişilebilirliği denetler, yazmaz
+tfw check [--root] [--env] [--drafts] [--future] [--offline] [-j N] [--external]   Bütün sayfaları derler, bağlantıları ve erişilebilirliği denetler, yazmaz
 tfw new-page <yol> [--collection]   Frontmatter'lı yeni sayfa
 tfw render <dosya.typ> [--root] [--offline]   Tek dosyanın HTML gövdesini yazar (hata ayıklama)
 tfw vendor                          Kullanılan paketleri vendor/packages/'a indirir
@@ -537,6 +537,20 @@ Taksonomi kuralları (`taxonomies.rs`):
 - **Sıralama:** Terimler slug sırasıyla dizilir. Bir terimin sayfaları en yeniden eskiye sıralanır (tarihe göre sıralanan koleksiyon gibi). `paginate` varsa terim sayfaları da `page/N/` ile bölünür.
 - **Tanımlı olmayan taksonomiler:** `site.toml`'da tanımlı olmayan bir taksonominin alanı (ör. `[taxonomies]` yalnızca `series` içeriyorsa `tags`) serbest frontmatter alanı sayılır, sayfa üretmez.
 - **Veri:** Her sayfanın verisinde, tanımlı her taksonomi için `terms` (adlar) ve `term_links` (`name`, `url`) bulunur. Bunlar boş olsa da her zaman vardır; böylece verinin biçimi iki geçişte de aynı kalır.
+
+Taslaklar ve ileri tarihli sayfalar (3.8):
+
+- **Yayından çıkanlar:**
+  - `draft: true` olan sayfa, `build.drafts` açık değilse yayından çıkar.
+  - Tarihi (`date`) şimdiden sonra olan sayfa, `build.future` açık değilse yayından çıkar.
+  - Şimdi, UTC olarak derlemenin başındaki andır (`SOURCE_DATE_EPOCH` verilmişse o an).
+  - Yalnızca tarihi olan (saatsiz) sayfa o gün boyunca yayındadır; saatli tarih saniyesine kadar karşılaştırılır.
+- **Dahil etme:** `[env.development] build = { drafts = true, future = true }` profiliyle, `TFW_BUILD__DRAFTS=true` ortam değişkeniyle ya da `--drafts` / `--future` seçenekleriyle dahil edilir.
+- **Yayından çıkan sayfaların durumu:**
+  - Derlenirler (taslak olup olmadıkları frontmatter'dan anlaşılır), hataları raporlanır.
+  - Ama ikinci geçişe girmezler. Site verisinde, koleksiyonlarda, taksonomilerde ve çıktıda yer almazlar, URL çakışmasına katılmazlar.
+- **Bağlantılar:** Yayındaki bir sayfanın yayından çıkmış sayfaya `page-link`'i hata verir ("`content/x.typ` is a draft and not published").
+- **Özet:** `tfw check` özetinde yayından çıkan sayfalar sayılır.
 
 ### 10.3 Frontmatter
 

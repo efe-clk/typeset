@@ -67,3 +67,22 @@ fn configuration_errors_exit_with_2() {
         "{stderr}"
     );
 }
+
+#[test]
+fn left_out_pages_are_counted() {
+    let dir = site(&[
+        ("index.typ", "Hi"),
+        ("draft.typ", "#metadata((draft: true))<frontmatter>"),
+    ]);
+    let out = tfw(dir.path(), &["check", "--offline"]);
+    assert_eq!(out.status.code(), Some(0));
+    assert_eq!(
+        String::from_utf8(out.stderr).unwrap(),
+        "checked 2 pages: 0 errors, 0 warnings; left out: 1 drafts (--drafts), 0 future pages (--future)\n"
+    );
+    let out = tfw(dir.path(), &["check", "--offline", "--drafts"]);
+    assert_eq!(
+        String::from_utf8(out.stderr).unwrap(),
+        "checked 2 pages: 0 errors, 0 warnings\n"
+    );
+}

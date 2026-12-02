@@ -5,6 +5,8 @@ use std::io::Write;
 use std::path::PathBuf;
 use std::process::ExitCode;
 
+use tfw_site::config::Override;
+use tfw_site::site::Exclusion;
 use tfw_site::{LoadOptions, Site, SiteOptions};
 
 use crate::{EXIT_FAILED, report};
@@ -28,6 +30,14 @@ pub(crate) struct CheckArgs {
     #[arg(long)]
     system_fonts: bool,
 
+    /// Include drafts (`draft: true`).
+    #[arg(long)]
+    drafts: bool,
+
+    /// Include pages dated in the future.
+    #[arg(long)]
+    future: bool,
+
     /// How many pages to compile at once. Defaults to the number of CPU cores.
     #[arg(long, short)]
     jobs: Option<usize>,
@@ -50,7 +60,14 @@ pub(crate) fn run(args: &CheckArgs) -> ExitCode {
             profile: args.env.clone(),
             default_profile: "production".into(),
             vars: std::env::vars().collect(),
-            overrides: Vec::new(),
+            overrides: [
+                (args.drafts, "--drafts", "build.drafts"),
+                (args.future, "--future", "build.future"),
+            ]
+            .into_iter()
+            .filter(|(set, ..)| *set)
+            .map(|(_, option, key)| Override::new(option, key, true))
+            .collect(),
         },
         offline: args.offline,
         system_fonts: args.system_fonts,
@@ -68,11 +85,24 @@ pub(crate) fn run(args: &CheckArgs) -> ExitCode {
     report::diagnostics(&compilation.errors);
     report::diagnostics(&rendering.errors);
     let errors = compilation.errors.len() + rendering.errors.len();
-    let summary = format!(
-        "checked {} pages: {errors} errors, {} warnings\n",
+    let mut summary = format!(
+        "checked {} pages: {errors} errors, {} warnings",
         site.content.pages.len(),
         compilation.warnings.len()
     );
+    let count = |reason| {
+        compilation
+            .excluded
+            .iter()
+            .filter(|page| page.reason == reason)
+            .count()
+    };
+    let (drafts, future) = (count(Exclusion::Draft), count(Exclusion::Future));
+    if drafts + future > 0 {
+        summary +=
+            &format!("; left out: {drafts} drafts (--drafts), {future} future pages (--future)");
+    }
+    summary.push('\n');
     let _ = anstream::stderr().lock().write_all(summary.as_bytes());
     if errors == 0 {
         ExitCode::SUCCESS
