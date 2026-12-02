@@ -50,6 +50,84 @@ pub(crate) fn root_relative(nodes: &mut [Node], base: &str, assets: &HashMap<&st
     }
 }
 
+/// The smaller and AVIF versions of an image, by URL relative to
+/// `base_url`, with their widths.
+#[derive(Debug, Clone, Default)]
+pub(crate) struct Picture {
+    /// The width of the original.
+    pub width: u32,
+    pub original: Vec<(String, u32)>,
+    pub avif: Vec<(String, u32)>,
+}
+
+/// Where a variant of the image at `url` is published:
+/// `/news/photo.jpg` → `/news/photo-480w.jpg` or `/news/photo-480w.avif`.
+pub(crate) fn variant_url(url: &str, variant: &tfw_assets::Variant) -> String {
+    let (stem, extension) = url.rsplit_once('.').unwrap_or((url, ""));
+    let extension = match variant.format {
+        tfw_assets::VariantFormat::Avif => "avif",
+        tfw_assets::VariantFormat::Original => extension,
+    };
+    format!("{stem}-{}w.{extension}", variant.width)
+}
+
+/// Turns `<img>`s of images with variants (keys: `src` with the base path)
+/// into `<picture>`s: an AVIF `<source>` and a `srcset` on the `<img>`,
+/// both with `sizes` from the image's width.
+pub(crate) fn pictures(nodes: &mut [Node], base: &str, pictures: &HashMap<String, Picture>) {
+    for node in nodes {
+        let Node::Element(element) = node else {
+            continue;
+        };
+        let picture = (element.tag().as_str() == "img")
+            .then(|| element.get_attr("src"))
+            .flatten()
+            .and_then(|src| pictures.get(src));
+        let Some(picture) = picture else {
+            pictures_in(element, base, pictures);
+            continue;
+        };
+        let src = element.get_attr("src").unwrap_or_default().to_owned();
+        let width = element
+            .get_attr("width")
+            .and_then(|w| w.parse::<u32>().ok())
+            .unwrap_or(picture.width);
+        let sizes = format!("(max-width: {width}px) 100vw, {width}px");
+        let srcset = |list: &[(String, u32)], full: Option<&str>| {
+            let mut entries: Vec<String> = list
+                .iter()
+                .map(|(url, w)| format!("{base}{url} {w}w"))
+                .collect();
+            if let Some(full) = full {
+                entries.push(format!("{full} {}w", picture.width));
+            }
+            entries.join(", ")
+        };
+        let mut img = element.clone();
+        if !picture.original.is_empty() {
+            img.set_attr(attr("srcset"), srcset(&picture.original, Some(&src)));
+            img.set_attr(attr("sizes"), sizes.clone());
+        }
+        if picture.avif.is_empty() {
+            *element = img;
+            continue;
+        }
+        let source = Element::new("source")
+            .attr("type", "image/avif")
+            .attr("srcset", srcset(&picture.avif, None))
+            .attr("sizes", sizes);
+        *node = Node::Element(Element::new("picture").child(source).child(img));
+    }
+}
+
+fn pictures_in(element: &mut Element, base: &str, map: &HashMap<String, Picture>) {
+    pictures(element.child_nodes_mut(), base, map);
+}
+
+fn attr(name: &str) -> AttrName {
+    AttrName::new(name).expect("valid name")
+}
+
 /// An entry of a page's table of contents.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
 pub struct TocEntry {

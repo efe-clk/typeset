@@ -22,6 +22,10 @@ use std::fs;
 use std::path::{Component, Path, PathBuf};
 use std::sync::Arc;
 
+mod images;
+
+pub use images::{ImageOptions, ImageSet, Variant, VariantFormat, has_variants, variants};
+
 use lightningcss::bundler::{Bundler, ResolveResult, SourceProvider};
 use lightningcss::dependencies::{Dependency, DependencyOptions};
 use lightningcss::printer::PrinterOptions;

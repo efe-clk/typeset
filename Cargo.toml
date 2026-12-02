@@ -65,6 +65,10 @@ roxmltree = "0.21"
 # CSS: @import bundling, prefixes for the target browsers, minifying
 # (tfw-assets only). Still an alpha version number: pinned exactly (R-5).
 lightningcss = { version = "=1.0.0-alpha.72", default-features = false, features = ["bundler"] }
+# Image variants (tfw-assets only): decoding, resizing, JPEG/PNG encoding;
+# AVIF with ravif (pure Rust rav1e; no `asm`, so no nasm is needed).
+image = { version = "0.25", default-features = false, features = ["jpeg", "png"] }
+ravif = { version = "0.13", default-features = false, features = ["threading"] }
 serde = { version = "1", features = ["derive"] }
 # Frontmatter as JSON; `preserve_order` keeps fields in the order written.
 serde_json = { version = "1", features = ["preserve_order"] }

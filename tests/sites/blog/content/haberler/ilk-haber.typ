@@ -10,3 +10,5 @@
 Sitemiz açıldı! Logomuz:
 
 #image("logo.svg", alt: "Deneme logosu", width: 2cm)
+
+#image("manzara.jpg", alt: "Gün batımında tepeler")

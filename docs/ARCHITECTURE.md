@@ -1,7 +1,7 @@
 # typst-for-web (tfw) — Blueprint
 
 - **Durum:** Taslak (onay bekliyor)
-- **Sürüm:** 0.9
+- **Sürüm:** 0.10
 - **Tarih:** 01.12.2026
 - **Kapsam:** `tfw` aracının tamamı: Typst entegrasyonu, HTML üretimi, site motoru, varlık (asset) hattı, geliştirme sunucusu, dağıtım ve uzun vadeli bakım.
 
@@ -57,7 +57,7 @@
 - [FG-10] Taslaklar (`draft: true`) ve ileri tarihli yazılar yalnızca `--drafts` / `--future` ile derlenir.
 - [FG-11] `aliases` alanı eski URL'lerden yeniye yönlendirme sayfası üretir (ve Caddy yönlendirme dosyası).
 - [FG-12] Şablonlar (minijinja): sayfa bazında şablon seçimi, kalıtım (`extends`), parçalar (`include`), makrolar. Tema klasörü desteği; site dosyaları temayı ezer.
-- [FG-13] `static/` olduğu gibi kopyalanır. `assets/` işlenir: CSS küçültülür, dosya adına içerik özeti eklenir (fingerprint), görseller yeniden boyutlanır ve WebP/AVIF üretilir.
+- [FG-13] `static/` olduğu gibi kopyalanır. `assets/` işlenir: CSS küçültülür, dosya adına içerik özeti eklenir (fingerprint), sayfalardaki JPEG/PNG görsellerin küçük kopyaları ve AVIF sürümleri üretilir (KR-12).
 - [FG-14] Çıktılar: `sitemap.xml`, `robots.txt`, Atom + RSS 2.0 + JSON Feed, Open Graph ve Twitter kartları, JSON-LD (Article, BreadcrumbList), `404.html`, kanonik URL.
 - [FG-15] Çok dillilik: `content/<dil>/…` veya `sayfa.<dil>.typ`, `hreflang` etiketleri, çeviriler arası bağlantı, dil bazında koleksiyon ve feed, arayüz metinleri için `i18n/<dil>.toml`.
 - [FG-16] Site içi arama (kesin özellik; zamanlaması önemsiz, KS-7): derleme anında arama indeksi üretilir (Pagefind), JavaScript ile istemci tarafında çalışır.
@@ -235,6 +235,13 @@ flowchart TD
   - CSS içindeki göreli `url()` başka bir varlığa varmalıdır, yoksa konumlu hata; yayınlanan adına, CSS dosyasına göre **göreli** olarak yeniden yazılır (`?sorgu` ve `#parça` korunur). Böylece CSS `base_url`'den bağımsızdır. `data:`, `http(s):`, `/` ile başlayan ve `#` adresleri dokunulmaz.
   - Şablonda `{{ asset("css/style.css") }}` yayın URL'sini (`base_url` yolu dahil) verir; olmayan varlık şablon hatasıdır.
   - Derleme aşaması olarak `--timings`'te "assets" görünür; hatalar derleme hatasıdır, `tfw dev` tarayıcı panelinde gösterir.
+- **Görsel varyantları (5.1b, KR-12):**
+  - Sayfaların Typst `image()` ile kullandığı JPEG ve PNG'ler için: `[images].widths`'ten görselin kendi genişliğinden küçük her genişlikte orijinal biçimde bir kopya, `avif = true` ise her birinin ve tam genişliğin AVIF'i. SVG, GIF ve WebP olduğu gibi kalır.
+  - Adlar: `/haberler/manzara.jpg` → `manzara-480w.jpg`, `manzara-480w.avif`, `manzara-900w.avif`; başka bir dosyayla çakışırsa hata.
+  - EXIF yönü uygulanır; varyantlarda meta veri (kamera, GPS) yoktur. Orijinal dosya olduğu gibi yayınlanır.
+  - `<img>` → `<picture><source type="image/avif" srcset sizes><img srcset sizes ...></picture>`; `sizes` = `(max-width: Wpx) 100vw, Wpx` (W = görselin genişliği). Yalnızca AVIF varsa `<img>`'de `srcset` olmaz; AVIF kapalıysa `<picture>` olmaz.
+  - JPEG kalitesi 82, AVIF hızı 6; her AVIF tek iş parçacığıyla kodlanır (tekrarlanabilirlik). Varyantlar `.tfw/cache/images/`'te girdi + ayar özetiyle saklanır (`--no-cache` kullanmaz); `--timings`'te "images" aşaması.
+  - Okunamayan görsel uyarıdır; varyantsız yayınlanır.
 - **İç yapı:** Görsel işleme pahalı olduğu için sonuçlar `blake3(girdi + ayarlar)` anahtarıyla önbelleğe alınır.
 - **Bağımlılıklar:** `lightningcss`, `image`, `ravif` (özellik bayrağı), `blake3`.
 - **Değiştirilebilirlik:** Ağır bağımlılıklar bu crate'te izole; CSS motoru değişirse yalnızca burası etkilenir.
@@ -529,6 +536,11 @@ og_images = false
 drafts = false
 future = false
 
+[images]                      # sayfalardaki JPEG/PNG görseller (KR-12)
+widths = [480, 800, 1200, 1600, 2000]
+avif = true
+quality = 70                  # AVIF kalitesi, 1–100
+
 [extra]                       # şablonlar için serbest değerler
 author = "..."
 
@@ -548,6 +560,7 @@ Kurallar (`crates/tfw-site/src/config.rs`):
 - **Menü:** Her bağlantı `/` ile başlar ya da mutlak bir URL'dir.
 - **Taksonomiler:** `[taxonomies]` yoksa `tags` ve `categories` vardır. Varsa yalnızca orada yazılanlar vardır. Her taksonomi `feed` ve `paginate` (terim sayfaları için, en az 1) alabilir: `tags = { paginate = 20 }`.
 - **`[build]`:** Varsayılanlar: `minify = true`, `pdf = false`, `search = true`, `og_images = false`, `drafts = false`, `future = false`.
+- **`[images]`:** `widths` 16–8192 piksel arasıdır (sıralanır, tekrarlar atılır); `quality` 1–100'dür.
 - **`[extra]`:** Serbest değerlerdir; şablonlara JSON olarak geçer.
 - **Profiller:**
   - Profil adı şu sırayla belirlenir: `--env` seçeneği, `TFW_ENV` ortam değişkeni, komutun varsayılanı (`tfw build` → `production`, `tfw dev` → `development`).
@@ -744,7 +757,7 @@ Kurallar:
 | `table` | `<table>`, `<thead>`, `<tbody>`, `<tfoot>`, `<th scope>`, `<td colspan rowspan>` | |
 | `grid` | `<div class="grid" data-columns="N">` + hücre başına `<div>` (`data-colspan`, `data-rowspan`) | Okuma sırasıyla; hücre konumları ve birleşmeler Typst'in çözdüğü ızgaradan. Düzeni tema CSS'i kurar (ör. `.grid[data-columns="2"]`), satır içi stil yazılmaz |
 | `figure` | `<figure>` + `<figcaption>` | Numara Typst'ten |
-| `image` | `<img src alt width height loading="lazy" decoding="async">` / `<picture>` | `src` = proje içi yol (`/content/x.png`), paket görseli `/_tfw/packages/...`, üretilmiş veri `/_tfw/generated/<hash>.<uzantı>`; dosya `Page.assets` ile döner, site motoru yayınlar. `alt` yoksa uyarı. Typst boyutları (`width: 50%`) taşınmaz (KR-5). PDF/ham piksel görsel → ileride SVG yedeği. `srcset` ve WebP/AVIF varyantları (görsel geçişi) |
+| `image` | `<img src alt width height loading="lazy" decoding="async">` / `<picture>` | `src` = proje içi yol (`/content/x.png`), paket görseli `/_tfw/packages/...`, üretilmiş veri `/_tfw/generated/<hash>.<uzantı>`; dosya `Page.assets` ile döner, site motoru yayınlar. `alt` yoksa uyarı. Typst boyutları (`width: 50%`) taşınmaz (KR-5). PDF/ham piksel görsel → ileride SVG yedeği. JPEG/PNG → `<picture>`: AVIF `<source>` + `srcset`/`sizes` (5.1b, KR-12) |
 | `quote` | satır içi `<q>`; blok `<blockquote>`; kaynak varsa `<figure class="quote"><blockquote cite>…</blockquote><figcaption>— …</figcaption></figure>` | Satır içi tırnakları tarayıcı dile göre koyar |
 | `footnote` | `<sup id="fnref-N"><a href="#fn-N">N</a></sup>` + sayfa sonunda `<section class="footnotes" role="doc-endnotes"><ol><li id="fn-N">` + geri dönüş bağlantısı | Numara Typst'ten; temanın `ol` numarasını gizlemesi gerekir |
 | `outline` | `<nav class="toc" role="doc-toc">` + başlık + iç içe `<ol><li><a href="#id"><span class="prefix">1.</span> Başlık</a>` | |
@@ -789,6 +802,7 @@ Kurallar:
 | KR-9 | Dev sunucu: axum + SSE | Kabul edildi |
 | KR-10 | Kod renklendirme: syntect + two-face, CSS sınıfları | Kabul edildi |
 | KR-11 | Eklenti sistemi yok; kapsamlı tek parça program | Kabul edildi |
+| KR-12 | Görsel varyantları: AVIF + orijinal biçim, WebP yok | Kabul edildi |
 
 ### KR-1: typst-html yerine kendi HTML katmanımız
 
@@ -913,6 +927,20 @@ Kurallar:
 - **Karar ve gerekçe:** B. Her özellik aynı testlerden geçer, aynı sürümle gelir; eklenti API'si gibi ayrıca korunması gereken bir sözleşme yoktur. Bu, kararlılığı (FOG-9) doğrudan artırır.
 - **Sonuçlar:** Yeni ihtiyaç = `tfw`'ye yeni özellik + yeni sürüm. Siteye özel küçük ihtiyaçlar şablonlar, tema CSS'i ve `@tfw/web` ile karşılanır.
 
+### KR-12: Görsel varyantları — AVIF + orijinal biçim, WebP yok
+
+- **Durum:** Kabul edildi (proje sahibi onayladı, 02.12.2026)
+- **Bağlam:** FOG-1 (Lighthouse ≥ 95), FG-13, V-3 (son iki yılın tarayıcıları), KS: C kütüphanesi gerektirmeyen, taşınabilir tek ikili dosya.
+
+| Seçenek | Kararlılık | Uzun ömür | Esneklik | Karmaşıklık | Maliyet | Ekip yetkinliği |
+|---|---|---|---|---|---|---|
+| A: AVIF (`ravif`, saf Rust) + orijinal JPEG/PNG | Yüksek | Yüksek | Orta | Düşük | AVIF kodlama yavaş → önbellek | Claude yazar |
+| B: A + kayıplı WebP (`libwebp`, C) | Orta (C bağımlılığı, derleme ortamı) | Orta | Yüksek | Orta | Daha büyük imaj, çapraz derleme zor | Orta |
+| C: A + kayıpsız WebP (`image`, saf Rust) | Yüksek | Yüksek | Orta | Düşük | Fotoğraflarda kazanç az, dosya sayısı artar | Claude yazar |
+
+- **Karar ve gerekçe:** A. AVIF, WebP'den daha iyi sıkıştırır ve V-3'teki tarayıcıların hepsi destekler; desteklemeyen tarayıcıya `<img>` orijinal biçimi verir. Böylece üçüncü biçim yalnızca dosya sayısını artırırdı. C kütüphanesi gerektirmemek taşınabilirliği korur (Docker, Windows/macOS ikilileri).
+- **Sonuçlar:** AVIF kodlama görsel başına saniyeler sürebilir; her varyant `.tfw/cache/images/`'te girdi + ayar özetiyle saklanır. rav1e'nin çıktısı iş parçacığı sayısına bağlı olduğundan her görsel tek iş parçacığıyla kodlanır (paralellik görseller arasıdır); tekrarlanabilirlik testi bunu yakaladı. Yeniden değerlendirme: tarayıcı desteği ya da saf Rust kayıplı WebP kodlayıcısı değişirse.
+
 ## 12. Ölçeklenebilirlik ve güvenilirlik
 
 - **Yük tahmini (tahmin):** Prototipte küçük bir sayfa, debug derlemede birkaç yüz ms içinde derlendi. Release derlemede sayfa başına ~20–60 ms (eval + realize + dönüştürme), SVG'li sayfalarda +20–100 ms varsayılırsa: 200 sayfa × 60 ms = 12 s sıralı → 4 çekirdekte ~3–4 s + görsel işleme. Görsel işleme ilk derlemede baskın olabilir (görsel başına ~100–300 ms × varyant sayısı); önbellek sonrası ~0. FOG-1 hedefi buna göre güvenli; kesin değerler 1. faz sonunda `criterion` benchmark'larıyla ölçülür.
@@ -1011,3 +1039,4 @@ Her faz kendi içinde küçük adımlara bölünür (ayrıntı: `PLAN.md`). Her 
 | 0.7 | 01.12.2026 | Başlık eşlemesi: Typst 1. düzey → `<h2>` (sayfa başlığı `<h1>`) |
 | 0.8 | 01.12.2026 | Görsel varlık sözleşmesi (`Page.assets`, `src` biçimleri), alıntı ve sarmalayıcı eşlemeleri |
 | 0.9 | 01.12.2026 | Sayfa içi çapa (`id`) kuralları (§10.6), dipnot ve içindekiler eşlemesi |
+| 0.10 | 02.12.2026 | Faz 4 araçları (`doctor`, `clean`, `--timings`, `--format json`, erişilebilirlik, `--external`); varlık hattı (5.1a) ve görsel varyantları; KR-12 (AVIF, WebP yok) |

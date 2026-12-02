@@ -12,7 +12,7 @@ use std::time::{Duration, Instant};
 
 use rayon::prelude::*;
 use serde::Serialize;
-use tfw_assets::ASSETS_DIR;
+use tfw_assets::{ASSETS_DIR, ImageOptions, ImageSet, VariantFormat, has_variants};
 use tfw_typst::{
     Diagnostic, Environment, EnvironmentError, EnvironmentOptions, SiteData, SourceLocation,
 };
@@ -442,6 +442,49 @@ impl Site {
                 )));
             }
         }
+
+        // Smaller and AVIF versions of JPEG and PNG images.
+        let images_started = Instant::now();
+        let mut pictures = HashMap::new();
+        for (url, result) in self.image_variants(&assets) {
+            let set = match result {
+                Ok(set) => set,
+                Err(message) => {
+                    warnings.push(Diagnostic::warning(format!(
+                        "`{url}`: {message}; published without smaller versions"
+                    )));
+                    continue;
+                }
+            };
+            let mut picture = passes::Picture {
+                width: set.width,
+                ..passes::Picture::default()
+            };
+            for variant in set.variants {
+                let variant_url = passes::variant_url(&url, &variant);
+                if assets.contains_key(&variant_url) {
+                    errors.push(Diagnostic::error(format!(
+                        "the smaller version `{variant_url}` of the image `{url}` would \
+                         replace another file; rename one of them"
+                    )));
+                    continue;
+                }
+                match variant.format {
+                    VariantFormat::Avif => &mut picture.avif,
+                    VariantFormat::Original => &mut picture.original,
+                }
+                .push((variant_url.clone(), variant.width));
+                assets.insert(variant_url, (variant.data, Vec::new()));
+            }
+            pictures.insert(format!("{base}{url}"), picture);
+        }
+        if !pictures.is_empty() {
+            for page in &mut pages {
+                passes::pictures(&mut page.page.body, base, &pictures);
+            }
+        }
+        let images_time = images_started.elapsed();
+
         let mut hrefs: HashMap<PathBuf, Result<String, &str>> = pages
             .iter()
             .map(|page| (page.source.path.clone(), Ok(format!("{base}{}", page.url))))
@@ -458,7 +501,8 @@ impl Site {
             }
             page.toc = passes::toc(&page.page.body);
         }
-        phases.push(("index, URLs and links", started.elapsed()));
+        phases.push(("index, URLs and links", started.elapsed() - images_time));
+        phases.push(("images", images_time));
 
         Compilation {
             pages,
@@ -485,6 +529,35 @@ impl Site {
             },
             processed_assets,
         }
+    }
+
+    /// The variants of every JPEG and PNG a page uses, by URL.
+    fn image_variants(
+        &self,
+        assets: &BTreeMap<String, (std::sync::Arc<[u8]>, Vec<PathBuf>)>,
+    ) -> Vec<(String, Result<ImageSet, String>)> {
+        let images = &self.config.images;
+        let options = ImageOptions {
+            widths: images.widths.clone(),
+            avif: images.avif,
+            quality: images.quality,
+        };
+        let cache = self
+            .use_cache
+            .then(|| self.root.join(crate::cache::CACHE_DIR).join("images"));
+        assets
+            .par_iter()
+            .filter(|(url, _)| {
+                url.rsplit_once('.')
+                    .is_some_and(|(_, extension)| has_variants(extension))
+            })
+            .map(|(url, (data, _))| {
+                (
+                    url.clone(),
+                    tfw_assets::variants(data, &options, cache.as_deref()),
+                )
+            })
+            .collect()
     }
 
     /// Processes the theme's and the site's `assets/` folders.

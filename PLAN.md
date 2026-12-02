@@ -65,7 +65,7 @@ Her adım bitince: `cargo build`, `cargo test`, `cargo clippy --all-targets -- -
 
 - [ ] 5.1 Varlık hattı
   - [x] 5.1a `assets/` (tema + site katmanı): CSS'te `@import` birleştirme, hedef tarayıcılar için önek/indirgeme, küçültme, göreli `url()` yeniden yazımı; her dosyaya içerik özetli ad; şablonda `asset()`; konumlu hatalar
-  - [ ] 5.1b İçerik görselleri: genişlik varyantları (`srcset`/`sizes`), AVIF + orijinal biçim (`<picture>`), `.tfw/cache/images/` önbelleği
+  - [x] 5.1b İçerik görselleri: genişlik varyantları (`srcset`/`sizes`), AVIF + orijinal biçim (`<picture>`, KR-12), EXIF yönü, meta veri atılır, `.tfw/cache/images/` önbelleği, `[images]` ayarı; deneme blogunda gerçek JPEG (tekrarlanabilirlik testi AVIF'i de denetler)
   - [ ] 5.1c HTML küçültme (`build.minify`)
 - [ ] 5.2 Atom, RSS 2.0, JSON Feed
 - [ ] 5.3 sitemap.xml, robots.txt, kanonik URL

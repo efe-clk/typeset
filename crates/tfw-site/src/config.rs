@@ -54,6 +54,7 @@ pub struct Config {
     pub taxonomies: BTreeMap<String, Taxonomy>,
     /// Build switches.
     pub build: Build,
+    pub images: Images,
     /// Free values for templates and pages (`[extra]`).
     pub extra: serde_json::Map<String, serde_json::Value>,
 }
@@ -110,6 +111,30 @@ impl Default for Build {
     }
 }
 
+/// Image variants, `[images]`: smaller copies and AVIF versions of JPEG
+/// and PNG images in pages.
+#[derive(Debug, Clone, PartialEq, Eq, Deserialize)]
+#[serde(deny_unknown_fields, default)]
+pub struct Images {
+    /// Widths of the smaller copies, in pixels.
+    pub widths: Vec<u32>,
+    /// Also make AVIF versions.
+    pub avif: bool,
+    /// AVIF quality, 1–100.
+    pub quality: u8,
+}
+
+impl Default for Images {
+    fn default() -> Self {
+        let defaults = tfw_assets::ImageOptions::default();
+        Self {
+            widths: defaults.widths,
+            avif: defaults.avif,
+            quality: defaults.quality,
+        }
+    }
+}
+
 /// `site.toml` as written, before validation.
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -127,6 +152,8 @@ struct Raw {
     taxonomies: Option<BTreeMap<String, Taxonomy>>,
     #[serde(default)]
     build: Build,
+    #[serde(default)]
+    images: Images,
     #[serde(default)]
     extra: Table,
     // Checked separately; present here so that it is not an unknown key.
@@ -411,6 +438,21 @@ fn validate(raw: Raw, profile: String) -> Result<Config, String> {
         }
     }
 
+    let mut images = raw.images;
+    if let Some(width) = images.widths.iter().find(|w| !(16..=8192).contains(*w)) {
+        return Err(format!(
+            "images: widths must be between 16 and 8192 pixels, not {width}"
+        ));
+    }
+    if !(1..=100).contains(&images.quality) {
+        return Err(format!(
+            "images: `quality` must be between 1 and 100, not {}",
+            images.quality
+        ));
+    }
+    images.widths.sort_unstable();
+    images.widths.dedup();
+
     let extra = match serde_json::to_value(&raw.extra) {
         Ok(serde_json::Value::Object(map)) => map,
         _ => return Err("`extra` cannot be converted to JSON".into()),
@@ -426,6 +468,7 @@ fn validate(raw: Raw, profile: String) -> Result<Config, String> {
         menus: raw.menu,
         taxonomies,
         build: raw.build,
+        images,
         extra,
     })
 }
