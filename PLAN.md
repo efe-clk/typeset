@@ -41,8 +41,8 @@ Her adım bitince: `cargo build`, `cargo test`, `cargo clippy --all-targets -- -
 
 - [x] 3.1 `site.toml` şeması, ortam profilleri, yapılandırma önceliği (kaynağı gösteren hatalar, bilinmeyen anahtar = hata)
 - [x] 3.2 İçerik keşfi ve URL yönlendirme (güzel URL, slug, dil klasörü/eki, çakışma denetimi); frontmatter `slug`'ının uygulanması derleme sonrası 3.3'te
-- [ ] 3.3 İki geçişli paralel derleme + site indeksi
-- [ ] 3.4 `@tfw/web` veri API'si: `site`, `page`, `collection`, `page-link`
+- [x] 3.3 Paralel derleme (`rayon`, `--jobs`), `slug` uygulanması, son URL'lerle çakışma denetimi, site indeksi, bütün hataların birlikte raporlanması, `tfw check` komutu
+- [ ] 3.4 `@tfw/web` veri API'si: `site`, `page`, `collection`, `page-link`; ikinci geçiş (yalnızca indeksi okuyan sayfalar gerçek indeksle yeniden derlenir)
 - [ ] 3.5 Şablonlar (minijinja), tema klasörü, site dosyalarının temayı ezmesi
 - [ ] 3.6 Koleksiyonlar, sıralama, sayfalama
 - [ ] 3.7 Taksonomiler (etiket, kategori) ve terim sayfaları
@@ -76,7 +76,7 @@ Her adım bitince: `cargo build`, `cargo test`, `cargo clippy --all-targets -- -
 
 ## Faz 6 — Gelişmiş özellikler
 
-- [ ] 6.1 Çok dillilik (hreflang, çeviriler, dil bazında feed)
+- [ ] 6.1 Çok dillilik (hreflang, çeviriler, dil bazında feed; sayfa dilinin Typst'e `text(lang:)` olarak verilmesi, böylece tırnak ve tireleme dile uyar)
 - [ ] 6.2 Site içi arama (Pagefind) — kesin özellik
 - [ ] 6.3 Open Graph görsellerinin Typst şablonundan üretimi
 - [ ] 6.4 Matematik için MathML (SVG yedekli)

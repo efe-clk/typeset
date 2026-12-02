@@ -334,6 +334,8 @@ sequenceDiagram
     S-->>C: BuildReport (hatalar, uyarılar, süreler)
 ```
 
+**Sayfa bilgileri** (3.3): Frontmatter'ın tanınan alanları `PageMeta` olarak okunur. Frontmatter'daki `lang`, sayfanın klasöründen ya da dosya adından gelen dille aynı olmalıdır; dil yalnızca yoldan belirlenir. `site.toml`'daki özel taksonomilerin alanları (ör. `series`) metin ya da metin dizisi olmalıdır. Site indeksi her sayfanın URL'sini, dilini, tanınan alanlarını ve bütün frontmatter'ını URL sırasıyla tutar. Derleme sonucu, iş parçacığı sayısından bağımsız olarak aynıdır.
+
 **Hata durumları:** Bir sayfada Typst hatası → o sayfa atlanmaz, derleme sonunda tüm hatalar birlikte raporlanır ve çıkış kodu `1` olur; `dist/` değiştirilmez. Paket indirilemezse → açık hata ("paket indirilemedi, internet veya `tfw vendor`"). Görsel işlenemezse → orijinal dosya kopyalanır, uyarı verilir.
 
 ### 9.2 Geliştirme döngüsü (`tfw dev`)
@@ -376,7 +378,7 @@ sequenceDiagram
 tfw new <isim> [--theme <ad>]       Yeni site iskeleti
 tfw build [--drafts] [--future] [--base-url <url>] [--env production] [--format human|json]
 tfw dev [--port 1111] [--open] [--drafts]
-tfw check [--external]              Derler, bağlantıları ve erişilebilirliği denetler, yazmaz
+tfw check [--root] [--env] [--offline] [-j N] [--external]   Bütün sayfaları derler, bağlantıları ve erişilebilirliği denetler, yazmaz
 tfw new-page <yol> [--collection]   Frontmatter'lı yeni sayfa
 tfw render <dosya.typ> [--root] [--offline]   Tek dosyanın HTML gövdesini yazar (hata ayıklama)
 tfw vendor                          Kullanılan paketleri vendor/packages/'a indirir

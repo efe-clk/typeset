@@ -28,20 +28,15 @@ pub(crate) struct RenderArgs {
 }
 
 pub(crate) fn run(args: &RenderArgs) -> ExitCode {
-    let root = match &args.root {
-        Some(root) => root.clone(),
-        None => match std::env::current_dir() {
-            Ok(dir) => dir,
-            Err(err) => {
-                return report::setup_error(&format!("cannot read current directory: {err}"));
-            }
-        },
+    let root = match crate::root(args.root.as_ref()) {
+        Ok(root) => root,
+        Err(message) => return report::setup_error(&message),
     };
 
     let mut options = EnvironmentOptions::new(&root);
     options.system_fonts = args.system_fonts;
     options.packages.online = !args.offline;
-    match source_date_epoch() {
+    match crate::source_date_epoch() {
         Ok(now) => options.now = now,
         Err(message) => return report::setup_error(&message),
     }
@@ -67,16 +62,5 @@ pub(crate) fn run(args: &RenderArgs) -> ExitCode {
             report::diagnostics(&errors);
             ExitCode::from(EXIT_FAILED)
         }
-    }
-}
-
-/// Reads `SOURCE_DATE_EPOCH` (reproducible builds), if set.
-fn source_date_epoch() -> Result<Option<i64>, String> {
-    match std::env::var("SOURCE_DATE_EPOCH") {
-        Ok(value) => value
-            .parse()
-            .map(Some)
-            .map_err(|_| format!("SOURCE_DATE_EPOCH must be a Unix timestamp, got `{value}`")),
-        Err(_) => Ok(None),
     }
 }

@@ -1,0 +1,95 @@
+//! Typed access to a page's frontmatter.
+//!
+//! `tfw-typst` already checked the types of the known fields, so reading
+//! them cannot fail. Fields of taxonomies other than `tags` and `categories`
+//! (defined in `site.toml`) are checked here.
+
+use std::collections::BTreeMap;
+
+use serde_json::{Map, Value};
+
+use crate::config::Config;
+
+/// The fields of a page's frontmatter the site engine uses.
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub struct PageMeta {
+    pub title: Option<String>,
+    pub summary: Option<String>,
+    /// ISO 8601: `2026-12-01` or `2026-12-01T09:30:00`.
+    pub date: Option<String>,
+    pub updated: Option<String>,
+    pub draft: bool,
+    pub noindex: bool,
+    pub weight: i64,
+    pub template: Option<String>,
+    pub slug: Option<String>,
+    pub lang: Option<String>,
+    pub translation_key: Option<String>,
+    pub image: Option<String>,
+    pub aliases: Vec<String>,
+    /// Terms per taxonomy of `site.toml`, e.g. `tags` → `["news"]`.
+    pub terms: BTreeMap<String, Vec<String>>,
+}
+
+impl PageMeta {
+    /// Reads the fields from a frontmatter.
+    pub fn new(frontmatter: &Map<String, Value>, config: &Config) -> Result<Self, String> {
+        let text = |key: &str| {
+            frontmatter
+                .get(key)
+                .and_then(Value::as_str)
+                .map(str::to_owned)
+        };
+        let flag = |key: &str| {
+            frontmatter
+                .get(key)
+                .and_then(Value::as_bool)
+                .unwrap_or(false)
+        };
+        let mut terms = BTreeMap::new();
+        for taxonomy in config.taxonomies.keys() {
+            if let Some(value) = frontmatter.get(taxonomy) {
+                terms.insert(taxonomy.clone(), text_list(taxonomy, value)?);
+            }
+        }
+        Ok(Self {
+            title: text("title"),
+            summary: text("summary"),
+            date: text("date"),
+            updated: text("updated"),
+            draft: flag("draft"),
+            noindex: flag("noindex"),
+            weight: frontmatter
+                .get("weight")
+                .and_then(Value::as_i64)
+                .unwrap_or(0),
+            template: text("template"),
+            slug: text("slug"),
+            lang: text("lang"),
+            translation_key: text("translation_key"),
+            image: text("image"),
+            aliases: match frontmatter.get("aliases") {
+                Some(value) => text_list("aliases", value)?,
+                None => Vec::new(),
+            },
+            terms,
+        })
+    }
+}
+
+/// A string or an array of strings, as a list.
+fn text_list(key: &str, value: &Value) -> Result<Vec<String>, String> {
+    let error = || {
+        format!(
+            "frontmatter field `{key}` must be a string or an array of strings, like `(\"a\", \"b\")`"
+        )
+    };
+    match value {
+        Value::String(text) => Ok(vec![text.clone()]),
+        Value::Array(items) => items
+            .iter()
+            .map(|item| item.as_str().map(str::to_owned).ok_or_else(error))
+            .collect(),
+        _ => Err(error()),
+    }
+}
