@@ -8,8 +8,10 @@
 //!    cache.
 
 use std::any::Any;
+use std::collections::BTreeMap;
 use std::io::{self, Read};
 use std::path::{Path, PathBuf};
+use std::sync::Mutex;
 use std::time::Duration;
 
 use ecow::eco_format;
@@ -45,11 +47,30 @@ impl PackageOptions {
     }
 }
 
+/// A package pages used, for `tfw vendor`.
+#[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord)]
+pub struct UsedPackage {
+    pub namespace: String,
+    pub name: String,
+    pub version: String,
+    /// Where it was found on disk.
+    pub path: PathBuf,
+}
+
+impl UsedPackage {
+    /// `@namespace/name:version`.
+    pub fn spec(&self) -> String {
+        format!("@{}/{}:{}", self.namespace, self.name, self.version)
+    }
+}
+
 /// Resolves package specs to sandboxed package roots.
 pub(crate) struct Packages {
     dirs: Vec<FsPackages>,
     cache: Option<FsPackages>,
     universe: Option<UniversePackages>,
+    /// Every package found so far, by spec.
+    used: Mutex<BTreeMap<String, UsedPackage>>,
 }
 
 impl Packages {
@@ -60,11 +81,37 @@ impl Packages {
             universe: options
                 .online
                 .then(|| UniversePackages::new(HttpDownloader::new())),
+            used: Mutex::new(BTreeMap::new()),
         }
     }
 
-    /// Finds or downloads a package and returns its root.
+    /// Every package found so far, in spec order.
+    pub(crate) fn used(&self) -> Vec<UsedPackage> {
+        self.used
+            .lock()
+            .expect("not poisoned")
+            .values()
+            .cloned()
+            .collect()
+    }
+
+    /// Finds or downloads a package and returns its root; remembers it.
     pub(crate) fn obtain(&self, spec: &PackageSpec) -> PackageResult<SandboxRoot> {
+        let root = self.find(spec)?;
+        self.used
+            .lock()
+            .expect("not poisoned")
+            .entry(spec.to_string())
+            .or_insert_with(|| UsedPackage {
+                namespace: spec.namespace.to_string(),
+                name: spec.name.to_string(),
+                version: spec.version.to_string(),
+                path: root.path().to_owned(),
+            });
+        Ok(root)
+    }
+
+    fn find(&self, spec: &PackageSpec) -> PackageResult<SandboxRoot> {
         for dir in &self.dirs {
             if let Some(root) = dir.obtain(spec) {
                 return sandbox(root.path());
@@ -166,6 +213,10 @@ mod tests {
         let packages = offline(vec![a.path().into(), b.path().into()], None);
         let root = packages.obtain(&spec("@preview/foo:0.1.0")).unwrap();
         assert!(root.path().ends_with("preview/foo/0.1.0"));
+        let used = packages.used();
+        assert_eq!(used.len(), 1);
+        assert_eq!(used[0].spec(), "@preview/foo:0.1.0");
+        assert_eq!(used[0].path, root.path());
     }
 
     #[test]

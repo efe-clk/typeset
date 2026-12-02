@@ -10,6 +10,7 @@ mod new;
 mod render;
 mod report;
 mod site_cmd;
+mod vendor;
 
 use std::path::PathBuf;
 use std::process::ExitCode;
@@ -44,6 +45,9 @@ enum Command {
     Render(render::RenderArgs),
     /// Print the stylesheet for highlighted code (light and dark themes).
     HighlightCss(highlight_css::HighlightCssArgs),
+    /// Copy the packages the site uses into `vendor/packages/`, for builds
+    /// without network access.
+    Vendor(vendor::VendorArgs),
 }
 
 /// Compilation failed; diagnostics were already reported.
@@ -63,6 +67,7 @@ fn main() -> ExitCode {
         Command::NewPage(args) => new::new_page(&args),
         Command::Render(args) => render::run(&args),
         Command::HighlightCss(args) => highlight_css::run(&args),
+        Command::Vendor(args) => vendor::run(&args),
     }
 }
 

@@ -74,7 +74,7 @@ Her adım bitince: `cargo build`, `cargo test`, `cargo clippy --all-targets -- -
   - [x] 5.4b Open Graph ve Twitter kartları: `[seo]` (`image`, `twitter`), frontmatter `image` (tam adres, site yolu ya da sayfaya göre dosya; dosya yayımlanır), tarihli sayfa `article`, `og:locale` yalnızca bölgeli dillerde, şablonlarda `page.seo`
   - [x] 5.4c JSON-LD: ana sayfa `WebSite`, tarihli sayfa `Article` (yazarlar `Person`), diğerleri `BreadcrumbList` (sayfası olan üst klasörler); `<`, `>`, `&` kaçışlanır; şablonlarda `page.json_ld`
 - [x] 5.5 404 sayfası (`content/404.typ` → `/404.html`, dil klasöründe `/en/404.html`; yoksa gömülü `404.html`, `[build] not_found`; `static/404.html` kazanır; `tfw dev` 404'te gösterir), `aliases` yönlendirmeleri (meta refresh + kanonik + `noindex` sayfası, `_redirects.caddy`)
-- [ ] 5.6 `tfw vendor` (çevrimdışı paketler)
+- [x] 5.6 `tfw vendor` (çevrimdışı paketler): bütün sayfalar önbelleksiz derlenir, açılan her paket (iç içe olanlar dahil) `vendor/packages/`'a geçici klasör + yeniden adlandırmayla kopyalanır; var olanlara dokunulmaz, kullanılmayanlar raporlanır; `--offline`
 - [ ] 5.7 `examples/showcase/`: tüm özellikleri gösteren genel örnek site + `default` tema
 - [ ] 5.8 `Dockerfile` (çok aşamalı) + `Caddyfile` (sıkıştırma, önbellek başlıkları, CSP)
 - [ ] 5.9 CI: fmt, clippy, test (Linux ✓, `.github/workflows/ci.yml`; Dependabot ✓), cargo-deny, örnek site derlemesi, Linux/macOS/Windows matrisi (önce: hata mesajlarındaki yollar Windows'ta `\` ile çıkıyor, testler `/` bekliyor; yollar her sistemde `/` ile gösterilmeli)

@@ -83,7 +83,7 @@ pub struct Site {
     pub root: PathBuf,
     pub config: Config,
     pub content: Content,
-    env: Environment,
+    pub(crate) env: Environment,
     templates: Templates,
     collection_defs: Vec<CollectionDef>,
     jobs: Option<usize>,

@@ -21,7 +21,7 @@ use typst_library::{Library, World};
 use typst_syntax::{FileId, RootedPath, Source, VirtualPath, VirtualRoot};
 use typst_utils::LazyHash;
 
-use crate::packages::{PackageOptions, Packages};
+use crate::packages::{PackageOptions, Packages, UsedPackage};
 use crate::sandbox::SandboxRoot;
 
 /// How to set up an [`Environment`].
@@ -169,6 +169,12 @@ impl Environment {
     /// Where packages are looked up.
     pub fn packages(&self) -> &PackageOptions {
         &self.package_options
+    }
+
+    /// Every package pages used so far (the built-in `@tfw` packages are no
+    /// packages on disk), in spec order.
+    pub fn used_packages(&self) -> Vec<UsedPackage> {
+        self.packages.used()
     }
 
     /// Where a file the World served lives on disk, if it does (not for the

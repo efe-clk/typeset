@@ -499,10 +499,17 @@ tfw dev [--port 1111] [--host 127.0.0.1] [--open] [--root] [--env] [--drafts] [-
 tfw check [build ile aynı seçenekler, --out hariç] [--external]   Bütün sayfaları derler, bağlantıları ve erişilebilirliği denetler, yazmaz
 tfw new-page <yol> [--collection] [--root]   Frontmatter'lı yeni sayfa (taslak) ya da koleksiyon
 tfw render <dosya.typ> [--root] [--offline]   Tek dosyanın HTML gövdesini yazar (hata ayıklama)
-tfw vendor                          Kullanılan paketleri vendor/packages/'a indirir
+tfw vendor [--root] [--env] [--offline] [-j N]   Sayfaların kullandığı paketleri vendor/packages/'a kopyalar (gerekirse indirir)
 tfw clean [--root] [--out dist]     dist/ (ve yarım kalmış derlemenin artıklarını) ve .tfw/ siler; yalnızca site klasörünün içindekileri
 tfw doctor [--root] [--env] [--out dist]   Sayfaları derlemeden denetler: site.toml, içerik, şablonlar, çıktı klasörü, fontlar, paket klasörleri, önbellek
 ```
+
+`tfw vendor` (5.6, `crates/tfw-site/src/vendor.rs`):
+
+- Bütün sayfaları önbelleksiz derler (taslaklar ve ileri tarihliler dahil; önbellekten gelen sayfa paket açmaz). Typst'in o sırada açtığı her paket, başka paketlerin içe aktardıkları da, kullanılmış sayılır. `@tfw` paketleri gömülüdür, kopyalanmaz.
+- Her paket Typst'in onu bulduğu yerden (indirme önbelleği, kullanıcının `@local` paketleri; `--offline` değilse eksikler Typst Universe'ten indirilir) `vendor/packages/<ad alanı>/<ad>/<sürüm>/`'e kopyalanır. Kopya önce geçici bir kardeş klasöre yazılır, sonra yeniden adlandırılır; yarım kalan kopya ortada kalmaz.
+- `vendor/`'da zaten olan paketlere dokunulmaz; hiçbir şey silinmez. Hiçbir sayfanın kullanmadığı vendor paketleri raporlanır ("elle silebilirsiniz").
+- Derleme hataları raporlanır (çıkış kodu 1), ama o ana kadar bulunan paketler yine kopyalanır. Böylece Docker derlemesi `--offline` ile ağsız çalışır (`vendor/packages` paket aramasında ilk sıradadır).
 
 Ortak raporlama seçenekleri (`build` ve `check`):
 
@@ -1120,3 +1127,4 @@ Her faz kendi içinde küçük adımlara bölünür (ayrıntı: `PLAN.md`). Her 
 | 0.14 | 03.12.2026 | Open Graph ve Twitter kartları (5.4b): `[seo]` (`image`, `twitter`), frontmatter `image`'ın üç biçimi, şablonlarda `page.seo` |
 | 0.15 | 03.12.2026 | JSON-LD (5.4c): ana sayfada `WebSite`, tarihli sayfada `Article`, diğerlerinde `BreadcrumbList`; şablonlarda `page.json_ld` |
 | 0.16 | 03.12.2026 | 404 sayfası ve `aliases` (5.5): `content/404.typ` → `/404.html`, gömülü `404.html`, `[build] not_found`; takma ad yönlendirme sayfaları ve `_redirects.caddy`; `tfw dev` 404 sayfasını gösterir |
+| 0.17 | 03.12.2026 | `tfw vendor` (5.6): kullanılan paketlerin (iç içe olanlar dahil) `vendor/packages/`'a güvenli kopyası, kullanılmayanların raporu |

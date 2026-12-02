@@ -19,7 +19,7 @@ pub use diag::{
     Asset, Compiled, Dependency, Diagnostic, Page, Severity, SourceLocation, content_hash,
 };
 pub use highlight::{highlight_css, highlight_themes};
-pub use packages::PackageOptions;
+pub use packages::{PackageOptions, UsedPackage};
 /// The Typst version `tfw` compiles with (the pinned `typst-*` crates).
 pub const TYPST_VERSION: &str = "0.15.1";
 
