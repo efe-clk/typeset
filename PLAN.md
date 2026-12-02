@@ -49,7 +49,7 @@ Her adım bitince: `cargo build`, `cargo test`, `cargo clippy --all-targets -- -
 - [x] 3.8 Taslaklar ve ileri tarihli yazılar (yayından çıkar, `--drafts`/`--future`/profil ile dahil edilir; onlara `page-link` hata verir)
 - [x] 3.9 IR geçişleri: kök göreli yollara `base_url` yolu, yayınlanan dosyaların URL'leri ve çakışma denetimi, içindekiler (`page.toc`), SVG tanımlarının sayfa içinde tekilleştirilmesi; `rel="noopener"` gereksiz (target yok); `srcset` → 5.1, `minify` → 5.x
 - [x] 3.10 Bağlantı denetimi (bitmiş HTML, `#parça` dahil, hedefe göre gruplanır), `static/` kopyalama, çıktı çakışmaları, atomik `dist/` yazımı, güvenli çıktı klasörü, `tfw build` (`--out`, `--base-url`)
-- [ ] 3.11 Tekrarlanabilirlik testi (iki derleme bayt bayt aynı)
+- [x] 3.11 Tekrarlanabilirlik testi: `tests/sites/blog` (iki dil, koleksiyon, sayfalama, etiketler, taslak, ileri tarih, özel şablon, `static/`) hatasız ve uyarısız derlenir; farklı iş parçacığı sayılarıyla üç derleme bayt bayt aynı
 
 ## Faz 4 — Geliştirici deneyimi
 
@@ -76,7 +76,7 @@ Her adım bitince: `cargo build`, `cargo test`, `cargo clippy --all-targets -- -
 
 ## Faz 6 — Gelişmiş özellikler
 
-- [ ] 6.1 Çok dillilik (hreflang, çeviriler, dil bazında feed; sayfa dilinin Typst'e `text(lang:)` olarak verilmesi, böylece tırnak ve tireleme dile uyar)
+- [ ] 6.1 Çok dillilik (hreflang, çeviriler, dil bazında feed; sayfa dilinin Typst'e `text(lang:)` olarak verilmesi, böylece tırnak ve tireleme dile uyar; dil bazında menüler — şu an `en` sayfaları da `tr` menüsünü gösteriyor)
 - [ ] 6.2 Site içi arama (Pagefind) — kesin özellik
 - [ ] 6.3 Open Graph görsellerinin Typst şablonundan üretimi
 - [ ] 6.4 Matematik için MathML (SVG yedekli)

@@ -875,6 +875,7 @@ Kurallar:
   - Entegrasyon: `tests/sites/*` küçük siteler tam derlenir, `dist/` ağacı snapshot'lanır.
   - Özellik testleri: "önbellekli derleme = temiz derleme", "iki derleme bayt bayt aynı" (FOG-4).
   - Uçtan uca: `examples/showcase` CI'da derlenir, kırık bağlantı denetimi çalışır.
+  - Kabul testi: `tests/sites/blog` (Faz 3) hatasız/uyarısız derlenir, farklı iş parçacığı sayılarıyla bayt bayt aynı çıktı verir (`crates/tfw-cli/tests/reproducible.rs`).
   - Benchmark: `criterion` ile 1.000 sayfalık sentetik site; gerilemeler PR'da görünür.
 - **Dağıtım ve operasyon:**
   - CI (GitHub Actions): `fmt`, `clippy -D warnings`, `test`, `cargo-deny`, örnek site derlemesi; Linux/macOS/Windows matrisi.

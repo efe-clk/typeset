@@ -1,0 +1,22 @@
+schema_version = 1
+title = "Deneme Blogu"
+base_url = "https://blog.example.com"
+default_lang = "tr"
+languages = ["tr", "en"]
+
+[menu]
+main = [
+  { title = "Haberler", url = "/haberler/" },
+  { title = "Hakkında", url = "/hakkinda/" },
+  { title = "Etiketler", url = "/tags/" },
+]
+
+[taxonomies]
+tags = { paginate = 2 }
+categories = {}
+
+[extra]
+author = "Deneme Yazarı"
+
+[env.development]
+build = { drafts = true, future = true }
