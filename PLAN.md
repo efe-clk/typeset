@@ -53,7 +53,7 @@ Her adım bitince: `cargo build`, `cargo test`, `cargo clippy --all-targets -- -
 
 ## Faz 4 — Geliştirici deneyimi
 
-- [ ] 4.1 `tfw new <isim>` ve `tfw new-page <yol>`
+- [x] 4.1 `tfw new <klasör> [--lang]` (Türkçe/İngilizce iskelet, hatasız derlenir) ve `tfw new-page <yol> [--collection]` (taslak olarak); `--theme` → temalar dağıtılınca
 - [ ] 4.2 `tfw dev`: axum sunucu, dosya izleme, canlı yenileme (SSE)
 - [ ] 4.3 Tarayıcıda hata ekranı, son başarılı çıktıyı sunmaya devam
 - [ ] 4.4 Artımlı derleme (bağımlılık takibi) + disk önbelleği

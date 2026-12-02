@@ -3,6 +3,7 @@
 //! Exit codes: 0 success, 1 compilation failed, 2 usage or setup error.
 
 mod highlight_css;
+mod new;
 mod render;
 mod report;
 mod site_cmd;
@@ -26,6 +27,10 @@ enum Command {
     Build(site_cmd::BuildArgs),
     /// Compile every page of the site and report problems, without writing anything.
     Check(site_cmd::SiteArgs),
+    /// Create a new site.
+    New(new::NewArgs),
+    /// Create a new page (or with --collection, a collection) in a site.
+    NewPage(new::NewPageArgs),
     /// Compile one Typst file and print its HTML body (for checking a page).
     Render(render::RenderArgs),
     /// Print the stylesheet for highlighted code (light and dark themes).
@@ -42,6 +47,8 @@ fn main() -> ExitCode {
     match cli.command {
         Command::Build(args) => site_cmd::build(&args),
         Command::Check(args) => site_cmd::check(&args),
+        Command::New(args) => new::new_site(&args),
+        Command::NewPage(args) => new::new_page(&args),
         Command::Render(args) => render::run(&args),
         Command::HighlightCss(args) => highlight_css::run(&args),
     }

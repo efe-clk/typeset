@@ -577,7 +577,7 @@ pub(crate) fn slash_path(path: &Path) -> String {
 }
 
 /// A Unix timestamp as `YYYY-MM-DDTHH:MM:SS` in UTC.
-fn utc_timestamp(seconds: i64) -> String {
+pub fn utc_timestamp(seconds: i64) -> String {
     let days = seconds.div_euclid(86_400);
     let time = seconds.rem_euclid(86_400);
     // Civil date from days since 1970-01-01 (Howard Hinnant's algorithm).

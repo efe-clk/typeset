@@ -1,0 +1,15 @@
+schema_version = 1
+title = "{title}"
+# Where the site is published; change it before publishing.
+base_url = "https://example.com"
+default_lang = "{lang}"
+
+[menu]
+main = [
+  { title = "Posts", url = "/posts/" },
+  { title = "About", url = "/about/" },
+]
+
+# With `tfw dev`, drafts and future posts are shown too.
+[env.development]
+build = { drafts = true, future = true }

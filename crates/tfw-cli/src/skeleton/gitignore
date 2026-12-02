@@ -1,0 +1,4 @@
+# Built by `tfw build`.
+/dist/
+# tfw's cache.
+/.tfw/

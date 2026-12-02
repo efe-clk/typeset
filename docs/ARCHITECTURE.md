@@ -362,6 +362,19 @@ sequenceDiagram
     S-->>C: BuildReport (hatalar, uyarılar, süreler)
 ```
 
+**İskelet ve yeni sayfa** (4.1, `crates/tfw-cli/src/new.rs`):
+
+- **`tfw new`:**
+  - Boş ya da olmayan bir klasöre gömülü iskeleti yazar: `site.toml` (başlık klasör adından, `[env.development]` taslakları gösterir), ana sayfa, hakkında sayfası, bir yazı koleksiyonu ve ilk yazısı, `static/robots.txt`, `.gitignore` (`dist/`, `.tfw/`).
+  - Şablon kopyalanmaz; gömülü şablonlar kullanılır.
+  - `--lang tr` Türkçe, diğer diller İngilizce örnek metin verir.
+  - İskelet hatasız ve uyarısız derlenir (test edilir).
+- **`tfw new-page yol`:**
+  - `content/yol.typ` dosyasını oluşturur. Başlık dosya adından gelir (`-`/`_` → boşluk; büyük harfe çevrilmez, çünkü bu dile bağlıdır). Tarih bugündür (UTC, `SOURCE_DATE_EPOCH`). `draft: true`'dur.
+  - `--collection` ile `_collection.toml` ve listeleyen bir `index.typ` oluşturur.
+  - Var olan dosyanın üzerine yazmaz; `content/` dışına çıkan yolu reddeder.
+- Temalar dağıtılmaya başlayınca `tfw new --theme` eklenir (Faz 5 ve sonrası).
+
 **Çıktı** (3.10, `output.rs`):
 
 - **Dosya yerleşimi:**
@@ -424,11 +437,11 @@ sequenceDiagram
 ### 10.1 CLI
 
 ```text
-tfw new <isim> [--theme <ad>]       Yeni site iskeleti
+tfw new <klasör> [--lang tr]        Yeni site iskeleti (Türkçe ya da İngilizce örnek metinler)
 tfw build [--root] [--env] [--drafts] [--future] [--base-url <url>] [--out dist] [--offline] [-j N] [--format human|json]
 tfw dev [--port 1111] [--open] [--drafts]
 tfw check [--root] [--env] [--drafts] [--future] [--offline] [-j N] [--external]   Bütün sayfaları derler, bağlantıları ve erişilebilirliği denetler, yazmaz
-tfw new-page <yol> [--collection]   Frontmatter'lı yeni sayfa
+tfw new-page <yol> [--collection] [--root]   Frontmatter'lı yeni sayfa (taslak) ya da koleksiyon
 tfw render <dosya.typ> [--root] [--offline]   Tek dosyanın HTML gövdesini yazar (hata ayıklama)
 tfw vendor                          Kullanılan paketleri vendor/packages/'a indirir
 tfw clean                           dist/ ve .tfw/ temizler

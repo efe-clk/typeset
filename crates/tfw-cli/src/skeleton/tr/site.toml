@@ -1,0 +1,15 @@
+schema_version = 1
+title = "{title}"
+# Sitenin yayınlanacağı adres; yayından önce değiştirin.
+base_url = "https://example.com"
+default_lang = "tr"
+
+[menu]
+main = [
+  { title = "Yazılar", url = "/yazilar/" },
+  { title = "Hakkında", url = "/hakkinda/" },
+]
+
+# `tfw dev` ile çalışırken taslaklar ve ileri tarihli yazılar da görünür.
+[env.development]
+build = { drafts = true, future = true }
