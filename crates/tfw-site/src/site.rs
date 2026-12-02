@@ -250,13 +250,18 @@ impl Site {
     /// `template`, or `page.html`) and makes the feeds, the sitemap and
     /// `robots.txt`.
     pub fn render(&self, compilation: &Compilation) -> Rendering {
-        let mut rendering =
-            self.in_pool(|| render::render(&self.config, &self.templates, compilation, &self.now));
-        let static_robots = self
-            .root
-            .join(crate::output::STATIC_DIR)
-            .join(sitemap::ROBOTS)
-            .exists();
+        let static_dir = self.root.join(crate::output::STATIC_DIR);
+        let static_not_found = static_dir.join(route::NOT_FOUND).exists();
+        let mut rendering = self.in_pool(|| {
+            render::render(
+                &self.config,
+                &self.templates,
+                compilation,
+                &self.now,
+                static_not_found,
+            )
+        });
+        let static_robots = static_dir.join(sitemap::ROBOTS).exists();
         rendering.files.extend(sitemap::generate(
             &self.config,
             &rendering.pages,
@@ -773,6 +778,15 @@ impl Site {
             Ok(url) => url,
             Err(message) => return error(message),
         };
+        for alias in &meta.aliases {
+            match crate::aliases::normalize(alias) {
+                Ok(alias) if alias == url => {
+                    return error(format!("the alias `{alias}` is the page's own URL"));
+                }
+                Ok(_) => {}
+                Err(message) => return error(message),
+            }
+        }
         PageResult {
             page: Ok(CompiledPage {
                 source: source.clone(),

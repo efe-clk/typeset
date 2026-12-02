@@ -70,6 +70,8 @@ fn the_blog_builds_the_same_every_time() {
     assert_eq!(
         names,
         [
+            "404.html",
+            "_redirects.caddy",
             "categories/genel/index.html",
             "categories/index.html",
             "en/index.html",
@@ -80,6 +82,7 @@ fn the_blog_builds_the_same_every_time() {
             "en/tags/announcement/index.html",
             "en/tags/announcement/rss.xml",
             "en/tags/index.html",
+            "eski/ilk-haber/index.html",
             "haberler/atom.xml",
             "haberler/feed.json",
             "haberler/ilk-haber/index.html",

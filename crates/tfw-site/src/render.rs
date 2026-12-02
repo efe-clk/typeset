@@ -15,18 +15,21 @@ use tfw_typst::Diagnostic;
 
 use crate::collections::{self, Collection};
 use crate::config::Config;
-use crate::data;
 use crate::feeds::{self, FeedSource};
 use crate::seo::{self, LinkedData, PageSeo};
 use crate::site::{self, Compilation, CompiledPage, slash_path};
 use crate::taxonomies::{Taxonomy, Term};
 use crate::templates::{self, ASSETS_VAR, Templates};
+use crate::{aliases, data, route};
 
 /// The template of a taxonomy's list of terms.
 pub const TAXONOMY_TEMPLATE: &str = "taxonomy.html";
 
 /// The template of a term's page.
 pub const TERM_TEMPLATE: &str = "term.html";
+
+/// The template of the built-in 404 page.
+pub const NOT_FOUND_TEMPLATE: &str = "404.html";
 
 /// A page as a complete HTML document.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -74,6 +77,8 @@ enum Kind<'a> {
     Collection(Option<&'a CompiledPage>, &'a Collection),
     Taxonomy(&'a Taxonomy),
     Term(&'a Taxonomy, &'a Term),
+    /// The built-in 404 page, when the site has none.
+    NotFound,
 }
 
 struct Job<'a> {
@@ -102,13 +107,15 @@ struct Shared {
     names: HashMap<String, String>,
 }
 
-/// Renders every output page and makes the feeds. `now` is the build time
-/// (`YYYY-MM-DDTHH:MM:SS`, UTC).
+/// Renders every output page and makes the feeds and the redirects of
+/// aliases. `now` is the build time (`YYYY-MM-DDTHH:MM:SS`, UTC);
+/// `static_not_found`: whether `static/` has a `404.html`.
 pub(crate) fn render(
     config: &Config,
     templates: &Templates,
     compilation: &Compilation,
     now: &str,
+    static_not_found: bool,
 ) -> Rendering {
     let entries: Vec<Json> = compilation
         .index
@@ -236,6 +243,19 @@ pub(crate) fn render(
             }));
         }
     }
+    let not_found_url = format!("/{}", route::NOT_FOUND);
+    if config.build.not_found
+        && !static_not_found
+        && !compilation
+            .pages
+            .iter()
+            .any(|page| page.url == not_found_url)
+    {
+        jobs.push(Job {
+            kind: Kind::NotFound,
+            number: 1,
+        });
+    }
 
     let positions: HashMap<&str, usize> = compilation
         .index
@@ -256,9 +276,11 @@ pub(crate) fn render(
             Err(message) => errors.push(Diagnostic::error(message)),
         }
     }
+    let mut files = feeds::generate(config, compilation, &feed_sources, now);
+    files.extend(aliases::generate(config, compilation));
     Rendering {
         pages,
-        files: feeds::generate(config, compilation, &feed_sources, now),
+        files,
         errors,
     }
 }
@@ -332,7 +354,16 @@ fn render_job(
             TERM_TEMPLATE,
             Some(term.name.clone()),
         ),
+        Kind::NotFound => (
+            PathBuf::from(format!("built-in {}", route::NOT_FOUND)),
+            config.default_lang.clone(),
+            format!("/{}", route::NOT_FOUND),
+            NOT_FOUND_TEMPLATE,
+            Some(not_found_title(&config.default_lang).to_owned()),
+        ),
     };
+    // The page servers show for unknown addresses: never indexed.
+    let not_found = url.ends_with(route::NOT_FOUND);
     let name = source
         .and_then(|page| page.meta.template.as_deref())
         .unwrap_or(default_template);
@@ -383,7 +414,8 @@ fn render_job(
         .and_then(|page| page.meta.canonical.as_deref())
         .and_then(|canonical| site::canonical_url(canonical, config).ok())
         .unwrap_or_else(|| permalink.clone());
-    let noindex = source.is_some_and(|page| page.meta.noindex);
+    let noindex = not_found || source.is_some_and(|page| page.meta.noindex);
+    fields.insert("noindex".into(), Value::from(noindex));
     let sitemap = !noindex && canonical == permalink;
     let lastmod = source.and_then(|page| page.meta.updated.clone().or(page.meta.date.clone()));
     fields.insert("permalink".into(), Value::from(permalink));
@@ -442,10 +474,12 @@ fn render_job(
         home: url == home_url,
         ancestors: ancestors(&url, &home_url, &shared.names, config),
     };
-    fields.insert(
-        "json_ld".into(),
-        Value::from_safe_string(seo::json_ld(&page_seo, &linked, config)),
-    );
+    let json_ld = if not_found {
+        String::new()
+    } else {
+        seo::json_ld(&page_seo, &linked, config)
+    };
+    fields.insert("json_ld".into(), Value::from_safe_string(json_ld));
 
     let mut feeds = shared
         .collection_feeds
@@ -513,7 +547,7 @@ fn render_job(
             );
             list = Some((&term.url, &term.pages, t.config.paginate));
         }
-        Kind::Page(_) => {}
+        Kind::Page(_) | Kind::NotFound => {}
     }
     if let Some((first, all, paginate)) = list {
         let total = collections::page_count(all.len(), paginate);
@@ -545,6 +579,14 @@ fn render_job(
             },
         })
         .map_err(|message| format!("{}: template `{name}`: {message}", path.display()))
+}
+
+/// The title of the built-in 404 page.
+fn not_found_title(lang: &str) -> &'static str {
+    match lang.split('-').next() {
+        Some("tr") => "Sayfa bulunamadı",
+        _ => "Page not found",
+    }
 }
 
 /// Name and full URL of the pages above `url`, from the language's home

@@ -4,6 +4,7 @@
   summary: "Sitenin ilk haberi",
   tags: ("duyuru", "Typst"),
   categories: "genel",
+  aliases: "/eski/ilk-haber/",
 ))<frontmatter>
 #set text(lang: "tr")
 

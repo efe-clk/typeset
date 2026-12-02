@@ -104,6 +104,9 @@ pub struct Build {
     pub sitemap: bool,
     /// Write `robots.txt`, unless `static/` has one.
     pub robots: bool,
+    /// Write a built-in `404.html`, unless `content/404.typ` or
+    /// `static/404.html` exists.
+    pub not_found: bool,
 }
 
 impl Default for Build {
@@ -117,6 +120,7 @@ impl Default for Build {
             future: false,
             sitemap: true,
             robots: true,
+            not_found: true,
         }
     }
 }

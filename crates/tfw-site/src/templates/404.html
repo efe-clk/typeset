@@ -1,0 +1,10 @@
+{% extends "base.html" %}
+{% block main %}
+<section class="not-found">
+<h1>{{ page.title }}</h1>
+{% if lang == "tr" or lang[:3] == "tr-" %}<p>Aradığınız sayfa yok ya da taşınmış.</p>
+<p><a href="{{ url('/') }}">Ana sayfaya dön</a></p>
+{% else %}<p>The page you are looking for does not exist or has moved.</p>
+<p><a href="{{ url('/') }}">Back to the home page</a></p>
+{% endif %}</section>
+{% endblock %}

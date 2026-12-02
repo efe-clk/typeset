@@ -328,8 +328,27 @@ async fn file(State(state): State<AppState>, uri: Uri) -> Response {
             .header(header::LOCATION, format!("{}/", uri.path()))
             .body(Body::empty())
             .expect("valid response"),
-        None => page(StatusCode::NOT_FOUND, "There is no page at this address."),
+        None => match not_found_page(&files, &key) {
+            Some((path, found)) => {
+                let mut response = respond(path, found).await;
+                *response.status_mut() = StatusCode::NOT_FOUND;
+                response
+            }
+            None => page(StatusCode::NOT_FOUND, "There is no page at this address."),
+        },
     }
+}
+
+/// The site's 404 page for a missing file: the one of the language folder
+/// the address is in (`en/404.html`), else `404.html`.
+fn not_found_page<'a>(files: &'a Files, key: &str) -> Option<(&'a str, &'a OutputFile)> {
+    let folder = key.split_once('/').map(|(first, _)| first);
+    folder
+        .map(|folder| format!("{folder}/404.html"))
+        .into_iter()
+        .chain(["404.html".to_owned()])
+        .find_map(|candidate| files.get_key_value(&candidate))
+        .map(|(path, file)| (path.as_str(), file))
 }
 
 async fn respond(path: &str, file: &OutputFile) -> Response {
@@ -428,6 +447,24 @@ mod tests {
             inject("<p>x</p>"),
             format!("<p>x</p><script>{LIVE_SCRIPT}</script>")
         );
+    }
+
+    #[test]
+    fn missing_files_get_the_404_page_of_their_language() {
+        let file = || OutputFile::Data(Arc::from(&b""[..]));
+        let mut files: Files = HashMap::new();
+        files.insert("404.html".into(), file());
+        files.insert("en/404.html".into(), file());
+        let found =
+            |files: &Files, key: &str| not_found_page(files, key).map(|(path, _)| path.to_owned());
+        assert_eq!(found(&files, "x/index.html").as_deref(), Some("404.html"));
+        assert_eq!(
+            found(&files, "en/x/index.html").as_deref(),
+            Some("en/404.html")
+        );
+        assert_eq!(found(&files, "nope.png").as_deref(), Some("404.html"));
+        files.clear();
+        assert_eq!(found(&files, "x/index.html"), None);
     }
 
     #[test]

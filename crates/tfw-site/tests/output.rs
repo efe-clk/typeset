@@ -93,6 +93,7 @@ fn writes_pages_files_and_static() {
         paths,
         [
             ".well-known/security.txt",
+            "404.html",
             "index.html",
             "news/a/index.html",
             "news/dot.svg",
@@ -131,7 +132,7 @@ fn writes_pages_files_and_static() {
 #[test]
 fn broken_links_are_reported_once_per_target() {
     let dir = site(
-        "base_url = \"https://example.com/blog/\"",
+        "base_url = \"https://example.com/blog/\"\n[build]\nnot_found = false\n",
         &[
             (
                 "content/a.typ",

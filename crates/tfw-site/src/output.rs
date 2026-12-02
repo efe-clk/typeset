@@ -1,6 +1,7 @@
 //! The output folder: what goes into it, checking its links, and writing it.
 //!
-//! - A page at `/news/first/` becomes `news/first/index.html`; generated
+//! - A page at `/news/first/` becomes `news/first/index.html` (the 404 page
+//!   is `404.html`); generated
 //!   files (feeds, sitemap) and files pages use go to their URL; everything in `static/` is copied as
 //!   it is.
 //! - Two outputs at one path are an error.
@@ -88,7 +89,7 @@ impl Output {
 
         for page in &rendering.pages {
             add(
-                format!("{}index.html", page.url.trim_start_matches('/')),
+                page_file(&page.url),
                 OutputFile::Page {
                     url: page.url.clone(),
                     html: page.html.as_str().into(),
@@ -439,7 +440,17 @@ fn static_files(dir: &Path) -> io::Result<Vec<(String, PathBuf)>> {
     Ok(files)
 }
 
-/// The ids and the checked links of a page.
+/// The output file of a page's URL: `/news/` → `news/index.html`; a URL
+/// naming a file (`/404.html`) is that file.
+pub fn page_file(url: &str) -> String {
+    let path = url.trim_start_matches('/');
+    if path.is_empty() || path.ends_with('/') {
+        format!("{path}index.html")
+    } else {
+        path.to_owned()
+    }
+}
+
 /// What the checks need from a page.
 struct Parsed {
     ids: HashSet<String>,

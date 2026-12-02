@@ -5,9 +5,12 @@
 //! - Pages in another language than the default get a language prefix:
 //!   `/en/news/first/`.
 //! - The frontmatter field `slug` replaces the file's segment.
+//! - `404.typ` in the content folder (or a language folder) is the page
+//!   servers show for unknown addresses: `/404.html`, `/en/404.html`.
 //!
-//! URLs are paths relative to the site's `base_url`, always starting and
-//! ending with `/`. Two pages with the same URL are an error.
+//! URLs are paths relative to the site's `base_url`, always starting with
+//! `/` and ending with `/`, except `404.html`. Two pages with the same URL
+//! are an error.
 
 use std::collections::BTreeMap;
 use std::fmt;
@@ -16,11 +19,34 @@ use std::path::PathBuf;
 use crate::config::Config;
 use crate::discover::Source;
 
+/// The file name of the page for unknown addresses.
+pub const NOT_FOUND: &str = "404.html";
+
+/// Whether a page is the 404 page of its language: `content/404.typ`,
+/// `content/en/404.typ`.
+pub fn is_not_found(source: &Source) -> bool {
+    source.dirs.is_empty() && source.name.as_deref() == Some("404")
+}
+
 /// The URL of a page, with the `slug` from its frontmatter, if any.
 pub fn url(source: &Source, slug: Option<&str>, config: &Config) -> Result<String, String> {
     let mut segments: Vec<&str> = Vec::new();
     if source.lang != config.default_lang {
         segments.push(&source.lang);
+    }
+    if is_not_found(source) {
+        if slug.is_some() {
+            return Err(format!(
+                "`slug` cannot be used in the 404 page; it is always at `{NOT_FOUND}`"
+            ));
+        }
+        let mut url = String::from("/");
+        for segment in segments {
+            url.push_str(segment);
+            url.push('/');
+        }
+        url.push_str(NOT_FOUND);
+        return Ok(url);
     }
     segments.extend(source.dirs.iter().map(String::as_str));
     match (slug, &source.name) {

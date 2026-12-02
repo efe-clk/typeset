@@ -4,6 +4,7 @@
 //! orchestrates the two-pass build and writes the output directory.
 
 mod a11y;
+pub mod aliases;
 pub mod build;
 pub mod cache;
 pub mod collections;

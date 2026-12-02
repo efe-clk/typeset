@@ -89,7 +89,7 @@ fn templates_link_fingerprinted_assets() {
 #[test]
 fn problems_are_build_errors() {
     let dir = site(
-        "base_url = \"https://example.com\"\n",
+        "base_url = \"https://example.com\"\n[build]\nnot_found = false\n",
         &[
             ("content/index.typ", "Hello"),
             (

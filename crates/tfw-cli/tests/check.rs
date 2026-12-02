@@ -162,7 +162,7 @@ fn timings_list_phases_and_pages() {
     let report: serde_json::Value = serde_json::from_slice(&out.stdout).unwrap();
     assert_eq!(
         report["output"],
-        serde_json::json!({ "dir": "dist", "files": 4 })
+        serde_json::json!({ "dir": "dist", "files": 5 })
     );
     let phases: Vec<&str> = report["timings"]["phases"]
         .as_array()

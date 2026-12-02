@@ -218,7 +218,7 @@ flowchart TD
     - `rel="noopener"` eklenmez: yalnızca `target="_blank"` ile anlamlıdır ve modern tarayıcılar bunu zaten uygular; `tfw` `target` koymaz.
     - Sonra eklenenler: `srcset` ve görsel varyantları (5.1b), küçültme (`minify`, 5.1c, bitmiş sayfada), kırık iç bağlantı denetimi (3.10).
   - `templates.rs`: minijinja ortamı, tema + site katmanları, filtreler (`date`, `url`, `asset`, `t` (çeviri), `markdownify` yok).
-  - `feeds.rs` (5.2): Atom, RSS 2.0 ve JSON Feed; `sitemap.rs` (5.3): `sitemap.xml` ve `robots.txt` (kurallar §10.2'de). Üretilen dosyalar (`GeneratedFile`) sayfalarla birlikte çıktı planına girer. Sonra gelecek üreteçler: `aliases`, `notfound`, `search`, `og_images`, `pdf`.
+  - `feeds.rs` (5.2): Atom, RSS 2.0 ve JSON Feed; `sitemap.rs` (5.3): `sitemap.xml` ve `robots.txt` (kurallar §10.2'de). Üretilen dosyalar (`GeneratedFile`) sayfalarla birlikte çıktı planına girer. `seo.rs` (5.4): Open Graph, Twitter kartları, JSON-LD; `aliases.rs` (5.5): yönlendirme sayfaları ve `_redirects.caddy`; gömülü `404.html` şablonu (5.5). Sonra gelecek üreteçler: `search`, `og_images`, `pdf`.
   - `cache.rs`: `.tfw/cache/` (§8.2).
 - **Bağımlılıklar:** `tfw-typst`, `tfw-html`, `tfw-assets`, `minijinja`, `rayon`.
 - **Değiştirilebilirlik:** Geçişler ve üreteçler, kod içinde düzen için trait arkasında durur; bu bir iç yapıdır, dışarıya eklenti arayüzü olarak açılmaz (KR-11). Şablon motoru `trait Renderer` arkasındadır.
@@ -257,7 +257,7 @@ flowchart TD
   - **Derleme:** Ayrı bir thread'de çalışır; her değişiklikte site yeniden yüklenir (`site.toml` ve şablon değişiklikleri de geçerli olur).
   - **Yenileme:** Başarılı derleme sunulan siteyi değiştirir ve `/__tfw/events` (SSE) üzerinden `reload` olayı gönderilir. HTML yanıtlarına bunu dinleyen küçük bir script eklenir (yalnızca dev).
   - **Hata:** Hatalı derlemede son başarılı sürüm sunulmaya devam eder, hatalar terminalde gösterilir. Hiç başarılı derleme yoksa 503 sayfası sunulur; o da düzelince yenilenir.
-  - **İstekler:** `/x` → `/x/` yönlendirilir (301), bilinmeyen adres 404'tür. Yanıtlar `Cache-Control: no-store` ile gönderilir.
+  - **İstekler:** `/x` → `/x/` yönlendirilir (301), bilinmeyen adres 404'tür; sitenin 404 sayfası varsa (adresin dil klasöründeki `en/404.html`, yoksa `404.html`) o, 404 durumuyla gösterilir. Yanıtlar `Cache-Control: no-store` ile gönderilir.
   - **Bellek:** Typst önbelleği her derlemeden sonra `comemo::evict(10)` ile sınırlanır.
   - **Hata ekranı (4.3):**
     - Hatalı derlemede `/__tfw/events` üzerinden `errors` olayı gider: dosya, satır, sütun, kod satırı, uzunluk, ipuçları (JSON). Hata varken bağlanan tarayıcı da önce bunu alır.
@@ -539,6 +539,7 @@ drafts = false
 future = false
 sitemap = true                # sitemap.xml
 robots = true                 # robots.txt (static/robots.txt yoksa)
+not_found = true              # gömülü 404.html (content/404.typ ya da static/404.html yoksa)
 
 [images]                      # sayfalardaki JPEG/PNG görseller (KR-12)
 widths = [480, 800, 1200, 1600, 2000]
@@ -571,7 +572,7 @@ Kurallar (`crates/tfw-site/src/config.rs`):
 - **`theme`:** `themes/` altında bir klasör adıdır (harf, rakam, `-`, `_`).
 - **Menü:** Her bağlantı `/` ile başlar ya da mutlak bir URL'dir.
 - **Taksonomiler:** `[taxonomies]` yoksa `tags` ve `categories` vardır. Varsa yalnızca orada yazılanlar vardır. Her taksonomi `feed` ve `paginate` (terim sayfaları için, en az 1) alabilir: `tags = { paginate = 20 }`.
-- **`[build]`:** Varsayılanlar: `minify = true`, `pdf = false`, `search = true`, `og_images = false`, `drafts = false`, `future = false`, `sitemap = true`, `robots = true`.
+- **`[build]`:** Varsayılanlar: `minify = true`, `pdf = false`, `search = true`, `og_images = false`, `drafts = false`, `future = false`, `sitemap = true`, `robots = true`, `not_found = true`.
 - **`[images]`:** `widths` 16–8192 piksel arasıdır (sıralanır, tekrarlar atılır); `quality` 1–100'dür.
 - **`author`:** İsteğe bağlıdır, boş olamaz. Kendi `author`'ı olmayan sayfaların yazarıdır. Yoksa yazar gereken yerlerde (beslemeler, Open Graph, JSON-LD) site başlığı yazılır.
 - **`[feeds]`:** `formats` `atom`, `rss`, `json`'dan en az birini içerir (varsayılan üçü de); `limit` en az 1'dir (varsayılan 20).
@@ -611,6 +612,9 @@ Kurallar (`crates/tfw-site/src/config.rs`):
   - Frontmatter'daki `slug` dosyanın URL parçasının yerine geçer.
   - Zaten URL'ye uygun olmalıdır. Uygun değilse hata, uygun biçimi önerir (`Not OK` → `not-ok`).
   - `index.typ` içinde kullanılamaz; klasörün adı değiştirilmelidir.
+- **404 sayfası (5.5):** `content/404.typ` → `/404.html`, dil klasöründe `content/en/404.typ` → `/en/404.html` (sunucuların bilinmeyen adreste gösterdiği dosya). Bu sayfada `slug` hatadır; sayfa her zaman `noindex`'tir, site haritasına, koleksiyona ve JSON-LD'ye girmez.
+  - Varsayılan dilde 404 sayfası yoksa, `static/404.html` de yoksa ve `[build] not_found` açıksa gömülü `404.html` şablonuyla bir sayfa üretilir: başlık ve metin Türkçe (`tr`) ya da İngilizce, ana sayfaya bağlantı. Diğer diller için kendi `404.typ`'leri yazılır (dil bazında metinler 6.1'de).
+  - Sayfa her adreste gösterileceği için bağlantıları kök göreli olmalıdır; tfw'nin ürettiği bütün bağlantılar zaten öyledir.
 - **Çakışma:** Aynı URL'yi alan sayfalar hata verir; hepsi listelenir (ör. `haberler.typ` ile `haberler/index.typ`, `a b.typ` ile `a-b.typ`).
 - **Klasör tarama:**
   - Klasörler ad sırasıyla okunur; sonuç her makinede aynıdır.
@@ -746,6 +750,10 @@ Kurallar:
   - `draft`, `noindex` mantıksal değer (bool), `weight` tam sayı olmalıdır.
   - `tags`, `categories`, `aliases`, `author` metin dizisi olmalıdır. Tek bir metin, tek elemanlı dizi sayılır. Böylece `("a")` yazımındaki yaygın Typst tuzağı da sorun çıkarmaz.
   - Değeri `none` olan tanınan alan yazılmamış sayılır.
+- `aliases` (5.5): sayfanın eski adresleri; `canonical` gibi `base_url`'e göre site yolları (`/eski/yazi/` ya da `/eski/yazi.html`). Dil öneki eklenmez. Son parçasında nokta olmayan yol `/` ile biter (`/eski` → `/eski/`). `/` ile başlamayan, `//`, `.`/`..` parçası, boş parça, boşluk, `?`, `#`, `\` ya da `"` içeren yol ve sayfanın kendi adresi hatadır.
+  - Her takma ad için küçük bir HTML sayfası üretilir: `<meta http-equiv="refresh" content="0; url=…">`, `rel="canonical"` ve `noindex`, tam adresle bağlantı. Site haritasına girmez.
+  - Bütün takma adlar ayrıca sitenin kökündeki `_redirects.caddy` dosyasına `redir /eski/yazi/ /yeni/yazi/ permanent` satırları olarak yazılır (`base_url`'in yoluyla); Caddyfile (5.8) bunu içe aktarır ve gerçek 301 verir. Takma ad yoksa dosya yoktur.
+  - Takma adın yolunda başka bir çıktı varsa (sayfa, `static/` dosyası) çıktı çakışması hatasıdır, iki kaynak da adlandırılır.
 - `author` (5.4): yazarın ya da yazarların adı (`author: "Ada"`, `author: ("Ada", "Can")`). Adların başındaki ve sonundaki boşluk atılır; boş ad hatadır. Yoksa sayfanın yazarı `site.toml`'daki `author`'dır.
 - Serbest alanlar olduğu gibi JSON'a çevrilir:
   - `none` → `null`; mantıksal değer, sayı ve metin aynı kalır.
@@ -1111,3 +1119,4 @@ Her faz kendi içinde küçük adımlara bölünür (ayrıntı: `PLAN.md`). Her 
 | 0.13 | 03.12.2026 | Yazı başına yazar (5.4a): frontmatter `author`, sayfa verisinde `authors`, beslemelerde öğe yazarları; 5.3'ün iki kararı onaylandı (alt yolda `robots.txt` yok, sayfalama sayfaları site haritasında) |
 | 0.14 | 03.12.2026 | Open Graph ve Twitter kartları (5.4b): `[seo]` (`image`, `twitter`), frontmatter `image`'ın üç biçimi, şablonlarda `page.seo` |
 | 0.15 | 03.12.2026 | JSON-LD (5.4c): ana sayfada `WebSite`, tarihli sayfada `Article`, diğerlerinde `BreadcrumbList`; şablonlarda `page.json_ld` |
+| 0.16 | 03.12.2026 | 404 sayfası ve `aliases` (5.5): `content/404.typ` → `/404.html`, gömülü `404.html`, `[build] not_found`; takma ad yönlendirme sayfaları ve `_redirects.caddy`; `tfw dev` 404 sayfasını gösterir |

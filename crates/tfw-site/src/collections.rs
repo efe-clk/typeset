@@ -200,6 +200,9 @@ pub fn build(
         let Some(source) = sources.get(&entry.path) else {
             continue;
         };
+        if crate::route::is_not_found(source) {
+            continue;
+        }
         // The nearest enclosing collection folder.
         for depth in (0..=source.dirs.len()).rev() {
             let key = (source.dirs[..depth].join("/"), source.lang.clone());

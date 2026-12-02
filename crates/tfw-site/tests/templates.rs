@@ -17,7 +17,7 @@ fn site(config: &str, files: &[(&str, &str)]) -> tempfile::TempDir {
     fs::write(
         dir.path().join("site.toml"),
         format!(
-            "schema_version = 1\ntitle = \"Site & Co\"\n{base}{config}\n[build]\nminify = false\n"
+            "schema_version = 1\ntitle = \"Site & Co\"\n{base}{config}\n[build]\nminify = false\nnot_found = false\n"
         ),
     )
     .unwrap();
