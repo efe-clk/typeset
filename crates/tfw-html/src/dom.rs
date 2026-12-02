@@ -3,7 +3,7 @@
 use crate::name::{AttrName, NameError, TagName};
 
 /// A node in an HTML document.
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
 pub enum Node {
     /// An element with attributes and children.
     Element(Element),
@@ -23,7 +23,7 @@ impl From<Element> for Node {
 }
 
 /// An HTML element.
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
 pub struct Element {
     tag: TagName,
     attrs: Vec<(AttrName, String)>,

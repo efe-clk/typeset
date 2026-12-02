@@ -1,3 +1,5 @@
 /target
 dist/
 .claude/settings.local.json
+# tfw page cache (also inside test sites).
+.tfw/

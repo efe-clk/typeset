@@ -80,7 +80,10 @@ fn left_out_pages_are_counted() {
         String::from_utf8(out.stderr).unwrap(),
         "checked 2 pages: 0 errors, 0 warnings; left out: 1 drafts (--drafts), 0 future pages (--future)\n"
     );
-    let out = tfw(dir.path(), &["check", "--offline", "--drafts"]);
+    let out = tfw(
+        dir.path(),
+        &["check", "--offline", "--drafts", "--no-cache"],
+    );
     assert_eq!(
         String::from_utf8(out.stderr).unwrap(),
         "checked 2 pages: 0 errors, 0 warnings\n"

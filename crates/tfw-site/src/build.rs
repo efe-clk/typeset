@@ -15,6 +15,8 @@ pub struct Build {
     pub warnings: Vec<Diagnostic>,
     /// Drafts and future pages that were left out.
     pub excluded: Vec<ExcludedPage>,
+    /// How many pages came from the page cache.
+    pub cached: u64,
 }
 
 impl Build {
@@ -47,6 +49,7 @@ impl Site {
             errors,
             warnings: compilation.warnings,
             excluded: compilation.excluded,
+            cached: compilation.cached,
         }
     }
 }

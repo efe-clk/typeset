@@ -12,6 +12,13 @@ pub struct Compiled {
     pub output: Result<Page, Vec<Diagnostic>>,
     /// Warnings, also present when compilation failed.
     pub warnings: Vec<Diagnostic>,
+    /// The files the page read; only filled when compilation succeeded.
+    pub dependencies: Vec<Dependency>,
+    /// Whether the page read the site settings (`site` of `@tfw/web`).
+    pub read_site: bool,
+    /// Whether the page asked for the current date; its result can change
+    /// without any file changing.
+    pub used_today: bool,
     /// Whether the page used data about the site's pages (`page()` or
     /// `pages()` of `@tfw/web`). Such a page has to be compiled again once
     /// the site index is complete.
@@ -48,8 +55,22 @@ pub struct Asset {
     pub data: std::sync::Arc<[u8]>,
 }
 
+/// A file a page read while compiling.
+#[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord, serde::Serialize, serde::Deserialize)]
+pub struct Dependency {
+    /// Where the file is on disk.
+    pub path: std::path::PathBuf,
+    /// [`content_hash`] of what was read.
+    pub hash: String,
+}
+
+/// A hash of file contents, to see whether a file changed (BLAKE3, hex).
+pub fn content_hash(bytes: &[u8]) -> String {
+    blake3::hash(bytes).to_hex().to_string()
+}
+
 /// How severe a diagnostic is.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
 pub enum Severity {
     /// Compilation failed.
     Error,
@@ -58,7 +79,7 @@ pub enum Severity {
 }
 
 /// An error or warning, with its position in the source if known.
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
 pub struct Diagnostic {
     /// Error or warning.
     pub severity: Severity,
@@ -83,7 +104,7 @@ impl Diagnostic {
 }
 
 /// A position in a source file.
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
 pub struct SourceLocation {
     /// The file: a path relative to the project root such as `content/a.typ`,
     /// or `@preview/name:1.0.0/lib.typ` for package files.

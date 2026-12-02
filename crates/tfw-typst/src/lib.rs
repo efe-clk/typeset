@@ -15,7 +15,9 @@ mod sandbox;
 mod tfw_pkg;
 mod world;
 
-pub use diag::{Asset, Compiled, Diagnostic, Page, Severity, SourceLocation};
+pub use diag::{
+    Asset, Compiled, Dependency, Diagnostic, Page, Severity, SourceLocation, content_hash,
+};
 pub use highlight::{highlight_css, highlight_themes};
 pub use packages::PackageOptions;
 pub use world::{Environment, EnvironmentError, EnvironmentOptions, SiteData};

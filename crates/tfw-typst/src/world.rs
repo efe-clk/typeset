@@ -5,10 +5,11 @@
 //! per-page view that only adds which file is the main file. This lets pages
 //! compile in parallel while sharing every loaded file and font.
 
+use std::collections::HashSet;
 use std::io;
 use std::path::{Path, PathBuf};
-use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::{Arc, Mutex};
 
 use typst_kit::datetime::Time;
 use typst_kit::files::{FileLoader, FileStore};
@@ -78,7 +79,9 @@ pub struct Environment {
     library: LazyHash<Library>,
     fonts: FontStore,
     files: FileStore<Loader>,
+    packages: Arc<Packages>,
     time: Time,
+    fingerprint: String,
 }
 
 impl Environment {
@@ -104,9 +107,10 @@ impl Environment {
         }
         fonts.extend(typst_kit::fonts::embedded());
 
+        let packages = Arc::new(Packages::new(&options.packages));
         let loader = Loader {
             project: root.clone(),
-            packages: Packages::new(&options.packages),
+            packages: packages.clone(),
         };
 
         Ok(Self {
@@ -114,7 +118,9 @@ impl Environment {
             library: LazyHash::new(crate::routines::library()),
             fonts,
             files: FileStore::new(loader),
+            packages,
             time,
+            fingerprint: fingerprint(options),
         })
     }
 
@@ -122,12 +128,97 @@ impl Environment {
     pub fn root(&self) -> &Path {
         self.root.path()
     }
+
+    /// Identifies everything besides a page's own files that decides how it
+    /// compiles: this program, its fonts and where packages come from. A
+    /// cached page is valid only for the same fingerprint.
+    pub fn fingerprint(&self) -> &str {
+        &self.fingerprint
+    }
+
+    /// Where a file the World served lives on disk, if it does (not for the
+    /// built-in `@tfw` packages).
+    pub(crate) fn real_path(&self, id: FileId) -> Option<PathBuf> {
+        let root = match id.root() {
+            VirtualRoot::Project => self.root.path().to_owned(),
+            VirtualRoot::Package(spec) if spec.namespace == crate::tfw_pkg::NAMESPACE => {
+                return None;
+            }
+            VirtualRoot::Package(spec) => self.packages.obtain(spec).ok()?.path().to_owned(),
+        };
+        id.vpath().realize(&root).ok()
+    }
+
+    /// The bytes the World serves for `id`.
+    pub(crate) fn bytes(&self, id: FileId) -> Option<Bytes> {
+        self.files.file(id).ok()
+    }
+}
+
+/// See [`Environment::fingerprint`]. The program is identified by its
+/// version and its executable's size and modification time, so a rebuilt
+/// `tfw` never uses pages cached by an older one.
+fn fingerprint(options: &EnvironmentOptions) -> String {
+    let mut hasher = blake3::Hasher::new();
+    let mut add = |text: &str| {
+        hasher.update(text.as_bytes());
+        hasher.update(b"\0");
+    };
+    add("tfw page cache 1");
+    add(env!("CARGO_PKG_VERSION"));
+    let stamp = |path: &Path| {
+        std::fs::metadata(path).ok().map(|meta| {
+            let modified = meta
+                .modified()
+                .ok()
+                .and_then(|time| time.duration_since(std::time::UNIX_EPOCH).ok())
+                .map_or(0, |time| time.as_nanos());
+            format!("{}:{modified}", meta.len())
+        })
+    };
+    if let Some(exe) = std::env::current_exe().ok().and_then(|exe| stamp(&exe)) {
+        add(&exe);
+    }
+    add(&format!("system fonts: {}", options.system_fonts));
+    for dir in &options.font_dirs {
+        let mut files = Vec::new();
+        list_files(dir, &mut files);
+        files.sort();
+        for file in files {
+            add(&format!(
+                "{}={}",
+                file.display(),
+                stamp(&file).unwrap_or_default()
+            ));
+        }
+    }
+    for dir in &options.packages.dirs {
+        add(&format!("packages: {}", dir.display()));
+    }
+    if let Some(cache) = &options.packages.cache {
+        add(&format!("package cache: {}", cache.display()));
+    }
+    hasher.finalize().to_hex().to_string()
+}
+
+fn list_files(dir: &Path, out: &mut Vec<PathBuf>) {
+    let Ok(entries) = std::fs::read_dir(dir) else {
+        return;
+    };
+    for entry in entries.flatten() {
+        let path = entry.path();
+        if path.is_dir() {
+            list_files(&path, out);
+        } else {
+            out.push(path);
+        }
+    }
 }
 
 /// Loads project files from the sandboxed root and package files from packages.
 struct Loader {
     project: SandboxRoot,
-    packages: Packages,
+    packages: Arc<Packages>,
 }
 
 impl FileLoader for Loader {
@@ -149,6 +240,12 @@ pub(crate) struct PageWorld<'a> {
     data: &'a SiteData,
     /// Whether the page read `page.json` or `index.json`.
     read_index: AtomicBool,
+    /// Whether the page read `site.json`.
+    read_site: AtomicBool,
+    /// Whether the page asked for the current date.
+    used_today: AtomicBool,
+    /// The files the page read.
+    accessed: Mutex<HashSet<FileId>>,
 }
 
 impl<'a> PageWorld<'a> {
@@ -163,12 +260,46 @@ impl<'a> PageWorld<'a> {
             main,
             data,
             read_index: AtomicBool::new(false),
+            read_site: AtomicBool::new(false),
+            used_today: AtomicBool::new(false),
+            accessed: Mutex::new(HashSet::new()),
         })
     }
 
     /// Whether the page used data that depends on other pages.
     pub(crate) fn read_index(&self) -> bool {
         self.read_index.load(Ordering::Relaxed)
+    }
+
+    /// Whether the page read the site settings (`site` in `@tfw/web`).
+    pub(crate) fn read_site(&self) -> bool {
+        self.read_site.load(Ordering::Relaxed)
+    }
+
+    /// Whether the page asked for the current date.
+    pub(crate) fn used_today(&self) -> bool {
+        self.used_today.load(Ordering::Relaxed)
+    }
+
+    /// The files the page read, with where they are and a hash of what was
+    /// read, in path order. The built-in `@tfw` packages are left out: they
+    /// belong to this program.
+    pub(crate) fn dependencies(&self) -> Vec<crate::diag::Dependency> {
+        let accessed = self.accessed.lock().expect("not poisoned");
+        let mut deps: Vec<crate::diag::Dependency> = accessed
+            .iter()
+            .filter_map(|&id| {
+                let path = self.env.real_path(id)?;
+                let bytes = self.env.bytes(id)?;
+                Some(crate::diag::Dependency {
+                    path,
+                    hash: crate::diag::content_hash(&bytes),
+                })
+            })
+            .collect();
+        deps.sort_by(|a, b| a.path.cmp(&b.path));
+        deps.dedup();
+        deps
     }
 
     /// The site data files of `@tfw/web`, which differ from page to page.
@@ -185,7 +316,9 @@ impl<'a> PageWorld<'a> {
             "data/index.json" => &self.data.index,
             _ => return None,
         };
-        if !id.vpath().get_without_slash().ends_with("site.json") {
+        if id.vpath().get_without_slash().ends_with("site.json") {
+            self.read_site.store(true, Ordering::Relaxed);
+        } else {
             self.read_index.store(true, Ordering::Relaxed);
         }
         Some(Bytes::new(Json(text.clone())))
@@ -237,13 +370,17 @@ impl World for PageWorld<'_> {
     }
 
     fn source(&self, id: FileId) -> FileResult<Source> {
+        self.accessed.lock().expect("not poisoned").insert(id);
         self.env.files.source(id)
     }
 
     fn file(&self, id: FileId) -> FileResult<Bytes> {
         match self.data_file(id) {
             Some(bytes) => Ok(bytes),
-            None => self.env.files.file(id),
+            None => {
+                self.accessed.lock().expect("not poisoned").insert(id);
+                self.env.files.file(id)
+            }
         }
     }
 
@@ -252,6 +389,7 @@ impl World for PageWorld<'_> {
     }
 
     fn today(&self, offset: Option<Duration>) -> Option<Datetime> {
+        self.used_today.store(true, Ordering::Relaxed);
         self.env.time.today(offset)
     }
 }

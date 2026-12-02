@@ -94,6 +94,9 @@ fn show(event: Event<'_>, open: bool) {
                 build.errors.len(),
                 build.warnings.len()
             );
+            if build.cached > 0 {
+                line += &format!(", {} pages from the cache", build.cached);
+            }
             if drafts > 0 {
                 line += &format!(", {drafts} drafts left out");
             }

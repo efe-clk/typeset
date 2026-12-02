@@ -188,3 +188,57 @@ fn svg_definitions_are_not_repeated_on_a_page() {
         assert!(unique.contains(&id), "missing definition {id}");
     }
 }
+
+#[test]
+fn dependencies_are_recorded() {
+    let dir = tempfile::tempdir().unwrap();
+    fs::write(
+        dir.path().join("main.typ"),
+        "#import \"lib.typ\": x\n#x #image(\"dot.svg\", alt: \"Dot\")",
+    )
+    .unwrap();
+    fs::write(dir.path().join("lib.typ"), "#let x = [Hi]").unwrap();
+    let svg = r#"<svg xmlns="http://www.w3.org/2000/svg" width="1" height="1"></svg>"#;
+    fs::write(dir.path().join("dot.svg"), svg).unwrap();
+    fs::write(dir.path().join("unused.typ"), "").unwrap();
+    let mut options = EnvironmentOptions::new(dir.path());
+    options.packages = PackageOptions {
+        dirs: vec![],
+        cache: None,
+        online: false,
+    };
+    let env = Environment::new(&options).unwrap();
+    let compiled = env.compile_page(Path::new("main.typ"));
+    assert!(compiled.output.is_ok());
+    let root = fs::canonicalize(dir.path()).unwrap();
+    let paths: Vec<_> = compiled
+        .dependencies
+        .iter()
+        .map(|dep| dep.path.strip_prefix(&root).unwrap().to_owned())
+        .collect();
+    assert_eq!(
+        paths,
+        [
+            Path::new("dot.svg"),
+            Path::new("lib.typ"),
+            Path::new("main.typ")
+        ]
+    );
+    assert_eq!(
+        compiled.dependencies[0].hash,
+        tfw_typst::content_hash(svg.as_bytes())
+    );
+    assert!(!compiled.used_today && !compiled.read_site && !compiled.read_index);
+    assert!(!env.fingerprint().is_empty());
+
+    fs::write(
+        dir.path().join("main.typ"),
+        "#import \"@tfw/web:0.1.0\": site\n#datetime.today().year()",
+    )
+    .unwrap();
+    let env = Environment::new(&options).unwrap();
+    let compiled = env.compile_page(Path::new("main.typ"));
+    assert!(compiled.used_today && compiled.read_site);
+    // The built-in package is part of tfw, not a dependency.
+    assert_eq!(compiled.dependencies.len(), 1);
+}

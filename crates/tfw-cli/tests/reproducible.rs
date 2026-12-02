@@ -24,6 +24,8 @@ fn build(out: &Path, extra: &[&str]) -> BTreeMap<String, Vec<u8>> {
         .arg("--out")
         .arg(out)
         .arg("--offline")
+        // Clean builds; the cache is tested on a copy of the blog.
+        .arg("--no-cache")
         .args(extra)
         .env("SOURCE_DATE_EPOCH", NOW)
         .env("NO_COLOR", "1")

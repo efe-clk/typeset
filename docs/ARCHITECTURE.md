@@ -331,13 +331,25 @@ erDiagram
 | `Collection` | `name`, `path`, `sort_by`, `paginate`, `template`, `feed: bool`, `pages` |
 | `Taxonomy` / `Term` | `name`, `slug`, `pages`, `feed: bool` |
 | `Asset` | `logical_path`, `published_path`, `hash`, `variants` (boyut/biçim) |
-| `CacheEntry` | `key` (blake3), `deps` [(yol, hash)], `index_deps` [koleksiyon adları], `result` |
+| `CacheEntry` (`cache.rs`) | `format`, ortam parmak izi, kaynak yolu, `site` özeti (okunduysa), `dependencies` [(diskteki yol, BLAKE3)], gövde DOM'u, dosyalar, frontmatter (JSON), uyarılar |
 
 ### 8.2 Depolama ve yaşam döngüsü
 
 - **Kaynak:** Proje klasörü (git).
 - **Çıktı:** `dist/`. Her derlemede atomik olarak yazılır: önce `dist.tmp/`, sonra yer değiştirme. Yarım kalmış bir derleme yayınlanmaz.
-- **Önbellek:** `.tfw/cache/` (gitignore'da). Dosya başına `postcard` ile kodlanmış kayıtlar. Anahtar: `blake3(tfw sürümü + typst sürümü + yapılandırma özeti + sayfa kaynağı)`. Sürüm damgası değişince önbellek bütünüyle geçersiz sayılır. Bozuk kayıt sessizce yok sayılır ve yeniden derlenir (önbellek asla doğruluğu etkilemez).
+- **Önbellek (4.4):**
+  - **Yer ve biçim:** `.tfw/cache/pages/` (gitignore'da). Sayfa başına bir kayıt; `postcard` ile kodlanır. Dosya adı kaynak yolunun özetidir.
+  - **Bağımlılık kaydı:** `tfw-typst` derleme sırasında sayfanın okuduğu her dosyayı (kaynak, görsel, paket dosyası) diskteki yolu ve içeriğin BLAKE3 özetiyle kaydeder. Gömülü `@tfw` paketi programın parçasıdır, kaydedilmez.
+  - **Kayıt kullanılma koşulları:**
+    - Ortam parmak izi aynı olmalıdır: `tfw` sürümü, çalıştırılabilir dosyanın boyutu ve değişme zamanı (yeniden derlenen `tfw` eski kayıtları kullanmaz), font klasörlerindeki dosyalar, sistem fontu seçeneği ve paket klasörleri.
+    - Kaydedilen her dosyanın içeriği aynı olmalıdır (her dosya derleme başına bir kez özetlenir).
+    - Sayfa `site` verisini okuduysa, o veri de aynı olmalıdır. Böylece `site.toml` değişince yalnızca `site`'ı okuyan sayfalar yeniden derlenir.
+  - **Hiç kaydedilmeyenler:**
+    - Başka sayfaların verisini okuyan sayfalar (`page()`, `pages()`, `collection()`, `terms()`); bunlar her seferinde derlenir.
+    - Bugünün tarihini soran sayfalar.
+    - Hata veren sayfalar.
+  - **Bozuk kayıt:** Bozuk ya da eski kayıt sessizce yok sayılır ve sayfa yeniden derlenir; yazma hataları da derlemeyi etkilemez. Kayıtlar yan dosyaya yazılıp yeniden adlandırılır.
+  - **Kullanım:** `tfw build`, `tfw check` ve `tfw dev` önbelleği kullanır; `--no-cache` kapatır. Özette önbellekten gelen sayfa sayısı gösterilir. Önbellek bir derlemeyi hızlandırabilir, asla değiştiremez (4.5'te test edilir).
 - **Paketler:** typst-kit önbelleği (`~/.cache/typst/packages`) veya `vendor/packages/` (`tfw vendor` ile, çevrimdışı/Docker için).
 - **Şema sürümleme:** `site.toml` içinde `schema_version = 1`. Kırıcı değişiklikte `tfw migrate` dosyayı yeni şemaya çevirir. `@tfw/web` paketi semver ile sürümlenir.
 
@@ -457,7 +469,7 @@ sequenceDiagram
 
 ```text
 tfw new <klasör> [--lang tr]        Yeni site iskeleti (Türkçe ya da İngilizce örnek metinler)
-tfw build [--root] [--env] [--drafts] [--future] [--base-url <url>] [--out dist] [--offline] [-j N] [--format human|json]
+tfw build [--root] [--env] [--drafts] [--future] [--base-url <url>] [--out dist] [--offline] [--no-cache] [-j N] [--format human|json]
 tfw dev [--port 1111] [--host 127.0.0.1] [--open] [--root] [--env] [--drafts] [--future] [--offline] [-j N]
 tfw check [--root] [--env] [--drafts] [--future] [--offline] [-j N] [--external]   Bütün sayfaları derler, bağlantıları ve erişilebilirliği denetler, yazmaz
 tfw new-page <yol> [--collection] [--root]   Frontmatter'lı yeni sayfa (taslak) ya da koleksiyon

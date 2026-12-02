@@ -15,6 +15,7 @@ tfw-html.workspace = true
 tfw-typst.workspace = true
 tfw-assets.workspace = true
 minijinja.workspace = true
+postcard.workspace = true
 percent-encoding.workspace = true
 rayon.workspace = true
 scraper.workspace = true

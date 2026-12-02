@@ -48,6 +48,10 @@ pub(crate) struct SiteArgs {
     /// How many pages to compile at once. Defaults to the number of CPU cores.
     #[arg(long, short)]
     jobs: Option<usize>,
+
+    /// Compile every page, without the page cache in `.tfw/cache/`.
+    #[arg(long)]
+    no_cache: bool,
 }
 
 #[derive(Debug, clap::Args)]
@@ -101,6 +105,7 @@ pub(crate) fn site_options(
         system_fonts: args.system_fonts,
         now,
         jobs: args.jobs,
+        cache: !args.no_cache,
     };
     Ok((root, options))
 }
@@ -141,6 +146,9 @@ fn run(args: &SiteArgs, out: Option<&PathBuf>) -> ExitCode {
             .filter(|page| page.reason == reason)
             .count()
     };
+    if build.cached > 0 {
+        summary += &format!(" ({} from the cache)", build.cached);
+    }
     let (drafts, future) = (count(Exclusion::Draft), count(Exclusion::Future));
     if drafts + future > 0 {
         summary +=

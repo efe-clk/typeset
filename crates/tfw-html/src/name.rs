@@ -20,7 +20,8 @@ impl fmt::Display for NameError {
 impl std::error::Error for NameError {}
 
 /// A tag name such as `p`, `my-element` or (inside SVG) `clipPath`.
-#[derive(Debug, Clone, PartialEq, Eq, Hash)]
+#[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Serialize, serde::Deserialize)]
+#[serde(try_from = "String", into = "String")]
 pub struct TagName(String);
 
 impl TagName {
@@ -46,7 +47,8 @@ impl TagName {
 }
 
 /// An attribute name such as `href`, `aria-label` or (inside SVG) `viewBox`.
-#[derive(Debug, Clone, PartialEq, Eq, Hash)]
+#[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Serialize, serde::Deserialize)]
+#[serde(try_from = "String", into = "String")]
 pub struct AttrName(String);
 
 impl AttrName {
@@ -67,6 +69,35 @@ impl AttrName {
     /// The name as a string.
     pub fn as_str(&self) -> &str {
         &self.0
+    }
+}
+
+// Conversions for (de)serialization; names are validated again when read.
+impl TryFrom<String> for TagName {
+    type Error = NameError;
+
+    fn try_from(name: String) -> Result<Self, NameError> {
+        Self::new(name)
+    }
+}
+
+impl From<TagName> for String {
+    fn from(name: TagName) -> Self {
+        name.0
+    }
+}
+
+impl TryFrom<String> for AttrName {
+    type Error = NameError;
+
+    fn try_from(name: String) -> Result<Self, NameError> {
+        Self::new(name)
+    }
+}
+
+impl From<AttrName> for String {
+    fn from(name: AttrName) -> Self {
+        name.0
     }
 }
 

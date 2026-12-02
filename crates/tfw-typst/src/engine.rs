@@ -44,9 +44,17 @@ impl Environment {
                 ))]),
                 warnings: Vec::new(),
                 read_index: false,
+                dependencies: Vec::new(),
+                read_site: false,
+                used_today: false,
             };
         };
         let Warned { output, warnings } = compile(&world);
+        let dependencies = if output.is_ok() {
+            world.dependencies()
+        } else {
+            Vec::new()
+        };
         Compiled {
             output: output
                 .map(|doc| Page {
@@ -57,6 +65,9 @@ impl Environment {
                 .map_err(|errors| diag::convert(&world, errors)),
             warnings: diag::convert(&world, warnings),
             read_index: world.read_index(),
+            dependencies,
+            read_site: world.read_site(),
+            used_today: world.used_today(),
         }
     }
 }

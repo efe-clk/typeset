@@ -58,6 +58,9 @@ minijinja = { version = "3.1", features = ["serde", "json", "loop_controls", "pr
 # Percent-decoding of URLs in the link check (already used by `url`).
 percent-encoding = "2.3"
 rayon = "1.10"
+# The page cache (.tfw/cache): compact binary records and content hashes.
+postcard = { version = "1.1", default-features = false, features = ["use-std"] }
+blake3 = "1.8"
 roxmltree = "0.21"
 serde = { version = "1", features = ["derive"] }
 # Frontmatter as JSON; `preserve_order` keeps fields in the order written.

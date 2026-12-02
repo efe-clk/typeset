@@ -13,6 +13,7 @@ use rayon::prelude::*;
 use serde::Serialize;
 use tfw_typst::{Diagnostic, Environment, EnvironmentError, EnvironmentOptions, SiteData};
 
+use crate::cache::{Cache, Details};
 use crate::collections::{self, Collection, CollectionDef};
 use crate::config::{Config, ConfigError, LoadOptions};
 use crate::discover::{Content, DiscoverError, Source, discover};
@@ -36,6 +37,8 @@ pub struct SiteOptions {
     pub now: Option<i64>,
     /// How many pages to compile at once; `None` uses every CPU core.
     pub jobs: Option<usize>,
+    /// Use the page cache in `.tfw/cache/` (see [`crate::cache`]).
+    pub cache: bool,
 }
 
 /// Why a site could not be loaded.
@@ -78,6 +81,7 @@ pub struct Site {
     templates: Templates,
     collection_defs: Vec<CollectionDef>,
     jobs: Option<usize>,
+    use_cache: bool,
     /// The current time in UTC, `YYYY-MM-DDTHH:MM:SS`, for future pages.
     now: String,
 }
@@ -141,6 +145,8 @@ pub struct Compilation {
     pub taxonomies: Vec<Taxonomy>,
     /// Files the pages use, each once, in URL order.
     pub assets: Vec<SiteAsset>,
+    /// How many pages came from the page cache instead of being compiled.
+    pub cached: u64,
     /// Pages left out: drafts and future pages, unless included.
     pub excluded: Vec<ExcludedPage>,
     /// Errors of all pages; if any, the site must not be published.
@@ -201,6 +207,7 @@ impl Site {
             templates,
             collection_defs,
             jobs: options.jobs,
+            use_cache: options.cache,
             now: utc_timestamp(options.now.unwrap_or_else(|| {
                 std::time::SystemTime::now()
                     .duration_since(std::time::UNIX_EPOCH)
@@ -243,6 +250,10 @@ impl Site {
     fn compile_passes(&self) -> Compilation {
         let config = &self.config;
         let site = data::site(config);
+        let cache = self
+            .use_cache
+            .then(|| Cache::new(&self.root, self.env.fingerprint(), &site));
+        let cache = cache.as_ref();
         let sources = &self.content.pages;
 
         // Pass 1.
@@ -267,7 +278,7 @@ impl Site {
                     page,
                     index: index.clone(),
                 };
-                self.compile_page(source, &data)
+                self.compile_page(source, &data, cache)
             })
             .collect();
 
@@ -305,7 +316,7 @@ impl Site {
                     page: data::entry(entry, config).to_string().into(),
                     index: index.clone(),
                 };
-                (i, self.compile_page(source, &data))
+                (i, self.compile_page(source, &data, cache))
             })
             .collect();
         for (i, mut result) in second {
@@ -427,6 +438,7 @@ impl Site {
                 .collect(),
             collections: groups,
             taxonomies: terms,
+            cached: cache.map_or(0, Cache::hits),
             excluded: excluded_pages
                 .into_iter()
                 .map(|(page, reason)| ExcludedPage {
@@ -456,18 +468,36 @@ impl Site {
         (future && !build.future).then_some(Exclusion::Future)
     }
 
-    fn compile_page(&self, source: &Source, data: &SiteData) -> PageResult {
-        let compiled = self.env.compile_page_with(&source.path, data);
-        let read_index = compiled.read_index;
-        let warnings = compiled.warnings;
-        let page = match compiled.output {
-            Ok(page) => page,
-            Err(errors) => {
-                return PageResult {
-                    page: Err(errors),
-                    warnings,
-                    read_index,
+    fn compile_page(&self, source: &Source, data: &SiteData, cache: Option<&Cache>) -> PageResult {
+        let (page, warnings, read_index) = match cache.and_then(|cache| cache.get(source)) {
+            // Cached pages never read the site index.
+            Some(hit) => (hit.page, hit.warnings, false),
+            None => {
+                let compiled = self.env.compile_page_with(&source.path, data);
+                let page = match compiled.output {
+                    Ok(page) => page,
+                    Err(errors) => {
+                        return PageResult {
+                            page: Err(errors),
+                            warnings: compiled.warnings,
+                            read_index: compiled.read_index,
+                        };
+                    }
                 };
+                // Pages that depend on other pages or on the date are
+                // compiled every time.
+                if let Some(cache) = cache
+                    && !compiled.read_index
+                    && !compiled.used_today
+                {
+                    let details = Details {
+                        warnings: &compiled.warnings,
+                        dependencies: &compiled.dependencies,
+                        read_site: compiled.read_site,
+                    };
+                    cache.put(source, &page, &details);
+                }
+                (page, compiled.warnings, compiled.read_index)
             }
         };
         let error = |message: String| PageResult {
