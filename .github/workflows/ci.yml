@@ -1,0 +1,53 @@
+# Quality gates on every push and pull request (see CLAUDE.md).
+#
+# Linux only for now: the repository is private, where macOS minutes count
+# ten times and Windows minutes twice (docs/ARCHITECTURE.md, V-7). The full
+# Linux/macOS/Windows matrix comes with phase 5.
+
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# A newer push to the same branch cancels the older run.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  CARGO_TERM_COLOR: always
+  # Compiling Typst needs a lot of memory; limit parallel jobs (CLAUDE.md).
+  CARGO_BUILD_JOBS: 2
+  RUSTFLAGS: -D warnings
+
+jobs:
+  gates:
+    name: Build, test, lint
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v5
+
+      # rustup installs the toolchain pinned in rust-toolchain.toml.
+      - name: Install the Rust toolchain
+        run: rustup show active-toolchain || rustup toolchain install
+
+      - uses: Swatinem/rust-cache@v2
+
+      - name: Format
+        run: cargo fmt --check
+
+      - name: Build
+        run: cargo build --all-targets --locked
+
+      - name: Test
+        run: cargo test --locked
+
+      - name: Clippy
+        run: cargo clippy --all-targets --locked -- -D warnings

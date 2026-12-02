@@ -70,7 +70,7 @@ Her adım bitince: `cargo build`, `cargo test`, `cargo clippy --all-targets -- -
 - [ ] 5.6 `tfw vendor` (çevrimdışı paketler)
 - [ ] 5.7 `examples/showcase/`: tüm özellikleri gösteren genel örnek site + `default` tema
 - [ ] 5.8 `Dockerfile` (çok aşamalı) + `Caddyfile` (sıkıştırma, önbellek başlıkları, CSP)
-- [ ] 5.9 CI: fmt, clippy, test, cargo-deny, örnek site derlemesi
+- [ ] 5.9 CI: fmt, clippy, test (Linux ✓, `.github/workflows/ci.yml`; Dependabot ✓), cargo-deny, örnek site derlemesi, Linux/macOS/Windows matrisi (önce: hata mesajlarındaki yollar Windows'ta `\` ile çıkıyor, testler `/` bekliyor; yollar her sistemde `/` ile gösterilmeli)
 - [ ] 5.10 README + Türkçe kullanım kılavuzu (`docs/`)
 - [ ] 5.11 Örnek site Docker imajıyla Coolify'da çalışır, Lighthouse ≥ 95
 
