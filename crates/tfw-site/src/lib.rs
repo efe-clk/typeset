@@ -4,7 +4,9 @@
 //! orchestrates the two-pass build and writes the output directory.
 
 pub mod config;
+mod data;
 pub mod discover;
+mod links;
 pub mod meta;
 pub mod route;
 pub mod site;

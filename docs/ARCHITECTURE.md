@@ -240,7 +240,7 @@ flowchart TD
 - **Sorumluluk:** Yazarın Typst içinden siteyle konuşması (FG-5, FG-6). `World` tarafından sanal olarak sunulan, sürümlü bir Typst paketi: `#import "@tfw/web:0.1.0": *`.
 - **Örnek API:**
   ```typst
-  #import "@tfw/web:0.1.0": site, page, collection, page-link, class, raw-html, as-svg
+  #import "@tfw/web:0.1.0": site, page, pages, collection, page-link, class, raw-html, as-svg
   #for p in collection("haberler").slice(0, 5) [
     - #page-link(p.path)[#p.title] (#p.date)
   ]
@@ -249,6 +249,23 @@ flowchart TD
   #raw-html("<iframe src=...></iframe>")             // denetlenmeden, açıkça
   #as-svg(alt: "Akış şeması")[#diagram(...)]         // zorla SVG
   ```
+- **Veri API'si (3.4):**
+  - `site`: `site.toml`'dan `title`, `base_url`, `default_lang`, `languages`, `menus`, `extra`.
+  - `pages()`: Bütün sayfalar, URL sırasıyla. Alanlar: `path`, `url`, `lang`, `title`, `date`, `updated`, `summary`, `draft`, `weight`, `translation_key`, `terms` (taksonomi başına), `frontmatter`.
+    - `path` site köküne göredir ve `/` ile başlar (`/content/haberler/ilk.typ`); doğrudan `page-link`'e verilebilir.
+    - `url` bağlantıya hazırdır ve `base_url`'in yolunu içerir (`/blog/haberler/ilk/`).
+    - `date` ve `updated` Typst `datetime` değeridir (`.display()` ile biçimlenir).
+  - `page()`: Sayfanın kendisi, `pages()` öğeleriyle aynı biçimde.
+  - `page-link(yol)[metin]`: Kaynak dosyaya bağlantı verir.
+    - Yol sayfanın klasörüne göredir (`"ilk.typ"`, `"../hakkinda.typ"`). `/` ile başlıyorsa site köküne göredir. `#parça` alabilir.
+    - Önce `<a href="tfw-page:...">` olur; derleme sonunda site motoru bunu hedefin son URL'sine çevirir (hedefin `slug`'ı da hesaba katılır).
+    - Olmayan sayfaya bağlantı hata verir. Metin verilmezse yol gösterilir.
+  - `collection(ad)`: koleksiyon kurallarıyla birlikte 3.6'da gelir.
+- **İki geçiş:**
+  - Geçiş 1'de veri geçicidir: indeks bütün sayfaların yolunu, dilini ve `slug` öncesi URL'sini içerir, frontmatter alanları `none`'dır.
+  - Yalnızca `page()` ya da `pages()` çağıran sayfalar (Typst tarafında hangi veri dosyasının okunduğu izlenir) geçiş 2'de, geçiş 1'den kurulan indeksle yeniden derlenir. `site`, `class` gibi araçlar yeniden derleme gerektirmez.
+  - Geçiş 1'de veri eksik olduğu için hata veren bir sayfa geçiş 2'de yeniden denenir. Böyle bir sayfa, öteki sayfaların gördüğü indekste yer almaz.
+  - Frontmatter'ı iki geçiş arasında değişen sayfa hata verir (frontmatter site verisini kullanamaz, döngü olur).
 - **İç yapı:** Veriler paketin sanal JSON dosyalarından okunur (`index/haberler.json`, `page.json`, `site.json`). İşaretleme (sınıf, ham HTML, SVG zorlama), Typst'in kararlı **etiket (label)** mekanizmasıyla yapılır: `[#block(body)#label("tfw-class:uyari")]`. Dönüştürücü bu etiketleri tanır. Typst'in iç API'sine dokunmaz.
   - Paket dosyaları `crates/tfw-typst/src/tfw_pkg/` altında, ikili dosyaya gömülüdür. `@tfw` ad alanı ayrılmıştır: diskte ya da internette aranmaz, `vendor/` ile ezilemez.
   - Ayrılmış etiketler:

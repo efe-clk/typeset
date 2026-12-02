@@ -42,9 +42,9 @@ Her adım bitince: `cargo build`, `cargo test`, `cargo clippy --all-targets -- -
 - [x] 3.1 `site.toml` şeması, ortam profilleri, yapılandırma önceliği (kaynağı gösteren hatalar, bilinmeyen anahtar = hata)
 - [x] 3.2 İçerik keşfi ve URL yönlendirme (güzel URL, slug, dil klasörü/eki, çakışma denetimi); frontmatter `slug`'ının uygulanması derleme sonrası 3.3'te
 - [x] 3.3 Paralel derleme (`rayon`, `--jobs`), `slug` uygulanması, son URL'lerle çakışma denetimi, site indeksi, bütün hataların birlikte raporlanması, `tfw check` komutu
-- [ ] 3.4 `@tfw/web` veri API'si: `site`, `page`, `collection`, `page-link`; ikinci geçiş (yalnızca indeksi okuyan sayfalar gerçek indeksle yeniden derlenir)
+- [x] 3.4 `@tfw/web` veri API'si: `site`, `page()`, `pages()`, `page-link` (kırık bağlantı = hata); ikinci geçiş (yalnızca indeksi okuyan sayfalar yeniden derlenir); `collection()` → 3.6
 - [ ] 3.5 Şablonlar (minijinja), tema klasörü, site dosyalarının temayı ezmesi
-- [ ] 3.6 Koleksiyonlar, sıralama, sayfalama
+- [ ] 3.6 Koleksiyonlar, sıralama, sayfalama; `@tfw/web` `collection(ad)`
 - [ ] 3.7 Taksonomiler (etiket, kategori) ve terim sayfaları
 - [ ] 3.8 Taslaklar ve ileri tarihli yazılar
 - [ ] 3.9 IR geçişleri: anchor, dipnot, görsel, bağlantı, dış bağlantı, SVG glif tanımlarının sayfa içinde tekilleştirilmesi (şu an aynı `id` birden çok SVG'de tekrarlanabiliyor)

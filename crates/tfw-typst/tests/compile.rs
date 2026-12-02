@@ -157,3 +157,17 @@ fn marks_have_no_effect_on_svg_output() {
     let out = html("#import \"@tfw/web:0.1.0\": class, as-svg\n#as-svg[#class(\"x\")[Hi]]");
     assert!(out.starts_with("<div class=\"frame\"><svg"), "{out}");
 }
+
+#[test]
+fn only_pages_using_site_data_need_a_second_pass() {
+    let marks = compile("#import \"@tfw/web:0.1.0\": class, site, page-link\n#class(\"x\")[Hi]");
+    assert!(marks.output.is_ok() && !marks.read_index);
+    let data = compile("#import \"@tfw/web:0.1.0\": pages\n#pages().len()");
+    assert!(data.read_index);
+    assert_eq!(
+        data.output
+            .map(|page| tfw_html::serialize(&page.body))
+            .unwrap(),
+        "<p>0</p>"
+    );
+}

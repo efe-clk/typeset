@@ -5,17 +5,18 @@
 //! site index is built from the frontmatters. Every problem of every page is
 //! collected; nothing stops at the first error.
 
+use std::collections::HashMap;
 use std::fmt;
-use std::path::Path;
+use std::path::{Path, PathBuf};
 
 use rayon::prelude::*;
 use serde::Serialize;
-use tfw_typst::{Diagnostic, Environment, EnvironmentError, EnvironmentOptions};
+use tfw_typst::{Diagnostic, Environment, EnvironmentError, EnvironmentOptions, SiteData};
 
 use crate::config::{Config, ConfigError, LoadOptions};
 use crate::discover::{Content, DiscoverError, Source, discover};
 use crate::meta::PageMeta;
-use crate::route;
+use crate::{data, links, route};
 
 /// How to load a site.
 #[derive(Debug, Clone, Default)]
@@ -140,15 +141,92 @@ impl Site {
         })
     }
 
-    /// Compiles every page and builds the site index.
+    /// Compiles every page in two passes and builds the site index.
+    ///
+    /// Pass 1 compiles every page with provisional site data: the index
+    /// lists all pages with their paths, languages and URLs before `slug`s,
+    /// but no frontmatter. Pass 2 compiles the pages that used `page()` or
+    /// `pages()` again, with the index built from pass 1. A page that failed
+    /// in pass 1 and used the site data gets its second chance in pass 2,
+    /// but it is missing from the index the other pages see.
     pub fn compile(&self) -> Compilation {
-        let results: Vec<PageResult> = match self.jobs {
-            Some(jobs) => match rayon::ThreadPoolBuilder::new().num_threads(jobs).build() {
-                Ok(pool) => pool.install(|| self.compile_all()),
-                Err(_) => self.compile_all(),
-            },
-            None => self.compile_all(),
-        };
+        match self.jobs.and_then(|jobs| {
+            rayon::ThreadPoolBuilder::new()
+                .num_threads(jobs)
+                .build()
+                .ok()
+        }) {
+            Some(pool) => pool.install(|| self.compile_passes()),
+            None => self.compile_passes(),
+        }
+    }
+
+    fn compile_passes(&self) -> Compilation {
+        let config = &self.config;
+        let site = data::site(config);
+        let sources = &self.content.pages;
+
+        // Pass 1.
+        let provisional: Vec<IndexEntry> = sources
+            .iter()
+            .map(|source| IndexEntry::provisional(source, config))
+            .collect();
+        let index = data::index(&provisional, config);
+        let mut results: Vec<PageResult> = sources
+            .par_iter()
+            .zip(&provisional)
+            .map(|(source, entry)| {
+                let page = data::entry(entry, config).to_string().into();
+                let data = SiteData {
+                    site: site.clone(),
+                    page,
+                    index: index.clone(),
+                };
+                self.compile_page(source, &data)
+            })
+            .collect();
+
+        // Pass 2, with the index of pass 1.
+        let first: Vec<CompiledPage> = results
+            .iter()
+            .filter_map(|result| result.page.as_ref().ok().cloned())
+            .collect();
+        let entries = SiteIndex::new(&first).pages;
+        let index = data::index(&entries, config);
+        let again: Vec<usize> = (0..results.len())
+            .filter(|&i| results[i].read_index)
+            .collect();
+        let second: Vec<(usize, PageResult)> = again
+            .par_iter()
+            .map(|&i| {
+                let source = &sources[i];
+                let path = slash_path(&source.path);
+                let entry = entries
+                    .iter()
+                    .find(|entry| entry.path == path)
+                    .unwrap_or(&provisional[i]);
+                let data = SiteData {
+                    site: site.clone(),
+                    page: data::entry(entry, config).to_string().into(),
+                    index: index.clone(),
+                };
+                (i, self.compile_page(source, &data))
+            })
+            .collect();
+        for (i, mut result) in second {
+            // The frontmatter decides the URL and the index; if it depends on
+            // the index itself, there is no consistent result.
+            if let (Ok(before), Ok(after)) = (&results[i].page, &result.page)
+                && before.page.frontmatter != after.page.frontmatter
+            {
+                result.page = Err(vec![Diagnostic::error(format!(
+                    "{}: the frontmatter changes with the site data; it must not use \
+                     `page()` or `pages()`",
+                    sources[i].path.display()
+                ))]);
+            }
+            results[i] = result;
+        }
 
         let mut pages = Vec::new();
         let mut errors = Vec::new();
@@ -172,6 +250,20 @@ impl Site {
                 .map(|conflict| Diagnostic::error(conflict.to_string())),
         );
 
+        let base = data::base_path(config);
+        let hrefs: HashMap<PathBuf, String> = pages
+            .iter()
+            .map(|page| (page.source.path.clone(), format!("{base}{}", page.url)))
+            .collect();
+        for page in &mut pages {
+            for message in links::resolve(&mut page.page.body, &page.source.path, &hrefs) {
+                errors.push(Diagnostic::error(format!(
+                    "{}: {message}",
+                    page.source.path.display()
+                )));
+            }
+        }
+
         let index = SiteIndex::new(&pages);
         Compilation {
             pages,
@@ -181,16 +273,9 @@ impl Site {
         }
     }
 
-    fn compile_all(&self) -> Vec<PageResult> {
-        self.content
-            .pages
-            .par_iter()
-            .map(|source| self.compile_page(source))
-            .collect()
-    }
-
-    fn compile_page(&self, source: &Source) -> PageResult {
-        let compiled = self.env.compile_page(&source.path);
+    fn compile_page(&self, source: &Source, data: &SiteData) -> PageResult {
+        let compiled = self.env.compile_page_with(&source.path, data);
+        let read_index = compiled.read_index;
         let warnings = compiled.warnings;
         let page = match compiled.output {
             Ok(page) => page,
@@ -198,6 +283,7 @@ impl Site {
                 return PageResult {
                     page: Err(errors),
                     warnings,
+                    read_index,
                 };
             }
         };
@@ -207,6 +293,7 @@ impl Site {
                 source.path.display()
             ))]),
             warnings: warnings.clone(),
+            read_index,
         };
         let meta = match PageMeta::new(&page.frontmatter, &self.config) {
             Ok(meta) => meta,
@@ -233,6 +320,7 @@ impl Site {
                 page,
             }),
             warnings,
+            read_index,
         }
     }
 }
@@ -240,6 +328,28 @@ impl Site {
 struct PageResult {
     page: Result<CompiledPage, Vec<Diagnostic>>,
     warnings: Vec<Diagnostic>,
+    /// Whether the page used `page()` or `pages()`.
+    read_index: bool,
+}
+
+impl IndexEntry {
+    /// What is known about a page before it is compiled.
+    fn provisional(source: &Source, config: &Config) -> Self {
+        Self {
+            path: slash_path(&source.path),
+            url: route::url(source, None, config).unwrap_or_default(),
+            lang: source.lang.clone(),
+            title: None,
+            date: None,
+            updated: None,
+            summary: None,
+            draft: false,
+            weight: 0,
+            translation_key: None,
+            terms: std::collections::BTreeMap::new(),
+            frontmatter: serde_json::Map::new(),
+        }
+    }
 }
 
 impl SiteIndex {

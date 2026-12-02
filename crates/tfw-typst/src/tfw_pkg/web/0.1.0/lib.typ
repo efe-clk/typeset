@@ -29,3 +29,53 @@
   let wrapped = if inline { box(body) } else { block(body) }
   [#wrapped#label(if alt == none { "tfw-svg" } else { "tfw-svg:" + alt })]
 }
+
+// ---------------------------------------------------------------------------
+// Site data. tfw provides it as JSON files of this package; when a page is
+// compiled on its own (`tfw render`) they are empty.
+
+// An ISO 8601 date (`2026-12-01`, `2026-12-01T09:30:00`) as a datetime.
+#let _datetime(text) = {
+  if text == none { return none }
+  let (date, time) = if text.contains("T") { text.split("T") } else { (text, none) }
+  let (year, month, day) = date.split("-").map(int)
+  if time == none {
+    datetime(year: year, month: month, day: day)
+  } else {
+    let (hour, minute, second) = time.split(":").map(int)
+    datetime(year: year, month: month, day: day, hour: hour, minute: minute, second: second)
+  }
+}
+
+// A page of the index, with `date` and `updated` as datetimes.
+#let _page(entry) = {
+  if "date" in entry { entry.date = _datetime(entry.date) }
+  if "updated" in entry { entry.updated = _datetime(entry.updated) }
+  entry
+}
+
+// The site settings from `site.toml`: `title`, `base_url`, `default_lang`,
+// `languages`, `menus`, `extra`.
+#let site = json("data/site.json")
+
+// The current page, with the same fields as the items of `pages()`.
+// Calling this compiles the page a second time, once all URLs are known.
+#let page() = _page(json("data/page.json"))
+
+// All pages of the site, in URL order: `path`, `url`, `lang`, `title`,
+// `date`, `updated`, `summary`, `draft`, `weight`, `translation_key`,
+// `terms` (per taxonomy) and `frontmatter`. Calling this compiles the page a
+// second time, once all pages are known.
+#let pages() = json("data/index.json").pages.map(_page)
+
+// A link to another page, by its source file: relative to the current page
+// (`"first.typ"`, `"../about.typ"`) or to the site root
+// (`"/content/news/first.typ"`), optionally with a `#fragment`. tfw turns it
+// into the page's URL and reports links to pages that do not exist. Without
+// a body, the target page's title is not known here, so the path is shown.
+#let page-link(path, ..body) = {
+  assert(type(path) == str and path != "", message: "page-link: the path must be a non-empty string")
+  let body = body.pos()
+  assert(body.len() <= 1, message: "page-link: expected the path and at most one body")
+  link("tfw-page:" + path, if body.len() == 1 { body.first() } else { path })
+}

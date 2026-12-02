@@ -12,6 +12,10 @@ pub struct Compiled {
     pub output: Result<Page, Vec<Diagnostic>>,
     /// Warnings, also present when compilation failed.
     pub warnings: Vec<Diagnostic>,
+    /// Whether the page used data about the site's pages (`page()` or
+    /// `pages()` of `@tfw/web`). Such a page has to be compiled again once
+    /// the site index is complete.
+    pub read_index: bool,
 }
 
 /// A compiled page.

@@ -10,7 +10,13 @@ fn site(config: &str, pages: &[(&str, &str)]) -> tempfile::TempDir {
     let dir = tempfile::tempdir().unwrap();
     fs::write(
         dir.path().join("site.toml"),
-        format!("schema_version = 1\ntitle = \"T\"\nbase_url = \"https://example.com\"\n{config}"),
+        if config.contains("base_url") {
+            format!("schema_version = 1\ntitle = \"T\"\n{config}")
+        } else {
+            format!(
+                "schema_version = 1\ntitle = \"T\"\nbase_url = \"https://example.com\"\n{config}"
+            )
+        },
     )
     .unwrap();
     fs::create_dir_all(dir.path().join("content")).unwrap();
@@ -220,4 +226,165 @@ fn results_do_not_depend_on_parallelism() {
     };
     assert_eq!(html(&one), html(&many));
     assert_eq!(one.index, many.index);
+}
+
+const IMPORT: &str = "#import \"@tfw/web:0.1.0\": site, page, pages, page-link\n";
+
+/// The HTML body of the page compiled from `content/<path>`.
+fn body(compilation: &tfw_site::Compilation, path: &str) -> String {
+    let page = compilation
+        .pages
+        .iter()
+        .find(|p| p.source.path == Path::new("content").join(path))
+        .unwrap_or_else(|| panic!("no page {path}: {:#?}", compilation.errors));
+    tfw_html::serialize(&page.page.body)
+}
+
+#[test]
+fn pages_can_list_the_site() {
+    let dir = site(
+        "",
+        &[
+            (
+                "index.typ",
+                &format!(
+                    "{IMPORT}#site.title: #for p in pages() [#p.url (#p.title) ]\n\n\
+                     #let first = pages().find(p => p.title == \"First\")\n\
+                     #if first != none [#first.date.display(\"[day].[month].[year]\")]"
+                ),
+            ),
+            (
+                "news/first.typ",
+                "#metadata((title: \"First\", slug: \"one\", \
+                 date: datetime(year: 2026, month: 12, day: 1)))<frontmatter>",
+            ),
+            ("about.typ", "#metadata((title: \"About\"))<frontmatter>"),
+        ],
+    );
+    let compilation = load(dir.path()).compile();
+    assert!(compilation.succeeded(), "{:#?}", compilation.errors);
+    assert_eq!(
+        body(&compilation, "index.typ"),
+        "<p>T: / () /about/ (About) /news/one/ (First)</p>\n<p>01.12.2026</p>"
+    );
+}
+
+#[test]
+fn a_page_knows_itself() {
+    let dir = site(
+        "base_url = \"https://example.com/blog\"",
+        &[(
+            "news/first.typ",
+            &format!(
+                "#metadata((title: \"First\", slug: \"one\"))<frontmatter>\n{IMPORT}\
+                 #let me = page()\n#me.url #me.path #me.lang #me.title"
+            ),
+        )],
+    );
+    let compilation = load(dir.path()).compile();
+    assert!(compilation.succeeded(), "{:#?}", compilation.errors);
+    assert_eq!(
+        body(&compilation, "news/first.typ"),
+        "<p>/blog/news/one/ /content/news/first.typ en First</p>"
+    );
+    // The site index itself stays relative to `base_url`.
+    assert_eq!(compilation.index.pages[0].url, "/news/one/");
+}
+
+#[test]
+fn page_links_become_urls() {
+    let dir = site(
+        "base_url = \"https://example.com/blog/\"",
+        &[
+            (
+                "news/a.typ",
+                &format!(
+                    "{IMPORT}#page-link(\"b.typ\")[B] #page-link(\"../about.typ#team\")[Team] \
+                     #page-link(\"/content/index.typ\")[Home] #page-link(\"b.typ\")"
+                ),
+            ),
+            ("news/b.typ", "#metadata((slug: \"bee\"))<frontmatter>"),
+            ("about.typ", "About"),
+            ("index.typ", "Home"),
+        ],
+    );
+    let compilation = load(dir.path()).compile();
+    assert!(compilation.succeeded(), "{:#?}", compilation.errors);
+    assert_eq!(
+        body(&compilation, "news/a.typ"),
+        "<p><a href=\"/blog/news/bee/\">B</a> <a href=\"/blog/about/#team\">Team</a> \
+         <a href=\"/blog/\">Home</a> <a href=\"/blog/news/bee/\">b.typ</a></p>"
+    );
+}
+
+#[test]
+fn broken_page_links_are_errors() {
+    let dir = site(
+        "",
+        &[(
+            "a.typ",
+            &format!("{IMPORT}#page-link(\"missing.typ\")[x] #page-link(\"../../x.typ\")[y]"),
+        )],
+    );
+    let compilation = load(dir.path()).compile();
+    let messages: Vec<&str> = compilation
+        .errors
+        .iter()
+        .map(|e| e.message.as_str())
+        .collect();
+    assert_eq!(
+        messages,
+        [
+            "content/a.typ: page-link to `missing.typ`: there is no page compiled from \
+             `content/missing.typ`",
+            "content/a.typ: page-link to `../../x.typ`: there is no page compiled from \
+             `../../x.typ`",
+        ]
+    );
+}
+
+#[test]
+fn a_frontmatter_must_not_depend_on_the_site_data() {
+    let dir = site(
+        "",
+        &[
+            (
+                "a.typ",
+                &format!(
+                    "{IMPORT}#metadata((title: \"x\", other: pages().map(p => p.title)))<frontmatter>"
+                ),
+            ),
+            ("b.typ", "#metadata((title: \"B\"))<frontmatter>"),
+        ],
+    );
+    let compilation = load(dir.path()).compile();
+    let messages: Vec<&str> = compilation
+        .errors
+        .iter()
+        .map(|e| e.message.as_str())
+        .collect();
+    assert_eq!(
+        messages,
+        [
+            "content/a.typ: the frontmatter changes with the site data; it must not use \
+             `page()` or `pages()`"
+        ]
+    );
+}
+
+#[test]
+fn a_page_failing_without_site_data_gets_a_second_chance() {
+    let dir = site(
+        "",
+        &[
+            (
+                "index.typ",
+                &format!("{IMPORT}#pages().filter(p => p.title != none).first().title"),
+            ),
+            ("b.typ", "#metadata((title: \"B\"))<frontmatter>"),
+        ],
+    );
+    let compilation = load(dir.path()).compile();
+    assert!(compilation.succeeded(), "{:#?}", compilation.errors);
+    assert_eq!(body(&compilation, "index.typ"), "<p>B</p>");
 }

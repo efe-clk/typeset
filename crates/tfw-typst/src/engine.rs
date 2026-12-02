@@ -25,19 +25,25 @@ use typst_syntax::{Span, VirtualPath};
 use typst_utils::Protected;
 
 use crate::diag::{self, Compiled, Diagnostic, Page};
-use crate::world::{Environment, PageWorld};
+use crate::world::{Environment, PageWorld, SiteData};
 
 impl Environment {
     /// Compiles one page. `path` is relative to the project root (or absolute
     /// inside it).
     pub fn compile_page(&self, path: &Path) -> Compiled {
-        let Some(world) = PageWorld::new(self, path) else {
+        self.compile_page_with(path, &SiteData::default())
+    }
+
+    /// Compiles one page with the data of its site, for `@tfw/web`.
+    pub fn compile_page_with(&self, path: &Path, data: &SiteData) -> Compiled {
+        let Some(world) = PageWorld::new(self, path, data) else {
             return Compiled {
                 output: Err(vec![Diagnostic::error(format!(
                     "`{}` is not inside the project root",
                     path.display()
                 ))]),
                 warnings: Vec::new(),
+                read_index: false,
             };
         };
         let Warned { output, warnings } = compile(&world);
@@ -50,6 +56,7 @@ impl Environment {
                 })
                 .map_err(|errors| diag::convert(&world, errors)),
             warnings: diag::convert(&world, warnings),
+            read_index: world.read_index(),
         }
     }
 }

@@ -18,4 +18,4 @@ mod world;
 pub use diag::{Asset, Compiled, Diagnostic, Page, Severity, SourceLocation};
 pub use highlight::{highlight_css, highlight_themes};
 pub use packages::PackageOptions;
-pub use world::{Environment, EnvironmentError, EnvironmentOptions};
+pub use world::{Environment, EnvironmentError, EnvironmentOptions, SiteData};

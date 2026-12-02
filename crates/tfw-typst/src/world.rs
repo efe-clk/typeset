@@ -7,6 +7,8 @@
 
 use std::io;
 use std::path::{Path, PathBuf};
+use std::sync::Arc;
+use std::sync::atomic::{AtomicBool, Ordering};
 
 use typst_kit::datetime::Time;
 use typst_kit::files::{FileLoader, FileStore};
@@ -144,16 +146,80 @@ impl FileLoader for Loader {
 pub(crate) struct PageWorld<'a> {
     env: &'a Environment,
     main: FileId,
+    data: &'a SiteData,
+    /// Whether the page read `page.json` or `index.json`.
+    read_index: AtomicBool,
 }
 
 impl<'a> PageWorld<'a> {
     /// Creates a world whose main file is `path`, which must be inside the
     /// project root (absolute, or relative to the root).
-    pub(crate) fn new(env: &'a Environment, path: &Path) -> Option<Self> {
+    pub(crate) fn new(env: &'a Environment, path: &Path, data: &'a SiteData) -> Option<Self> {
         let absolute = env.root().join(path);
         let vpath = VirtualPath::virtualize(env.root(), &absolute).ok()?;
         let main = RootedPath::new(VirtualRoot::Project, vpath).intern();
-        Some(Self { env, main })
+        Some(Self {
+            env,
+            main,
+            data,
+            read_index: AtomicBool::new(false),
+        })
+    }
+
+    /// Whether the page used data that depends on other pages.
+    pub(crate) fn read_index(&self) -> bool {
+        self.read_index.load(Ordering::Relaxed)
+    }
+
+    /// The site data files of `@tfw/web`, which differ from page to page.
+    fn data_file(&self, id: FileId) -> Option<Bytes> {
+        let VirtualRoot::Package(spec) = id.root() else {
+            return None;
+        };
+        if spec.namespace != crate::tfw_pkg::NAMESPACE || spec.name != "web" {
+            return None;
+        }
+        let text = match id.vpath().get_without_slash() {
+            "data/site.json" => &self.data.site,
+            "data/page.json" => &self.data.page,
+            "data/index.json" => &self.data.index,
+            _ => return None,
+        };
+        if !id.vpath().get_without_slash().ends_with("site.json") {
+            self.read_index.store(true, Ordering::Relaxed);
+        }
+        Some(Bytes::new(Json(text.clone())))
+    }
+}
+
+/// Shared JSON text as file contents, without copying it for every page.
+struct Json(Arc<str>);
+
+impl AsRef<[u8]> for Json {
+    fn as_ref(&self) -> &[u8] {
+        self.0.as_bytes()
+    }
+}
+
+/// What a page can know about its site, as JSON, for the `@tfw/web` package.
+/// The site engine provides it; a page compiled on its own gets empty data.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct SiteData {
+    /// Site settings: `site` in Typst.
+    pub site: Arc<str>,
+    /// The page itself: `page()` in Typst.
+    pub page: Arc<str>,
+    /// All pages: `pages()` in Typst. Shared by all pages.
+    pub index: Arc<str>,
+}
+
+impl Default for SiteData {
+    fn default() -> Self {
+        Self {
+            site: "{}".into(),
+            page: "{}".into(),
+            index: "{\"pages\": []}".into(),
+        }
     }
 }
 
@@ -175,7 +241,10 @@ impl World for PageWorld<'_> {
     }
 
     fn file(&self, id: FileId) -> FileResult<Bytes> {
-        self.env.files.file(id)
+        match self.data_file(id) {
+            Some(bytes) => Ok(bytes),
+            None => self.env.files.file(id),
+        }
     }
 
     fn font(&self, index: usize) -> Option<Font> {
@@ -222,7 +291,8 @@ mod tests {
         fs::create_dir(dir.path().join("content")).unwrap();
         fs::write(dir.path().join("content/a.typ"), "= Hello").unwrap();
         let env = env_in(dir.path());
-        let world = PageWorld::new(&env, Path::new("content/a.typ")).unwrap();
+        let data = SiteData::default();
+        let world = PageWorld::new(&env, Path::new("content/a.typ"), &data).unwrap();
         assert_eq!(world.source(world.main()).unwrap().text(), "= Hello");
     }
 
@@ -230,7 +300,8 @@ mod tests {
     fn main_outside_root_is_rejected() {
         let dir = tempfile::tempdir().unwrap();
         let env = env_in(dir.path());
-        assert!(PageWorld::new(&env, Path::new("/etc/passwd")).is_none());
+        let data = SiteData::default();
+        assert!(PageWorld::new(&env, Path::new("/etc/passwd"), &data).is_none());
     }
 
     #[test]
@@ -241,7 +312,8 @@ mod tests {
         fs::write(pkg.join("lib.typ"), "#let x = 1").unwrap();
         fs::write(dir.path().join("main.typ"), "").unwrap();
         let env = env_in(dir.path());
-        let world = PageWorld::new(&env, Path::new("main.typ")).unwrap();
+        let data = SiteData::default();
+        let world = PageWorld::new(&env, Path::new("main.typ"), &data).unwrap();
         let id = RootedPath::new(
             VirtualRoot::Package("@preview/foo:0.1.0".parse().unwrap()),
             VirtualPath::new("lib.typ").unwrap(),
@@ -258,7 +330,8 @@ mod tests {
         fs::write(pkg.join("lib.typ"), "#let fake = 1").unwrap();
         fs::write(dir.path().join("main.typ"), "").unwrap();
         let env = env_in(dir.path());
-        let world = PageWorld::new(&env, Path::new("main.typ")).unwrap();
+        let data = SiteData::default();
+        let world = PageWorld::new(&env, Path::new("main.typ"), &data).unwrap();
         let file = |spec: &str, path: &str| {
             RootedPath::new(
                 VirtualRoot::Package(spec.parse().unwrap()),
@@ -283,7 +356,8 @@ mod tests {
         let dir = tempfile::tempdir().unwrap();
         fs::write(dir.path().join("main.typ"), "").unwrap();
         let env = env_in(dir.path());
-        let world = PageWorld::new(&env, Path::new("main.typ")).unwrap();
+        let data = SiteData::default();
+        let world = PageWorld::new(&env, Path::new("main.typ"), &data).unwrap();
         let id = RootedPath::new(
             VirtualRoot::Package("@preview/nope:0.1.0".parse().unwrap()),
             VirtualPath::new("lib.typ").unwrap(),
@@ -297,7 +371,8 @@ mod tests {
         let dir = tempfile::tempdir().unwrap();
         fs::write(dir.path().join("main.typ"), "").unwrap();
         let env = env_in(dir.path());
-        let world = PageWorld::new(&env, Path::new("main.typ")).unwrap();
+        let data = SiteData::default();
+        let world = PageWorld::new(&env, Path::new("main.typ"), &data).unwrap();
         let today = world.today(None).unwrap();
         assert_eq!(
             (today.year(), today.month(), today.day()),
