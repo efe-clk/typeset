@@ -105,17 +105,6 @@ impl Server {
     }
 }
 
-/// Reads from the event stream until a `reload` event.
-fn wait_for_reload(stream: &mut TcpStream) {
-    let mut received = String::new();
-    let mut buffer = [0; 1024];
-    while !received.contains("event: reload") {
-        let read = stream.read(&mut buffer).expect("a reload event in time");
-        assert!(read > 0, "the event stream closed: {received}");
-        received.push_str(&String::from_utf8_lossy(&buffer[..read]));
-    }
-}
-
 #[test]
 fn serves_reloads_and_keeps_the_last_good_version() {
     let dir = tempfile::tempdir().unwrap();
@@ -149,12 +138,54 @@ fn serves_reloads_and_keeps_the_last_good_version() {
     let mut events = server.events();
     std::thread::sleep(Duration::from_millis(200));
     fs::write(dir.path().join("content/index.typ"), "Second version").unwrap();
-    wait_for_reload(&mut events);
+    wait_for_event(&mut events, "reload");
     server.wait_for("rebuilt after `content/index.typ` changed");
     assert!(server.get("/").1.contains("<p>Second version</p>"));
 
-    // A broken page keeps the last good version.
+    // A broken page keeps the last good version and shows the errors.
     fs::write(dir.path().join("content/index.typ"), "#let x =").unwrap();
+    let errors = wait_for_event(&mut events, "errors");
+    assert!(
+        errors.contains("\"message\":\"expected expression\""),
+        "{errors}"
+    );
+    assert!(
+        errors.contains("\"file\":\"content/index.typ\""),
+        "{errors}"
+    );
     server.wait_for("still serving the last good version");
     assert!(server.get("/").1.contains("<p>Second version</p>"));
+
+    // A browser that connects now gets the errors at once.
+    let mut late = server.events();
+    assert!(wait_for_event(&mut late, "errors").contains("expected expression"));
+
+    // Fixing the error reloads the page.
+    fs::write(dir.path().join("content/index.typ"), "Third version").unwrap();
+    wait_for_event(&mut late, "reload");
+    assert!(server.get("/").1.contains("<p>Third version</p>"));
+}
+
+/// Reads from the event stream until an event named `name`; returns its data
+/// (empty if it has none).
+fn wait_for_event(stream: &mut TcpStream, name: &str) -> String {
+    let mut received = String::new();
+    let mut buffer = [0; 4096];
+    let marker = format!("event: {name}\n");
+    loop {
+        if let Some(start) = received.find(&marker) {
+            // An event ends with an empty line.
+            if let Some(end) = received[start..].find("\n\n") {
+                let block = &received[start..start + end];
+                return block
+                    .lines()
+                    .find_map(|line| line.strip_prefix("data: "))
+                    .unwrap_or_default()
+                    .to_owned();
+            }
+        }
+        let read = stream.read(&mut buffer).expect("the event in time");
+        assert!(read > 0, "the event stream closed: {received}");
+        received.push_str(&String::from_utf8_lossy(&buffer[..read]));
+    }
 }

@@ -42,9 +42,8 @@ use tokio_stream::wrappers::BroadcastStream;
 /// The path of the live reload events.
 const EVENTS_PATH: &str = "/__tfw/events";
 
-/// Reloads the page when the server says so.
-const RELOAD_SCRIPT: &str = "<script>(() => { const events = new EventSource(\"/__tfw/events\"); \
-     events.addEventListener(\"reload\", () => location.reload()); })();</script>";
+/// The client side of live reload and the error panel.
+const LIVE_SCRIPT: &str = include_str!("client/live.js");
 
 /// How to run the server.
 pub struct DevOptions {
@@ -81,7 +80,19 @@ type Files = HashMap<String, OutputFile>;
 #[derive(Clone)]
 struct AppState {
     files: Arc<RwLock<Option<Arc<Files>>>>,
-    reload: broadcast::Sender<()>,
+    /// The errors of the last build as JSON, if it failed. Browsers that
+    /// connect later get them first.
+    errors: Arc<RwLock<Option<Arc<str>>>>,
+    messages: broadcast::Sender<Message>,
+}
+
+/// What browsers are told.
+#[derive(Clone)]
+enum Message {
+    /// A build succeeded: reload.
+    Reload,
+    /// A build failed: show these errors (JSON).
+    Errors(Arc<str>),
 }
 
 /// Runs the server until Ctrl+C.
@@ -104,7 +115,8 @@ pub fn serve(mut options: DevOptions, report: Reporter) -> Result<(), String> {
 
     let state = AppState {
         files: Arc::new(RwLock::new(None)),
-        reload: broadcast::channel(16).0,
+        errors: Arc::new(RwLock::new(None)),
+        messages: broadcast::channel(16).0,
     };
 
     // The first build, before serving.
@@ -215,7 +227,9 @@ fn rebuild(
     let site = match Site::load(root, options) {
         Ok(site) => site,
         Err(err) => {
-            report(Event::LoadFailed(&err.to_string()));
+            let message = err.to_string();
+            fail(state, &[tfw_typst::Diagnostic::error(message.clone())]);
+            report(Event::LoadFailed(&message));
             return;
         }
     };
@@ -228,7 +242,10 @@ fn rebuild(
             .map(|(path, file)| (path.clone(), file.clone()))
             .collect();
         *state.files.write().expect("not poisoned") = Some(Arc::new(files));
-        let _ = state.reload.send(());
+        *state.errors.write().expect("not poisoned") = None;
+        let _ = state.messages.send(Message::Reload);
+    } else {
+        fail(state, &build.errors);
     }
     report(Event::Built {
         build: &build,
@@ -240,13 +257,49 @@ fn rebuild(
     comemo::evict(10);
 }
 
-/// `/__tfw/events`: a `reload` event after every successful build.
+/// Remembers the errors of a failed build and shows them in browsers.
+fn fail(state: &AppState, errors: &[tfw_typst::Diagnostic]) {
+    let json: Arc<str> = errors_json(errors).into();
+    *state.errors.write().expect("not poisoned") = Some(json.clone());
+    let _ = state.messages.send(Message::Errors(json));
+}
+
+/// Diagnostics as JSON for the error panel.
+fn errors_json(errors: &[tfw_typst::Diagnostic]) -> String {
+    let errors: Vec<serde_json::Value> = errors
+        .iter()
+        .map(|error| {
+            serde_json::json!({
+                "message": error.message,
+                "hints": error.hints,
+                "location": error.location.as_ref().map(|location| serde_json::json!({
+                    "file": location.file,
+                    "line": location.line,
+                    "column": location.column,
+                    "line_text": location.line_text,
+                    "length": location.length,
+                })),
+            })
+        })
+        .collect();
+    serde_json::Value::Array(errors).to_string()
+}
+
+/// `/__tfw/events`: `reload` after a successful build, `errors` after a
+/// failed one; a browser connecting while the site has errors gets them
+/// first.
 async fn events(
     State(state): State<AppState>,
 ) -> Sse<impl tokio_stream::Stream<Item = Result<SseEvent, Infallible>>> {
-    let stream = BroadcastStream::new(state.reload.subscribe())
-        .filter_map(|message| message.ok())
-        .map(|()| Ok(SseEvent::default().event("reload").data("")));
+    let current = state.errors.read().expect("not poisoned").clone();
+    let first = tokio_stream::iter(current.map(Message::Errors));
+    let later = BroadcastStream::new(state.messages.subscribe()).filter_map(|message| message.ok());
+    let stream = first.chain(later).map(|message| {
+        Ok(match message {
+            Message::Reload => SseEvent::default().event("reload").data(""),
+            Message::Errors(json) => SseEvent::default().event("errors").data(json.as_ref()),
+        })
+    });
     Sse::new(stream).keep_alive(KeepAlive::default())
 }
 
@@ -256,7 +309,7 @@ async fn file(State(state): State<AppState>, uri: Uri) -> Response {
     let Some(files) = files else {
         return page(
             StatusCode::SERVICE_UNAVAILABLE,
-            "The site has errors. See the terminal; this page reloads once they are fixed.",
+            "The site has errors; this page reloads once they are fixed.",
         );
     };
     let Ok(path) = percent_decode_str(uri.path()).decode_utf8() else {
@@ -320,8 +373,12 @@ fn page(status: StatusCode, message: &str) -> Response {
 /// The page with the live reload script before `</body>`.
 fn inject(html: &str) -> String {
     match html.rfind("</body>") {
-        Some(end) => format!("{}{RELOAD_SCRIPT}\n{}", &html[..end], &html[end..]),
-        None => format!("{html}{RELOAD_SCRIPT}"),
+        Some(end) => format!(
+            "{}<script>{LIVE_SCRIPT}</script>\n{}",
+            &html[..end],
+            &html[end..]
+        ),
+        None => format!("{html}<script>{LIVE_SCRIPT}</script>"),
     }
 }
 
@@ -365,9 +422,36 @@ mod tests {
     fn injects_the_reload_script() {
         assert_eq!(
             inject("<html><body><p>x</p></body></html>"),
-            format!("<html><body><p>x</p>{RELOAD_SCRIPT}\n</body></html>")
+            format!("<html><body><p>x</p><script>{LIVE_SCRIPT}</script>\n</body></html>")
         );
-        assert_eq!(inject("<p>x</p>"), format!("<p>x</p>{RELOAD_SCRIPT}"));
+        assert_eq!(
+            inject("<p>x</p>"),
+            format!("<p>x</p><script>{LIVE_SCRIPT}</script>")
+        );
+    }
+
+    #[test]
+    fn errors_as_json() {
+        let error = tfw_typst::Diagnostic {
+            severity: tfw_typst::Severity::Error,
+            message: "expected <expression>".into(),
+            hints: vec!["try this".into()],
+            location: Some(tfw_typst::SourceLocation {
+                file: "content/a.typ".into(),
+                line: 2,
+                column: 9,
+                line_text: "#let x =".into(),
+                length: 1,
+            }),
+        };
+        let plain = tfw_typst::Diagnostic::error("no location");
+        assert_eq!(
+            errors_json(&[error, plain]),
+            "[{\"message\":\"expected <expression>\",\"hints\":[\"try this\"],\
+             \"location\":{\"file\":\"content/a.typ\",\"line\":2,\"column\":9,\
+             \"line_text\":\"#let x =\",\"length\":1}},\
+             {\"message\":\"no location\",\"hints\":[],\"location\":null}]"
+        );
     }
 
     #[test]

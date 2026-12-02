@@ -244,8 +244,14 @@ flowchart TD
   - **Hata:** Hatalı derlemede son başarılı sürüm sunulmaya devam eder, hatalar terminalde gösterilir. Hiç başarılı derleme yoksa 503 sayfası sunulur; o da düzelince yenilenir.
   - **İstekler:** `/x` → `/x/` yönlendirilir (301), bilinmeyen adres 404'tür. Yanıtlar `Cache-Control: no-store` ile gönderilir.
   - **Bellek:** Typst önbelleği her derlemeden sonra `comemo::evict(10)` ile sınırlanır.
+  - **Hata ekranı (4.3):**
+    - Hatalı derlemede `/__tfw/events` üzerinden `errors` olayı gider: dosya, satır, sütun, kod satırı, uzunluk, ipuçları (JSON). Hata varken bağlanan tarayıcı da önce bunu alır.
+    - İstemci betiği (`crates/tfw-server/src/client/live.js`) hataları sayfanın üstünde bir panelde gösterir.
+      - Panel Shadow DOM içindedir, sitenin CSS'inden etkilenmez.
+      - Metinler `textContent` ile yazılır (HTML olarak yorumlanmaz).
+      - `role="alertdialog"` taşır ve kapatılabilir.
+    - Başarılı derleme `reload` gönderir; sayfa yenilenince panel kapanır. `site.toml` gibi yükleme hataları da aynı panelde gösterilir.
   - **Sonra gelecekler:**
-    - Tarayıcıda hata ekranı (4.3).
     - Yalnızca etkilenen sayfaları derleme (4.4).
     - CSS değişikliğinde yalnızca stilin yenilenmesi (varlık hattıyla, Faz 5).
 - **Bağımlılıklar:** `axum`, `tokio`, `notify-debouncer-full`, `tfw-site`.

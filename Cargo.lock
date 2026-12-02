@@ -3124,6 +3124,7 @@ dependencies = [
  "comemo",
  "notify-debouncer-full",
  "percent-encoding",
+ "serde_json",
  "tfw-site",
  "tfw-typst",
  "tokio",
