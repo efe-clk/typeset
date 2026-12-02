@@ -1,0 +1,124 @@
+//! `assets/`: processed, fingerprinted, published and found by `asset()`.
+
+use std::fs;
+use std::path::Path;
+
+use tfw_site::build::Build;
+use tfw_site::output::OutputFile;
+use tfw_site::{LoadOptions, Site, SiteOptions};
+
+fn site(config: &str, files: &[(&str, &str)]) -> tempfile::TempDir {
+    let dir = tempfile::tempdir().unwrap();
+    fs::write(
+        dir.path().join("site.toml"),
+        format!("schema_version = 1\ntitle = \"T\"\n{config}"),
+    )
+    .unwrap();
+    for (path, text) in files {
+        let path = dir.path().join(path);
+        fs::create_dir_all(path.parent().unwrap()).unwrap();
+        fs::write(path, text).unwrap();
+    }
+    dir
+}
+
+fn build(root: &Path) -> Build {
+    let options = SiteOptions {
+        config: LoadOptions {
+            default_profile: "production".into(),
+            ..LoadOptions::default()
+        },
+        offline: true,
+        now: Some(0),
+        ..SiteOptions::default()
+    };
+    Site::load(root, &options).unwrap().build()
+}
+
+const BASE: &str = "{% extends \"base.html\" %}{% block head %}\
+    <link rel=\"stylesheet\" href=\"{{ asset('css/style.css') }}\">{% endblock %}";
+
+#[test]
+fn templates_link_fingerprinted_assets() {
+    let dir = site(
+        "base_url = \"https://example.com/blog/\"\n",
+        &[
+            ("content/index.typ", "Hello"),
+            (
+                "templates/page.html",
+                &format!("{BASE}{{% block main %}}{{{{ page.content }}}}{{% endblock %}}"),
+            ),
+            (
+                "assets/css/style.css",
+                "@import \"_base.css\";\nbody { background: url(../img/bg.svg) }",
+            ),
+            ("assets/css/_base.css", "p { margin: 0 }"),
+            (
+                "assets/img/bg.svg",
+                "<svg xmlns=\"http://www.w3.org/2000/svg\"/>",
+            ),
+        ],
+    );
+    let build = build(dir.path());
+    assert!(build.succeeded(), "{:#?}", build.errors);
+    let output = build.output.unwrap();
+    let paths: Vec<&String> = output.files.keys().collect();
+    let css = paths
+        .iter()
+        .find(|path| path.starts_with("assets/css/style."))
+        .expect("the stylesheet is published");
+    assert!(paths.iter().any(|path| path.starts_with("assets/img/bg.")));
+    assert!(!paths.iter().any(|path| path.contains("_base")));
+    let OutputFile::Page { html, .. } = &output.files["index.html"] else {
+        panic!()
+    };
+    assert!(
+        html.contains(&format!("<link rel=\"stylesheet\" href=\"/blog/{css}\">")),
+        "{html}"
+    );
+    let OutputFile::Data(data) = &output.files[css.as_str()] else {
+        panic!()
+    };
+    let text = std::str::from_utf8(data).unwrap();
+    assert!(
+        text.starts_with("p{margin:0}body{background:url(\"../img/bg."),
+        "{text}"
+    );
+}
+
+#[test]
+fn problems_are_build_errors() {
+    let dir = site(
+        "base_url = \"https://example.com\"\n",
+        &[
+            ("content/index.typ", "Hello"),
+            (
+                "templates/page.html",
+                &format!("{BASE}{{% block main %}}{{% endblock %}}"),
+            ),
+            (
+                "assets/css/style.css",
+                "body {\n  background: url(missing.png);\n}",
+            ),
+        ],
+    );
+    let build = build(dir.path());
+    let messages: Vec<String> = build.errors.iter().map(|e| e.message.clone()).collect();
+    assert_eq!(build.errors.len(), 2, "{messages:#?}");
+    let location = build.errors[0].location.as_ref().unwrap();
+    assert_eq!(
+        (
+            location.file.as_str(),
+            location.line,
+            location.line_text.as_str()
+        ),
+        ("assets/css/style.css", 2, "  background: url(missing.png);")
+    );
+    assert!(messages[0].contains("no such file in the assets: `css/missing.png`"));
+    // The stylesheet failed, so the template cannot find it either.
+    assert!(
+        messages[1].contains("asset(\"css/style.css\"): there is no `assets/css/style.css`"),
+        "{}",
+        messages[1]
+    );
+}

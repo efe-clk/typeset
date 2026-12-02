@@ -102,6 +102,13 @@ impl Output {
                 format!("file `{}`", asset.url),
             );
         }
+        for (logical, file) in &compilation.processed_assets.files {
+            add(
+                file.path.clone(),
+                OutputFile::Data(file.data.clone()),
+                format!("assets/{logical}"),
+            );
+        }
         let mut errors = Vec::new();
         let static_dir = site.root.join(STATIC_DIR);
         if static_dir.is_dir() {

@@ -12,7 +12,10 @@ use std::time::{Duration, Instant};
 
 use rayon::prelude::*;
 use serde::Serialize;
-use tfw_typst::{Diagnostic, Environment, EnvironmentError, EnvironmentOptions, SiteData};
+use tfw_assets::ASSETS_DIR;
+use tfw_typst::{
+    Diagnostic, Environment, EnvironmentError, EnvironmentOptions, SiteData, SourceLocation,
+};
 
 use crate::build::Timings;
 use crate::cache::{Cache, Details};
@@ -23,7 +26,7 @@ use crate::meta::PageMeta;
 use crate::passes::{self, TocEntry};
 use crate::render::{self, Rendering};
 use crate::taxonomies::{self, Taxonomy};
-use crate::templates::Templates;
+use crate::templates::{THEMES_DIR, Templates};
 use crate::{data, links, route};
 
 /// How to load a site.
@@ -156,6 +159,8 @@ pub struct Compilation {
     pub warnings: Vec<Diagnostic>,
     /// How long each compilation phase and each page took.
     pub timings: Timings,
+    /// The processed `assets/` folders (the theme's and the site's).
+    pub processed_assets: tfw_assets::Assets,
 }
 
 impl Compilation {
@@ -260,6 +265,10 @@ impl Site {
         let cache = cache.as_ref();
         let sources = &self.content.pages;
 
+        let started = Instant::now();
+        let (processed_assets, asset_errors) = self.process_assets();
+        let assets_time = started.elapsed();
+
         // Pass 1.
         let started = Instant::now();
         let provisional: Vec<IndexEntry> = sources
@@ -287,7 +296,10 @@ impl Site {
             })
             .collect();
 
-        let mut phases = vec![("compile: pass 1", started.elapsed())];
+        let mut phases = vec![
+            ("assets", assets_time),
+            ("compile: pass 1", started.elapsed()),
+        ];
 
         // Pass 2, with the index of pass 1.
         let started = Instant::now();
@@ -354,7 +366,7 @@ impl Site {
 
         let mut pages = Vec::new();
         let mut excluded_pages = Vec::new();
-        let mut errors = Vec::new();
+        let mut errors = asset_errors;
         let mut warnings = Vec::new();
         for result in results {
             warnings.extend(result.warnings);
@@ -471,7 +483,46 @@ impl Site {
                 phases,
                 pages: page_times,
             },
+            processed_assets,
         }
+    }
+
+    /// Processes the theme's and the site's `assets/` folders.
+    fn process_assets(&self) -> (tfw_assets::Assets, Vec<Diagnostic>) {
+        let mut dirs = Vec::new();
+        if let Some(theme) = &self.config.theme {
+            dirs.push(Path::new(THEMES_DIR).join(theme).join(ASSETS_DIR));
+        }
+        dirs.push(PathBuf::from(ASSETS_DIR));
+        let options = tfw_assets::Options {
+            minify: self.config.build.minify,
+        };
+        let (assets, errors) = tfw_assets::process(&self.root, &dirs, &options);
+        let errors = errors
+            .into_iter()
+            .map(|error| {
+                let mut diagnostic = Diagnostic::error(error.message);
+                match error.position {
+                    Some((line, column)) => {
+                        let text = std::fs::read_to_string(self.root.join(&error.file))
+                            .ok()
+                            .and_then(|text| {
+                                text.lines().nth(line as usize - 1).map(str::to_owned)
+                            });
+                        diagnostic.location = Some(SourceLocation {
+                            file: error.file,
+                            line: line as usize,
+                            column: column.max(1) as usize,
+                            line_text: text.unwrap_or_default(),
+                            length: 1,
+                        });
+                    }
+                    None => diagnostic.message = format!("{}: {}", error.file, diagnostic.message),
+                }
+                diagnostic
+            })
+            .collect();
+        (assets, errors)
     }
 
     /// Why a page is left out of the site, if it is.

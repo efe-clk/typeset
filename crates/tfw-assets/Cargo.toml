@@ -10,3 +10,10 @@ repository.workspace = true
 [lints]
 workspace = true
 
+[dependencies]
+lightningcss.workspace = true
+blake3.workspace = true
+
+[dev-dependencies]
+tempfile.workspace = true
+

@@ -32,6 +32,9 @@ pub const THEMES_DIR: &str = "themes";
 /// The template of a page whose frontmatter names none.
 pub const DEFAULT_TEMPLATE: &str = "page.html";
 
+/// The context variable with the published assets, for `asset()`.
+pub(crate) const ASSETS_VAR: &str = "__tfw_assets";
+
 /// Templates built into tfw.
 const BUILT_IN: &[(&str, &str)] = &[
     ("base.html", include_str!("templates/base.html")),
@@ -88,6 +91,7 @@ impl Templates {
         env.add_function("url", move |path: &str, kwargs: Kwargs| {
             url(path, &base_path, &base_url, kwargs)
         });
+        env.add_function("asset", asset);
         env.add_filter("date", date);
 
         let mut origins = BTreeMap::new();
@@ -125,6 +129,29 @@ impl Templates {
             format!("{origin}{}", describe(&err))
         })
     }
+}
+
+/// `asset("css/style.css")`: the URL of a file in `assets/`, with its
+/// content hash in the name.
+fn asset(state: &State<'_, '_>, path: &str) -> Result<Value, Error> {
+    let url = state
+        .lookup(ASSETS_VAR)
+        .and_then(|assets| {
+            assets
+                .get_item(&Value::from(path.trim_start_matches('/')))
+                .ok()
+        })
+        .filter(|url| !url.is_undefined());
+    url.ok_or_else(|| {
+        Error::new(
+            ErrorKind::InvalidOperation,
+            format!(
+                "asset(\"{path}\"): there is no `assets/{}` (files whose name starts with \
+                 `_` are only for importing)",
+                path.trim_start_matches('/')
+            ),
+        )
+    })
 }
 
 /// Reads the templates under `dir` (relative to `root`) into `sources`,

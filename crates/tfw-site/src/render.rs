@@ -18,7 +18,7 @@ use crate::config::Config;
 use crate::data;
 use crate::site::{Compilation, CompiledPage, slash_path};
 use crate::taxonomies::{Taxonomy, Term};
-use crate::templates::{self, Templates};
+use crate::templates::{self, ASSETS_VAR, Templates};
 
 /// The template of a taxonomy's list of terms.
 pub const TAXONOMY_TEMPLATE: &str = "taxonomy.html";
@@ -71,6 +71,8 @@ struct Shared {
     /// `collections` and `taxonomies` per language.
     collections: HashMap<String, Value>,
     taxonomies: HashMap<String, Value>,
+    /// Logical asset path → URL, for `asset()`.
+    assets: Value,
 }
 
 /// Renders every output page.
@@ -114,6 +116,19 @@ pub(crate) fn render(
         entries,
         collections,
         taxonomies,
+        assets: Value::from(
+            compilation
+                .processed_assets
+                .files
+                .iter()
+                .map(|(logical, file)| {
+                    (
+                        logical.clone(),
+                        format!("{}/{}", data::base_path(config), file.path),
+                    )
+                })
+                .collect::<BTreeMap<String, String>>(),
+        ),
     };
 
     let mut jobs = Vec::new();
@@ -293,6 +308,7 @@ fn render_job(
             shared.taxonomies.get(&lang).cloned().unwrap_or_default(),
         ),
         ("lang", Value::from(lang)),
+        (ASSETS_VAR, shared.assets.clone()),
     ]);
 
     // A paginated list: (URL of its first page, all items, per page).

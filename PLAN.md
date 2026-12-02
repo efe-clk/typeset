@@ -63,7 +63,10 @@ Her adım bitince: `cargo build`, `cargo test`, `cargo clippy --all-targets -- -
 
 ## Faz 5 — Yayına hazır
 
-- [ ] 5.1 Varlık hattı: CSS işleme, görsel boyutlandırma + WebP/AVIF, fingerprint
+- [ ] 5.1 Varlık hattı
+  - [x] 5.1a `assets/` (tema + site katmanı): CSS'te `@import` birleştirme, hedef tarayıcılar için önek/indirgeme, küçültme, göreli `url()` yeniden yazımı; her dosyaya içerik özetli ad; şablonda `asset()`; konumlu hatalar
+  - [ ] 5.1b İçerik görselleri: genişlik varyantları (`srcset`/`sizes`), AVIF + orijinal biçim (`<picture>`), `.tfw/cache/images/` önbelleği
+  - [ ] 5.1c HTML küçültme (`build.minify`)
 - [ ] 5.2 Atom, RSS 2.0, JSON Feed
 - [ ] 5.3 sitemap.xml, robots.txt, kanonik URL
 - [ ] 5.4 SEO: Open Graph, Twitter kartları, JSON-LD

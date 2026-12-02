@@ -225,8 +225,16 @@ flowchart TD
 
 ### 7.4 tfw-assets (varlık hattı)
 
-- **Sorumluluk:** `assets/` içindeki CSS'i işleme (küçültme, nesting, `@import` birleştirme), görselleri yeniden boyutlandırma ve WebP/AVIF üretme, içerik özetli dosya adları (`style.3f9a1c.css`) ve `asset()` eşleme tablosu.
-- **Arayüzler:** `AssetPipeline::process(&Path) -> AssetOutput`, `AssetManifest` (mantıksal yol → yayınlanan yol, boyutlar).
+- **Sorumluluk:** `assets/` içindeki CSS'i işleme (küçültme, nesting, `@import` birleştirme), görselleri yeniden boyutlandırma ve AVIF üretme, içerik özetli dosya adları (`style.3f9a1c2b7d.css`) ve `asset()` eşleme tablosu.
+- **Arayüzler:** `tfw_assets::process(root, dirs, &Options) -> (Assets, Vec<AssetError>)`; `Assets::files` mantıksal yol (`css/style.css`) → `Published { path, data }`. Typst'ten bağımsızdır; hatalar `AssetError { file, position, message }` olarak döner, `tfw-site` bunları konumlu `Diagnostic`'e çevirir.
+- **Kurallar (5.1a):**
+  - Klasörler sırayla okunur: önce temanın `themes/<tema>/assets/`'i, sonra sitenin `assets/`'i; aynı mantıksal yoldaki dosyada site kazanır.
+  - Her dosya `assets/<yol>/<ad>.<10 haneli blake3>.<uzantı>` olarak yayınlanır; HTML ile birlikte `Cache-Control: immutable` ile sunulabilir.
+  - Adı `_` ile başlayan dosyalar yalnızca içe aktarılır, yayınlanmaz; gizli dosyalar (`.`) yok sayılır; klasör dışına çıkan sembolik bağlantı hatadır.
+  - CSS (`lightningcss`): `@import`'lar mantıksal yollarla çözülüp birleştirilir (site, temanın tek bir parçasını değiştirebilir); hedef tarayıcılar son iki yılınkiler (V-3: Chrome/Edge 120, Firefox 121, Safari 17.2) — gereken önekler eklenir, desteklenmeyen sözdizimi indirgenir; `build.minify` ile küçültülür. Dış `@import`'lar olduğu gibi kalır (birleştirilenlerden önce gelmelidir).
+  - CSS içindeki göreli `url()` başka bir varlığa varmalıdır, yoksa konumlu hata; yayınlanan adına, CSS dosyasına göre **göreli** olarak yeniden yazılır (`?sorgu` ve `#parça` korunur). Böylece CSS `base_url`'den bağımsızdır. `data:`, `http(s):`, `/` ile başlayan ve `#` adresleri dokunulmaz.
+  - Şablonda `{{ asset("css/style.css") }}` yayın URL'sini (`base_url` yolu dahil) verir; olmayan varlık şablon hatasıdır.
+  - Derleme aşaması olarak `--timings`'te "assets" görünür; hatalar derleme hatasıdır, `tfw dev` tarayıcı panelinde gösterir.
 - **İç yapı:** Görsel işleme pahalı olduğu için sonuçlar `blake3(girdi + ayarlar)` anahtarıyla önbelleğe alınır.
 - **Bağımlılıklar:** `lightningcss`, `image`, `ravif` (özellik bayrağı), `blake3`.
 - **Değiştirilebilirlik:** Ağır bağımlılıklar bu crate'te izole; CSS motoru değişirse yalnızca burası etkilenir.
