@@ -162,7 +162,12 @@ fn members_and_list_pages() {
          <meta property=\"og:title\" content=\"News\">\n\
          <meta property=\"og:url\" content=\"https://example.com/news/\">\n\
          <meta property=\"og:site_name\" content=\"T\">\n\
-         <meta name=\"twitter:card\" content=\"summary\">\n\n\
+         <meta name=\"twitter:card\" content=\"summary\">\n\
+         <script type=\"application/ld+json\">{\"@context\":\"https://schema.org\",\"@graph\":[\
+         {\"@type\":\"BreadcrumbList\",\"itemListElement\":[{\"@type\":\"ListItem\",\
+         \"position\":1,\"name\":\"T\",\"item\":\"https://example.com/\"},\
+         {\"@type\":\"ListItem\",\"position\":2,\"name\":\"News\",\
+         \"item\":\"https://example.com/news/\"}]}]}</script>\n\n\
          </head>\n<body>\n<header>\n<a href=\"/\">T</a>\n</header>\n<main id=\"main\">\n\n\
          <section class=\"collection\">\n<h1>News</h1>\n<p>Latest news.</p>\n\
          <ul class=\"collection-pages\">\n\

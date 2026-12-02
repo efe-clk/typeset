@@ -196,3 +196,111 @@ fn bad_settings_are_errors() {
         );
     }
 }
+
+/// The JSON-LD of a page, parsed.
+fn json_ld(html: &str) -> serde_json::Value {
+    let start = html
+        .find("<script type=\"application/ld+json\">")
+        .unwrap_or_else(|| panic!("no JSON-LD: {html}"));
+    let rest = &html[start + "<script type=\"application/ld+json\">".len()..];
+    serde_json::from_str(&rest[..rest.find("</script>").unwrap()]).unwrap()
+}
+
+#[test]
+fn json_ld_of_homes_articles_and_other_pages() {
+    let dir = site(
+        "default_lang = \"tr\"\nlanguages = [\"tr\", \"en\"]\n",
+        &[
+            ("content/news/_collection.toml", b"title = \"News\"\n"),
+            ("content/news/post.typ", POST.as_bytes()),
+            ("content/news/card.png", b"png"),
+            (
+                "content/news/2026/old.typ",
+                b"#metadata((title: \"Old\"))<frontmatter>\nOld",
+            ),
+            (
+                "content/en/index.typ",
+                b"#metadata((summary: \"Hi\"))<frontmatter>\nHome",
+            ),
+            (
+                "content/en/about.typ",
+                b"#metadata((title: \"About\"))<frontmatter>\nA",
+            ),
+        ],
+    );
+    let output = build(dir.path()).unwrap_or_else(|errors| panic!("{errors:#?}"));
+
+    let home = json_ld(&text(&output, "en/index.html"));
+    assert_eq!(
+        home["@graph"],
+        serde_json::json!([{
+            "@type": "WebSite",
+            "name": "Site & Co",
+            "url": "https://example.com/blog/en/",
+            "inLanguage": "en",
+            "description": "Hi",
+        }])
+    );
+
+    let post = json_ld(&text(&output, "news/post/index.html"));
+    let article = &post["@graph"][0];
+    assert_eq!(article["@type"], "Article");
+    assert_eq!(article["headline"], "Post");
+    assert_eq!(article["datePublished"], "2026-12-01T00:00:00Z");
+    assert_eq!(article["dateModified"], "2026-12-02T00:00:00Z");
+    assert_eq!(
+        article["author"],
+        serde_json::json!([
+            { "@type": "Person", "name": "Ada" },
+            { "@type": "Person", "name": "Can" }
+        ])
+    );
+    assert_eq!(
+        article["image"],
+        serde_json::json!(["https://example.com/blog/news/card.png"])
+    );
+    assert_eq!(article["keywords"], serde_json::json!(["web", "Typst"]));
+    let names = |value: &serde_json::Value| -> Vec<(String, String)> {
+        value["@graph"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .find(|item| item["@type"] == "BreadcrumbList")
+            .unwrap()["itemListElement"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .map(|item| {
+                (
+                    item["name"].as_str().unwrap().to_owned(),
+                    item["item"].as_str().unwrap().to_owned(),
+                )
+            })
+            .collect()
+    };
+    let pair = |name: &str, url: &str| (name.to_owned(), format!("https://example.com/blog{url}"));
+    assert_eq!(
+        names(&post),
+        [
+            pair("Site & Co", "/"),
+            pair("News", "/news/"),
+            pair("Post", "/news/post/")
+        ]
+    );
+    // A folder that is no page is left out.
+    let old = json_ld(&text(&output, "news/2026/old/index.html"));
+    assert_eq!(old["@graph"].as_array().unwrap().len(), 1);
+    assert_eq!(
+        names(&old),
+        [
+            pair("Site & Co", "/"),
+            pair("News", "/news/"),
+            pair("Old", "/news/2026/old/")
+        ]
+    );
+    // Other languages start at their own home page.
+    assert_eq!(
+        names(&json_ld(&text(&output, "en/about/index.html"))),
+        [pair("Site & Co", "/en/"), pair("About", "/en/about/")]
+    );
+}

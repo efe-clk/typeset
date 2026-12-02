@@ -17,7 +17,7 @@ use crate::collections::{self, Collection};
 use crate::config::Config;
 use crate::data;
 use crate::feeds::{self, FeedSource};
-use crate::seo::{self, PageSeo};
+use crate::seo::{self, LinkedData, PageSeo};
 use crate::site::{self, Compilation, CompiledPage, slash_path};
 use crate::taxonomies::{Taxonomy, Term};
 use crate::templates::{self, ASSETS_VAR, Templates};
@@ -97,6 +97,9 @@ struct Shared {
     /// term's.
     collection_feeds: HashMap<String, Vec<Json>>,
     term_feeds: HashMap<String, Vec<Json>>,
+    /// The name of each page with a title, generated ones included, by URL
+    /// (relative to `base_url`), for breadcrumbs.
+    names: HashMap<String, String>,
 }
 
 /// Renders every output page and makes the feeds. `now` is the build time
@@ -150,7 +153,28 @@ pub(crate) fn render(
                 .extend(links);
         }
     }
+    let mut names: HashMap<String, String> = HashMap::new();
+    for entry in &compilation.index.pages {
+        if let Some(title) = &entry.title {
+            names.insert(entry.url.clone(), title.clone());
+        }
+    }
+    for collection in &compilation.collections {
+        let name = collection
+            .config
+            .title
+            .clone()
+            .unwrap_or_else(|| collection.name.clone());
+        names.entry(collection.url.clone()).or_insert(name);
+    }
+    for taxonomy in &compilation.taxonomies {
+        names.insert(taxonomy.url.clone(), taxonomy.name.clone());
+        for term in &taxonomy.terms {
+            names.insert(term.url.clone(), term.name.clone());
+        }
+    }
     let shared = Shared {
+        names,
         site: Value::from(Serde(data::site_value(config))),
         pages: Value::from(Serde(&entries)),
         entries,
@@ -363,7 +387,7 @@ fn render_job(
     let sitemap = !noindex && canonical == permalink;
     let lastmod = source.and_then(|page| page.meta.updated.clone().or(page.meta.date.clone()));
     fields.insert("permalink".into(), Value::from(permalink));
-    fields.insert("canonical".into(), Value::from(canonical));
+    fields.insert("canonical".into(), Value::from(canonical.clone()));
     let content = source
         .map(|page| tfw_html::serialize(&page.page.body))
         .unwrap_or_default();
@@ -407,6 +431,20 @@ fn render_job(
     fields.insert(
         "seo".into(),
         Value::from(Serde(seo::page_json(&page_seo, config))),
+    );
+    let home_url = if lang == config.default_lang {
+        "/".to_owned()
+    } else {
+        format!("/{lang}/")
+    };
+    let linked = LinkedData {
+        canonical: &canonical,
+        home: url == home_url,
+        ancestors: ancestors(&url, &home_url, &shared.names, config),
+    };
+    fields.insert(
+        "json_ld".into(),
+        Value::from_safe_string(seo::json_ld(&page_seo, &linked, config)),
     );
 
     let mut feeds = shared
@@ -507,6 +545,38 @@ fn render_job(
             },
         })
         .map_err(|message| format!("{}: template `{name}`: {message}", path.display()))
+}
+
+/// Name and full URL of the pages above `url`, from the language's home
+/// page (named after the site) down; folders that are no page are left out.
+fn ancestors(
+    url: &str,
+    home_url: &str,
+    names: &HashMap<String, String>,
+    config: &Config,
+) -> Vec<(String, String)> {
+    let full = |url: &str| {
+        config
+            .base_url
+            .join(url.trim_start_matches('/'))
+            .map(String::from)
+            .unwrap_or_default()
+    };
+    if url == home_url || !url.starts_with(home_url) {
+        return Vec::new();
+    }
+    let mut out = vec![(config.title.clone(), full(home_url))];
+    let mut prefix = home_url.to_owned();
+    let rest = url[home_url.len()..].trim_end_matches('/');
+    let segments: Vec<&str> = rest.split('/').collect();
+    for segment in &segments[..segments.len().saturating_sub(1)] {
+        prefix.push_str(segment);
+        prefix.push('/');
+        if let Some(name) = names.get(&prefix) {
+            out.push((name.clone(), full(&prefix)));
+        }
+    }
+    out
 }
 
 /// A taxonomy as templates see it.

@@ -703,6 +703,15 @@ Open Graph ve Twitter kartları (5.4b, `seo.rs`):
 - **Twitter:** Görsel varsa `summary_large_image`, yoksa `summary`. `[seo] twitter` varsa `twitter:site`; `@` yazılmasa da eklenir, ad 1–15 harf, rakam ya da `_`'dir. Başlık, açıklama ve görsel için X, Open Graph etiketlerini okur; tekrarlanmaz.
 - **Şablonlar:** Değerler `page.seo`'dadır (`type`, `title`, `description`, `image`, `locale`, `published`, `modified`, `authors`, `tags`, `twitter_card`, `twitter_site`); gömülü `base.html` etiketleri bunlardan yazar.
 
+JSON-LD (5.4c, `seo.rs`):
+
+- Her sayfanın `<head>`'inde tek bir `<script type="application/ld+json">` vardır: `{"@context": "https://schema.org", "@graph": [...]}`.
+- **Ana sayfa** (dilin kökü: `/`, diğer dillerde `/en/`): `WebSite` (`name` site başlığı, `url`, `inLanguage`, varsa `description`).
+- **Tarihli sayfa:** `Article`: `headline`, `url` ve `mainEntityOfPage` (kanonik adres), `inLanguage`, `datePublished`, `dateModified`, `author` (her yazar bir `Person`; yazar yoksa site adıyla `Organization`), `publisher` (site adıyla `Organization`), varsa `description`, `image` (önizleme görseli), `keywords` (terimler).
+- **Ana sayfa dışındaki her sayfa:** `BreadcrumbList`: dilin ana sayfası (site başlığıyla), sonra sayfanın üstündeki klasörlerden sayfası olanlar (sayfa başlığı; koleksiyonda `_collection.toml`'un `title`'ı ya da adı; taksonomi ve terim adı), en sonda sayfanın kendisi. Sayfası olmayan klasör (`/haberler/2026/`) atlanır.
+- **Güvenlik:** JSON'daki `<`, `>`, `&` `\u003c`, `\u003e`, `\u0026` olarak yazılır; içerik betiği hiçbir zaman kapatamaz.
+- **Şablonlar:** Hazır metin `page.json_ld`'dedir (güvenli, kaçışlanmaz); boşsa gömülü `base.html` betiği yazmaz.
+
 Taslaklar ve ileri tarihli sayfalar (3.8):
 
 - **Yayından çıkanlar:**
@@ -760,7 +769,7 @@ Kurallar:
 
 **Bağlam:**
 - `site`: Typst'teki `site` ile aynıdır.
-- `page`: `pages` öğelerinin alanlarına ek olarak `permalink` (tam URL), `canonical` (frontmatter'daki `canonical`'ın tam URL'si, yoksa `permalink`), `content` (gövde HTML'i), `seo` (Open Graph ve Twitter değerleri, 5.4b) ve `toc` (iç içe başlıklar: `level` (HTML düzeyi, `h2` → 2), `id`, `title`, `number`, `children`).
+- `page`: `pages` öğelerinin alanlarına ek olarak `permalink` (tam URL), `canonical` (frontmatter'daki `canonical`'ın tam URL'si, yoksa `permalink`), `content` (gövde HTML'i), `seo` (Open Graph ve Twitter değerleri, 5.4b), `json_ld` (5.4c) ve `toc` (iç içe başlıklar: `level` (HTML düzeyi, `h2` → 2), `id`, `title`, `number`, `children`).
 - `pages`: Bütün sayfalar, Typst'teki `pages()` ile aynı biçimde (`url` bağlantıya hazırdır).
 - `lang`: Sayfanın dili.
 - `collections`: Sayfanın dilindeki koleksiyonlar, ada göre (`collections.haberler`), sıralı sayfalarıyla.
@@ -1101,3 +1110,4 @@ Her faz kendi içinde küçük adımlara bölünür (ayrıntı: `PLAN.md`). Her 
 | 0.12 | 02.12.2026 | Site haritası, `robots.txt`, kanonik URL (5.3): frontmatter `canonical`, `noindex` uygulanır, `[build] sitemap`/`robots` |
 | 0.13 | 03.12.2026 | Yazı başına yazar (5.4a): frontmatter `author`, sayfa verisinde `authors`, beslemelerde öğe yazarları; 5.3'ün iki kararı onaylandı (alt yolda `robots.txt` yok, sayfalama sayfaları site haritasında) |
 | 0.14 | 03.12.2026 | Open Graph ve Twitter kartları (5.4b): `[seo]` (`image`, `twitter`), frontmatter `image`'ın üç biçimi, şablonlarda `page.seo` |
+| 0.15 | 03.12.2026 | JSON-LD (5.4c): ana sayfada `WebSite`, tarihli sayfada `Article`, diğerlerinde `BreadcrumbList`; şablonlarda `page.json_ld` |

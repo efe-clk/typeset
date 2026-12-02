@@ -10,6 +10,9 @@
 //! - The card is `summary_large_image` with an image, `summary` without.
 //! - `og:locale` is written only for languages with a region (`en-US` →
 //!   `en_US`); a region is never guessed.
+//! - JSON-LD: the home page of a language is a `WebSite`, a dated page an
+//!   `Article`; every other page has a `BreadcrumbList` (home, then each
+//!   folder above it that is a page, then itself).
 
 use std::path::{Component, Path};
 
@@ -135,6 +138,95 @@ pub(crate) fn page_json(page: &PageSeo<'_>, config: &Config) -> Json {
     })
 }
 
+/// What JSON-LD needs besides [`PageSeo`].
+pub(crate) struct LinkedData<'a> {
+    /// The page's canonical URL.
+    pub canonical: &'a str,
+    /// Whether it is the home page of its language.
+    pub home: bool,
+    /// Name and full URL of the pages above this one, from the home page
+    /// down, without the page itself.
+    pub ancestors: Vec<(String, String)>,
+}
+
+/// The page's JSON-LD, ready for `<script type="application/ld+json">`:
+/// `<`, `>` and `&` are escaped, so it can never end the script. Empty if
+/// there is nothing to say.
+pub(crate) fn json_ld(page: &PageSeo<'_>, data: &LinkedData<'_>, config: &Config) -> String {
+    let mut graph = Vec::new();
+    let title = page.title.unwrap_or(&config.title);
+    if data.home {
+        let mut site = json!({
+            "@type": "WebSite",
+            "name": config.title,
+            "url": data.canonical,
+            "inLanguage": page.lang,
+        });
+        if let Some(description) = page.description {
+            site["description"] = description.into();
+        }
+        graph.push(site);
+    } else if page.date.is_some() {
+        let authors: Vec<Json> = if page.authors.is_empty() {
+            vec![json!({ "@type": "Organization", "name": config.title })]
+        } else {
+            page.authors
+                .iter()
+                .map(|name| json!({ "@type": "Person", "name": name }))
+                .collect()
+        };
+        let mut article = json!({
+            "@type": "Article",
+            "headline": title,
+            "url": data.canonical,
+            "mainEntityOfPage": data.canonical,
+            "inLanguage": page.lang,
+            "datePublished": page.date.map(rfc3339),
+            "dateModified": page.updated.or(page.date).map(rfc3339),
+            "author": authors,
+            "publisher": { "@type": "Organization", "name": config.title },
+        });
+        if let Some(description) = page.description {
+            article["description"] = description.into();
+        }
+        if let Some(image) = page.image {
+            article["image"] = json!([image]);
+        }
+        let mut tags: Vec<&str> = Vec::new();
+        for tag in &page.tags {
+            if !tags.contains(tag) {
+                tags.push(tag);
+            }
+        }
+        if !tags.is_empty() {
+            article["keywords"] = json!(tags);
+        }
+        graph.push(article);
+    }
+    if !data.home && !data.ancestors.is_empty() {
+        let items: Vec<Json> = data
+            .ancestors
+            .iter()
+            .map(|(name, url)| (name.as_str(), url.as_str()))
+            .chain([(title, data.canonical)])
+            .enumerate()
+            .map(|(i, (name, url))| {
+                json!({ "@type": "ListItem", "position": i + 1, "name": name, "item": url })
+            })
+            .collect();
+        graph.push(json!({ "@type": "BreadcrumbList", "itemListElement": items }));
+    }
+    if graph.is_empty() {
+        return String::new();
+    }
+    let document = json!({ "@context": "https://schema.org", "@graph": graph });
+    serde_json::to_string(&document)
+        .expect("JSON-LD is plain data")
+        .replace('<', "\\u003c")
+        .replace('>', "\\u003e")
+        .replace('&', "\\u0026")
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -180,6 +272,30 @@ mod tests {
         ] {
             assert!(image(bad).is_err(), "{bad}");
         }
+    }
+
+    #[test]
+    fn json_ld_cannot_end_the_script() {
+        let config = config();
+        let page = PageSeo {
+            title: Some("</script><b>&"),
+            description: None,
+            lang: "en",
+            image: None,
+            date: Some("2026-12-01"),
+            updated: None,
+            authors: &[],
+            tags: Vec::new(),
+        };
+        let data = LinkedData {
+            canonical: "https://example.com/blog/a/",
+            home: false,
+            ancestors: Vec::new(),
+        };
+        let text = json_ld(&page, &data, &config);
+        assert!(!text.contains('<') && !text.contains('&'), "{text}");
+        let value: Json = serde_json::from_str(&text).unwrap();
+        assert_eq!(value["@graph"][0]["headline"], "</script><b>&");
     }
 
     #[test]

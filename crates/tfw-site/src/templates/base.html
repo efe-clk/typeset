@@ -21,6 +21,7 @@
 {% endfor %}{% for tag in page.seo.tags %}<meta property="article:tag" content="{{ tag }}">
 {% endfor %}{% endif %}<meta name="twitter:card" content="{{ page.seo.twitter_card }}">
 {% if page.seo.twitter_site %}<meta name="twitter:site" content="{{ page.seo.twitter_site }}">
+{% endif %}{% if page.json_ld %}<script type="application/ld+json">{{ page.json_ld }}</script>
 {% endif %}{% for feed in feeds %}<link rel="alternate" type="{{ feed.type }}" title="{{ feed.title }}" href="{{ feed.url }}">
 {% endfor %}{% block head %}{% endblock %}
 </head>

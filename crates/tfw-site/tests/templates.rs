@@ -95,6 +95,7 @@ fn built_in_templates_make_a_complete_page() {
 <meta property="article:published_time" content="2026-12-01T00:00:00Z">
 <meta property="article:modified_time" content="2026-12-01T00:00:00Z">
 <meta name="twitter:card" content="summary">
+<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"Article","headline":"Hakkında \u003cbiz\u003e","url":"https://example.com/about/","mainEntityOfPage":"https://example.com/about/","inLanguage":"tr","datePublished":"2026-12-01T00:00:00Z","dateModified":"2026-12-01T00:00:00Z","author":[{"@type":"Organization","name":"Site \u0026 Co"}],"publisher":{"@type":"Organization","name":"Site \u0026 Co"},"description":"Kısa"},{"@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Site \u0026 Co","item":"https://example.com/"},{"@type":"ListItem","position":2,"name":"Hakkında \u003cbiz\u003e","item":"https://example.com/about/"}]}]}</script>
 
 </head>
 <body>
