@@ -16,7 +16,9 @@ fn site(config: &str, files: &[(&str, &str)]) -> tempfile::TempDir {
     };
     fs::write(
         dir.path().join("site.toml"),
-        format!("schema_version = 1\ntitle = \"Site & Co\"\n{base}{config}"),
+        format!(
+            "schema_version = 1\ntitle = \"Site & Co\"\n{base}{config}\n[build]\nminify = false\n"
+        ),
     )
     .unwrap();
     fs::create_dir_all(dir.path().join("content")).unwrap();

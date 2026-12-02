@@ -9,7 +9,7 @@ fn site(config: &str, files: &[(&str, &str)]) -> tempfile::TempDir {
     let dir = tempfile::tempdir().unwrap();
     fs::write(
         dir.path().join("site.toml"),
-        format!("schema_version = 1\ntitle = \"T\"\nbase_url = \"https://example.com\"\n{config}"),
+        format!("schema_version = 1\ntitle = \"T\"\nbase_url = \"https://example.com\"\n{config}\n[build]\nminify = false\n"),
     )
     .unwrap();
     fs::create_dir_all(dir.path().join("content")).unwrap();

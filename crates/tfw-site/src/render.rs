@@ -367,7 +367,11 @@ fn render_job(
         .map(|html| RenderedPage {
             path: path.clone(),
             url,
-            html,
+            html: if config.build.minify {
+                tfw_html::minify(&html)
+            } else {
+                html
+            },
         })
         .map_err(|message| format!("{}: template `{name}`: {message}", path.display()))
 }

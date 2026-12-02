@@ -165,7 +165,7 @@ flowchart TD
 
 - **Sorumluluk:** Typst'ten bağımsız HTML veri modeli (DOM IR), güvenli serileştirme, IR üzerinde çalışan dönüşüm geçişleri (pass) altyapısı.
 - **Arayüzler:** `Node` (`Element`, `Text`, `Raw`, `Comment`), `Element { tag, attrs, children }`, `fn serialize(&Node, &SerializeOptions) -> String`, `trait Pass { fn run(&self, doc: &mut Document, cx: &PassContext) }`.
-- **İç yapı:** Etiket ve öznitelik adları doğrulanır; metin ve öznitelik değerleri serileştirmede **her zaman** kaçışlanır (escape). XSS ancak açıkça işaretlenmiş `Raw` düğümüyle mümkündür. Void elemanlar (`<img>`, `<br>`) ve boşluk duyarlı elemanlar (`<pre>`) kurallara göre yazılır. İsteğe bağlı küçültme (minify) serileştiricinin bir modudur.
+- **İç yapı:** Etiket ve öznitelik adları doğrulanır; metin ve öznitelik değerleri serileştirmede **her zaman** kaçışlanır (escape). XSS ancak açıkça işaretlenmiş `Raw` düğümüyle mümkündür. Void elemanlar (`<img>`, `<br>`) ve boşluk duyarlı elemanlar (`<pre>`) kurallara göre yazılır. Küçültme (5.1c) serileştiricinin değil, bitmiş sayfanın (şablon dahil) işidir: `tfw_html::minify`, `build.minify` açıksa her sayfaya uygulanır. Kurallar: yorumlar silinir; metindeki boşluk dizileri tek boşluk olur; blok ve üst veri etiketlerinin (`p`, `div`, `li`, `head` içeriği, tablo parçaları …) yanındaki yalnızca boşluktan oluşan metin silinir; satır içi öğeler arasındaki boşluk tek boşluk olarak kalır; `pre`, `code`, `textarea`, `script`, `style` içeriği ve etiketlerin içi (öznitelikler) olduğu gibi kalır. Bedel: `display: inline-block` yapılmış bir blok öğesinin yanındaki boşluk (görünür aralık) kaybolur; temalar flex/grid kullanır. Kabul testi: deneme blogunun her sayfası küçültülmüş ve küçültülmemiş hâlde aynı öğe ağacını, öznitelikleri, metni ve `pre`/`code` içeriğini verir (`crates/tfw-site/tests/minify.rs`).
 - **Bağımlılıklar:** Yok (yalnızca `ecow` / `serde`).
 - **Değiştirilebilirlik:** Çıktı biçimini tek noktada toplar. İleride başka bir çıktı (ör. EPUB/XHTML) yalnızca serileştirici seçeneğidir.
 
@@ -216,7 +216,7 @@ flowchart TD
     - İçindekiler (`toc`): `id`'li başlıklardan iç içe liste; `<nav>` içindekiler (outline'ın kendi başlığı) atlanır.
     - Başlık `id`'leri ve dipnotlar dönüştürücüde üretilir. Sayfadaki SVG'lerde tekrar eden tanımlar (içerik özetinden adlandırıldıkları için aynı `id` = aynı tanım) `tfw-typst`'te sayfa sonunda silinir.
     - `rel="noopener"` eklenmez: yalnızca `target="_blank"` ile anlamlıdır ve modern tarayıcılar bunu zaten uygular; `tfw` `target` koymaz.
-    - Sonra gelecekler: `srcset` ve görsel varyantları (5.1), küçültme (`minify`), kırık iç bağlantı denetimi (3.10).
+    - Sonra eklenenler: `srcset` ve görsel varyantları (5.1b), küçültme (`minify`, 5.1c, bitmiş sayfada), kırık iç bağlantı denetimi (3.10).
   - `templates.rs`: minijinja ortamı, tema + site katmanları, filtreler (`date`, `url`, `asset`, `t` (çeviri), `markdownify` yok).
   - `generators/`: `feeds`, `sitemap`, `robots`, `aliases`, `notfound`, `search`, `og_images`, `pdf`.
   - `cache.rs`: `.tfw/cache/` (§8.2).

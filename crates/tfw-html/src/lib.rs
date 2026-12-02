@@ -6,11 +6,13 @@
 //! depend on any `typst-*` crate.
 
 mod dom;
+mod minify;
 mod name;
 mod serialize;
 mod slug;
 
 pub use dom::{Element, Node};
+pub use minify::minify;
 pub use name::{AttrName, NameError, TagName};
 pub use serialize::{escape_attr, escape_text, serialize};
 pub use slug::slug;
