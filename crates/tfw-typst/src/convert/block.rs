@@ -4,7 +4,9 @@ use tfw_html::{Element, Node};
 use typst_library::diag::{At, SourceResult, warning};
 use typst_library::foundations::{Content, NativeElement, Packed, Smart, StyleChain};
 use typst_library::introspection::{Counter, SplitLocator};
-use typst_library::layout::{AlignElem, BlockBody, BlockElem, PadElem};
+use typst_library::layout::{
+    AlignElem, Axes, BlockBody, BlockElem, ColumnsElem, GridElem, PadElem, Rel,
+};
 use typst_library::math::EquationElem;
 use typst_library::model::{
     Attribution, BibliographyElem, CslIndentElem, Destination, DividerElem, EnumElem, FigureElem,
@@ -12,7 +14,9 @@ use typst_library::model::{
     TableElem, TermsElem, TitleElem,
 };
 use typst_library::text::RawElem;
-use typst_library::visualize::ImageElem;
+use typst_library::visualize::{ImageElem, LineElem};
+
+use typst_utils::Numeric;
 
 use super::inline::raw_text;
 use super::{Converter, Mode};
@@ -86,6 +90,26 @@ impl Converter<'_, '_> {
             out.push(pre.child(code).into());
         } else if content.is::<DividerElem>() {
             out.push(Element::new("hr").into());
+        } else if let Some(elem) = content.to_packed::<LineElem>()
+            && !self.inline
+            && is_rule(elem, styles)
+        {
+            // A full-width horizontal line between blocks is a thematic
+            // break; other lines are drawings (SVG).
+            out.push(Element::new("hr").into());
+        } else if let Some(elem) = content.to_packed::<GridElem>() {
+            out.push(self.grid(locator, elem, styles)?.into());
+        } else if let Some(elem) = content.to_packed::<ColumnsElem>() {
+            // How many columns, and whether at all, is the theme's choice.
+            let mut children = Vec::new();
+            self.block_wrapper(locator, &elem.body, styles, &mut children)?;
+            out.push(
+                Element::new("div")
+                    .attr("class", "columns")
+                    .attr("data-count", elem.count.get(styles).to_string())
+                    .children(children)
+                    .into(),
+            );
         } else if let Some(elem) = content.to_packed::<TitleElem>() {
             // The document title; Typst headings start at `<h2>` (see `heading`).
             let body = elem.resolve_body(styles).at(elem.span())?;
@@ -273,4 +297,15 @@ impl Converter<'_, '_> {
         let id = self.anchor(location, &base);
         Ok(element.attr("id", id).children(children))
     }
+}
+
+/// Whether a line is horizontal and as wide as its container: `line(length:
+/// 100%)`, starting at the origin.
+fn is_rule(elem: &Packed<LineElem>, styles: StyleChain<'_>) -> bool {
+    let length = elem.length.get(styles);
+    elem.start.get(styles) == Axes::splat(Rel::zero())
+        && elem.end.get(styles).is_none()
+        && elem.angle.get(styles).is_zero()
+        && length.rel.is_one()
+        && length.abs.is_zero()
 }

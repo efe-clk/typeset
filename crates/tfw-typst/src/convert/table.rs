@@ -1,5 +1,5 @@
-//! Tables, using the cell grid Typst itself resolves (positions, spans,
-//! header and footer rows).
+//! Tables and grids, using the cell grid Typst itself resolves (positions,
+//! spans, header and footer rows).
 
 use std::ops::Range;
 
@@ -8,6 +8,7 @@ use typst_library::diag::SourceResult;
 use typst_library::foundations::{Packed, StyleChain};
 use typst_library::introspection::SplitLocator;
 use typst_library::layout::resolve::{Entry, Header};
+use typst_library::layout::{GridCell, GridElem};
 use typst_library::model::{TableCell, TableElem};
 
 use super::{Converter, Mode};
@@ -131,5 +132,41 @@ impl Converter<'_, '_> {
             tr = tr.child(td.children(children));
         }
         Ok(tr)
+    }
+
+    /// `<div class="grid" data-columns="N">` with a `<div>` per cell, in
+    /// reading order. A grid is layout, so the theme lays it out with CSS
+    /// (`.grid[data-columns="2"]`); spans become `data-colspan` and
+    /// `data-rowspan`.
+    pub(super) fn grid(
+        &mut self,
+        locator: &mut SplitLocator<'_>,
+        elem: &Packed<GridElem>,
+        styles: StyleChain<'_>,
+    ) -> SourceResult<Element> {
+        let mut div = Element::new("div").attr("class", "grid");
+        let Some(grid) = elem.grid.as_deref() else {
+            // Only missing if the grid was never prepared; render nothing.
+            return Ok(div);
+        };
+        div = div.attr("data-columns", grid.non_gutter_column_count().to_string());
+        // Merged entries (covered by a span) have no cell of their own.
+        for cell in grid.entries.iter().filter_map(Entry::as_cell) {
+            let body = match cell.body.to_packed::<GridCell>() {
+                Some(grid_cell) => &grid_cell.body,
+                None => &cell.body,
+            };
+            let children =
+                self.block_children(locator.next(&body.span()), body, styles, Mode::Fragment)?;
+            let mut item = Element::new("div");
+            if cell.colspan.get() > 1 {
+                item = item.attr("data-colspan", cell.colspan.to_string());
+            }
+            if cell.rowspan.get() > 1 {
+                item = item.attr("data-rowspan", cell.rowspan.to_string());
+            }
+            div = div.child(item.children(children));
+        }
+        Ok(div)
     }
 }

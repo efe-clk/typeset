@@ -5,3 +5,5 @@
 #pad(x: 1em)[Padded]
 
 A #box[boxed] word.
+
+#page[Content of a page block.]

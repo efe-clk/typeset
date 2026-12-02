@@ -35,7 +35,7 @@ Her adım bitince: `cargo build`, `cargo test`, `cargo clippy --all-targets -- -
 - [x] 2.6 Kod renklendirme (syntect + Typst highlighter, kullanıcı sözdizimleri), hazır açık/koyu tema CSS'i: `tfw highlight-css`
 - [x] 2.7 Frontmatter okuma ve doğrulama (tanınan alanların tür denetimi, serbest alanlar → JSON, `datetime` → ISO 8601)
 - [x] 2.8 `@tfw/web` işaretleri: `class`, `raw-html`, `as-svg` (gömülü paket, `@tfw` ad alanı ayrılmış)
-- [ ] 2.9 Faz 2 kapanışı: eşleme tablosu (§10.5) ile kod arasındaki farklar: tam genişlik `line` → `<hr>` (şu an bozuk, boyutsuz SVG), `grid` ve `columns` için HTML mi SVG mi kararı, `metadata`/`counter`/`state` için açık atlama, tablodaki çelişkili satırların düzeltilmesi; her satırın snapshot testi
+- [x] 2.9 Faz 2 kapanışı: tam genişlik `line` → `<hr>`, `grid` → `<div class="grid">`, `columns` → `<div class="columns">` (HTML; karar: metin aranabilir kalsın), `metadata`/`counter`/`state` açıkça atlanır, SVG yedeğinde yüzdeli boyutlar sayfa yazı alanına göre, §10.5 tablosu kodla uyumlu
 
 ## Faz 3 — Site motoru
 

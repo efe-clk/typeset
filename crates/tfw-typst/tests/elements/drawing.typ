@@ -7,3 +7,9 @@ Shapes: #box(circle(radius: 4pt, fill: red)) inline.
 #pagebreak()
 
 #rotate(10deg)[Tilted]
+
+#line(length: 100%)
+
+#line(length: 50%)
+
+#metadata("ignored") #counter("c").update(3) #state("s").update(1) Text after updates.

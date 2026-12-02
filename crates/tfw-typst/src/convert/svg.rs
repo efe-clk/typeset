@@ -4,11 +4,17 @@
 use comemo::Track;
 use tfw_html::{AttrName, Element, Node, TagName};
 use typst_library::diag::{SourceResult, bail, warning};
-use typst_library::foundations::{Content, NativeElement, Packed, StyleChain, Target, TargetElem};
-use typst_library::introspection::{Counter, SplitLocator};
+use typst_library::foundations::Resolve;
+use typst_library::foundations::{
+    Content, NativeElement, Packed, Smart, StyleChain, Target, TargetElem,
+};
+use typst_library::introspection::{
+    Counter, CounterUpdateElem, MetadataElem, SplitLocator, StateUpdateElem,
+};
 use typst_library::layout::{
-    Abs, Axes, ColbreakElem, ColumnsElem, Frame, FrameItem, GridElem, LayoutElem, MoveElem,
-    PagebreakElem, PlaceElem, Region, RepeatElem, RotateElem, ScaleElem, Size, SkewElem, StackElem,
+    Abs, Axes, ColbreakElem, Frame, FrameItem, LayoutElem, Length, MoveElem, PageElem,
+    PagebreakElem, Paper, PlaceElem, Region, Rel, RepeatElem, RotateElem, ScaleElem, Size,
+    SkewElem, StackElem,
 };
 use typst_library::math::EquationElem;
 use typst_library::model::LateLinkResolver;
@@ -45,7 +51,10 @@ impl Converter<'_, '_> {
             content,
             locator.next(&span),
             styles.chain(&paged),
-            Region::new(Size::splat(Abs::inf()), Axes::splat(false)),
+            Region::new(
+                Size::new(text_width(styles), Abs::inf()),
+                Axes::splat(false),
+            ),
         )?;
         if !frame.width().is_finite() || !frame.height().is_finite() {
             bail!(
@@ -153,8 +162,14 @@ impl Converter<'_, '_> {
         styles: StyleChain<'_>,
         out: &mut Vec<Node>,
     ) -> SourceResult<()> {
-        // Page and column breaks mean nothing on a web page.
-        if content.is::<PagebreakElem>() || content.is::<ColbreakElem>() {
+        // Page and column breaks mean nothing on a web page; metadata and
+        // counter and state updates only matter to introspection.
+        if content.is::<PagebreakElem>()
+            || content.is::<ColbreakElem>()
+            || content.is::<MetadataElem>()
+            || content.is::<CounterUpdateElem>()
+            || content.is::<StateUpdateElem>()
+        {
             return Ok(());
         }
         let label = content.plain_text();
@@ -190,6 +205,34 @@ impl Converter<'_, '_> {
     }
 }
 
+/// The width of the text area of a page, like in Typst's paged layout, so
+/// that relative sizes (`line(length: 50%)`) resolve like in the PDF. Content
+/// with a natural size is not stretched to it.
+fn text_width(styles: StyleChain<'_>) -> Abs {
+    let width = styles.resolve(PageElem::width).unwrap_or(Abs::inf());
+    let height = styles.resolve(PageElem::height).unwrap_or(Abs::inf());
+    let mut size = Size::new(width, height);
+    if styles.get(PageElem::flipped) {
+        std::mem::swap(&mut size.x, &mut size.y);
+    }
+    if !size.x.is_finite() {
+        return Abs::inf();
+    }
+    let mut min = size.x.min(size.y);
+    if !min.is_finite() {
+        min = Paper::A4.width();
+    }
+    let default = Rel::<Length>::from((2.5 / 21.0) * min);
+    let margin = styles
+        .get(PageElem::margin)
+        .unwrap_or_default()
+        .sides
+        .map(|side| side.and_then(Smart::custom).unwrap_or(default))
+        .resolve(styles)
+        .relative_to(size);
+    (size.x - margin.left - margin.right).max(Abs::zero())
+}
+
 /// Whether a frame contains anything visible, as opposed to only
 /// introspection tags.
 fn is_visible(frame: &Frame) -> bool {
@@ -216,8 +259,6 @@ fn is_drawing(content: &Content) -> bool {
         || content.is::<RotateElem>()
         || content.is::<ScaleElem>()
         || content.is::<SkewElem>()
-        || content.is::<GridElem>()
-        || content.is::<ColumnsElem>()
         || content.is::<RepeatElem>()
         || content.is::<LayoutElem>()
 }

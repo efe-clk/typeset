@@ -7,3 +7,4 @@ input_file: crates/tfw-typst/tests/elements/wrappers.typ
 <p>Inside a block</p>
 <p>Padded</p>
 <p>A boxed word.</p>
+<p>Content of a page block.</p>

@@ -484,21 +484,21 @@ Her şablona: `site` (yapılandırma + menü), `page` (alanlar + `content` HTML 
 | `cite` / `bibliography` | `<span class="citation" id="cite-N"><a href="#bib-N" role="doc-biblioref">` / `<section class="bibliography" role="doc-bibliography"><ul><li id="bib-N">` + ilk atıfa geri bağlantı | Metni Typst'in CSL motoru üretir; yan yana atıflar tek grupta; temanın `ul` işaretlerini gizlemesi gerekir |
 | `raw` (inline / blok) | `<code class="language-x hl-code">` / `<pre class="hl-code"><code class="language-x">` | Her TextMate kapsamı bir `<span>`: `keyword.control` → `class="hl-keyword hl-control"`; Typst kodu da aynı şemada. Bilinmeyen dil veya `theme: none` → düz metin. `raw(syntaxes:)` desteklenir (dosya yeniden yüklenir). Renkler `tfw highlight-css` çıktısından |
 | `table` | `<table>`, `<thead>`, `<tbody>`, `<tfoot>`, `<th scope>`, `<td colspan rowspan>` | |
-| `grid` | `<div class="grid">` + içerik | Basit ızgara HTML'de; karmaşık hizalama → SVG |
+| `grid` | `<div class="grid" data-columns="N">` + hücre başına `<div>` (`data-colspan`, `data-rowspan`) | Okuma sırasıyla; hücre konumları ve birleşmeler Typst'in çözdüğü ızgaradan. Düzeni tema CSS'i kurar (ör. `.grid[data-columns="2"]`), satır içi stil yazılmaz |
 | `figure` | `<figure>` + `<figcaption>` | Numara Typst'ten |
 | `image` | `<img src alt width height loading="lazy" decoding="async">` / `<picture>` | `src` = proje içi yol (`/content/x.png`), paket görseli `/_tfw/packages/...`, üretilmiş veri `/_tfw/generated/<hash>.<uzantı>`; dosya `Page.assets` ile döner, site motoru yayınlar. `alt` yoksa uyarı. Typst boyutları (`width: 50%`) taşınmaz (KR-5). PDF/ham piksel görsel → ileride SVG yedeği. `srcset` ve WebP/AVIF varyantları (görsel geçişi) |
 | `quote` | satır içi `<q>`; blok `<blockquote>`; kaynak varsa `<figure class="quote"><blockquote cite>…</blockquote><figcaption>— …</figcaption></figure>` | Satır içi tırnakları tarayıcı dile göre koyar |
 | `footnote` | `<sup id="fnref-N"><a href="#fn-N">N</a></sup>` + sayfa sonunda `<section class="footnotes" role="doc-endnotes"><ol><li id="fn-N">` + geri dönüş bağlantısı | Numara Typst'ten; temanın `ol` numarasını gizlemesi gerekir |
 | `outline` | `<nav class="toc" role="doc-toc">` + başlık + iç içe `<ol><li><a href="#id"><span class="prefix">1.</span> Başlık</a>` | |
-| `line` (yatay, tam genişlik) | `<hr>` | Diğerleri → SVG |
+| `line` (yatay, tam genişlik, bloklar arasında) | `<hr>` | `line(length: 100%)`; diğer çizgiler → SVG |
 | `box`, `block`, `align`, `pad`, `h`, `v` | Sarmalayıcı yok; gövde işlenir (blok sarmalayıcıda satır içi içerik `<p>` olur); `h` → tek boşluk, `v` → hiçbir şey | Görsel düzen CSS'in işi (KR-5) |
-| `columns` | `<div class="columns">` | |
+| `columns` | `<div class="columns" data-count="N">` + gövde | Sütunları tema CSS'i kurar; küçük ekranda tek sütun olabilir |
 | `math.equation` | `<span class="math">`/`<div class="math">` + SVG; numaralı denklemde numara HTML metni: `<span class="equation-number">`; ileride MathML | KR-6. Satır içi SVG `vertical-align` ile taban çizgisine oturur; `alt` yoksa `aria-label` denklemin düz metni |
-| Çizim (`rect`, `square`, `circle`, `ellipse`, `line`, `curve`, `polygon`), `place`, `stack`, `grid`, `columns`, `rotate`, `scale`, `skew`, `move`, `repeat`, `layout` | inline SVG; bloklar arasında `<div class="frame">` içinde | Uyarı yok. Siyah (`#000000`) `currentColor` olur (koyu tema). Görünür bir şey yoksa (`hide`) çıktı yok |
+| Çizim (`rect`, `square`, `circle`, `ellipse`, `line`, `curve`, `polygon`), `place`, `stack`, `rotate`, `scale`, `skew`, `move`, `repeat`, `layout` | inline SVG; bloklar arasında `<div class="frame">` içinde | Uyarı yok. Siyah (`#000000`) `currentColor` olur (koyu tema). Görünür bir şey yoksa (`hide`) çıktı yok. Yüzdeli boyutlar PDF'teki gibi sayfanın yazı alanı genişliğine göre çözülür (`set page` dikkate alınır) |
 | Bilinmeyen eleman | inline SVG + uyarı | `pagebreak`, `colbreak` sessizce atlanır |
 | `divider` / `title` | `<hr>` / `<h1>` | |
 | `metadata`, `counter.update`, `state.update` | hiçbir şey | Yalnızca introspection |
-| `pagebreak`, `colbreak`, `page` | yok sayılır | Uyarı |
+| `pagebreak`, `colbreak`, `page` | `pagebreak`/`colbreak` sessizce atlanır; `page[...]` gövdesi işlenir | Web sayfasında sayfa yok |
 | `@tfw/web` işaretleri | `class` → `<div class>` / `<span class>`, `raw-html` → ham HTML, `as-svg` → `<div class="frame"><svg role="img" aria-label>` (satır içinde yalın `<svg>`) | Etiket tabanlı (§7.7); `as-svg` uyarı vermez |
 
 ### 10.6 Sayfa içi çapalar (`id`)
