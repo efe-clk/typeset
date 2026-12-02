@@ -266,7 +266,7 @@ flowchart TD
   - Yalnızca `page()` ya da `pages()` çağıran sayfalar (Typst tarafında hangi veri dosyasının okunduğu izlenir) geçiş 2'de, geçiş 1'den kurulan indeksle yeniden derlenir. `site`, `class` gibi araçlar yeniden derleme gerektirmez.
   - Geçiş 1'de veri eksik olduğu için hata veren bir sayfa geçiş 2'de yeniden denenir. Böyle bir sayfa, öteki sayfaların gördüğü indekste yer almaz.
   - Frontmatter'ı iki geçiş arasında değişen sayfa hata verir (frontmatter site verisini kullanamaz, döngü olur).
-- **İç yapı:** Veriler paketin sanal JSON dosyalarından okunur (`index/haberler.json`, `page.json`, `site.json`). İşaretleme (sınıf, ham HTML, SVG zorlama), Typst'in kararlı **etiket (label)** mekanizmasıyla yapılır: `[#block(body)#label("tfw-class:uyari")]`. Dönüştürücü bu etiketleri tanır. Typst'in iç API'sine dokunmaz.
+- **İç yapı:** Veriler paketin sanal JSON dosyalarından okunur (`data/site.json`, `data/page.json`, `data/index.json`; sayfaya göre değişen bu dosyalar paket önbelleğine girmez). İşaretleme (sınıf, ham HTML, SVG zorlama), Typst'in kararlı **etiket (label)** mekanizmasıyla yapılır: `[#block(body)#label("tfw-class:uyari")]`. Dönüştürücü bu etiketleri tanır. Typst'in iç API'sine dokunmaz.
   - Paket dosyaları `crates/tfw-typst/src/tfw_pkg/` altında, ikili dosyaya gömülüdür. `@tfw` ad alanı ayrılmıştır: diskte ya da internette aranmaz, `vendor/` ile ezilemez.
   - Ayrılmış etiketler:
     - `tfw-class:<sınıflar>`: `block` → `<div class>`, `box` → `<span class>`.
