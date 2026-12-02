@@ -1,0 +1,179 @@
+//! Passes over the HTML of compiled pages.
+//!
+//! - [`root_relative`]: links and sources starting with `/` are paths on the
+//!   site; they get the path of `base_url` in front, and files the page uses
+//!   (images) get their published URL.
+//! - [`toc`]: the table of contents, from the headings.
+//!
+//! Page links (`page-link`) are resolved in [`crate::links`]; repeated SVG
+//! definitions are removed by `tfw-typst` already.
+
+use std::collections::HashMap;
+
+use serde::Serialize;
+use tfw_html::{AttrName, Element, Node};
+
+/// Where a file a page uses is published, relative to `base_url`: its path in
+/// the project, without `content/` for files in the content folder
+/// (`/content/news/photo.jpg` → `/news/photo.jpg`, next to the page).
+pub fn asset_url(src: &str) -> String {
+    match src.strip_prefix("/content/") {
+        Some(rest) => format!("/{rest}"),
+        None => src.to_owned(),
+    }
+}
+
+/// Rewrites `href` and `src` values that are paths on the site (starting with
+/// `/` but not `//`): files in `assets` (by their `src`) get their published
+/// URL, and every such path gets `base` (the path of `base_url`, `""` or
+/// `/blog`) in front.
+pub(crate) fn root_relative(nodes: &mut [Node], base: &str, assets: &HashMap<&str, String>) {
+    for node in nodes {
+        let Node::Element(element) = node else {
+            continue;
+        };
+        for name in ["href", "src"] {
+            let Some(value) = element.get_attr(name) else {
+                continue;
+            };
+            if !value.starts_with('/') || value.starts_with("//") {
+                continue;
+            }
+            let path = assets
+                .get(value)
+                .cloned()
+                .unwrap_or_else(|| value.to_owned());
+            let rewritten = format!("{base}{path}");
+            element.set_attr(AttrName::new(name).expect("valid name"), rewritten);
+        }
+        root_relative(element.child_nodes_mut(), base, assets);
+    }
+}
+
+/// An entry of a page's table of contents.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+pub struct TocEntry {
+    /// The HTML heading level: 2 for `<h2>` (Typst level 1), and so on.
+    pub level: u32,
+    /// The heading's `id`, for `#id` links.
+    pub id: String,
+    /// The heading's text, without its number.
+    pub title: String,
+    /// The heading's number, if it is numbered (`1.2`).
+    pub number: Option<String>,
+    /// Headings of deeper levels until the next heading of this level.
+    pub children: Vec<TocEntry>,
+}
+
+/// The table of contents of a page: its headings with an `id`, nested by
+/// level. Headings inside `<nav>` (a Typst outline's own title) are left out.
+pub fn toc(nodes: &[Node]) -> Vec<TocEntry> {
+    let mut entries = Vec::new();
+    collect(nodes, &mut entries);
+    entries
+}
+
+fn collect(nodes: &[Node], out: &mut Vec<TocEntry>) {
+    for node in nodes {
+        let Node::Element(element) = node else {
+            continue;
+        };
+        let tag = element.tag().as_str();
+        if tag == "nav" {
+            continue;
+        }
+        let level = match tag {
+            "h2" | "h3" | "h4" | "h5" | "h6" => tag[1..].parse().ok(),
+            "div" if element.get_attr("role") == Some("heading") => {
+                element.get_attr("aria-level").and_then(|l| l.parse().ok())
+            }
+            _ => None,
+        };
+        match (level, element.get_attr("id")) {
+            (Some(level), Some(id)) => {
+                let mut title = String::new();
+                let mut number = None;
+                heading_text(element.child_nodes(), &mut title, &mut number);
+                insert(
+                    out,
+                    TocEntry {
+                        level,
+                        id: id.to_owned(),
+                        title: title.trim().to_owned(),
+                        number,
+                        children: Vec::new(),
+                    },
+                );
+            }
+            _ => collect(element.child_nodes(), out),
+        }
+    }
+}
+
+/// Adds `entry` below the last entry of a lower level, or at the end.
+fn insert(list: &mut Vec<TocEntry>, entry: TocEntry) {
+    match list.last_mut() {
+        Some(last) if entry.level > last.level => insert(&mut last.children, entry),
+        _ => list.push(entry),
+    }
+}
+
+/// The text of a heading; its `<span class="heading-number">` goes into
+/// `number`, and an SVG (math) counts with its text alternative.
+fn heading_text(nodes: &[Node], title: &mut String, number: &mut Option<String>) {
+    for node in nodes {
+        match node {
+            Node::Text(text) => title.push_str(text),
+            Node::Element(element) if is_number(element) => {
+                let mut text = String::new();
+                heading_text(element.child_nodes(), &mut text, &mut None);
+                *number = Some(text.trim().to_owned());
+            }
+            Node::Element(element) if element.tag().as_str() == "svg" => {
+                title.push_str(element.get_attr("aria-label").unwrap_or_default());
+            }
+            Node::Element(element) => heading_text(element.child_nodes(), title, number),
+            Node::Raw(_) => {}
+        }
+    }
+}
+
+fn is_number(element: &Element) -> bool {
+    element.tag().as_str() == "span" && element.get_attr("class") == Some("heading-number")
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn asset_urls() {
+        assert_eq!(asset_url("/content/news/a.jpg"), "/news/a.jpg");
+        assert_eq!(asset_url("/images/logo.svg"), "/images/logo.svg");
+        assert_eq!(
+            asset_url("/_tfw/packages/preview/x/1.0.0/a.png"),
+            "/_tfw/packages/preview/x/1.0.0/a.png"
+        );
+    }
+
+    #[test]
+    fn rewrites_site_paths() {
+        let mut nodes = vec![
+            Element::new("a").attr("href", "/about/").into(),
+            Element::new("a").attr("href", "https://x.org/").into(),
+            Element::new("a").attr("href", "//cdn.org/x").into(),
+            Element::new("a").attr("href", "#top").into(),
+            Element::new("p")
+                .child(Element::new("img").attr("src", "/content/a.png"))
+                .into(),
+        ];
+        let assets = HashMap::from([("/content/a.png", "/a.png".to_owned())]);
+        root_relative(&mut nodes, "/blog", &assets);
+        assert_eq!(
+            tfw_html::serialize(&nodes),
+            "<a href=\"/blog/about/\"></a><a href=\"https://x.org/\"></a>\
+             <a href=\"//cdn.org/x\"></a><a href=\"#top\"></a>\
+             <p><img src=\"/blog/a.png\"></p>"
+        );
+    }
+}

@@ -207,7 +207,16 @@ flowchart TD
   - `discover.rs`, `route.rs`: Dosya → `PageId` → URL; dil ve slug kuralları; çakışan URL hata verir.
   - `index.rs`: `SiteIndex` (sayfa özetleri, koleksiyonlar, taksonomiler, çeviriler) → `@tfw/web` için JSON parçaları.
   - `build.rs`: İki geçiş (§9.1), `rayon` ile paralel.
-  - `passes/`: `anchors` (başlık id'leri), `footnotes`, `images` (yol çözümü, `srcset`), `links` (iç bağlantı çözümü ve denetimi), `toc`, `external_links` (`rel="noopener"`), `minify`.
+  - `passes.rs`, `links.rs` (3.9):
+    - Kök göreli yollar: `/` ile başlayan (`//` değil) `href`/`src` değerlerinin önüne `base_url`'in yolu eklenir.
+    - Sayfanın kullandığı dosyaların yayın URL'si: proje içindeki yolu, `content/` öneki olmadan (`/content/haberler/foto.jpg` → `/haberler/foto.jpg`, sayfanın yanında). Paket ve üretilmiş dosyalar `/_tfw/...` altında kalır.
+      - Her dosya bir kez yayınlanır (`Compilation.assets`).
+      - Aynı URL'ye farklı içerikli iki dosya düşerse hata verilir.
+    - `page-link` çözümü.
+    - İçindekiler (`toc`): `id`'li başlıklardan iç içe liste; `<nav>` içindekiler (outline'ın kendi başlığı) atlanır.
+    - Başlık `id`'leri ve dipnotlar dönüştürücüde üretilir. Sayfadaki SVG'lerde tekrar eden tanımlar (içerik özetinden adlandırıldıkları için aynı `id` = aynı tanım) `tfw-typst`'te sayfa sonunda silinir.
+    - `rel="noopener"` eklenmez: yalnızca `target="_blank"` ile anlamlıdır ve modern tarayıcılar bunu zaten uygular; `tfw` `target` koymaz.
+    - Sonra gelecekler: `srcset` ve görsel varyantları (5.1), küçültme (`minify`), kırık iç bağlantı denetimi (3.10).
   - `templates.rs`: minijinja ortamı, tema + site katmanları, filtreler (`date`, `url`, `asset`, `t` (çeviri), `markdownify` yok).
   - `generators/`: `feeds`, `sitemap`, `robots`, `aliases`, `notfound`, `search`, `og_images`, `pdf`.
   - `cache.rs`: `.tfw/cache/` (§8.2).
@@ -594,7 +603,7 @@ Kurallar:
 
 **Bağlam:**
 - `site`: Typst'teki `site` ile aynıdır.
-- `page`: `pages` öğelerinin alanlarına ek olarak `permalink` (tam URL) ve `content` (gövde HTML'i).
+- `page`: `pages` öğelerinin alanlarına ek olarak `permalink` (tam URL), `content` (gövde HTML'i) ve `toc` (iç içe başlıklar: `level` (HTML düzeyi, `h2` → 2), `id`, `title`, `number`, `children`).
 - `pages`: Bütün sayfalar, Typst'teki `pages()` ile aynı biçimde (`url` bağlantıya hazırdır).
 - `lang`: Sayfanın dili.
 - `collections`: Sayfanın dilindeki koleksiyonlar, ada göre (`collections.haberler`), sıralı sayfalarıyla.
@@ -640,7 +649,7 @@ Kurallar:
 | `highlight` | `<mark>` | `fill` rengi aktarılmaz; renk temadan |
 | `smallcaps` | `<span class="smallcaps">` (`all: true` → `class="smallcaps all"`) | Görünüm tema CSS'inden; satır içi stil yazılmaz |
 | `list` / `enum` / `terms` | `<ul>` / `<ol start>` / `<dl>` | `enum` özel numaraları `value` ile |
-| `link` | `<a href>` | Dış: `rel="noopener"`; iç: denetlenir |
+| `link` | `<a href>` | `/` ile başlayan yollara `base_url`'in yolu eklenir; iç bağlantılar denetlenir (3.10) |
 | `ref` | `<a href="#id">` veya başka sayfaya | Metni Typst üretir ("Şekil 2") |
 | `cite` / `bibliography` | `<span class="citation" id="cite-N"><a href="#bib-N" role="doc-biblioref">` / `<section class="bibliography" role="doc-bibliography"><ul><li id="bib-N">` + ilk atıfa geri bağlantı | Metni Typst'in CSL motoru üretir; yan yana atıflar tek grupta; temanın `ul` işaretlerini gizlemesi gerekir |
 | `raw` (inline / blok) | `<code class="language-x hl-code">` / `<pre class="hl-code"><code class="language-x">` | Her TextMate kapsamı bir `<span>`: `keyword.control` → `class="hl-keyword hl-control"`; Typst kodu da aynı şemada. Bilinmeyen dil veya `theme: none` → düz metin. `raw(syntaxes:)` desteklenir (dosya yeniden yüklenir). Renkler `tfw highlight-css` çıktısından |

@@ -17,6 +17,7 @@ use crate::collections::{self, Collection, CollectionDef};
 use crate::config::{Config, ConfigError, LoadOptions};
 use crate::discover::{Content, DiscoverError, Source, discover};
 use crate::meta::PageMeta;
+use crate::passes::{self, TocEntry};
 use crate::render::{self, Rendering};
 use crate::taxonomies::{self, Taxonomy};
 use crate::templates::Templates;
@@ -111,7 +112,18 @@ pub struct CompiledPage {
     /// The final URL, after the frontmatter's `slug`.
     pub url: String,
     pub meta: PageMeta,
+    /// The page's HTML, after the site's passes (see [`crate::passes`]).
     pub page: tfw_typst::Page,
+    /// The table of contents, from the headings.
+    pub toc: Vec<TocEntry>,
+}
+
+/// A file pages use (an image), as it is published.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct SiteAsset {
+    /// The URL, relative to `base_url`: `/news/photo.jpg`.
+    pub url: String,
+    pub data: std::sync::Arc<[u8]>,
 }
 
 /// The result of compiling every page.
@@ -125,6 +137,8 @@ pub struct Compilation {
     pub collections: Vec<Collection>,
     /// Taxonomies per language, with their terms.
     pub taxonomies: Vec<Taxonomy>,
+    /// Files the pages use, each once, in URL order.
+    pub assets: Vec<SiteAsset>,
     /// Pages left out: drafts and future pages, unless included.
     pub excluded: Vec<ExcludedPage>,
     /// Errors of all pages; if any, the site must not be published.
@@ -353,6 +367,37 @@ impl Site {
         );
 
         let base = data::base_path(config);
+        let mut assets: BTreeMap<String, (std::sync::Arc<[u8]>, Vec<PathBuf>)> = BTreeMap::new();
+        for page in &mut pages {
+            let urls: HashMap<&str, String> = page
+                .page
+                .assets
+                .iter()
+                .map(|asset| (asset.src.as_str(), passes::asset_url(&asset.src)))
+                .collect();
+            passes::root_relative(&mut page.page.body, base, &urls);
+            for asset in &page.page.assets {
+                let (data, users) = assets
+                    .entry(passes::asset_url(&asset.src))
+                    .or_insert_with(|| (asset.data.clone(), Vec::new()));
+                if *data != asset.data {
+                    // Two different files would be published at one URL.
+                    users.push(page.source.path.clone());
+                }
+            }
+        }
+        for (url, (_, clashing)) in &assets {
+            if !clashing.is_empty() {
+                errors.push(Diagnostic::error(format!(
+                    "different files would be published at `{url}`, used by: {}",
+                    clashing
+                        .iter()
+                        .map(|path| path.display().to_string())
+                        .collect::<Vec<_>>()
+                        .join(", ")
+                )));
+            }
+        }
         let mut hrefs: HashMap<PathBuf, Result<String, &str>> = pages
             .iter()
             .map(|page| (page.source.path.clone(), Ok(format!("{base}{}", page.url))))
@@ -367,11 +412,16 @@ impl Site {
                     page.source.path.display()
                 )));
             }
+            page.toc = passes::toc(&page.page.body);
         }
 
         Compilation {
             pages,
             index,
+            assets: assets
+                .into_iter()
+                .map(|(url, (data, _))| SiteAsset { url, data })
+                .collect(),
             collections: groups,
             taxonomies: terms,
             excluded: excluded_pages
@@ -455,6 +505,7 @@ impl Site {
                 url,
                 meta,
                 page,
+                toc: Vec::new(),
             }),
             warnings,
             read_index,

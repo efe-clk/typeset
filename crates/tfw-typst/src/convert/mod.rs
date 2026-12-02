@@ -79,6 +79,7 @@ pub(crate) fn document(
     if let Some(section) = converter.footnote_section(&mut locator, styles)? {
         nodes.push(section.into());
     }
+    svg::dedup_definitions(&mut nodes, &mut HashSet::new());
     Ok(WebDocument::new(
         nodes,
         converter.assets,

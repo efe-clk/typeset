@@ -277,6 +277,8 @@ fn render_job(
         .map(|page| tfw_html::serialize(&page.page.body))
         .unwrap_or_default();
     fields.insert("content".into(), Value::from_safe_string(content));
+    let toc = source.map(|page| page.toc.as_slice()).unwrap_or_default();
+    fields.insert("toc".into(), Value::from(Serde(toc)));
 
     let mut context = BTreeMap::from([
         ("site", shared.site.clone()),

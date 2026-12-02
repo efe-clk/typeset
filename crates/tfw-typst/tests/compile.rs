@@ -171,3 +171,20 @@ fn only_pages_using_site_data_need_a_second_pass() {
         "<p>0</p>"
     );
 }
+
+#[test]
+fn svg_definitions_are_not_repeated_on_a_page() {
+    let out = html("$x$ and $x + x$\n\n#rect[$x$]");
+    let ids: Vec<&str> = out
+        .split("id=\"")
+        .skip(1)
+        .map(|rest| &rest[..rest.find('"').unwrap()])
+        .collect();
+    let unique: std::collections::HashSet<&&str> = ids.iter().collect();
+    assert_eq!(ids.len(), unique.len(), "repeated ids in {out}");
+    // Every reference still has its definition somewhere on the page.
+    for reference in out.split("xlink:href=\"#").skip(1) {
+        let id = &reference[..reference.find('"').unwrap()];
+        assert!(unique.contains(&id), "missing definition {id}");
+    }
+}

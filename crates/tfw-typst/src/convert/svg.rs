@@ -1,6 +1,8 @@
 //! The SVG fallback: content without an HTML equivalent (math, drawings) is
 //! laid out like in Typst's paged export and embedded as inline SVG.
 
+use std::collections::HashSet;
+
 use comemo::Track;
 use tfw_html::{AttrName, Element, Node, TagName};
 use typst_library::diag::{SourceResult, bail, warning};
@@ -266,6 +268,33 @@ fn is_drawing(content: &Content) -> bool {
 /// Rounds an `em` value to a few decimals, enough for sub-pixel accuracy.
 fn round(value: f64) -> f64 {
     (value * 1000.0).round() / 1000.0
+}
+
+/// Removes SVG definitions (glyphs, clip paths, gradients) that an earlier
+/// SVG of the page already defines. `typst-svg` names them after a hash of
+/// their content, so the same `id` means the same definition, and `<use>`
+/// can refer to it in any SVG of the page. Without this, the page would
+/// repeat `id`s, which HTML forbids.
+pub(crate) fn dedup_definitions(nodes: &mut Vec<Node>, seen: &mut HashSet<String>) {
+    for node in nodes.iter_mut() {
+        let Node::Element(element) = node else {
+            continue;
+        };
+        if element.tag().as_str() == "defs" {
+            element.child_nodes_mut().retain(|child| match child {
+                Node::Element(definition) => match definition.get_attr("id") {
+                    Some(id) => seen.insert(id.to_owned()),
+                    None => true,
+                },
+                _ => true,
+            });
+        } else {
+            dedup_definitions(element.child_nodes_mut(), seen);
+        }
+    }
+    nodes.retain(|node| {
+        !matches!(node, Node::Element(e) if e.tag().as_str() == "defs" && e.child_nodes().is_empty())
+    });
 }
 
 /// Turns the SVG markup from `typst-svg` into DOM nodes, so it is escaped and
