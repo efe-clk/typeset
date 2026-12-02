@@ -446,6 +446,32 @@ Kurallar (`crates/tfw-site/src/config.rs`):
   - Bilinmeyen anahtar hata verir.
   - Hata kaynağını adlandırır: `site.toml:7:1`, `[env.staging] in site.toml`, `environment variable TFW_X` ya da `option --x`.
 
+**İçerik klasörü ve URL'ler** (`discover.rs`, `route.rs`):
+
+- **Sayfalar:**
+  - `content/` altındaki her `.typ` dosyası bir sayfadır. `index.typ` bulunduğu klasörün sayfasıdır.
+  - Adı `_` ile başlayan dosya ve klasörler (`_lib.typ`, `_partials/`) ve gizli dosyalar (`.x`) sayfa değildir; yardımcı olarak `import` edilebilirler.
+  - `_collection.toml` klasörü koleksiyon yapar.
+  - Öteki dosyalar (görsel vb.) sayfa değildir; bir sayfa kullandığında yayınlanır.
+- **URL'ler:**
+  - Klasör ve dosya adları başlık `id`'leriyle aynı kuralla URL parçasına çevrilir (`tfw_html::slug`): `Ünlü Yazılar/İlk.typ` → `/unlu-yazilar/ilk/`.
+  - Harf ya da rakam içermeyen ad hata verir.
+  - URL'ler `base_url`'e göredir; her zaman `/` ile başlar ve biter: `content/index.typ` → `/`, `content/haberler/index.typ` → `/haberler/`, `content/haberler/ilk.typ` → `/haberler/ilk/`.
+- **Çok dilli site** (`languages` birden fazlaysa):
+  - Dil, üst düzey dil klasöründen (`content/en/…`) ya da dosya adı ekinden (`hakkinda.en.typ`) gelir. İkisi çelişirse hata verilir.
+  - Ne klasör ne ek varsa sayfa varsayılan dildedir.
+  - Varsayılan dil kökte durur, diğer diller `/en/…` önekini alır.
+  - Tek dilli sitede bu kurallar uygulanmaz (`en/x.en.typ` → `/en/x-en/`).
+- **`slug`:**
+  - Frontmatter'daki `slug` dosyanın URL parçasının yerine geçer.
+  - Zaten URL'ye uygun olmalıdır. Uygun değilse hata, uygun biçimi önerir (`Not OK` → `not-ok`).
+  - `index.typ` içinde kullanılamaz; klasörün adı değiştirilmelidir.
+- **Çakışma:** Aynı URL'yi alan sayfalar hata verir; hepsi listelenir (ör. `haberler.typ` ile `haberler/index.typ`, `a b.typ` ile `a-b.typ`).
+- **Klasör tarama:**
+  - Klasörler ad sırasıyla okunur; sonuç her makinede aynıdır.
+  - Sembolik bağlantılar izlenir, ama `content/` dışına çıkamaz. Döngüler hata verir.
+  - Bütün sorunlar tek seferde raporlanır.
+
 `content/haberler/_collection.toml`:
 
 ```toml

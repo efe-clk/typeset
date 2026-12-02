@@ -40,7 +40,7 @@ Her adım bitince: `cargo build`, `cargo test`, `cargo clippy --all-targets -- -
 ## Faz 3 — Site motoru
 
 - [x] 3.1 `site.toml` şeması, ortam profilleri, yapılandırma önceliği (kaynağı gösteren hatalar, bilinmeyen anahtar = hata)
-- [ ] 3.2 İçerik keşfi ve URL yönlendirme (güzel URL, slug, çakışma denetimi)
+- [x] 3.2 İçerik keşfi ve URL yönlendirme (güzel URL, slug, dil klasörü/eki, çakışma denetimi); frontmatter `slug`'ının uygulanması derleme sonrası 3.3'te
 - [ ] 3.3 İki geçişli paralel derleme + site indeksi
 - [ ] 3.4 `@tfw/web` veri API'si: `site`, `page`, `collection`, `page-link`
 - [ ] 3.5 Şablonlar (minijinja), tema klasörü, site dosyalarının temayı ezmesi

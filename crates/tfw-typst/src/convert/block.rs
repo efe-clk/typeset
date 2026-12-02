@@ -291,7 +291,7 @@ impl Converter<'_, '_> {
         };
         let base = match elem.label() {
             Some(label) => label.resolve().as_str().to_owned(),
-            None => super::refs::slug(&elem.body.plain_text()),
+            None => tfw_html::slug(&elem.body.plain_text()),
         };
         let location = elem.location().expect("headings are locatable");
         let id = self.anchor(location, &base);
