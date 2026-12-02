@@ -90,7 +90,8 @@ fn blog(config: &str) -> tempfile::TempDir {
                 &post(
                     "Second",
                     "year: 2026, month: 12, day: 1, hour: 9, minute: 30, second: 0",
-                    ", updated: datetime(year: 2026, month: 12, day: 2), tags: \"typst\"",
+                    ", updated: datetime(year: 2026, month: 12, day: 2), tags: \"typst\", \
+                     author: (\"Bob\", \" Cy \")",
                     "Two  spaces\n\n```rust\nfn main() {}\n```",
                 ),
             ),
@@ -266,4 +267,43 @@ fn bad_settings_are_errors() {
         };
         assert!(error.contains(message), "{config}: {error}");
     }
+}
+
+#[test]
+fn pages_name_their_own_authors() {
+    let dir = blog("author = \"Ada\"\n");
+    let output = build(dir.path()).unwrap_or_else(|errors| panic!("{errors:#?}"));
+    // The second page names its authors, trimmed; the first has the site's,
+    // which is the feed's, so it names none.
+    let atom = text(&output, "news/atom.xml");
+    assert_eq!(atom.matches("<author>").count(), 3, "{atom}");
+    assert!(atom.contains("<author><name>Ada</name></author>\n<generator>"));
+    assert!(atom.contains("<author><name>Bob</name></author>\n<author><name>Cy</name></author>"));
+    let rss = text(&output, "news/rss.xml");
+    assert!(rss.contains("<dc:creator>Bob</dc:creator>\n<dc:creator>Cy</dc:creator>"));
+    assert_eq!(rss.matches("<dc:creator>").count(), 2, "{rss}");
+    let json: serde_json::Value = serde_json::from_str(&text(&output, "news/feed.json")).unwrap();
+    assert_eq!(
+        json["items"][0]["authors"],
+        serde_json::json!([{ "name": "Bob" }, { "name": "Cy" }])
+    );
+    assert!(json["items"][1].get("authors").is_none());
+}
+
+#[test]
+fn an_empty_author_is_an_error() {
+    let dir = blog("");
+    fs::write(
+        dir.path().join("content/about.typ"),
+        "#metadata((author: (\"A\", \" \")))<frontmatter>\nAbout.",
+    )
+    .unwrap();
+    let errors = build(dir.path()).unwrap_err();
+    assert!(
+        errors
+            .iter()
+            .any(|e| e.contains("about.typ")
+                && e.contains("`author` must not contain an empty name")),
+        "{errors:#?}"
+    );
 }

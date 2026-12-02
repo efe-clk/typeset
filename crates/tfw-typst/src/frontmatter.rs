@@ -36,6 +36,7 @@ const FIELDS: &[(&str, Kind)] = &[
     ("tags", Kind::TextList),
     ("categories", Kind::TextList),
     ("aliases", Kind::TextList),
+    ("author", Kind::TextList),
     ("template", Kind::Text),
     ("slug", Kind::Text),
     ("lang", Kind::Text),

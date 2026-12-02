@@ -335,6 +335,7 @@ fn render_job(
                 "noindex": false,
                 "weight": 0,
                 "translation_key": null,
+                "authors": config.author.iter().collect::<Vec<_>>(),
                 "terms": {},
                 "term_links": {},
                 "frontmatter": {},

@@ -30,6 +30,8 @@ pub struct PageMeta {
     /// absolute http(s) URL.
     pub canonical: Option<String>,
     pub aliases: Vec<String>,
+    /// The page's own authors (`author`), trimmed; empty if it names none.
+    pub authors: Vec<String>,
     /// Terms per taxonomy of `site.toml`, e.g. `tags` → `["news"]`.
     pub terms: BTreeMap<String, Vec<String>>,
 }
@@ -76,9 +78,22 @@ impl PageMeta {
                 Some(value) => text_list("aliases", value)?,
                 None => Vec::new(),
             },
+            authors: match frontmatter.get("author") {
+                Some(value) => authors(value)?,
+                None => Vec::new(),
+            },
             terms,
         })
     }
+}
+
+/// The names in `author`, trimmed. A blank name is an error.
+fn authors(value: &Value) -> Result<Vec<String>, String> {
+    let names = text_list("author", value)?;
+    if names.iter().any(|name| name.trim().is_empty()) {
+        return Err("frontmatter field `author` must not contain an empty name".into());
+    }
+    Ok(names.iter().map(|name| name.trim().to_owned()).collect())
 }
 
 /// A string or an array of strings, as a list.

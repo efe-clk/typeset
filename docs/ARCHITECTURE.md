@@ -294,7 +294,8 @@ flowchart TD
   ```
 - **Veri API'si (3.4):**
   - `site`: `site.toml`'dan `title`, `author`, `base_url`, `default_lang`, `languages`, `menus`, `extra`.
-  - `pages()`: Bütün sayfalar, URL sırasıyla. Alanlar: `path`, `url`, `lang`, `title`, `date`, `updated`, `summary`, `draft`, `noindex`, `weight`, `translation_key`, `terms` (taksonomi başına), `frontmatter`.
+  - `pages()`: Bütün sayfalar, URL sırasıyla. Alanlar: `path`, `url`, `lang`, `title`, `date`, `updated`, `summary`, `draft`, `noindex`, `weight`, `translation_key`, `authors`, `terms` (taksonomi başına), `frontmatter`.
+    - `authors`: sayfanın frontmatter'daki `author`'ı, yoksa `site.toml`'daki `author` (tek elemanlı), o da yoksa boş dizi. Üretilen sayfalarda (liste, terim) site yazarıdır.
     - `path` site köküne göredir ve `/` ile başlar (`/content/haberler/ilk.typ`); doğrudan `page-link`'e verilebilir.
     - `url` bağlantıya hazırdır ve `base_url`'in yolunu içerir (`/blog/haberler/ilk/`).
     - `date` ve `updated` Typst `datetime` değeridir (`.display()` ile biçimlenir).
@@ -568,7 +569,7 @@ Kurallar (`crates/tfw-site/src/config.rs`):
 - **Taksonomiler:** `[taxonomies]` yoksa `tags` ve `categories` vardır. Varsa yalnızca orada yazılanlar vardır. Her taksonomi `feed` ve `paginate` (terim sayfaları için, en az 1) alabilir: `tags = { paginate = 20 }`.
 - **`[build]`:** Varsayılanlar: `minify = true`, `pdf = false`, `search = true`, `og_images = false`, `drafts = false`, `future = false`, `sitemap = true`, `robots = true`.
 - **`[images]`:** `widths` 16–8192 piksel arasıdır (sıralanır, tekrarlar atılır); `quality` 1–100'dür.
-- **`author`:** İsteğe bağlıdır, boş olamaz. Yoksa beslemelerde yazar olarak site başlığı yazılır.
+- **`author`:** İsteğe bağlıdır, boş olamaz. Kendi `author`'ı olmayan sayfaların yazarıdır. Yoksa yazar gereken yerlerde (beslemeler, Open Graph, JSON-LD) site başlığı yazılır.
 - **`[feeds]`:** `formats` `atom`, `rss`, `json`'dan en az birini içerir (varsayılan üçü de); `limit` en az 1'dir (varsayılan 20).
 - **`[extra]`:** Serbest değerlerdir; şablonlara JSON olarak geçer.
 - **Profiller:**
@@ -667,7 +668,7 @@ Beslemeler (5.2, `feeds.rs`):
 - **Öğeler:** Kimlik ve bağlantı sayfanın tam adresidir. Başlık yoksa adres kullanılır. `summary` → Atom `summary`, JSON `summary`, RSS `description` (yoksa RSS `description` içeriktir). İçerik sayfanın bütün gövdesidir (şablonsuz), **küçültülmez**; RSS'te `content:encoded`'dadır. Sayfanın bütün taksonomi terimleri kategori/etiket olur.
 - **Mutlak adresler:** Bütün bağlantılar tam adrestir. İçerikteki `href`, `src`, `srcset`, `poster`, `cite`, `data`, `action` değerleri sayfanın tam adresine göre çözülür (`#dipnot` → `https://…/yazi/#dipnot`). `svg` ve `math` içine dokunulmaz (oradaki `href="#id"` aynı öğeyi gösterir); `raw-html` ile yazılan HTML olduğu gibi kalır.
 - **Tarihler:** Typst tarihlerinde saat dilimi yoktur; UTC sayılır. Atom ve JSON'da RFC 3339 (`2026-12-01T00:00:00Z`), RSS'te RFC 822 (`Tue, 01 Dec 2026 00:00:00 +0000`). Sayfanın `updated`'ı yoksa `date`'idir; beslemenin güncellenme tarihi sayfalarının en yenisidir, hiçbirinin tarihi yoksa derleme zamanıdır (`SOURCE_DATE_EPOCH`). Tarihsiz sayfada yayın tarihi (`published`, `pubDate`) yazılmaz.
-- **Yazar:** `site.toml`'daki `author`, yoksa site başlığı (Atom yazar ister). Yazı başına yazar (frontmatter `author`) 5.4'te gelir.
+- **Yazar:** Beslemenin yazarı `site.toml`'daki `author`, yoksa site başlığıdır (Atom yazar ister). Kendi `author`'ı olan sayfanın öğesine yazarları ayrıca yazılır: Atom'da her biri için `<author><name>`, RSS'te `<dc:creator>` (RSS'in kendi `<author>`'ı e-posta ister), JSON Feed'de `authors`. Yazarı site yazarıyla aynı olan öğede yazar tekrarlanmaz (beslemeden miras alır).
 - **Güvenlik:** XML'de `& < > " '` kaçışlanır, XML 1.0'ın izin vermediği denetim karakterleri atılır.
 - **Keşif:** Şablonlarda `feeds` değişkeni vardır; gömülü `base.html` her biri için `<link rel="alternate">` yazar.
 
@@ -719,8 +720,9 @@ Kurallar:
   - `title`, `summary`, `template`, `slug`, `lang`, `translation_key`, `image`, `canonical` metin olmalıdır. İçerik (`[...]`) de kabul edilir ve düz metne çevrilir.
   - `date`, `updated` tarih içeren bir `datetime` olmalıdır. JSON'a ISO 8601 olarak yazılır: `2026-12-01` ya da `2026-12-01T09:30:00`. Saat dilimi yazılmaz, çünkü Typst tarihlerinde saat dilimi yoktur.
   - `draft`, `noindex` mantıksal değer (bool), `weight` tam sayı olmalıdır.
-  - `tags`, `categories`, `aliases` metin dizisi olmalıdır. Tek bir metin, tek elemanlı dizi sayılır. Böylece `("a")` yazımındaki yaygın Typst tuzağı da sorun çıkarmaz.
+  - `tags`, `categories`, `aliases`, `author` metin dizisi olmalıdır. Tek bir metin, tek elemanlı dizi sayılır. Böylece `("a")` yazımındaki yaygın Typst tuzağı da sorun çıkarmaz.
   - Değeri `none` olan tanınan alan yazılmamış sayılır.
+- `author` (5.4): yazarın ya da yazarların adı (`author: "Ada"`, `author: ("Ada", "Can")`). Adların başındaki ve sonundaki boşluk atılır; boş ad hatadır. Yoksa sayfanın yazarı `site.toml`'daki `author`'dır.
 - Serbest alanlar olduğu gibi JSON'a çevrilir:
   - `none` → `null`; mantıksal değer, sayı ve metin aynı kalır.
   - İçerik düz metin olur, `datetime` ISO 8601 olur, dizi ve sözlük iç içe çevrilir.
@@ -1082,3 +1084,4 @@ Her faz kendi içinde küçük adımlara bölünür (ayrıntı: `PLAN.md`). Her 
 | 0.10 | 02.12.2026 | Faz 4 araçları (`doctor`, `clean`, `--timings`, `--format json`, erişilebilirlik, `--external`); varlık hattı (5.1a) ve görsel varyantları; KR-12 (AVIF, WebP yok) |
 | 0.11 | 02.12.2026 | Beslemeler (5.2): Atom, RSS 2.0, JSON Feed; `site.toml`'da `author` ve `[feeds]`; şablonlarda `feeds` |
 | 0.12 | 02.12.2026 | Site haritası, `robots.txt`, kanonik URL (5.3): frontmatter `canonical`, `noindex` uygulanır, `[build] sitemap`/`robots` |
+| 0.13 | 03.12.2026 | Yazı başına yazar (5.4a): frontmatter `author`, sayfa verisinde `authors`, beslemelerde öğe yazarları; 5.3'ün iki kararı onaylandı (alt yolda `robots.txt` yok, sayfalama sayfaları site haritasında) |

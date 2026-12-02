@@ -3,7 +3,7 @@ source: crates/tfw-site/tests/feeds.rs
 expression: "text(&output, \"news/rss.xml\")"
 ---
 <?xml version="1.0" encoding="utf-8"?>
-<rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom" xmlns:content="http://purl.org/rss/1.0/modules/content/">
+<rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom" xmlns:content="http://purl.org/rss/1.0/modules/content/" xmlns:dc="http://purl.org/dc/elements/1.1/">
 <channel>
 <title>Site &amp; Co – News</title>
 <link>https://example.com/blog/news/</link>
@@ -17,6 +17,8 @@ expression: "text(&output, \"news/rss.xml\")"
 <link>https://example.com/blog/news/second/</link>
 <guid isPermaLink="true">https://example.com/blog/news/second/</guid>
 <pubDate>Tue, 01 Dec 2026 09:30:00 +0000</pubDate>
+<dc:creator>Bob</dc:creator>
+<dc:creator>Cy</dc:creator>
 <category>typst</category>
 <description>&lt;p&gt;Two spaces&lt;/p&gt;
 &lt;pre class=&quot;hl-code&quot;&gt;&lt;code class=&quot;language-rust&quot;&gt;&lt;span class=&quot;hl-source hl-rust&quot;&gt;&lt;span class=&quot;hl-meta hl-function hl-rust&quot;&gt;&lt;span class=&quot;hl-meta hl-function hl-rust&quot;&gt;&lt;span class=&quot;hl-storage hl-type hl-function hl-rust&quot;&gt;fn&lt;/span&gt; &lt;/span&gt;&lt;span class=&quot;hl-entity hl-name hl-function hl-rust&quot;&gt;main&lt;/span&gt;&lt;/span&gt;&lt;span class=&quot;hl-meta hl-function hl-rust&quot;&gt;&lt;span class=&quot;hl-meta hl-function hl-parameters hl-rust&quot;&gt;&lt;span class=&quot;hl-punctuation hl-section hl-parameters hl-begin hl-rust&quot;&gt;(&lt;/span&gt;&lt;/span&gt;&lt;span class=&quot;hl-meta hl-function hl-rust&quot;&gt;&lt;span class=&quot;hl-meta hl-function hl-parameters hl-rust&quot;&gt;&lt;span class=&quot;hl-punctuation hl-section hl-parameters hl-end hl-rust&quot;&gt;)&lt;/span&gt;&lt;/span&gt;&lt;/span&gt;&lt;/span&gt;&lt;span class=&quot;hl-meta hl-function hl-rust&quot;&gt; &lt;/span&gt;&lt;span class=&quot;hl-meta hl-function hl-rust&quot;&gt;&lt;span class=&quot;hl-meta hl-block hl-rust&quot;&gt;&lt;span class=&quot;hl-punctuation hl-section hl-block hl-begin hl-rust&quot;&gt;{&lt;/span&gt;&lt;/span&gt;&lt;span class=&quot;hl-meta hl-block hl-rust&quot;&gt;&lt;span class=&quot;hl-punctuation hl-section hl-block hl-end hl-rust&quot;&gt;}&lt;/span&gt;&lt;/span&gt;&lt;/span&gt;&lt;/span&gt;&lt;/code&gt;&lt;/pre&gt;</description>

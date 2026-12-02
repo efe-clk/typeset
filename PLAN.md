@@ -69,7 +69,10 @@ Her adım bitince: `cargo build`, `cargo test`, `cargo clippy --all-targets -- -
   - [x] 5.1c HTML küçültme (`build.minify`): kendi muhafazakâr küçültücümüz (`tfw_html::minify`); deneme blogunda küçültülmüş = küçültülmemiş anlam testi
 - [x] 5.2 Atom, RSS 2.0, JSON Feed: koleksiyon (`feed = true`) ve terim (`taxonomies.x.feed`) başına, dil bazında, liste sayfasının yanında (`atom.xml`, `rss.xml`, `feed.json`); `[feeds]` (`formats`, `limit`), `author`; mutlak bağlantılar, küçültülmemiş içerik; çıktı çakışma ve bağlantı denetiminde; şablonlarda `feeds`, gömülü `base.html`'de `<link rel="alternate">`
 - [x] 5.3 `sitemap.xml` (`noindex` ve başka adrese kanonik olanlar hariç, `lastmod`, 50 000 adreste bölünür), `robots.txt` (`Sitemap:` satırıyla; `static/robots.txt` kazanır; `base_url` alt yoldaysa üretilmez), kanonik URL (frontmatter `canonical`), `noindex` → `<meta name="robots">`; `[build] sitemap`/`robots`
-- [ ] 5.4 SEO: Open Graph, Twitter kartları, JSON-LD; yazı başına yazar (frontmatter `author`: metin ya da metin dizisi; beslemelerde, Open Graph ve JSON-LD'de; yoksa `site.toml`'daki `author`)
+- [ ] 5.4 SEO
+  - [x] 5.4a Yazı başına yazar: frontmatter `author` (metin ya da metin dizisi; yoksa `site.toml`'daki `author`), sayfa verisinde ve şablonlarda `authors`, beslemelerde öğe yazarları (Atom `author`, RSS `dc:creator`, JSON `authors`)
+  - [ ] 5.4b Open Graph ve Twitter kartları
+  - [ ] 5.4c JSON-LD
 - [ ] 5.5 404 sayfası, `aliases` yönlendirmeleri
 - [ ] 5.6 `tfw vendor` (çevrimdışı paketler)
 - [ ] 5.7 `examples/showcase/`: tüm özellikleri gösteren genel örnek site + `default` tema

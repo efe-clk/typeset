@@ -293,6 +293,30 @@ fn a_page_knows_itself() {
 }
 
 #[test]
+fn pages_have_authors() {
+    let dir = site(
+        "author = \"Ada\"\n",
+        &[
+            (
+                "index.typ",
+                &format!("{IMPORT}#for p in pages() [#p.url: #p.authors.join(\", \"). ]"),
+            ),
+            ("a.typ", "#metadata((author: \"Bob\"))<frontmatter>"),
+            (
+                "b.typ",
+                "#metadata((author: (\"Bob\", \"Cy\")))<frontmatter>",
+            ),
+        ],
+    );
+    let compilation = load(dir.path()).compile();
+    assert!(compilation.succeeded(), "{:#?}", compilation.errors);
+    assert_eq!(
+        body(&compilation, "index.typ"),
+        "<p>/: Ada. /a/: Bob. /b/: Bob, Cy.</p>"
+    );
+}
+
+#[test]
 fn page_links_become_urls() {
     let dir = site(
         "base_url = \"https://example.com/blog/\"",

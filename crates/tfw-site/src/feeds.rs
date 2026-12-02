@@ -222,6 +222,8 @@ struct Item {
     updated: Option<String>,
     /// The page's terms of every taxonomy.
     categories: Vec<String>,
+    /// The page's own authors; empty if they are the feed's.
+    authors: Vec<String>,
 }
 
 impl Item {
@@ -235,7 +237,15 @@ impl Item {
                 }
             }
         }
+        // Pages without their own `author` have the site's, which is the
+        // feed's.
+        let inherited = entry.authors.iter().eq(config.author.iter());
         Self {
+            authors: if inherited {
+                Vec::new()
+            } else {
+                entry.authors.clone()
+            },
             title: entry.title.clone().unwrap_or_else(|| url.clone()),
             summary: entry.summary.clone(),
             content,
@@ -288,6 +298,9 @@ impl Feed<'_> {
             }
             let updated = item.updated.as_deref().unwrap_or(&self.updated);
             let _ = writeln!(out, "<updated>{updated}</updated>");
+            for author in &item.authors {
+                let _ = writeln!(out, "<author><name>{}</name></author>", xml(author));
+            }
             for category in &item.categories {
                 let _ = writeln!(out, "<category term=\"{}\"/>", xml(category));
             }
@@ -311,7 +324,8 @@ impl Feed<'_> {
         let mut out = String::from("<?xml version=\"1.0\" encoding=\"utf-8\"?>\n");
         out.push_str(
             "<rss version=\"2.0\" xmlns:atom=\"http://www.w3.org/2005/Atom\" \
-             xmlns:content=\"http://purl.org/rss/1.0/modules/content/\">\n<channel>\n",
+             xmlns:content=\"http://purl.org/rss/1.0/modules/content/\" \
+             xmlns:dc=\"http://purl.org/dc/elements/1.1/\">\n<channel>\n",
         );
         let _ = writeln!(out, "<title>{}</title>", xml(&source.title));
         let _ = writeln!(out, "<link>{}</link>", xml(&self.home));
@@ -334,6 +348,10 @@ impl Feed<'_> {
             let _ = writeln!(out, "<guid isPermaLink=\"true\">{}</guid>", xml(&item.url));
             if let Some(date) = item.published.as_deref().and_then(rfc822) {
                 let _ = writeln!(out, "<pubDate>{date}</pubDate>");
+            }
+            // RSS's own `<author>` wants an email address.
+            for author in &item.authors {
+                let _ = writeln!(out, "<dc:creator>{}</dc:creator>", xml(author));
             }
             for category in &item.categories {
                 let _ = writeln!(out, "<category>{}</category>", xml(category));
@@ -382,6 +400,14 @@ impl Feed<'_> {
                 }
                 if let Some(updated) = &item.updated {
                     out.insert("date_modified".into(), updated.clone().into());
+                }
+                if !item.authors.is_empty() {
+                    let authors: Vec<Value> = item
+                        .authors
+                        .iter()
+                        .map(|name| json!({ "name": name }))
+                        .collect();
+                    out.insert("authors".into(), Value::Array(authors));
                 }
                 if !item.categories.is_empty() {
                     out.insert("tags".into(), json!(item.categories));

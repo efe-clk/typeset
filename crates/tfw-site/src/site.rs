@@ -193,6 +193,9 @@ pub struct IndexEntry {
     pub noindex: bool,
     pub weight: i64,
     pub translation_key: Option<String>,
+    /// The page's authors: its frontmatter `author`, else the site's
+    /// `author`; empty if neither is set.
+    pub authors: Vec<String>,
     pub terms: BTreeMap<String, Vec<String>>,
     /// The whole frontmatter, free fields included.
     pub frontmatter: serde_json::Map<String, serde_json::Value>,
@@ -330,7 +333,7 @@ impl Site {
             .filter(|result| !left_out(result))
             .filter_map(|result| result.page.as_ref().ok().cloned())
             .collect();
-        let entries = SiteIndex::new(&first).pages;
+        let entries = SiteIndex::new(&first, config).pages;
         let groups = collections::build(&self.collection_defs, &entries, &by_path, config);
         let terms = taxonomies::build(&entries, config);
         let index = data::index(&entries, &groups, &terms, config);
@@ -394,7 +397,7 @@ impl Site {
             }
         }
 
-        let index = SiteIndex::new(&pages);
+        let index = SiteIndex::new(&pages, config);
         let groups = collections::build(&self.collection_defs, &index.pages, &by_path, config);
         let terms = taxonomies::build(&index.pages, config);
 
@@ -752,6 +755,7 @@ impl IndexEntry {
             noindex: false,
             weight: 0,
             translation_key: None,
+            authors: config.author.iter().cloned().collect(),
             terms: BTreeMap::new(),
             frontmatter: serde_json::Map::new(),
         }
@@ -759,7 +763,7 @@ impl IndexEntry {
 }
 
 impl SiteIndex {
-    fn new(pages: &[CompiledPage]) -> Self {
+    fn new(pages: &[CompiledPage], config: &Config) -> Self {
         let mut entries: Vec<IndexEntry> = pages
             .iter()
             .map(|page| IndexEntry {
@@ -774,6 +778,11 @@ impl SiteIndex {
                 noindex: page.meta.noindex,
                 weight: page.meta.weight,
                 translation_key: page.meta.translation_key.clone(),
+                authors: if page.meta.authors.is_empty() {
+                    config.author.iter().cloned().collect()
+                } else {
+                    page.meta.authors.clone()
+                },
                 terms: page.meta.terms.clone(),
                 frontmatter: page.page.frontmatter.clone(),
             })
