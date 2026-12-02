@@ -4,6 +4,7 @@
 //!   site; they get the path of `base_url` in front, and files the page uses
 //!   (images) get their published URL.
 //! - [`toc`]: the table of contents, from the headings.
+//! - [`absolute`]: every URL made absolute, for feeds.
 //!
 //! Page links (`page-link`) are resolved in [`crate::links`]; repeated SVG
 //! definitions are removed by `tfw-typst` already.
@@ -48,6 +49,56 @@ pub(crate) fn root_relative(nodes: &mut [Node], base: &str, assets: &HashMap<&st
         }
         root_relative(element.child_nodes_mut(), base, assets);
     }
+}
+
+/// Makes every link and source absolute, resolved against `page` (the
+/// page's full URL), for feeds: readers show the HTML away from the site.
+/// SVG and MathML are left alone: their `href="#id"` points into the same
+/// element, wherever it is shown. Raw HTML (`raw-html`) is not rewritten.
+pub(crate) fn absolute(nodes: &mut [Node], page: &url::Url) {
+    for node in nodes {
+        let Node::Element(element) = node else {
+            continue;
+        };
+        if matches!(element.tag().as_str(), "svg" | "math") {
+            continue;
+        }
+        for name in ["href", "src", "poster", "cite", "data", "action"] {
+            let Some(value) = element.get_attr(name) else {
+                continue;
+            };
+            if let Some(resolved) = resolve(value, page) {
+                element.set_attr(attr(name), resolved);
+            }
+        }
+        if let Some(srcset) = element.get_attr("srcset") {
+            let candidates: Vec<String> = srcset
+                .split(',')
+                .map(|candidate| {
+                    let candidate = candidate.trim();
+                    let (url, descriptor) = candidate
+                        .split_once(char::is_whitespace)
+                        .unwrap_or((candidate, ""));
+                    let url = resolve(url, page).unwrap_or_else(|| url.to_owned());
+                    if descriptor.is_empty() {
+                        url
+                    } else {
+                        format!("{url} {}", descriptor.trim())
+                    }
+                })
+                .collect();
+            element.set_attr(attr("srcset"), candidates.join(", "));
+        }
+        absolute(element.child_nodes_mut(), page);
+    }
+}
+
+/// `value` resolved against `page`, unless it is empty or already absolute.
+fn resolve(value: &str, page: &url::Url) -> Option<String> {
+    if value.is_empty() || url::Url::parse(value).is_ok() {
+        return None;
+    }
+    page.join(value).ok().map(String::from)
 }
 
 /// The smaller and AVIF versions of an image, by URL relative to
@@ -252,6 +303,33 @@ mod tests {
             "<a href=\"/blog/about/\"></a><a href=\"https://x.org/\"></a>\
              <a href=\"//cdn.org/x\"></a><a href=\"#top\"></a>\
              <p><img src=\"/blog/a.png\"></p>"
+        );
+    }
+
+    #[test]
+    fn makes_urls_absolute() {
+        let mut nodes = vec![
+            Element::new("a").attr("href", "/blog/about/").into(),
+            Element::new("a").attr("href", "#fn-1").into(),
+            Element::new("a").attr("href", "https://x.org").into(),
+            Element::new("a").attr("href", "mailto:a@b.org").into(),
+            Element::new("img")
+                .attr("src", "/blog/a.jpg")
+                .attr("srcset", "/blog/a-480w.jpg 480w, /blog/a.jpg 900w")
+                .into(),
+            Element::new("svg")
+                .child(Element::new("use").attr("href", "#g1"))
+                .into(),
+        ];
+        let page = url::Url::parse("https://example.com/blog/news/first/").unwrap();
+        absolute(&mut nodes, &page);
+        assert_eq!(
+            tfw_html::serialize(&nodes),
+            "<a href=\"https://example.com/blog/about/\"></a>\
+             <a href=\"https://example.com/blog/news/first/#fn-1\"></a>\
+             <a href=\"https://x.org\"></a><a href=\"mailto:a@b.org\"></a>\
+             <img src=\"https://example.com/blog/a.jpg\" srcset=\"https://example.com/blog/a-480w.jpg 480w, \
+             https://example.com/blog/a.jpg 900w\"><svg><use href=\"#g1\"></use></svg>"
         );
     }
 }

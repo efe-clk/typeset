@@ -1,7 +1,8 @@
 //! The output folder: what goes into it, checking its links, and writing it.
 //!
-//! - A page at `/news/first/` becomes `news/first/index.html`; files pages
-//!   use go to their URL; everything in `static/` is copied as it is.
+//! - A page at `/news/first/` becomes `news/first/index.html`; feeds and
+//!   files pages use go to their URL; everything in `static/` is copied as
+//!   it is.
 //! - Two outputs at one path are an error.
 //! - Every internal link and source in the finished HTML (templates
 //!   included) must point to an output, and a `#fragment` to an `id` on the
@@ -93,6 +94,13 @@ impl Output {
                     html: page.html.as_str().into(),
                 },
                 page.path.display().to_string(),
+            );
+        }
+        for feed in &rendering.feeds {
+            add(
+                feed.url.trim_start_matches('/').to_owned(),
+                OutputFile::Data(feed.data.as_bytes().into()),
+                feed.origin.clone(),
             );
         }
         for asset in &compilation.assets {

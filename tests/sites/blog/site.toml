@@ -1,5 +1,6 @@
 schema_version = 1
 title = "Deneme Blogu"
+author = "Deneme Yazarı"
 base_url = "https://blog.example.com"
 default_lang = "tr"
 languages = ["tr", "en"]
@@ -12,7 +13,7 @@ main = [
 ]
 
 [taxonomies]
-tags = { paginate = 2 }
+tags = { paginate = 2, feed = true }
 categories = {}
 
 [extra]

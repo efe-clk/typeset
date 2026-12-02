@@ -11,6 +11,7 @@ pub mod config;
 mod data;
 pub mod discover;
 pub mod external;
+pub mod feeds;
 mod links;
 pub mod meta;
 pub mod output;

@@ -39,6 +39,8 @@ pub struct Config {
     pub profile: String,
     /// The site's name.
     pub title: String,
+    /// Who writes the site, for feeds; if missing, feeds name the site.
+    pub author: Option<String>,
     /// Where the site is published; an absolute `http(s)` URL whose path
     /// ends with `/`.
     pub base_url: Url,
@@ -55,6 +57,7 @@ pub struct Config {
     /// Build switches.
     pub build: Build,
     pub images: Images,
+    pub feeds: Feeds,
     /// Free values for templates and pages (`[extra]`).
     pub extra: serde_json::Map<String, serde_json::Value>,
 }
@@ -135,12 +138,45 @@ impl Default for Images {
     }
 }
 
+/// Feeds, `[feeds]`: what collections with `feed = true` and the terms of
+/// taxonomies with `feed = true` get.
+#[derive(Debug, Clone, PartialEq, Eq, Deserialize)]
+#[serde(deny_unknown_fields, default)]
+pub struct Feeds {
+    /// The formats, each its own file.
+    pub formats: Vec<FeedFormat>,
+    /// The newest pages a feed shows.
+    pub limit: usize,
+}
+
+impl Default for Feeds {
+    fn default() -> Self {
+        Self {
+            formats: vec![FeedFormat::Atom, FeedFormat::Rss, FeedFormat::Json],
+            limit: 20,
+        }
+    }
+}
+
+/// A feed format.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Deserialize, serde::Serialize)]
+#[serde(rename_all = "lowercase")]
+pub enum FeedFormat {
+    /// Atom 1.0, `atom.xml`.
+    Atom,
+    /// RSS 2.0, `rss.xml`.
+    Rss,
+    /// JSON Feed 1.1, `feed.json`.
+    Json,
+}
+
 /// `site.toml` as written, before validation.
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
 struct Raw {
     schema_version: Option<u32>,
     title: String,
+    author: Option<String>,
     base_url: String,
     #[serde(default = "default_lang")]
     default_lang: String,
@@ -154,6 +190,8 @@ struct Raw {
     build: Build,
     #[serde(default)]
     images: Images,
+    #[serde(default)]
+    feeds: Feeds,
     #[serde(default)]
     extra: Table,
     // Checked separately; present here so that it is not an unknown key.
@@ -453,6 +491,28 @@ fn validate(raw: Raw, profile: String) -> Result<Config, String> {
     images.widths.sort_unstable();
     images.widths.dedup();
 
+    let mut feeds = raw.feeds;
+    if feeds.formats.is_empty() {
+        return Err(
+            "feeds: `formats` must name at least one of \"atom\", \"rss\", \"json\"; \
+             to have no feeds, leave out `feed = true`"
+                .into(),
+        );
+    }
+    if feeds.limit == 0 {
+        return Err("feeds: `limit` must be at least 1".into());
+    }
+    feeds.formats.sort_unstable();
+    feeds.formats.dedup();
+
+    if raw
+        .author
+        .as_deref()
+        .is_some_and(|author| author.trim().is_empty())
+    {
+        return Err("`author` must not be empty; leave it out instead".into());
+    }
+
     let extra = match serde_json::to_value(&raw.extra) {
         Ok(serde_json::Value::Object(map)) => map,
         _ => return Err("`extra` cannot be converted to JSON".into()),
@@ -461,6 +521,7 @@ fn validate(raw: Raw, profile: String) -> Result<Config, String> {
     Ok(Config {
         profile,
         title: raw.title,
+        author: raw.author,
         base_url,
         default_lang: raw.default_lang,
         languages,
@@ -469,6 +530,7 @@ fn validate(raw: Raw, profile: String) -> Result<Config, String> {
         taxonomies,
         build: raw.build,
         images,
+        feeds,
         extra,
     })
 }

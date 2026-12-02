@@ -6,7 +6,8 @@
 <title>{% if page.title and page.url != url("/") %}{{ page.title }} · {% endif %}{{ site.title }}</title>
 {% if page.summary %}<meta name="description" content="{{ page.summary }}">
 {% endif %}<link rel="canonical" href="{{ page.permalink }}">
-{% block head %}{% endblock %}
+{% for feed in feeds %}<link rel="alternate" type="{{ feed.type }}" title="{{ feed.title }}" href="{{ feed.url }}">
+{% endfor %}{% block head %}{% endblock %}
 </head>
 <body>
 <header>

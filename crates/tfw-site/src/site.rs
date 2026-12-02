@@ -237,10 +237,10 @@ impl Site {
         self.in_pool(|| self.compile_passes())
     }
 
-    /// Renders every compiled page with its template: the frontmatter's
-    /// `template`, or `page.html`.
+    /// Renders every compiled page with its template (the frontmatter's
+    /// `template`, or `page.html`) and makes the feeds.
     pub fn render(&self, compilation: &Compilation) -> Rendering {
-        self.in_pool(|| render::render(&self.config, &self.templates, compilation))
+        self.in_pool(|| render::render(&self.config, &self.templates, compilation, &self.now))
     }
 
     /// Runs `f` on a thread pool of `--jobs` threads, if limited.

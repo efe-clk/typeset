@@ -218,7 +218,7 @@ flowchart TD
     - `rel="noopener"` eklenmez: yalnızca `target="_blank"` ile anlamlıdır ve modern tarayıcılar bunu zaten uygular; `tfw` `target` koymaz.
     - Sonra eklenenler: `srcset` ve görsel varyantları (5.1b), küçültme (`minify`, 5.1c, bitmiş sayfada), kırık iç bağlantı denetimi (3.10).
   - `templates.rs`: minijinja ortamı, tema + site katmanları, filtreler (`date`, `url`, `asset`, `t` (çeviri), `markdownify` yok).
-  - `generators/`: `feeds`, `sitemap`, `robots`, `aliases`, `notfound`, `search`, `og_images`, `pdf`.
+  - `feeds.rs` (5.2): Atom, RSS 2.0 ve JSON Feed (kurallar §10.2'de). Sonra gelecek üreteçler: `sitemap`, `robots`, `aliases`, `notfound`, `search`, `og_images`, `pdf`.
   - `cache.rs`: `.tfw/cache/` (§8.2).
 - **Bağımlılıklar:** `tfw-typst`, `tfw-html`, `tfw-assets`, `minijinja`, `rayon`.
 - **Değiştirilebilirlik:** Geçişler ve üreteçler, kod içinde düzen için trait arkasında durur; bu bir iç yapıdır, dışarıya eklenti arayüzü olarak açılmaz (KR-11). Şablon motoru `trait Renderer` arkasındadır.
@@ -293,7 +293,7 @@ flowchart TD
   #as-svg(alt: "Akış şeması")[#diagram(...)]         // zorla SVG
   ```
 - **Veri API'si (3.4):**
-  - `site`: `site.toml`'dan `title`, `base_url`, `default_lang`, `languages`, `menus`, `extra`.
+  - `site`: `site.toml`'dan `title`, `author`, `base_url`, `default_lang`, `languages`, `menus`, `extra`.
   - `pages()`: Bütün sayfalar, URL sırasıyla. Alanlar: `path`, `url`, `lang`, `title`, `date`, `updated`, `summary`, `draft`, `weight`, `translation_key`, `terms` (taksonomi başına), `frontmatter`.
     - `path` site köküne göredir ve `/` ile başlar (`/content/haberler/ilk.typ`); doğrudan `page-link`'e verilebilir.
     - `url` bağlantıya hazırdır ve `base_url`'in yolunu içerir (`/blog/haberler/ilk/`).
@@ -514,6 +514,7 @@ Ortak raporlama seçenekleri (`build` ve `check`):
 ```toml
 schema_version = 1
 title = "Showcase"
+author = "Ad Soyad"           # isteğe bağlı; beslemelerde yazar
 base_url = "https://example.com"
 default_lang = "tr"
 languages = ["tr"]            # ileride ["tr", "en"]
@@ -541,6 +542,10 @@ widths = [480, 800, 1200, 1600, 2000]
 avif = true
 quality = 70                  # AVIF kalitesi, 1–100
 
+[feeds]                       # feed = true olan koleksiyon ve taksonomiler için
+formats = ["atom", "rss", "json"]
+limit = 20                    # beslemedeki en yeni sayfa sayısı
+
 [extra]                       # şablonlar için serbest değerler
 author = "..."
 
@@ -561,6 +566,8 @@ Kurallar (`crates/tfw-site/src/config.rs`):
 - **Taksonomiler:** `[taxonomies]` yoksa `tags` ve `categories` vardır. Varsa yalnızca orada yazılanlar vardır. Her taksonomi `feed` ve `paginate` (terim sayfaları için, en az 1) alabilir: `tags = { paginate = 20 }`.
 - **`[build]`:** Varsayılanlar: `minify = true`, `pdf = false`, `search = true`, `og_images = false`, `drafts = false`, `future = false`.
 - **`[images]`:** `widths` 16–8192 piksel arasıdır (sıralanır, tekrarlar atılır); `quality` 1–100'dür.
+- **`author`:** İsteğe bağlıdır, boş olamaz. Yoksa beslemelerde yazar olarak site başlığı yazılır.
+- **`[feeds]`:** `formats` `atom`, `rss`, `json`'dan en az birini içerir (varsayılan üçü de); `limit` en az 1'dir (varsayılan 20).
 - **`[extra]`:** Serbest değerlerdir; şablonlara JSON olarak geçer.
 - **Profiller:**
   - Profil adı şu sırayla belirlenir: `--env` seçeneği, `TFW_ENV` ortam değişkeni, komutun varsayılanı (`tfw build` → `production`, `tfw dev` → `development`).
@@ -648,6 +655,20 @@ Taksonomi kuralları (`taxonomies.rs`):
 - **Tanımlı olmayan taksonomiler:** `site.toml`'da tanımlı olmayan bir taksonominin alanı (ör. `[taxonomies]` yalnızca `series` içeriyorsa `tags`) serbest frontmatter alanı sayılır, sayfa üretmez.
 - **Veri:** Her sayfanın verisinde, tanımlı her taksonomi için `terms` (adlar) ve `term_links` (`name`, `url`) bulunur. Bunlar boş olsa da her zaman vardır; böylece verinin biçimi iki geçişte de aynı kalır.
 
+Beslemeler (5.2, `feeds.rs`):
+
+- **Hangi listeler:** `_collection.toml`'unda `feed = true` olan koleksiyon, var olduğu her dilde; `feed = true` olan taksonominin her terimi.
+- **Adresler:** Liste sayfasının yanında: `/haberler/atom.xml` (Atom 1.0), `/haberler/rss.xml` (RSS 2.0), `/haberler/feed.json` (JSON Feed 1.1); terimler için `/tags/typst/atom.xml`, diğer dillerde `/en/haberler/atom.xml`. Yalnızca `[feeds].formats`'taki biçimler üretilir.
+- **Çakışma ve bağlantılar:** Besleme dosyaları çıktı planına girer; aynı yola düşen başka bir çıktı (ör. `static/haberler/rss.xml`) hata verir ve iki kaynak da adlandırılır. Sayfalardaki besleme bağlantıları bağlantı denetiminden geçer.
+- **Sıra:** Koleksiyonun sırası ne olursa olsun en yeni tarihli sayfa önce gelir; tarihsiz sayfalar sona düşer. İlk `limit` sayfa gösterilir.
+- **Başlık:** `<site başlığı> – <liste adı>`. Liste adı, koleksiyonda `index.typ`'nin başlığı, `_collection.toml`'un `title`'ı ya da koleksiyonun adıdır; terimde terimin adıdır. Açıklama `index.typ`'nin `summary`'sidir (RSS'te yoksa başlık).
+- **Öğeler:** Kimlik ve bağlantı sayfanın tam adresidir. Başlık yoksa adres kullanılır. `summary` → Atom `summary`, JSON `summary`, RSS `description` (yoksa RSS `description` içeriktir). İçerik sayfanın bütün gövdesidir (şablonsuz), **küçültülmez**; RSS'te `content:encoded`'dadır. Sayfanın bütün taksonomi terimleri kategori/etiket olur.
+- **Mutlak adresler:** Bütün bağlantılar tam adrestir. İçerikteki `href`, `src`, `srcset`, `poster`, `cite`, `data`, `action` değerleri sayfanın tam adresine göre çözülür (`#dipnot` → `https://…/yazi/#dipnot`). `svg` ve `math` içine dokunulmaz (oradaki `href="#id"` aynı öğeyi gösterir); `raw-html` ile yazılan HTML olduğu gibi kalır.
+- **Tarihler:** Typst tarihlerinde saat dilimi yoktur; UTC sayılır. Atom ve JSON'da RFC 3339 (`2026-12-01T00:00:00Z`), RSS'te RFC 822 (`Tue, 01 Dec 2026 00:00:00 +0000`). Sayfanın `updated`'ı yoksa `date`'idir; beslemenin güncellenme tarihi sayfalarının en yenisidir, hiçbirinin tarihi yoksa derleme zamanıdır (`SOURCE_DATE_EPOCH`). Tarihsiz sayfada yayın tarihi (`published`, `pubDate`) yazılmaz.
+- **Yazar:** `site.toml`'daki `author`, yoksa site başlığı (Atom yazar ister).
+- **Güvenlik:** XML'de `& < > " '` kaçışlanır, XML 1.0'ın izin vermediği denetim karakterleri atılır.
+- **Keşif:** Şablonlarda `feeds` değişkeni vardır; gömülü `base.html` her biri için `<link rel="alternate">` yazar.
+
 Taslaklar ve ileri tarihli sayfalar (3.8):
 
 - **Yayından çıkanlar:**
@@ -713,6 +734,7 @@ Kurallar:
   - `paginator`: `number`, `total`, `pages` (bu sayfadakiler), `urls`, `previous`, `next`.
   - `page.url` ve `page.permalink` o anki liste sayfasının adresidir.
 - `taxonomies`: Sayfanın dilindeki taksonomiler, ada göre: `url`, `terms` (`name`, `slug`, `url`, `count`).
+- `feeds`: Sayfanın dilindeki koleksiyonların beslemeleri, terim sayfasında ayrıca terimin beslemeleri: `title`, `type` (`application/atom+xml` …), `format` (`atom`, `rss`, `json`), `url`. Beslemesi olmayan sitede boştur.
 - Taksonomi sayfasında `taxonomy`, terim sayfasında ayrıca `term` (`name`, `slug`, `url`, `taxonomy`, `pages`) ve `paginator` vardır. Şablonları `taxonomy.html` ve `term.html`'dir.
 - `none` değeri hiçbir şey yazdırmaz.
 
@@ -1040,3 +1062,4 @@ Her faz kendi içinde küçük adımlara bölünür (ayrıntı: `PLAN.md`). Her 
 | 0.8 | 01.12.2026 | Görsel varlık sözleşmesi (`Page.assets`, `src` biçimleri), alıntı ve sarmalayıcı eşlemeleri |
 | 0.9 | 01.12.2026 | Sayfa içi çapa (`id`) kuralları (§10.6), dipnot ve içindekiler eşlemesi |
 | 0.10 | 02.12.2026 | Faz 4 araçları (`doctor`, `clean`, `--timings`, `--format json`, erişilebilirlik, `--external`); varlık hattı (5.1a) ve görsel varyantları; KR-12 (AVIF, WebP yok) |
+| 0.11 | 02.12.2026 | Beslemeler (5.2): Atom, RSS 2.0, JSON Feed; `site.toml`'da `author` ve `[feeds]`; şablonlarda `feeds` |

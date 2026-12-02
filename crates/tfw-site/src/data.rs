@@ -28,6 +28,7 @@ pub(crate) fn site(config: &Config) -> Arc<str> {
 pub(crate) fn site_value(config: &Config) -> Value {
     json!({
         "title": config.title,
+        "author": config.author,
         "base_url": config.base_url.as_str(),
         "default_lang": config.default_lang,
         "languages": config.languages,

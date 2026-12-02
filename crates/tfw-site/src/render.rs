@@ -16,6 +16,7 @@ use tfw_typst::Diagnostic;
 use crate::collections::{self, Collection};
 use crate::config::Config;
 use crate::data;
+use crate::feeds::{self, FeedFile, FeedSource};
 use crate::site::{Compilation, CompiledPage, slash_path};
 use crate::taxonomies::{Taxonomy, Term};
 use crate::templates::{self, ASSETS_VAR, Templates};
@@ -44,6 +45,8 @@ pub struct Rendering {
     /// The pages that rendered: compiled pages first (in path order), then
     /// generated ones.
     pub pages: Vec<RenderedPage>,
+    /// The feeds of collections and terms (see [`crate::feeds`]).
+    pub feeds: Vec<FeedFile>,
     pub errors: Vec<Diagnostic>,
 }
 
@@ -73,13 +76,19 @@ struct Shared {
     taxonomies: HashMap<String, Value>,
     /// Logical asset path → URL, for `asset()`.
     assets: Value,
+    /// `feeds`: per language the collections' feeds, per term URL the
+    /// term's.
+    collection_feeds: HashMap<String, Vec<Json>>,
+    term_feeds: HashMap<String, Vec<Json>>,
 }
 
-/// Renders every output page.
+/// Renders every output page and makes the feeds. `now` is the build time
+/// (`YYYY-MM-DDTHH:MM:SS`, UTC).
 pub(crate) fn render(
     config: &Config,
     templates: &Templates,
     compilation: &Compilation,
+    now: &str,
 ) -> Rendering {
     let entries: Vec<Json> = compilation
         .index
@@ -110,6 +119,20 @@ pub(crate) fn render(
             .collect();
         taxonomies.insert(lang.clone(), Value::from(Serde(map)));
     }
+    let feed_sources = feeds::sources(config, compilation);
+    let mut collection_feeds: HashMap<String, Vec<Json>> = HashMap::new();
+    let mut term_feeds: HashMap<String, Vec<Json>> = HashMap::new();
+    for source in &feed_sources {
+        let links = feed_links(source, config);
+        if source.term {
+            term_feeds.insert(source.url.clone(), links);
+        } else {
+            collection_feeds
+                .entry(source.lang.clone())
+                .or_default()
+                .extend(links);
+        }
+    }
     let shared = Shared {
         site: Value::from(Serde(data::site_value(config))),
         pages: Value::from(Serde(&entries)),
@@ -129,6 +152,8 @@ pub(crate) fn render(
                 })
                 .collect::<BTreeMap<String, String>>(),
         ),
+        collection_feeds,
+        term_feeds,
     };
 
     let mut jobs = Vec::new();
@@ -190,7 +215,30 @@ pub(crate) fn render(
             Err(message) => errors.push(Diagnostic::error(message)),
         }
     }
-    Rendering { pages, errors }
+    Rendering {
+        pages,
+        feeds: feeds::generate(config, compilation, &feed_sources, now),
+        errors,
+    }
+}
+
+/// A source's feeds as templates see them: `title`, `type` (media type),
+/// `format` (`atom`, `rss`, `json`) and `url`.
+fn feed_links(source: &FeedSource, config: &Config) -> Vec<Json> {
+    let base = data::base_path(config);
+    config
+        .feeds
+        .formats
+        .iter()
+        .map(|&format| {
+            json!({
+                "title": source.title,
+                "type": format.media_type(),
+                "format": format,
+                "url": format!("{base}{}", source.feed_url(format)),
+            })
+        })
+        .collect()
 }
 
 fn render_job(
@@ -295,6 +343,22 @@ fn render_job(
     let toc = source.map(|page| page.toc.as_slice()).unwrap_or_default();
     fields.insert("toc".into(), Value::from(Serde(toc)));
 
+    let mut feeds = shared
+        .collection_feeds
+        .get(&lang)
+        .cloned()
+        .unwrap_or_default();
+    if let Kind::Term(_, term) = job.kind {
+        feeds.extend(
+            shared
+                .term_feeds
+                .get(&term.url)
+                .into_iter()
+                .flatten()
+                .cloned(),
+        );
+    }
+
     let mut context = BTreeMap::from([
         ("site", shared.site.clone()),
         ("page", Value::from(fields)),
@@ -307,6 +371,7 @@ fn render_job(
             "taxonomies",
             shared.taxonomies.get(&lang).cloned().unwrap_or_default(),
         ),
+        ("feeds", Value::from(Serde(feeds))),
         ("lang", Value::from(lang)),
         (ASSETS_VAR, shared.assets.clone()),
     ]);

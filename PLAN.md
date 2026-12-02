@@ -67,7 +67,7 @@ Her adım bitince: `cargo build`, `cargo test`, `cargo clippy --all-targets -- -
   - [x] 5.1a `assets/` (tema + site katmanı): CSS'te `@import` birleştirme, hedef tarayıcılar için önek/indirgeme, küçültme, göreli `url()` yeniden yazımı; her dosyaya içerik özetli ad; şablonda `asset()`; konumlu hatalar
   - [x] 5.1b İçerik görselleri: genişlik varyantları (`srcset`/`sizes`), AVIF + orijinal biçim (`<picture>`, KR-12), EXIF yönü, meta veri atılır, `.tfw/cache/images/` önbelleği, `[images]` ayarı; deneme blogunda gerçek JPEG (tekrarlanabilirlik testi AVIF'i de denetler)
   - [x] 5.1c HTML küçültme (`build.minify`): kendi muhafazakâr küçültücümüz (`tfw_html::minify`); deneme blogunda küçültülmüş = küçültülmemiş anlam testi
-- [ ] 5.2 Atom, RSS 2.0, JSON Feed
+- [x] 5.2 Atom, RSS 2.0, JSON Feed: koleksiyon (`feed = true`) ve terim (`taxonomies.x.feed`) başına, dil bazında, liste sayfasının yanında (`atom.xml`, `rss.xml`, `feed.json`); `[feeds]` (`formats`, `limit`), `author`; mutlak bağlantılar, küçültülmemiş içerik; çıktı çakışma ve bağlantı denetiminde; şablonlarda `feeds`, gömülü `base.html`'de `<link rel="alternate">`
 - [ ] 5.3 sitemap.xml, robots.txt, kanonik URL
 - [ ] 5.4 SEO: Open Graph, Twitter kartları, JSON-LD
 - [ ] 5.5 404 sayfası, `aliases` yönlendirmeleri

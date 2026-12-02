@@ -3954,10 +3954,12 @@ name = "tfw-site"
 version = "0.1.0"
 dependencies = [
  "image",
+ "insta",
  "minijinja",
  "percent-encoding",
  "postcard",
  "rayon",
+ "roxmltree 0.21.2",
  "scraper",
  "serde",
  "serde_json",
