@@ -919,6 +919,7 @@ Kurallar:
   - Entegrasyon: `tests/sites/*` küçük siteler tam derlenir, `dist/` ağacı snapshot'lanır.
   - Özellik testleri: "önbellekli derleme = temiz derleme", "iki derleme bayt bayt aynı" (FOG-4).
   - Uçtan uca: `examples/showcase` CI'da derlenir, kırık bağlantı denetimi çalışır.
+  - Önbellek kabul testi (Faz 4): `tests/sites/blog`'un kopyasında art arda 13 tür değişiklik (içerik, yardımcı dosya, görsel, ekleme, silme, yeniden adlandırma, `site.toml`, şablon, koleksiyon ayarı, taslak, hata ve düzeltme, başka dil); her adımda önbellekli ve temiz derlemenin bütün çıktı baytları, hataları ve uyarıları aynı olmalıdır (`crates/tfw-site/tests/cached_equals_clean.rs`).
   - Kabul testi: `tests/sites/blog` (Faz 3) hatasız/uyarısız derlenir, farklı iş parçacığı sayılarıyla bayt bayt aynı çıktı verir (`crates/tfw-cli/tests/reproducible.rs`).
   - Benchmark: `criterion` ile 1.000 sayfalık sentetik site; gerilemeler PR'da görünür.
 - **Dağıtım ve operasyon:**
