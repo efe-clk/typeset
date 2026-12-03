@@ -119,7 +119,7 @@ Dikkat edilecekler:
 
 - **Cloudflare Tunnel arkasında** (HTTPS'i Cloudflare yapıyorsa) Coolify'daki alan adını `http://` ile yazın (`http://sitedeneme.romlab.dev`). `https://` yazılırsa Coolify'ın Traefik'i HTTPS'e yönlendirir; tünel de isteği yine HTTP ile getirdiği için yönlendirme döngüye girer.
 - **Örnek sitenin adresi:** Örnek sitenin `site.toml`'unda `base_url` genel bir adrestir. Coolify'da derleme değişkeni (build variable) olarak `TFW_BASE_URL=https://sitedeneme.romlab.dev` verin; Dockerfile bunu `tfw build`'e geçirir. Kendi `base_url`'i doğru olan sitelerde gerekmez.
-- **SHA-256 depolar:** Coolify 4.7 commit kimliğini yalnızca 40 haneli (SHA-1) biçimde tanır. Depo SHA-256 ise her yayını "değişiklik yok" sayıp eski imajı yeniden başlatır. Böyle bir depoda Coolify'da **Force deploy** (önbelleksiz yeniden derleme) kullanın. Rust önbelleği korunduğu için yine de birkaç dakikada biter.
+- **Depo biçimi:** Coolify 4.7 commit kimliğini yalnızca 40 haneli (SHA-1) biçimde tanır. Depoyu SHA-256 ile açmayın (`git init --object-format=sha256`); öyle bir depoda Coolify her yayını "değişiklik yok" sayıp eski imajı yeniden başlatır ve yalnızca **Force deploy** işe yarar.
 
 Webhook kurulduysa Coolify her push'ta imajı yeniden derler. Derleme başarısız olursa eski imaj çalışmaya devam eder; yayındaki site bozulmaz. İmajdaki sağlık denetimi (`HEALTHCHECK`), Coolify'a sitenin ayakta olup olmadığını bildirir.
 
