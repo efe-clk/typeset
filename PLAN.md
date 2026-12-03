@@ -83,7 +83,7 @@ Her adım bitince: `cargo build`, `cargo test`, `cargo clippy --all-targets -- -
 
 ## Faz 6 — Gelişmiş özellikler
 
-- [ ] 6.1 Çok dillilik (hreflang, çeviriler, dil bazında feed; sayfa dilinin Typst'e `text(lang:)` olarak verilmesi, böylece tırnak ve tireleme dile uyar; dil bazında menüler — şu an `en` sayfaları da `tr` menüsünü gösteriyor)
+- [x] 6.1 Çok dillilik (hreflang, çeviriler, dil bazında feed; sayfa dilinin Typst'e `text(lang:)` olarak verilmesi, böylece tırnak ve tireleme dile uyar; dil bazında menüler — şu an `en` sayfaları da `tr` menüsünü gösteriyor)
 - [ ] 6.2 Site içi arama (Pagefind) — kesin özellik
 - [ ] 6.3 Open Graph görsellerinin Typst şablonundan üretimi
 - [ ] 6.4 Matematik için MathML (SVG yedekli)

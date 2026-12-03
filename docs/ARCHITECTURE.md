@@ -1184,3 +1184,4 @@ Her faz kendi içinde küçük adımlara bölünür (ayrıntı: `PLAN.md`). Her 
 | 0.24 | 03.12.2026 | Sayfanın dili Typst'e `text.lang` ve `text.region` varsayılanı olarak verilir (6.1b) |
 | 0.25 | 03.12.2026 | Dil bazında ayarlar (6.1c): `[lang.<kod>]` ile `title` ve menüler; `site` her dilde kendi değerleriyle |
 | 0.26 | 03.12.2026 | Arayüz sözcükleri (6.1d): `i18n/<dil>.toml` (site, tema, gömülü), `t()`, `date` filtresinde ay adları ve `padding:none`, şablonlarda `home`; gömülü 404 her dilde |
+| 0.27 | 03.12.2026 | Çok dillilik tamam (6.1e): örnek sitede `[lang.en]`, dile göre tarihler, bağlı liste sayfaları; kullanım belgeleri |

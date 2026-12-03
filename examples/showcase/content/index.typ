@@ -7,8 +7,6 @@
   translation_key: "home",
 ))<frontmatter>
 
-#set text(lang: "tr")
-
 Bu site *tfw* ile Typst dosyalarından üretildi. Her sayfa bir özelliği gösterir; kaynağı `examples/showcase/` klasöründedir.
 
 #callout(title: "Nasıl okunur")[

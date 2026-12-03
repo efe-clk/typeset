@@ -14,7 +14,6 @@
   toc: true,
 ))<frontmatter>
 
-#set text(lang: "tr")
 #set heading(numbering: "1.")
 
 Typst'in metin öğeleri anlamlarını koruyarak HTML'e çevrilir. Bu sayfanın içindekiler kutusu, frontmatter'daki `toc: true` alanını okuyan temadan gelir.

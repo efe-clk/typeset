@@ -204,7 +204,7 @@ Satır içi denklemler metnin çizgisine oturur; blok denklemler ortalanır. Ekr
 | `collection("yazilar")` | Bir koleksiyonun sıralı sayfaları, sayfanın dilinde |
 | `terms("tags")` | Bir taksonominin terimleri: `name`, `slug`, `url`, `pages` |
 
-Her sayfa bilgisinde şunlar vardır: `path` (kaynak dosya), `url`, `lang`, `title`, `date`, `updated`, `summary`, `draft`, `noindex`, `weight`, `translation_key`, `authors`, `terms` (taksonomiye göre: `terms.tags`), `frontmatter` (serbest alanlar dahil hepsi).
+Her sayfa bilgisinde şunlar vardır: `path` (kaynak dosya), `url`, `lang`, `title`, `date`, `updated`, `summary`, `draft`, `noindex`, `weight`, `translation_key`, `translations` (öteki dillerdeki sürümler: `lang`, `url`, `title`), `authors`, `terms` (taksonomiye göre: `terms.tags`), `frontmatter` (serbest alanlar dahil hepsi).
 
 Ana sayfada son üç yazı:
 
@@ -256,11 +256,17 @@ languages = ["tr", "en"]
 
 - Varsayılan dilin sayfaları kökte, diğer dillerinkiler kendi klasöründe durur: `content/en/about.typ` → `/en/about/`.
 - Dil dosya adıyla da verilebilir: `content/hakkinda.en.typ`.
-- Aynı yazının farklı dillerdeki sürümlerine aynı `translation_key`'i verin. `default` teması öteki dillerdeki sürümlere bağlantı gösterir, `<head>`'e de `hreflang` bağlantıları yazılır.
-- Koleksiyonlar, etiketler ve beslemeler her dilde ayrıdır: `/en/posts/atom.xml`, `/en/tags/`.
-- Varsayılan dil dışındaki dillerin menüsü `site.toml`'da `main_en` gibi ayrı yazılır.
+- **Çeviriler birbirine bağlanır:**
+  - Dosya yolu aynı olan sayfalar kendiliğinden eşleşir: `content/kurulum.typ` ile `content/en/kurulum.typ` (ya da `content/kurulum.en.typ`).
+  - Adları farklıysa (`hakkinda.typ` ile `en/about.typ`) ikisine de aynı `translation_key`'i verin: `translation_key: "about"`. Aynı dilde iki sayfa aynı anahtarı taşıyamaz.
+  - Koleksiyon listeleri de böyle bağlanır: `yazilar/index.typ` ile `en/posts/index.typ`'e aynı `translation_key`'i verin. Aynı adlı koleksiyonlar, etiket listeleri ve aynı etiketin sayfaları kendiliğinden bağlıdır.
+  - `<head>`'e ve site haritasına `hreflang` bağlantıları yazılır; arama motorları her ziyaretçiye kendi dilindeki sürümü gösterir. `default` teması sayfanın altında öteki dillerdeki sürümlere bağlantı verir.
+- **Typst sayfanın dilini bilir:** Tırnaklar ve dile bağlı öteki kurallar sayfanın diline uyar (`de`: „…“). `#set text(lang: …)` yazmanız gerekmez.
+- **Koleksiyonlar, etiketler ve beslemeler her dilde ayrıdır:** `/en/posts/atom.xml`, `/en/tags/`.
+- **Dile özel site adı ve menüler** `site.toml`'daki `[lang.en]` bölümüne yazılır; bkz. [Ayarlar](configuration.md#dillere-özel-ayarlar-langdil).
+- **Arayüz sözcükleri** ("Sonraki", "İçindekiler", ay adları) `i18n/<dil>.toml` dosyalarından gelir; bkz. [Şablonlar](templates.md#arayüz-sözcükleri-i18n).
 
 ## 404 sayfası ve eski adresler
 
-- `content/404.typ` sitenin "sayfa bulunamadı" sayfasıdır (`/404.html`). Diğer dillerde `content/en/404.typ`. Yazmazsanız sade bir sayfa üretilir.
+- `content/404.typ` sitenin "sayfa bulunamadı" sayfasıdır (`/404.html`). Diğer dillerde `content/en/404.typ`. Yazmazsanız her dil için sade bir sayfa üretilir (`/en/404.html`).
 - Bir yazının adresi değişirse eski adresi `aliases`'a yazın: `aliases: ("/eski/yazi/",)`. Eski adres yeni adrese yönlendirir; Docker ve Caddy ile yayında gerçek bir kalıcı yönlendirmedir (301).

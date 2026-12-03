@@ -71,7 +71,27 @@ build = { drafts = true, future = true }
 
 Şablonların gösterdiği menüler. Her menü bir bağlantı listesidir; adı serbesttir (`main`, `footer`). Bağlantılar `/` ile başlar ya da tam adrestir.
 
-`default` teması varsayılan dilin sayfalarında `main` menüsünü, diğer dillerde `main_en` gibi `_<dil>` ekli menüyü gösterir; o dilin menüsü yazılmamışsa menü gösterilmez.
+`default` teması `main` menüsünü gösterir. Başka dillerin menüleri `[lang.<dil>]` bölümüne yazılır (aşağıda).
+
+## Dillere özel ayarlar: `[lang.<dil>]`
+
+Çok dilli sitede bir dilin kendi site adı ve menüleri:
+
+```toml
+default_lang = "tr"
+languages = ["tr", "en"]
+
+[menu]
+main = [{ title = "Yazılar", url = "/yazilar/" }]
+
+[lang.en]
+title = "My Site"
+menu.main = [{ title = "Posts", url = "/en/posts/" }]
+```
+
+- O dildeki sayfalarda site adı (sayfa başlıkları, beslemeler, paylaşım kartları) ve menüler bunlardır.
+- Dilin yazdığı menü, aynı adlı menünün yerine geçer. Dilin yazmadığı menüler (ör. `footer`) `[menu]`'den gelir.
+- `<dil>`, `languages`'taki dillerden biri olmalıdır.
 
 ## `[taxonomies]`
 
@@ -97,7 +117,7 @@ series = {}
 | `future` | `false` | Tarihi gelecekte olan sayfalar da yayınlanır |
 | `sitemap` | `true` | `sitemap.xml` üretilir |
 | `robots` | `true` | `robots.txt` üretilir (`static/robots.txt` yoksa; site alt yoldaysa üretilmez, çünkü tarayıcılar onu yalnızca alan adının kökünde okur) |
-| `not_found` | `true` | `content/404.typ` ya da `static/404.html` yoksa sade bir 404 sayfası üretilir |
+| `not_found` | `true` | Bir dilin 404 sayfası yoksa (`content/404.typ`, `static/404.html`; diğer dillerde `content/en/404.typ`…) o dilde sade bir 404 sayfası üretilir |
 | `search`, `pdf`, `og_images` | | Faz 6'da gelecek özelliklerin (site içi arama, PDF sürümleri, paylaşım görseli üretimi) ayarları; şimdilik etkisi yok |
 
 ## `[images]`

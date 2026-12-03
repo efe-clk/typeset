@@ -9,8 +9,6 @@
   categories: "rehber",
 ))<frontmatter>
 
-#set text(lang: "tr")
-
 = Şekiller
 
 Typst'in çizim öğeleri satır içi SVG olarak yazılır; siyah renk temanın metin rengini alır, bu yüzden koyu temada da görünür.

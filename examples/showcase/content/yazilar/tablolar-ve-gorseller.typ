@@ -8,8 +8,6 @@
   image: "manzara.jpg",
 ))<frontmatter>
 
-#set text(lang: "tr")
-
 = Tablo
 
 #figure(

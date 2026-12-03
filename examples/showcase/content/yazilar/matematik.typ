@@ -6,7 +6,6 @@
   categories: "rehber",
 ))<frontmatter>
 
-#set text(lang: "tr")
 #set math.equation(numbering: "(1)")
 
 Satır içi matematik metnin taban çizgisine oturur: $a^2 + b^2 = c^2$ ve $sum_(k=1)^n k = (n(n+1))/2$.

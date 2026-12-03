@@ -7,8 +7,6 @@
   series: "Temeller",
 ))<frontmatter>
 
-#set text(lang: "tr")
-
 Satır içi kod: `tfw build --strict`. Dili belirtilmiş satır içi kod da renklenir: ```rust let x = 5;```.
 
 ```rust

@@ -6,8 +6,6 @@
   translation_key: "about",
 ))<frontmatter>
 
-#set text(lang: "tr")
-
 *#site.title*, tfw'nin her özelliğini bir arada gösteren genel bir örnek sitedir. Yazarı: #site.author.
 
 = Derlemek

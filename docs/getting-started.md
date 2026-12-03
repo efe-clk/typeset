@@ -48,6 +48,7 @@ Sonradan ekleyebileceğiniz klasörler:
 | `templates/` | Kendi sayfa şablonlarınız ([Şablonlar ve temalar](templates.md)) |
 | `themes/<ad>/` | Bir tema (şablonlar ve CSS) |
 | `assets/` | CSS ve tasarım görselleri; işlenir, adları içerik özetli olur |
+| `i18n/` | Şablonlardaki arayüz sözcükleri, her dil için bir dosya: `i18n/tr.toml` ([Şablonlar ve temalar](templates.md#arayüz-sözcükleri-i18n)) |
 | `static/` | Olduğu gibi kopyalanan dosyalar (`favicon.ico`, `humans.txt`, indirilebilir dosyalar) |
 | `fonts/` | Typst'in kullanacağı ek fontlar (matematik ve çizimler için) |
 | `vendor/packages/` | Siteyle birlikte saklanan Typst paketleri ([Yayına almak](deploy.md)) |

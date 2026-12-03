@@ -75,6 +75,7 @@ fn the_showcase_builds_cleanly() {
         "notlar/index.html",
         "en/index.html",
         "en/posts/atom.xml",
+        "en/404.html",
     ] {
         assert!(exists(path), "missing `{path}`");
     }
@@ -104,6 +105,19 @@ fn the_showcase_builds_cleanly() {
     let home = read(root, "index.html");
     assert!(home.contains("hreflang=\"en\""), "{home}");
     assert!(home.contains("\"@type\":\"WebSite\""), "{home}");
+
+    // Each language: its own site name, menu, words and dates.
+    let posts = read(root, "en/posts/index.html");
+    assert!(posts.contains(">tfw Showcase</a>"), "{posts}");
+    assert!(
+        posts.contains("<a href=\"/en/about/\">About</a>"),
+        "{posts}"
+    );
+    assert!(posts.contains("Skip to content"), "{posts}");
+    assert!(posts.contains("hreflang=\"tr\" href=\"https://showcase.example.com/yazilar/\""));
+    let list = read(root, "yazilar/index.html");
+    assert!(list.contains("Kasım 2026</time>"), "{list}");
+    assert!(read(root, "en/404.html").contains("Page not found"));
 }
 
 #[test]

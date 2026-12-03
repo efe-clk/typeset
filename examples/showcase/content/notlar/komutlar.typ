@@ -1,7 +1,5 @@
 #metadata((title: "Komutlar", weight: 2, summary: "En çok kullanılan komutlar."))<frontmatter>
 
-#set text(lang: "tr")
-
 #table(
   columns: 2,
   table.header[Komut][Ne yapar],

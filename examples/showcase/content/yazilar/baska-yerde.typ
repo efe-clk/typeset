@@ -7,6 +7,4 @@
   canonical: "https://example.org/blog/ilk-yayin/",
 ))<frontmatter>
 
-#set text(lang: "tr")
-
 Bu yazının `canonical` alanı başka bir siteyi gösterir: arama motorları asıl adresi orası sayar, tfw de bu sayfayı site haritasına koymaz.

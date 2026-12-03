@@ -83,10 +83,11 @@ Böylece `tfw`'ye eklenen yeni SEO özellikleri temanıza kendiliğinden gelir.
 
 | Ad | İçinde ne var |
 |---|---|
-| `site` | `title`, `author`, `base_url`, `default_lang`, `languages`, `menus`, `extra`, `taxonomies` |
-| `page` | `title`, `url`, `permalink` (tam adres), `date`, `updated`, `summary`, `authors`, `lang`, `terms` ve `term_links` (taksonomiye göre: `page.term_links.tags` → `name`, `url`), `translation_key`, `frontmatter` (serbest alanlar dahil), `content` (sayfanın HTML'i), `toc` (başlıklar), `canonical`, `seo`, `json_ld` |
+| `site` | `title`, `author`, `base_url`, `default_lang`, `languages`, `menus`, `extra`, `taxonomies`; `title` ve `menus` sayfanın dilindekilerdir |
+| `page` | `title`, `url`, `permalink` (tam adres), `date`, `updated`, `summary`, `authors`, `lang`, `terms` ve `term_links` (taksonomiye göre: `page.term_links.tags` → `name`, `url`), `translation_key`, `translations` (öteki dillerdeki sürümler: `lang`, `url`, `title`), `alternates` (`hreflang` için bütün diller), `frontmatter` (serbest alanlar dahil), `content` (sayfanın HTML'i), `toc` (başlıklar), `canonical`, `seo`, `json_ld` |
 | `pages` | Bütün sayfalar (her biri `page` gibi; `content` hariç) |
 | `lang` | Sayfanın dili |
+| `home` | Sayfanın dilindeki ana sayfanın adresi (`/en/`); o dilin ana sayfası yoksa `/` |
 | `collections` | Sayfanın dilindeki koleksiyonların sıralı sayfaları: `{% for p in collections.yazilar %}` |
 | `taxonomies` | Taksonomiler: `taxonomies.tags.terms` (`name`, `slug`, `url`, `count`) |
 | `feeds` | Bu sayfayla ilgili beslemeler: `title`, `type`, `format`, `url` |
@@ -104,6 +105,31 @@ Böylece `tfw`'ye eklenen yeni SEO özellikleri temanıza kendiliğinden gelir.
 | `url("/hakkinda/", absolute=true)` | Tam adres |
 | `asset("css/main.css")` | `assets/`'teki dosyanın yayın adresi (`/assets/css/main.d784ff6b8f.css`). Olmayan dosya hatadır |
 | `x \| date("[day].[month].[year]")` | Tarih biçimi; Typst'in `display` biçimiyle aynı. Biçimsiz: `2026-12-01` |
+| `x \| date("[day padding:none] [month repr:long] [year]")` | `3 Aralık 2026`: `padding:none` baştaki sıfırı atar; `[month repr:long]` ve `[month repr:short]` ay adını sayfanın dilinde yazar |
+| `t("next")` | Arayüz sözcüğü, sayfanın dilinde (aşağıda) |
+
+### Arayüz sözcükleri: `i18n/`
+
+Şablonlardaki sabit sözcükler ("Sonraki", "İçindekiler") her dil için bir dosyada durur:
+
+```toml
+# i18n/tr.toml
+next = "Sonraki"
+count = "{n} yazı"
+date = "[day padding:none] [month repr:long] [year]"
+
+[nav]
+home = "Ana sayfa"
+```
+
+```jinja
+{{ t("next") }}  {{ t("nav.home") }}  {{ t("count", n=3) }}  {{ page.date | date(t("date")) }}
+```
+
+- Sözcük önce sitenin `i18n/<dil>.toml`'unda, sonra temanın `themes/<tema>/i18n/<dil>.toml`'unda aranır. Temanın sözcüklerinden birini değiştirmek için sitenin dosyasına yalnızca onu yazın.
+- `en-GB` gibi bir dil, kendi dosyasında bulunamayan sözcüğü `en.toml`'da arar.
+- Bulunamayan sözcük derlemeyi durdurur ve hangi dosyaya ekleneceğini söyler. Yeni bir dil eklediğinizde temanın sözcüklerini o dil için yazmanız gerekir.
+- Ay adları (`months.long`, `months.short`) ve hazır 404 sayfasının sözcükleri (`not_found.title`, `not_found.text`, `not_found.home`) Türkçe ve İngilizce olarak `tfw`'de hazırdır. Başka bir dilde ay adı kullanıyorsanız on iki adı listeleyin: `months.long = ["Januar", "Februar", …]`.
 
 ## CSS ve tasarım dosyaları: `assets/`
 

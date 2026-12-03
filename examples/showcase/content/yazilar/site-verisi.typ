@@ -9,8 +9,6 @@
   series: "Temeller",
 ))<frontmatter>
 
-#set text(lang: "tr")
-
 Bu sayfa kendisini ve siteyi `@tfw/web` paketinden okur.
 
 = Bu sayfa
