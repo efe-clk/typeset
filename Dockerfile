@@ -24,6 +24,9 @@ RUN --mount=type=cache,target=/usr/local/cargo/registry \
 
 FROM tfw AS site
 ARG SITE=examples/showcase
+# The address the site is published at, if not `base_url` in site.toml
+# (e.g. a Coolify build variable). Unset, site.toml decides.
+ARG TFW_BASE_URL
 RUN tfw build --root "$SITE" --out /dist --env production \
     && if [ -f /dist/_redirects.caddy ]; then \
          mv /dist/_redirects.caddy /redirects.caddy; \
