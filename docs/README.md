@@ -1,0 +1,14 @@
+# tfw kullanım kılavuzu
+
+`tfw`, Typst ile yazdığınız sayfalardan statik bir web sitesi üretir. Bu kılavuz siteyi kuran ve içeriğini yazan kişi içindir; programlama bilgisi gerekmez, Typst'i biraz bilmek yeter.
+
+1. [Başlarken](getting-started.md): kurulum, ilk site, `tfw dev` ile çalışmak, siteyi derlemek.
+2. [İçerik yazmak](content.md): sayfalar ve adresler, frontmatter, koleksiyonlar, etiketler ve kategoriler, taslaklar, görseller, matematik, kod, paketler, `@tfw/web`, çok dilli siteler.
+3. [Yapılandırma](configuration.md): `site.toml`'un her ayarı, profiller ve ortam değişkenleri.
+4. [Şablonlar ve temalar](templates.md): sayfa iskeleti, `default` teması, CSS, şablonlarda kullanılabilen veriler.
+5. [Yayına almak](deploy.md): `dist/` klasörü, Docker ve Caddy, Coolify, ağsız derleme.
+6. [Komutlar](commands.md): her komut ve seçenekleri.
+
+Örnek olarak [`examples/showcase/`](../examples/showcase/) sitesine bakın: her özellik orada bir sayfada kullanılır ve hangi özelliğin nerede olduğu [README'sinde](../examples/showcase/README.md) yazılıdır.
+
+Tasarım kararları ve iç yapı için [ARCHITECTURE.md](ARCHITECTURE.md)'ye bakın.

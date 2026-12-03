@@ -276,7 +276,7 @@ flowchart TD
 ### 7.6 tfw-cli
 
 - **Sorumluluk:** Komut satırı ayrıştırma, log/tanılama biçimi, çıkış kodları, `tfw new` iskeletleri (gömülü şablon site).
-- **Çıkış kodları:** `0` başarılı, `1` derleme hatası, `2` yapılandırma/kullanım hatası, `3` bağlantı denetimi hatası.
+- **Çıkış kodları:** `0` başarılı, `1` derleme hatası (`--strict` ile uyarı da), `2` yapılandırma/kullanım hatası. Kırık dış bağlantılar (`tfw check --external`) uyarıdır; ayrı bir çıkış kodu yoktur.
 - **Bağımlılıklar:** `clap`, `tracing-subscriber`, diğer tüm crate'ler.
 
 ### 7.7 @tfw/web (Typst tarafı API)
@@ -1142,3 +1142,4 @@ Her faz kendi içinde küçük adımlara bölünür (ayrıntı: `PLAN.md`). Her 
 | 0.18 | 03.12.2026 | Örnek site ve `default` tema (5.7); gömülü `tfw/head.html` parçası |
 | 0.19 | 03.12.2026 | `Dockerfile` (çok aşamalı) ve `deploy/Caddyfile` (5.8): sıkıştırma, önbellek başlıkları, CSP ve güvenlik başlıkları, `_redirects.caddy` içe aktarımı, dil klasörüne göre 404; `production`/`development` profilleri tanımsızken de seçilebilir |
 | 0.20 | 03.12.2026 | CI (5.9): Linux kapıları, macOS/Windows derleme ve testi, `cargo-deny` (`deny.toml`), Docker imajı denemesi; yollar hata mesajlarında her sistemde `/` ile; `.gitattributes` |
+| 0.21 | 03.12.2026 | Kullanım kılavuzu (5.10): `README.md` ve `docs/` altında altı Türkçe belge; çıkış kodları §7.6'da gerçek davranışa göre düzeltildi (kırık dış bağlantı uyarıdır) |

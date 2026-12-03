@@ -1,0 +1,176 @@
+# Yapılandırma: `site.toml`
+
+Sitenin bütün ayarları kök klasördeki `site.toml` dosyasındadır. Yazım biçimi [TOML](https://toml.io)'dur. Bilinmeyen ya da yanlış yazılmış bir anahtar hata verir; yazım hatası sessizce yok sayılmaz.
+
+## Tam örnek
+
+```toml
+schema_version = 1
+title = "Sitemin Adı"
+author = "Ad Soyad"
+base_url = "https://ornek.com"
+default_lang = "tr"
+languages = ["tr", "en"]
+theme = "default"
+
+[menu]
+main = [
+  { title = "Yazılar", url = "/yazilar/" },
+  { title = "Hakkında", url = "/hakkinda/" },
+]
+main_en = [
+  { title = "Posts", url = "/en/posts/" },
+]
+
+[taxonomies]
+tags = { feed = true, paginate = 20 }
+categories = {}
+series = {}
+
+[build]
+minify = true
+drafts = false
+future = false
+sitemap = true
+robots = true
+not_found = true
+
+[images]
+widths = [480, 800, 1200, 1600, 2000]
+avif = true
+quality = 70
+
+[feeds]
+formats = ["atom", "rss", "json"]
+limit = 20
+
+[seo]
+image = "/images/kart.png"
+twitter = "@hesabim"
+
+[extra]
+github = "https://github.com/hesabim"
+
+[env.development]
+build = { drafts = true, future = true }
+```
+
+## Sitenin kendisi
+
+| Anahtar | Gerekli mi | Ne işe yarar |
+|---|---|---|
+| `schema_version` | evet | Dosyanın biçim sürümü; şimdilik `1` |
+| `title` | evet | Sitenin adı: sayfa başlıkları, beslemeler, paylaşım kartları |
+| `base_url` | evet | Sitenin yayınlanacağı tam adres: `https://ornek.com` ya da alt yolda `https://ornek.com/blog/`. Bütün tam adresler bundan yazılır |
+| `author` | hayır | Kendi `author`'ı olmayan sayfaların yazarı. Yoksa yazar gereken yerlerde site adı kullanılır |
+| `default_lang` | hayır | Sitenin dili (`tr`, `en`, `en-US`). Varsayılan `en` |
+| `languages` | hayır | Çok dilli sitede bütün diller; `default_lang`'ı içermelidir. Ayrıntı: [İçerik yazmak](content.md#çok-dilli-siteler) |
+| `theme` | hayır | `themes/` altındaki bir temanın klasör adı |
+
+## `[menu]`
+
+Şablonların gösterdiği menüler. Her menü bir bağlantı listesidir; adı serbesttir (`main`, `footer`). Bağlantılar `/` ile başlar ya da tam adrestir.
+
+`default` teması varsayılan dilin sayfalarında `main` menüsünü, diğer dillerde `main_en` gibi `_<dil>` ekli menüyü gösterir; o dilin menüsü yazılmamışsa menü gösterilmez.
+
+## `[taxonomies]`
+
+Sayfaları gruplayan sınıflandırmalar. Bu bölüm hiç yazılmazsa `tags` ve `categories` vardır; yazılırsa yalnızca içindekiler vardır.
+
+```toml
+[taxonomies]
+tags = { feed = true, paginate = 20 }
+series = {}
+```
+
+- Her taksonominin adı frontmatter'daki alanın adıdır: `series = {}` → `series: "Temeller"`.
+- `feed = true`: her terimin kendi beslemesi olur (`/tags/typst/atom.xml`).
+- `paginate = N`: terim sayfaları N'er yazıyla bölünür.
+- Sayfalar: `/<taksonomi>/` (bütün terimler), `/<taksonomi>/<terim>/`.
+
+## `[build]`
+
+| Anahtar | Varsayılan | Ne işe yarar |
+|---|---|---|
+| `minify` | `true` | HTML ve CSS küçültülür (boşluklar atılır) |
+| `drafts` | `false` | Taslaklar (`draft: true`) da yayınlanır |
+| `future` | `false` | Tarihi gelecekte olan sayfalar da yayınlanır |
+| `sitemap` | `true` | `sitemap.xml` üretilir |
+| `robots` | `true` | `robots.txt` üretilir (`static/robots.txt` yoksa; site alt yoldaysa üretilmez, çünkü tarayıcılar onu yalnızca alan adının kökünde okur) |
+| `not_found` | `true` | `content/404.typ` ya da `static/404.html` yoksa sade bir 404 sayfası üretilir |
+| `search`, `pdf`, `og_images` | | Faz 6'da gelecek özelliklerin (site içi arama, PDF sürümleri, paylaşım görseli üretimi) ayarları; şimdilik etkisi yok |
+
+## `[images]`
+
+Sayfalarda kullanılan JPEG ve PNG görsellerin küçük sürümleri.
+
+| Anahtar | Varsayılan | Ne işe yarar |
+|---|---|---|
+| `widths` | `[480, 800, 1200, 1600, 2000]` | Üretilecek genişlikler (piksel, 16–8192). Görselin kendisinden büyük olanlar atlanır |
+| `avif` | `true` | Her boyutun AVIF biçimi de üretilir; çok daha küçüktür |
+| `quality` | `70` | AVIF kalitesi, 1–100 |
+
+Üretilen görseller `.tfw/cache/images/`'te saklanır; ikinci derleme hızlıdır.
+
+## `[feeds]`
+
+Koleksiyonların (`_collection.toml`'da `feed = true`) ve taksonomilerin (`feed = true`) beslemeleri.
+
+| Anahtar | Varsayılan | Ne işe yarar |
+|---|---|---|
+| `formats` | `["atom", "rss", "json"]` | Üretilecek biçimler: `atom.xml`, `rss.xml`, `feed.json` |
+| `limit` | `20` | Beslemedeki en yeni yazı sayısı |
+
+## `[seo]`
+
+Bağlantı paylaşıldığında (WhatsApp, X, LinkedIn) görünen önizleme.
+
+| Anahtar | Ne işe yarar |
+|---|---|
+| `image` | Kendi `image`'ı olmayan sayfaların önizleme görseli: site yolu (`/images/kart.png`, ör. `static/images/kart.png`) ya da tam adres. 1200×630 piksel önerilir |
+| `twitter` | Sitenin X (Twitter) hesabı: `@hesabim` |
+
+Sayfa başlığı, açıklama (`summary`), yazarlar, tarihler ve etiketler kendiliğinden yazılır. Arama motorları için JSON-LD de üretilir.
+
+## `[extra]`
+
+Şablonlarda kullanmak istediğiniz serbest değerler: `{{ site.extra.github }}`. Typst'ten de okunur: `site.extra.github`.
+
+## Profiller: `[env.<ad>]`
+
+Bir profil, seçildiğinde dosyadaki ayarların üzerine yazar. Yalnızca yazdığı anahtarları değiştirir; `build = { drafts = true }` öteki `[build]` ayarlarını silmez.
+
+```toml
+[env.development]
+base_url = "http://localhost:1111"
+build = { drafts = true, future = true }
+
+[env.staging]
+base_url = "https://deneme.ornek.com"
+```
+
+- `tfw build` varsayılan olarak `production`, `tfw dev` ise `development` profilini kullanır. Bu ikisinin `site.toml`'da yazılı olması gerekmez.
+- Başka bir profil: `tfw build --env staging` ya da `TFW_ENV=staging tfw build`.
+- Var olmayan bir profili seçmek hatadır; seçilmeyen profiller de her derlemede denetlenir.
+- `tfw dev`'de `base_url` her zaman sunucunun kendi adresidir.
+
+## Ortam değişkenleri
+
+Her ayar `TFW_` ile başlayan bir ortam değişkeniyle de verilebilir. Tablo düzeyleri `__` (iki alt çizgi) ile ayrılır:
+
+```sh
+TFW_BASE_URL=https://deneme.ornek.com tfw build
+TFW_BUILD__MINIFY=false tfw build
+```
+
+Değer TOML gibi okunur (`true`, `3`, `["a", "b"]`); okunamazsa düz metin sayılır.
+
+## Hangi ayar kazanır?
+
+Komut satırı seçeneği (`--base-url`, `--drafts`) > ortam değişkeni > profil > `site.toml` > varsayılan.
+
+Bir ayar hatalıysa mesaj nereden geldiğini söyler: `site.toml:7:1`, `[env.staging] in site.toml`, `environment variable TFW_BASE_URL` ya da `option --base-url`.
+
+## Koleksiyon ayarları: `_collection.toml`
+
+Her koleksiyon klasöründeki `_collection.toml` dosyası [İçerik yazmak](content.md#koleksiyonlar-blog-haberler-notlar)'ta anlatılıyor. Anahtarları: `title`, `sort_by` (`date`, `weight`, `title`), `order` (`asc`, `desc`), `paginate`, `template`, `feed`.

@@ -1,0 +1,266 @@
+# İçerik yazmak
+
+Her sayfa bir Typst dosyasıdır. Typst'te bildiğiniz her şey çalışır; `tfw` sonucu PDF yerine anlamlı HTML'e çevirir. Görünüş (yazı tipi, renk, boşluklar) Typst'ten değil temanın CSS'inden gelir; bu yüzden `#set text(size: ...)` gibi biçim ayarları web sayfasını değiştirmez.
+
+## Bir sayfanın yapısı
+
+```typst
+#metadata((
+  title: "İlk yazı",
+  date: datetime(year: 2026, month: 12, day: 1),
+  summary: "Arama sonuçlarında ve listelerde görünen kısa açıklama.",
+  tags: ("duyuru", "typst"),
+))<frontmatter>
+
+#set text(lang: "tr")
+
+Sayfanın metni buradan başlar.
+
+= Bir bölüm
+
+Bölüm başlıkları `=` ile yazılır.
+```
+
+- **Frontmatter** (`#metadata((...))<frontmatter>`): sayfanın başlığı, tarihi ve diğer bilgileri. Sayfada en fazla bir tane olur; hiç yazılmayabilir.
+- **`#set text(lang: "tr")`**: tırnak işaretleri ve tireleme Türkçe kurallarla yapılsın diye. Şimdilik her sayfaya yazılması gerekiyor; Faz 6'da sayfanın dili Typst'e kendiliğinden verilecek.
+- **Başlık düzeyleri:** Sayfanın başlığı (`title`) şablonda en üstte gösterilir. Typst'te `=` ile yazdığınız başlıklar onun altındaki bölümlerdir.
+
+## Sayfalar ve adresler
+
+| Dosya | Adres |
+|---|---|
+| `content/index.typ` | `/` |
+| `content/hakkinda.typ` | `/hakkinda/` |
+| `content/yazilar/index.typ` | `/yazilar/` |
+| `content/yazilar/ilk-yazi.typ` | `/yazilar/ilk-yazi/` |
+| `content/Ünlü Yazılar/İlk.typ` | `/unlu-yazilar/ilk/` |
+
+- Dosya ve klasör adları adrese çevrilirken Türkçe harfler ASCII'ye döner (`ü` → `u`), boşluklar `-` olur.
+- `index.typ` bulunduğu klasörün sayfasıdır.
+- Adı `_` ile başlayan dosyalar ve klasörler (`_lib.typ`, `_parcalar/`) sayfa değildir. Ortak Typst kodunu buraya koyup `#import "_lib.typ": not` ile kullanabilirsiniz.
+- `.typ` dışındaki dosyalar (görseller, PDF'ler) bir sayfa kullandığında yayınlanır.
+- İki sayfa aynı adrese düşerse (ör. `yazilar.typ` ve `yazilar/index.typ`) derleme hata verir ve ikisini de gösterir.
+- Bir sayfanın adresini dosya adından bağımsız yapmak için frontmatter'da `slug` kullanın (aşağıda).
+
+## Frontmatter alanları
+
+| Alan | Tür | Ne işe yarar |
+|---|---|---|
+| `title` | metin | Sayfanın başlığı: `<title>`, liste sayfaları, beslemeler, paylaşım kartları |
+| `date` | `datetime` | Yayın tarihi. Koleksiyonlar buna göre sıralanır; ileri bir tarihse sayfa o güne kadar yayınlanmaz |
+| `updated` | `datetime` | Son güncelleme tarihi (beslemeler, site haritası) |
+| `summary` | metin | Kısa açıklama: arama motorları, paylaşım kartları, listeler, beslemeler |
+| `author` | metin ya da metin dizisi | Yazar(lar). Yoksa `site.toml`'daki `author` |
+| `tags`, `categories` | metin ya da metin dizisi | Etiketler ve kategoriler; `site.toml`'da tanımladığınız diğer taksonomiler de (ör. `series`) |
+| `draft` | `true`/`false` | Taslak: yayında görünmez, `tfw dev`'de görünür |
+| `weight` | tam sayı | Koleksiyonu `sort_by = "weight"` ile sıralarken sıra (küçük önce) |
+| `slug` | metin | Adresin son parçası: `slug: "merhaba"` → `/yazilar/merhaba/`. `index.typ`'de kullanılamaz |
+| `template` | metin | Bu sayfanın şablonu (ör. `"genis.html"`); yoksa `page.html` |
+| `image` | metin | Paylaşım kartı görseli: sayfaya göre dosya (`kapak.jpg`), site yolu (`/images/kart.png`) ya da tam adres |
+| `canonical` | metin | Asıl adres; yazı önce başka yerde yayınlandıysa onun adresi |
+| `noindex` | `true`/`false` | Arama motorları dizine eklemesin; site haritasından da çıkar |
+| `aliases` | metin ya da metin dizisi | Eski adresler: oradan buraya yönlendirilir (ör. `"/eski/yazi/"`) |
+| `lang` | metin | Sayfanın dili (çok dilli sitede; aşağıda) |
+| `translation_key` | metin | Aynı yazının farklı dillerdeki sürümlerini birbirine bağlar |
+
+- Tarihler Typst'in `datetime`'ıdır: `datetime(year: 2026, month: 12, day: 1)`. Saat de yazılabilir (`hour: 9, minute: 30, second: 0`); saat dilimi yoktur, UTC sayılır.
+- Tek bir değer de dizi yerine geçer: `tags: "typst"` ile `tags: ("typst",)` aynıdır.
+- Türü yanlış olan alan derleme hatası verir ve `#metadata` satırını gösterir.
+- Listede olmayan alanlar serbesttir (ör. `toc: true`, `kapak_rengi: "mavi"`); şablonlar ve `@tfw/web` onları okuyabilir. `default` teması `toc: true` olan sayfada içindekiler kutusu gösterir.
+
+## Koleksiyonlar (blog, haberler, notlar)
+
+Bir klasöre `_collection.toml` koymak onu koleksiyon yapar. İçindeki sayfalar (alt klasörlerdekiler dahil) sıralanır ve bir liste sayfası oluşur.
+
+```toml
+# content/yazilar/_collection.toml
+title = "Yazılar"     # liste sayfasının başlığı
+sort_by = "date"      # date (varsayılan), weight ya da title
+order = "desc"        # tarihte varsayılan desc (yeni önce), diğerlerinde asc
+paginate = 10         # her liste sayfasında kaç yazı; yoksa hepsi tek sayfada
+feed = true           # Atom, RSS ve JSON beslemesi üret
+template = "collection.html"
+```
+
+- Liste sayfası `/yazilar/`'dadır; sayfalama varsa sonrakiler `/yazilar/page/2/`, `/yazilar/page/3/`…
+- Klasörde `index.typ` varsa liste sayfası odur: kendi metninizi yazabilir, listeyi şablon ya da `@tfw/web` ile gösterebilirsiniz. Yoksa liste sayfası kendiliğinden üretilir.
+- Beslemeler liste sayfasının yanındadır: `/yazilar/atom.xml`, `/yazilar/rss.xml`, `/yazilar/feed.json`.
+- Tarihi ya da başlığı olmayan sayfalar sıranın sonuna düşer.
+
+## Etiketler, kategoriler ve diğer taksonomiler
+
+Frontmatter'daki `tags` ve `categories` kendi sayfalarını oluşturur:
+
+- `/tags/`: bütün etiketler ve kaçar yazı olduğu.
+- `/tags/typst/`: `typst` etiketli yazılar, yeniden eskiye.
+- `Typst` ile `typst` aynı etikettir; görünen ad, etiketi ilk kullanan sayfadaki yazımdır.
+
+`site.toml`'daki `[taxonomies]` bölümüyle kendi taksonominizi (ör. dizi yazılar için `series`) ekleyebilir, beslemelerini ve sayfalamasını açabilirsiniz ([Yapılandırma](configuration.md#taxonomies)).
+
+## Taslaklar ve ileri tarihli yazılar
+
+- `draft: true` olan sayfa yayınlanmaz.
+- Tarihi gelecekte olan sayfa o tarihe kadar yayınlanmaz. Yalnızca gün yazılmışsa o gün boyunca yayındadır. Sitenin o gün yeniden derlenmesi gerekir; tarih geldi diye kendiliğinden yayınlanmaz.
+- `tfw dev` ikisini de gösterir (`tfw new`'in yazdığı `[env.development]` ayarı sayesinde). `tfw build --drafts --future` da gösterir.
+- Yayındaki bir sayfanın taslağa verdiği bağlantı derleme hatasıdır; böylece yayında kırık bağlantı kalmaz.
+
+## Bağlantılar
+
+```typst
+#link("https://typst.app")[Typst]           // başka site
+#link("/hakkinda/")[hakkında sayfası]        // sitenin içi: / ile başlar
+#link(<giris>)[girişe dön]                   // aynı sayfadaki bir etiket
+```
+
+- `/` ile başlayan bağlantılar siteye göredir. Site bir alt yolda yayınlanıyorsa (`https://ornek.com/blog/`) bu yol kendiliğinden eklenir.
+- Sitenin içine verilen her bağlantı derlemede denetlenir; olmayan bir sayfaya ya da dosyaya bağlantı derleme hatasıdır (`broken link`). Başka sitelere verilen bağlantıları `tfw check --external` dener.
+- Başka bir sayfaya **dosyasıyla** bağlanmak en sağlamıdır: adresi değişse de bağlantı çalışır (aşağıda `page-link`).
+
+Başlıkların kendi `id`'leri vardır: `= Giriş Bölümü` → `#giris-bolumu`. Başlığa etiket verirseniz (`= Giriş <giris>`) `id` etiketin adı olur.
+
+## Görseller
+
+```typst
+#figure(
+  image("manzara.jpg", alt: "Gün batımında dağlar"),
+  caption: [Kapadokya'da sabah.],
+)
+```
+
+- Görsel dosyası sayfanın yanında durabilir (`content/yazilar/manzara.jpg`); sayfanın klasörüne göre yayınlanır (`/yazilar/manzara.jpg`).
+- **Her görsele `alt` yazın:** görme engelli okuyucular ve arama motorları için. Yazılmazsa uyarı verilir. Süs görselinde `alt: ""` yazın.
+- JPEG ve PNG'lerin küçük sürümleri (`[images] widths`) ve AVIF biçimi kendiliğinden üretilir. Tarayıcı ekrana uygun olanı seçer; orijinal dosya da yayınlanır.
+- Görsellerin konum bilgisi (GPS) ve kamera bilgileri küçük sürümlerden silinir. Orijinal dosya olduğu gibi yayınlanır; gizlilik için yüklemeden önce temizleyin.
+- `width: 50%` gibi Typst boyutları web'e taşınmaz; görsel sayfanın genişliğine uyar.
+
+## Typst öğeleri HTML'de
+
+| Typst | Web sayfasında |
+|---|---|
+| `= Başlık` | bölüm başlığı (`<h2>`; sayfa başlığı `<h1>`'dir) |
+| `*kalın*`, `_eğik_` | `<strong>`, `<em>` |
+| `- madde`, `+ numaralı`, `/ Terim: açıklama` | listeler |
+| `#table(...)` | tablo; `table.header` başlık satırı olur |
+| `#figure(...)` | şekil ve açıklaması; numarası Typst'ten |
+| `#footnote[...]` | dipnot; sayfanın sonunda toplanır, geri dönüş bağlantısıyla |
+| `#quote(block: true, attribution: [...])[...]` | alıntı ve kaynağı |
+| `#outline()` | içindekiler |
+| `#bibliography("kaynaklar.bib")`, `@anahtar` | kaynakça ve atıflar (Typst'in stilleriyle) |
+| `#grid(...)`, `#columns(...)` | ızgara ve sütunlar (düzeni tema kurar; küçük ekranda tek sütun) |
+| `#line(length: 100%)` | yatay ayırıcı çizgi |
+| `$ ... $` (matematik) | SVG; ekran okuyucular için denklemin metni ya da `alt` |
+| çizimler (`rect`, `circle`, `curve`, CeTZ gibi paketler) | SVG |
+| `#pagebreak()` | yok sayılır (web sayfasında sayfa yok) |
+
+Karşılığı olmayan bir öğe SVG'ye çevrilir ve uyarı verilir. Bütün liste [ARCHITECTURE.md §10.5](ARCHITECTURE.md#105-eleman--html-eşleme-tablosu)'te.
+
+### Kod
+
+````typst
+```rust
+fn main() {
+    println!("Merhaba");
+}
+```
+````
+
+Kod dile göre renklendirilir; renkler temanın CSS'inden gelir (açık ve koyu tema). Dil yazılmazsa ya da bilinmiyorsa kod düz gösterilir. Satır içi kod: `` `tfw build` ``.
+
+### Matematik
+
+```typst
+Pisagor: $a^2 + b^2 = c^2$.
+
+$ integral_0^1 x^2 dif x = 1/3 $ <integral>
+```
+
+Satır içi denklemler metnin çizgisine oturur; blok denklemler ortalanır. Ekran okuyucular denklemin düz metnini okur; daha iyi bir açıklama için `#math.equation(alt: "...")` kullanın.
+
+## Typst paketleri
+
+```typst
+#import "@preview/cetz:0.4.2": canvas, draw
+```
+
+- Typst Universe paketleri ilk kullanımda indirilir ve bilgisayarda saklanır.
+- Kendi paketleriniz için Typst'in `@local` paketleri çalışır.
+- Ağ olmadan derleme (Docker, CI) için paketleri siteyle birlikte saklayın: `tfw vendor` ([Yayına almak](deploy.md#ağsız-derleme-tfw-vendor)).
+
+## `@tfw/web`: sayfadan siteye ulaşmak
+
+`tfw` her sayfaya `@tfw/web` adlı yerleşik bir Typst paketi sunar:
+
+```typst
+#import "@tfw/web:0.1.0": site, page, pages, collection, terms, page-link, class, raw-html, as-svg
+```
+
+### Site verisi
+
+| Ad | Ne verir |
+|---|---|
+| `site` | `site.toml`'dan `title`, `author`, `base_url`, `default_lang`, `languages`, `menus`, `extra`, `taxonomies` |
+| `page()` | Bu sayfanın bilgileri |
+| `pages()` | Bütün sayfalar, adres sırasıyla |
+| `collection("yazilar")` | Bir koleksiyonun sıralı sayfaları, sayfanın dilinde |
+| `terms("tags")` | Bir taksonominin terimleri: `name`, `slug`, `url`, `pages` |
+
+Her sayfa bilgisinde şunlar vardır: `path` (kaynak dosya), `url`, `lang`, `title`, `date`, `updated`, `summary`, `draft`, `noindex`, `weight`, `translation_key`, `authors`, `terms` (taksonomiye göre: `terms.tags`), `frontmatter` (serbest alanlar dahil hepsi).
+
+Ana sayfada son üç yazı:
+
+```typst
+#import "@tfw/web:0.1.0": collection, page-link
+
+#for yazi in collection("yazilar").slice(0, 3) [
+  - #page-link(yazi.path)[#yazi.title] (#yazi.date.display("[day].[month].[year]"))
+]
+```
+
+- Bir koleksiyonda `slice(0, 3)` istediğinizden az sayfa varsa hata verir. Güvenli yazım: `.slice(0, calc.min(3, liste.len()))`.
+- Frontmatter, site verisini kullanamaz (`title: site.title` gibi).
+
+### Sayfalar arası bağlantı: `page-link`
+
+```typst
+#page-link("ilk-yazi.typ")[İlk yazı]               // aynı klasördeki sayfa
+#page-link("../hakkinda.typ")[Hakkında]             // üst klasördeki
+#page-link("/content/hakkinda.typ")[Hakkında]       // site köküne göre
+#page-link("ilk-yazi.typ#giris")[Girişe]            // sayfadaki bir başlığa
+```
+
+Bağlantı dosyaya verilir; `tfw` sayfanın son adresini (`slug` dahil) kendisi yazar. Olmayan ya da taslak bir sayfaya bağlantı derleme hatasıdır.
+
+### HTML'e işaret koymak
+
+```typst
+#class("uyari")[Bu bir uyarı kutusudur.]       // <div class="uyari">…</div>
+#class("rozet", inline: true)[yeni]             // <span class="rozet">yeni</span>
+#raw-html("<iframe src=\"https://...\"></iframe>")
+#as-svg(alt: "Akış şeması")[#diyagram]          // içeriği zorla SVG yapar
+```
+
+- `class`: temanın CSS'inde biçimlendirilecek kutular ve etiketler için.
+- `raw-html`: HTML'i olduğu gibi yazar, **hiç denetlenmez**; yalnızca güvendiğiniz kodla kullanın.
+- `as-svg`: bir içeriği HTML'e çevirmek yerine Typst'te göründüğü gibi resim olarak gösterir.
+
+PDF'e derlendiğinde bu işaretlerin içerik dışında bir etkisi yoktur.
+
+## Çok dilli siteler
+
+`site.toml`:
+
+```toml
+default_lang = "tr"
+languages = ["tr", "en"]
+```
+
+- Varsayılan dilin sayfaları kökte, diğer dillerinkiler kendi klasöründe durur: `content/en/about.typ` → `/en/about/`.
+- Dil dosya adıyla da verilebilir: `content/hakkinda.en.typ`.
+- Aynı yazının farklı dillerdeki sürümlerine aynı `translation_key`'i verin. `default` teması öteki dillerdeki sürümlere bağlantı gösterir, `<head>`'e de `hreflang` bağlantıları yazılır.
+- Koleksiyonlar, etiketler ve beslemeler her dilde ayrıdır: `/en/posts/atom.xml`, `/en/tags/`.
+- Varsayılan dil dışındaki dillerin menüsü `site.toml`'da `main_en` gibi ayrı yazılır.
+
+## 404 sayfası ve eski adresler
+
+- `content/404.typ` sitenin "sayfa bulunamadı" sayfasıdır (`/404.html`). Diğer dillerde `content/en/404.typ`. Yazmazsanız sade bir sayfa üretilir.
+- Bir yazının adresi değişirse eski adresi `aliases`'a yazın: `aliases: ("/eski/yazi/",)`. Eski adres yeni adrese yönlendirir; Docker ve Caddy ile yayında gerçek bir kalıcı yönlendirmedir (301).

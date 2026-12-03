@@ -1,0 +1,148 @@
+# Şablonlar ve temalar
+
+Typst sayfanın **içeriğini** üretir; şablonlar onu bir sayfa iskeletinin (üst bilgi, menü, alt bilgi) içine koyar; CSS de görünüşü belirler. Şablon yazmadan da site çalışır: `tfw`'nin içinde sade, erişilebilir şablonlar vardır.
+
+## `default` teması
+
+[`examples/showcase/themes/default/`](../examples/showcase/themes/default/) her sitede kullanılabilecek hazır bir temadır:
+
+- açık ve koyu renk şeması (ziyaretçinin sistemine göre);
+- bütün renklerde WCAG AA okunabilirlik karşıtlığı;
+- Türkçe ve İngilizce arayüz metinleri;
+- etiketler, sayfalama, yazarlar, içindekiler ve çeviri bağlantıları.
+
+Kullanmak için klasörü sitenize kopyalayın ve `site.toml`'a yazın:
+
+```sh
+mkdir -p themes
+cp -r <typst-for-web>/examples/showcase/themes/default themes/
+```
+
+```toml
+theme = "default"
+```
+
+Temalar şimdilik böyle kopyalanır; `tfw new --theme` ileride gelecek.
+
+## Şablonlar nerede aranır?
+
+Bir şablon sırasıyla şu yerlerde aranır; ilk bulunan kullanılır:
+
+1. sitenin `templates/` klasörü,
+2. temanın `themes/<ad>/templates/` klasörü,
+3. `tfw`'nin içindeki şablonlar.
+
+Böylece temanın tek bir dosyasını değiştirmek için aynı adla `templates/`'e kendi dosyanızı koymanız yeter. Örnek: `templates/partials/footer.html` yalnızca alt bilgiyi değiştirir.
+
+| Şablon | Hangi sayfalar |
+|---|---|
+| `page.html` | Bütün sayfalar (frontmatter'da başka `template` yoksa) |
+| `collection.html` | Koleksiyon liste sayfaları |
+| `taxonomy.html` | Bir taksonominin bütün terimleri (`/tags/`) |
+| `term.html` | Bir terimin sayfaları (`/tags/typst/`) |
+| `404.html` | Üretilen 404 sayfası |
+| `base.html` | Diğerlerinin genişlettiği iskelet |
+
+## Şablon dili
+
+Şablonlar [Jinja](https://jinja.palletsprojects.com/en/stable/templates/) dilindedir (Rust'taki karşılığı minijinja).
+
+```jinja
+{% extends "base.html" %}
+{% block main %}
+<article>
+  <h1>{{ page.title }}</h1>
+  {% if page.date %}
+  <time datetime="{{ page.date }}">{{ page.date | date("[day].[month].[year]") }}</time>
+  {% endif %}
+  {{ page.content }}
+</article>
+{% endblock %}
+```
+
+- Değerler HTML için güvenli hale getirilir (`<` → `&lt;`). Sayfanın içeriği `page.content` olduğu gibi yazılır.
+- Tanımsız bir değeri kullanmak hatadır (yazım hatası gözden kaçmasın diye). İsteğe bağlı değerler için `{% if page.summary %}`, `x is defined` ya da `x | default("...")` kullanın.
+- Şablon hataları derlemenin başında, dosya ve satırla gösterilir.
+
+### Kendi `base.html`'iniz
+
+`<head>`'in SEO bölümünü (açıklama, kanonik adres, Open Graph, Twitter, JSON-LD, besleme bağlantıları, `hreflang`) `tfw` yazar. Kendi `base.html`'inizde bunu içeri alın:
+
+```jinja
+<head>
+<meta charset="utf-8">
+<title>{{ page.title }} · {{ site.title }}</title>
+<link rel="stylesheet" href="{{ asset('css/main.css') }}">
+{% include "tfw/head.html" %}
+</head>
+```
+
+Böylece `tfw`'ye eklenen yeni SEO özellikleri temanıza kendiliğinden gelir.
+
+## Şablonlarda kullanılabilenler
+
+| Ad | İçinde ne var |
+|---|---|
+| `site` | `title`, `author`, `base_url`, `default_lang`, `languages`, `menus`, `extra`, `taxonomies` |
+| `page` | `title`, `url`, `permalink` (tam adres), `date`, `updated`, `summary`, `authors`, `lang`, `terms` ve `term_links` (taksonomiye göre: `page.term_links.tags` → `name`, `url`), `translation_key`, `frontmatter` (serbest alanlar dahil), `content` (sayfanın HTML'i), `toc` (başlıklar), `canonical`, `seo`, `json_ld` |
+| `pages` | Bütün sayfalar (her biri `page` gibi; `content` hariç) |
+| `lang` | Sayfanın dili |
+| `collections` | Sayfanın dilindeki koleksiyonların sıralı sayfaları: `{% for p in collections.yazilar %}` |
+| `taxonomies` | Taksonomiler: `taxonomies.tags.terms` (`name`, `slug`, `url`, `count`) |
+| `feeds` | Bu sayfayla ilgili beslemeler: `title`, `type`, `format`, `url` |
+| `collection` | Liste sayfasında: `name`, `title`, `url`, `pages` |
+| `paginator` | Sayfalanmış listede: `number`, `total`, `pages` (bu sayfadakiler), `previous`, `next`, `urls` |
+| `taxonomy`, `term` | Taksonomi ve terim sayfalarında |
+
+`page.toc` iç içe başlık listesidir: her biri `level`, `id`, `title`, `number`, `children`.
+
+### Fonksiyonlar ve filtreler
+
+| Yazım | Ne yapar |
+|---|---|
+| `url("/hakkinda/")` | Site alt yoldaysa yolu ekler (`/blog/hakkinda/`) |
+| `url("/hakkinda/", absolute=true)` | Tam adres |
+| `asset("css/main.css")` | `assets/`'teki dosyanın yayın adresi (`/assets/css/main.d784ff6b8f.css`). Olmayan dosya hatadır |
+| `x \| date("[day].[month].[year]")` | Tarih biçimi; Typst'in `display` biçimiyle aynı. Biçimsiz: `2026-12-01` |
+
+## CSS ve tasarım dosyaları: `assets/`
+
+Temanın `themes/<ad>/assets/` klasörü ve sitenin `assets/` klasörü işlenerek yayınlanır:
+
+- Dosya adlarına içerik özeti eklenir: `css/main.css` → `/assets/css/main.d784ff6b8f.css`. Dosya değişince adı da değişir; tarayıcılar dosyayı gönül rahatlığıyla uzun süre saklayabilir.
+- CSS'teki `@import "_layout.css";` satırları tek dosyada birleştirilir; eski tarayıcılar için gereken önekler eklenir ve CSS küçültülür.
+- Adı `_` ile başlayan dosyalar yalnızca içe aktarılır, ayrıca yayınlanmaz.
+- CSS'teki `url(../images/logo.svg)` gibi bağlantılar varlığın yeni adına çevrilir; olmayan dosya hatadır.
+- **Site kazanır:** Sitenin `assets/css/_variables.css` dosyası temanın aynı yoldaki dosyasının yerine geçer. Böylece temanın yalnızca renklerini ya da tek bir parçasını değiştirebilirsiniz. `default` temasındaki boş `_site.css` sitenin kendi kuralları içindir.
+
+`static/` klasörü ise hiç işlenmez, olduğu gibi kopyalanır: `static/favicon.ico` → `/favicon.ico`.
+
+## Kod renkleri
+
+Kod blokları sınıflarla işaretlenir; renkleri CSS verir. Temanın renkleri yerine başka bir renk şeması için:
+
+```sh
+tfw highlight-css --list                          # şemalar
+tfw highlight-css --light InspiredGitHub --dark OneHalfDark > assets/css/_code.css
+```
+
+Koyu şema, ziyaretçinin sistemi koyu temadaysa kullanılır.
+
+## HTML'de sınıf adları
+
+Temanın biçimlendirebileceği yapılar:
+
+| HTML | Nereden |
+|---|---|
+| `<div class="math">`, `<span class="math">` | Matematik |
+| `<div class="frame">` | Çizimler ve SVG'ye çevrilen öğeler |
+| `<div class="grid" data-columns="2">` | `grid` |
+| `<div class="columns" data-count="2">` | `columns` |
+| `<section class="footnotes">` | Dipnotlar |
+| `<section class="bibliography">` | Kaynakça |
+| `<nav class="toc">` | `outline()` |
+| `<pre class="hl-code">`, `hl-keyword`… | Kod |
+| `<span class="smallcaps">`, `underline`, `overline` | Metin süsleri |
+| `#class("ad")` ile verilenler | `@tfw/web` |
+
+Bütün liste: [ARCHITECTURE.md §10.5](ARCHITECTURE.md#105-eleman--html-eşleme-tablosu).

@@ -1,33 +1,59 @@
-# typst-for-web
+# typst-for-web (`tfw`)
 
-Typst (`.typ`) dosyalarından statik web sitesi üreten, Rust ile yazılmış bir araç.
+Typst (`.typ`) ile yazılmış sayfalardan hızlı, erişilebilir ve arama motorlarına hazır statik web siteleri üreten, tek dosyalık bir komut satırı aracı.
 
-> **Durum:** Geliştirme aşamasında. Henüz kullanılabilir bir sürüm yok.
-> İlerleme için [PLAN.md](PLAN.md), mimari için [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
+```sh
+tfw new sitem --lang tr     # yeni site
+cd sitem
+tfw dev --open              # yazarken tarayıcıda canlı önizleme
+tfw build                   # yayına hazır site: dist/
+```
 
 ## Ne yapar?
 
-- `.typ` sayfalarını sade ve semantik HTML'e çevirir.
-- Matematik ve çizimleri SVG olarak sayfaya gömer.
-- Koleksiyonları (ör. haberler) tarihe göre sıralar ve liste sayfası üretir.
-- Typst Universe paketlerini (`#import "@preview/..."`) destekler.
+- **Typst'ten anlamlı HTML:** başlıklar, listeler, tablolar, şekiller, dipnotlar, alıntılar, kaynakça ve içindekiler HTML'in kendi öğelerine çevrilir. Matematik ve çizimler sayfaya SVG olarak gömülür.
+- **Site düzeni klasörlerden gelir:** `content/yazilar/ilk.typ` → `/yazilar/ilk/`. Koleksiyonlar (blog, haberler) sıralanır ve sayfalanır; etiketler, kategoriler ve kendi taksonomileriniz kendi sayfalarını alır.
+- **Yayına hazır çıktı:**
+  - Atom, RSS ve JSON beslemeleri; `sitemap.xml`, `robots.txt`.
+  - Open Graph, Twitter kartları ve JSON-LD.
+  - 404 sayfası; eski adreslerden yönlendirme.
+  - Görsellerin küçük sürümleri ve AVIF'i; küçültülmüş HTML ve CSS; içerik özetli dosya adları.
+- **Yazarken rahatlık:**
+  - `tfw dev`: kaydettiğiniz anda tarayıcı yenilenir, hatalar sayfanın üstünde gösterilir.
+  - Kırık bağlantılar ve erişilebilirlik sorunları (eksik `alt`, atlanan başlık düzeyi) her derlemede raporlanır.
+- **Typst'in tamamı:** Typst Universe paketleri (`#import "@preview/..."`), kendi Typst yardımcılarınız, `@tfw/web` ile site verisine erişim (sayfa listeleri, terimler, sayfalar arası bağlantılar).
+- **Yayın:** Hazır `Dockerfile` ve Caddy ayarı ile Coolify gibi Docker tabanlı ortamlara tek adımda yayın.
 
-## Komutlar (planlanan)
+Her özelliği bir arada gösteren örnek site: [`examples/showcase/`](examples/showcase/).
 
-| Komut | Ne yapar |
+## Kurulum
+
+Şimdilik `tfw` kaynaktan kurulur. [Rust](https://rustup.rs) kurulu olmalıdır; doğru sürümü depo kendisi seçer.
+
+```sh
+git clone <depo adresi> typst-for-web
+cd typst-for-web
+cargo install --path crates/tfw-cli --locked
+tfw --version
+```
+
+İlk derleme Typst'i de derlediği için birkaç dakika sürer ve bol bellek ister. Bellek yetmezse `cargo install --path crates/tfw-cli --locked -j 2` ile deneyin.
+
+## Kullanım kılavuzu
+
+Türkçe kılavuz [`docs/`](docs/README.md) klasöründedir:
+
+| Konu | Belge |
 |---|---|
-| `tfw new <isim>` | Örnek bir site iskeleti oluşturur |
-| `tfw build` | Siteyi `dist/` klasörüne üretir |
-| `tfw dev` | Yerel sunucu açar; dosya değişince yeniden derler ve tarayıcıyı yeniler |
+| Kurulum, ilk site, günlük çalışma | [Başlarken](docs/getting-started.md) |
+| Sayfalar, frontmatter, koleksiyonlar, etiketler, görseller, diller | [İçerik yazmak](docs/content.md) |
+| `site.toml`'un bütün ayarları, profiller | [Yapılandırma](docs/configuration.md) |
+| Şablonlar, temalar, CSS ve varlıklar | [Şablonlar ve temalar](docs/templates.md) |
+| Docker, Caddy, Coolify, çevrimdışı derleme | [Yayına almak](docs/deploy.md) |
+| Bütün komutlar ve seçenekleri | [Komutlar](docs/commands.md) |
 
-## Site yapısı (planlanan)
+## Proje
 
-```
-site.toml            # site adı, adres, dil, menü
-content/             # .typ sayfalar; klasör yapısı = adres yapısı
-content/haberler/    # koleksiyon örneği (liste sayfası otomatik)
-templates/           # sayfa iskeleti (üst ve alt kısım)
-static/              # css, resim, favicon (olduğu gibi kopyalanır)
-```
-
-Kurulum ve yeni sayfa ekleme adımları, ilk çalışan sürümle birlikte buraya eklenecek.
+- Yol haritası ve ilerleme: [PLAN.md](PLAN.md)
+- Mimari ve kararlar: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md)
+- Durum: Faz 5 (yayına hazır) sürüyor; arama, PDF sürümleri ve diğer gelişmiş özellikler Faz 6'da.

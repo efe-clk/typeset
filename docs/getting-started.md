@@ -1,0 +1,109 @@
+# Başlarken
+
+## Kurulum
+
+`tfw` şimdilik kaynaktan kurulur (hazır indirilebilir sürümler Faz 6'da gelecek).
+
+1. Rust'ı kurun: <https://rustup.rs>. Depodaki `rust-toolchain.toml` doğru sürümü kendisi indirir.
+2. Depoyu indirip `tfw`'yi kurun:
+
+   ```sh
+   git clone <depo adresi> typst-for-web
+   cd typst-for-web
+   cargo install --path crates/tfw-cli --locked
+   ```
+
+3. Denetleyin: `tfw --version`.
+
+İlk kurulum Typst'i de derlediği için birkaç dakika sürer ve çok bellek kullanır. Derleme bellek yetmediği için kesilirse `-j 2` ekleyerek yeniden deneyin.
+
+Güncellemek için depoda `git pull`, sonra aynı `cargo install` komutu.
+
+## İlk site
+
+```sh
+tfw new sitem --lang tr
+```
+
+`sitem/` klasörü oluşur:
+
+```text
+sitem/
+├── site.toml                  sitenin ayarları: ad, adres, dil, menü
+├── content/                   sayfalar; klasör yapısı = adres yapısı
+│   ├── index.typ              ana sayfa → /
+│   ├── hakkinda.typ           → /hakkinda/
+│   └── yazilar/               bir koleksiyon (blog)
+│       ├── _collection.toml   koleksiyon ayarları; liste sayfası kendiliğinden üretilir
+│       └── ilk-yazi.typ       → /yazilar/ilk-yazi/
+└── .gitignore                 dist/ ve .tfw/ git'e girmez
+```
+
+`--lang tr` örnek metinleri Türkçe yazar; verilmezse İngilizce olur.
+
+Sonradan ekleyebileceğiniz klasörler:
+
+| Klasör | Ne için |
+|---|---|
+| `templates/` | Kendi sayfa şablonlarınız ([Şablonlar ve temalar](templates.md)) |
+| `themes/<ad>/` | Bir tema (şablonlar ve CSS) |
+| `assets/` | CSS ve tasarım görselleri; işlenir, adları içerik özetli olur |
+| `static/` | Olduğu gibi kopyalanan dosyalar (`favicon.ico`, `humans.txt`, indirilebilir dosyalar) |
+| `fonts/` | Typst'in kullanacağı ek fontlar (matematik ve çizimler için) |
+| `vendor/packages/` | Siteyle birlikte saklanan Typst paketleri ([Yayına almak](deploy.md)) |
+
+## Yazarken: `tfw dev`
+
+```sh
+cd sitem
+tfw dev --open
+```
+
+- Site <http://127.0.0.1:1111> adresinde açılır (`--port` ile değişir).
+- Bir dosyayı kaydettiğiniz anda site yeniden derlenir ve tarayıcı kendiliğinden yenilenir.
+- Hata varsa sayfanın üstünde dosya, satır ve açıklamayla bir panel çıkar; düzeltince kaybolur. Hata sürerken son çalışan sürüm gösterilmeye devam eder.
+- Taslaklar ve ileri tarihli yazılar burada görünür (`site.toml`'daki `[env.development]` ayarı), yayında görünmez.
+- Durdurmak için terminalde `Ctrl+C`.
+
+## Yeni sayfa
+
+```sh
+tfw new-page yazilar/ikinci-yazi
+```
+
+`content/yazilar/ikinci-yazi.typ` oluşur: başlığı dosya adından (`ikinci yazi`; düzeltmeniz gerekebilir), tarihi bugün, `draft: true`. Hazır olunca `draft: true` satırını silin. Sayfanın yapısı [İçerik yazmak](content.md)'ta anlatılıyor.
+
+Yeni bir koleksiyon (ör. `notlar/`) için: `tfw new-page notlar --collection`.
+
+## Yayına hazır site: `tfw build`
+
+```sh
+tfw build
+```
+
+- Site `dist/` klasörüne üretilir. Bu klasör herhangi bir statik dosya sunucusuyla yayınlanabilir.
+- Taslaklar ve ileri tarihli yazılar dışarıda kalır.
+- Özet terminalde görünür: `built 3 pages: 0 errors, 0 warnings; wrote 9 files to dist in 0.1 s`.
+- Hata varsa `dist/` değişmez; eski sürüm olduğu gibi kalır.
+
+Yayından önce `site.toml`'daki `base_url`'i sitenin gerçek adresiyle değiştirin. Bağlantılar, beslemeler ve site haritası bu adresle yazılır.
+
+Yayına alma (Docker, Coolify) için: [Yayına almak](deploy.md).
+
+## Sorun çıkınca
+
+- `tfw check`: siteyi yazmadan derler. Hataları, kırık bağlantıları ve erişilebilirlik uyarılarını gösterir. `--external` başka sitelere verilen bağlantıları da dener.
+- `tfw doctor`: sayfaları derlemeden kurulumu denetler (`site.toml`, klasörler, fontlar, paketler, önbellek) ve ne gördüğünü anlatır.
+- `tfw render content/yazilar/ilk-yazi.typ`: tek bir dosyanın HTML'ini terminale yazar; bir öğenin neye çevrildiğini görmek için.
+- `tfw clean`: `dist/` ve `.tfw/` (önbellek) klasörlerini siler. Garip bir durumda temiz başlangıç için.
+
+Hata mesajları İngilizcedir; dosyayı, satırı ve sorunlu yeri gösterir:
+
+```text
+error: frontmatter field `date` must be a datetime, like `datetime(year: 2026, month: 12, day: 1)`, not str
+ --> content/yazilar/ilk-yazi.typ:1:2
+  |
+1 | #metadata((
+  |  ^^^^^^^^^^
+built 5 pages: 1 errors, 0 warnings; ... nothing was written
+```

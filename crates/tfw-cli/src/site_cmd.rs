@@ -22,7 +22,7 @@ pub(crate) struct SiteArgs {
     root: Option<PathBuf>,
 
     /// Configuration profile: `[env.<name>]` in `site.toml`.
-    /// Defaults to `TFW_ENV`, then `production`.
+    /// Defaults to `TFW_ENV`, then `production` (`development` for `tfw dev`).
     #[arg(long)]
     env: Option<String>,
 
