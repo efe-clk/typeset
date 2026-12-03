@@ -91,7 +91,7 @@ pub(crate) fn sources(config: &Config, compilation: &Compilation) -> Vec<FeedSou
             .unwrap_or_else(|| collection.name.clone());
         sources.push(FeedSource {
             origin: format!("collection `{}` ({})", collection.name, collection.lang),
-            title: format!("{} – {name}", config.title),
+            title: format!("{} – {name}", config.title(&collection.lang)),
             description: list_page.and_then(|page| page.meta.summary.clone()),
             lang: collection.lang.clone(),
             url: collection.url.clone(),
@@ -103,7 +103,7 @@ pub(crate) fn sources(config: &Config, compilation: &Compilation) -> Vec<FeedSou
         for term in &taxonomy.terms {
             sources.push(FeedSource {
                 origin: format!("{} term `{}` ({})", taxonomy.name, term.name, taxonomy.lang),
-                title: format!("{} – {}", config.title, term.name),
+                title: format!("{} – {}", config.title(&taxonomy.lang), term.name),
                 description: None,
                 lang: taxonomy.lang.clone(),
                 url: term.url.clone(),
@@ -162,7 +162,10 @@ pub(crate) fn generate(
         let feed = Feed {
             source,
             home: absolute(config, &source.url),
-            author: config.author.as_deref().unwrap_or(&config.title),
+            author: config
+                .author
+                .as_deref()
+                .unwrap_or(config.title(&source.lang)),
             updated,
             items,
         };

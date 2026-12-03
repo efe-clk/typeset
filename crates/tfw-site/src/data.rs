@@ -19,25 +19,26 @@ pub(crate) fn base_path(config: &Config) -> &str {
     config.base_url.path().trim_end_matches('/')
 }
 
-/// `site` in Typst.
-pub(crate) fn site(config: &Config) -> Arc<str> {
-    site_value(config).to_string().into()
+/// `site` in Typst, for pages in `lang`.
+pub(crate) fn site(config: &Config, lang: &str) -> Arc<str> {
+    site_value(config, lang).to_string().into()
 }
 
-/// `site` in Typst and templates.
-pub(crate) fn site_value(config: &Config) -> Value {
+/// `site` in Typst and templates, for pages in `lang`: the language's
+/// title and menus.
+pub(crate) fn site_value(config: &Config, lang: &str) -> Value {
     json!({
-        "title": config.title,
+        "title": config.title(lang),
         "author": config.author,
         "base_url": config.base_url.as_str(),
         "default_lang": config.default_lang,
         "languages": config.languages,
-        "menus": config.menus.iter().map(|(name, items)| {
+        "menus": config.menus(lang).into_iter().map(|(name, items)| {
             let items: Vec<Value> = items
                 .iter()
                 .map(|item| json!({ "title": item.title, "url": item.url }))
                 .collect();
-            (name.clone(), Value::Array(items))
+            (name.to_owned(), Value::Array(items))
         }).collect::<serde_json::Map<String, Value>>(),
         "taxonomies": config.taxonomies.keys().collect::<Vec<_>>(),
         "extra": config.extra,

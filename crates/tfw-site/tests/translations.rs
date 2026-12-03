@@ -277,3 +277,44 @@ fn typst_gets_the_language_of_the_page() {
     );
     assert_eq!(text(&output, "x/index.html"), "<p>fr</p>");
 }
+
+#[test]
+fn each_language_has_its_own_title_and_menus() {
+    let config = "default_lang = \"tr\"\nlanguages = [\"tr\", \"en\"]\n\
+        menu.main = [{ title = \"Yazılar\", url = \"/\" }]\n\
+        menu.footer = [{ title = \"Künye\", url = \"/\" }]\n\
+        [lang.en]\ntitle = \"Showroom\"\n\
+        menu.main = [{ title = \"Posts\", url = \"/en/posts/\" }]\n";
+    let template = "{{ site.title }}|{% for name, items in site.menus | items %}{{ name }}:\
+        {% for item in items %}{{ item.title }} {% endfor %}{% endfor %}";
+    let typst = "#import \"@tfw/web:0.1.0\": site\n#site.title";
+    let dir = site(
+        config,
+        &[
+            ("templates/page.html", template),
+            (
+                "templates/collection.html",
+                "{% include \"tfw/head.html\" %}",
+            ),
+            ("content/index.typ", typst),
+            ("content/en/index.typ", typst),
+            ("content/en/posts/_collection.toml", "feed = true\n"),
+            (
+                "content/en/posts/a.typ",
+                "#metadata((title: \"A\", date: datetime(year: 2026, month: 1, day: 1)))\
+                 <frontmatter>\nA",
+            ),
+        ],
+    );
+    let output = build(dir.path()).unwrap_or_else(|errors| panic!("{errors:#?}"));
+    assert_eq!(text(&output, "index.html"), "T|footer:Künye main:Yazılar ");
+    // The language's menu replaces the one of the same name only.
+    assert_eq!(
+        text(&output, "en/index.html"),
+        "Showroom|footer:Künye main:Posts "
+    );
+    assert!(text(&output, "en/posts/atom.xml").contains("<title>Showroom – posts</title>"));
+    let head = text(&output, "en/posts/index.html");
+    assert!(head.contains("<meta property=\"og:site_name\" content=\"Showroom\">"));
+    assert!(head.contains("\"name\":\"Showroom\""), "{head}");
+}

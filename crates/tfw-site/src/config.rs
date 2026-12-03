@@ -57,6 +57,9 @@ pub struct Config {
     pub theme: Option<String>,
     /// Named menus, e.g. `main`.
     pub menus: BTreeMap<String, Vec<MenuItem>>,
+    /// Settings of single languages, `[lang.<code>]`; each code is one of
+    /// `languages`.
+    pub lang: BTreeMap<String, LangSettings>,
     /// Taxonomies, by name (`tags`, `categories`, ...).
     pub taxonomies: BTreeMap<String, Taxonomy>,
     /// Build switches.
@@ -66,6 +69,42 @@ pub struct Config {
     pub seo: Seo,
     /// Free values for templates and pages (`[extra]`).
     pub extra: serde_json::Map<String, serde_json::Value>,
+}
+
+/// What one language has of its own, `[lang.<code>]`.
+#[derive(Debug, Clone, Default, PartialEq, Eq, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct LangSettings {
+    /// The site's name in this language.
+    pub title: Option<String>,
+    /// Menus in this language; they replace the menus of the same name.
+    #[serde(default)]
+    pub menu: BTreeMap<String, Vec<MenuItem>>,
+}
+
+impl Config {
+    /// The site's name in `lang`: its `[lang.<code>] title`, else `title`.
+    pub fn title(&self, lang: &str) -> &str {
+        self.lang
+            .get(lang)
+            .and_then(|settings| settings.title.as_deref())
+            .unwrap_or(&self.title)
+    }
+
+    /// The menus in `lang`: the language's own, then the others of `[menu]`.
+    pub fn menus(&self, lang: &str) -> BTreeMap<&str, &[MenuItem]> {
+        let mut menus: BTreeMap<&str, &[MenuItem]> = self
+            .menus
+            .iter()
+            .map(|(name, items)| (name.as_str(), items.as_slice()))
+            .collect();
+        if let Some(settings) = self.lang.get(lang) {
+            for (name, items) in &settings.menu {
+                menus.insert(name, items);
+            }
+        }
+        menus
+    }
 }
 
 /// An entry of a menu.
@@ -212,6 +251,8 @@ struct Raw {
     theme: Option<String>,
     #[serde(default)]
     menu: BTreeMap<String, Vec<MenuItem>>,
+    #[serde(default)]
+    lang: BTreeMap<String, LangSettings>,
     taxonomies: Option<BTreeMap<String, Taxonomy>>,
     #[serde(default)]
     build: Build,
@@ -478,12 +519,39 @@ fn validate(raw: Raw, profile: String) -> Result<Config, String> {
         ));
     }
 
-    for (name, items) in &raw.menu {
+    for (code, settings) in &raw.lang {
+        if !languages.contains(code) {
+            return Err(format!(
+                "`[lang.{code}]`: `{code}` is not one of `languages` ({})",
+                languages.join(", ")
+            ));
+        }
+        if settings
+            .title
+            .as_deref()
+            .is_some_and(|title| title.trim().is_empty())
+        {
+            return Err(format!(
+                "`[lang.{code}]`: `title` must not be empty; leave it out instead"
+            ));
+        }
+    }
+    let menus = raw
+        .menu
+        .iter()
+        .map(|(name, items)| (format!("menu `{name}`"), items))
+        .chain(raw.lang.iter().flat_map(|(code, settings)| {
+            settings
+                .menu
+                .iter()
+                .map(move |(name, items)| (format!("`[lang.{code}]` menu `{name}`"), items))
+        }));
+    for (origin, items) in menus {
         for item in items {
             let absolute = Url::parse(&item.url).is_ok_and(|url| url.has_host());
             if !item.url.starts_with('/') && !absolute {
                 return Err(format!(
-                    "menu `{name}`: `{}` must start with `/` or be an absolute URL",
+                    "{origin}: `{}` must start with `/` or be an absolute URL",
                     item.url
                 ));
             }
@@ -583,6 +651,7 @@ fn validate(raw: Raw, profile: String) -> Result<Config, String> {
         languages,
         theme: raw.theme,
         menus: raw.menu,
+        lang: raw.lang,
         taxonomies,
         build: raw.build,
         images,

@@ -94,7 +94,8 @@ struct Job<'a> {
 
 /// Values shared by all pages.
 struct Shared {
-    site: Value,
+    /// `site` per language.
+    site: HashMap<String, Value>,
     pages: Value,
     /// The JSON of each index entry, as templates see it.
     entries: Vec<Json>,
@@ -199,7 +200,16 @@ pub(crate) fn render(
             .iter()
             .map(|entry| entry.translations.clone())
             .collect(),
-        site: Value::from(Serde(data::site_value(config))),
+        site: config
+            .languages
+            .iter()
+            .map(|lang| {
+                (
+                    lang.clone(),
+                    Value::from(Serde(data::site_value(config, lang))),
+                )
+            })
+            .collect(),
         pages: Value::from(Serde(&entries)),
         entries,
         collections,
@@ -537,7 +547,7 @@ fn render_job(
     let linked = LinkedData {
         canonical: &canonical,
         home: url == home_url,
-        ancestors: ancestors(&url, &home_url, &shared.names, config),
+        ancestors: ancestors(&url, &lang, &home_url, &shared.names, config),
     };
     let json_ld = if not_found {
         String::new()
@@ -563,7 +573,7 @@ fn render_job(
     }
 
     let mut context = BTreeMap::from([
-        ("site", shared.site.clone()),
+        ("site", shared.site.get(&lang).cloned().unwrap_or_default()),
         ("page", Value::from(fields)),
         ("pages", shared.pages.clone()),
         (
@@ -732,6 +742,7 @@ fn not_found_title(lang: &str) -> &'static str {
 /// page (named after the site) down; folders that are no page are left out.
 fn ancestors(
     url: &str,
+    lang: &str,
     home_url: &str,
     names: &HashMap<String, String>,
     config: &Config,
@@ -746,7 +757,7 @@ fn ancestors(
     if url == home_url || !url.starts_with(home_url) {
         return Vec::new();
     }
-    let mut out = vec![(config.title.clone(), full(home_url))];
+    let mut out = vec![(config.title(lang).to_owned(), full(home_url))];
     let mut prefix = home_url.to_owned();
     let rest = url[home_url.len()..].trim_end_matches('/');
     let segments: Vec<&str> = rest.split('/').collect();

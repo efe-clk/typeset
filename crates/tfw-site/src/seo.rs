@@ -125,7 +125,7 @@ pub(crate) fn page_json(page: &PageSeo<'_>, config: &Config) -> Json {
     }
     json!({
         "type": if article { "article" } else { "website" },
-        "title": page.title.unwrap_or(&config.title),
+        "title": page.title.unwrap_or(config.title(page.lang)),
         "description": page.description,
         "image": page.image,
         "locale": locale(page.lang),
@@ -154,11 +154,11 @@ pub(crate) struct LinkedData<'a> {
 /// there is nothing to say.
 pub(crate) fn json_ld(page: &PageSeo<'_>, data: &LinkedData<'_>, config: &Config) -> String {
     let mut graph = Vec::new();
-    let title = page.title.unwrap_or(&config.title);
+    let title = page.title.unwrap_or(config.title(page.lang));
     if data.home {
         let mut site = json!({
             "@type": "WebSite",
-            "name": config.title,
+            "name": config.title(page.lang),
             "url": data.canonical,
             "inLanguage": page.lang,
         });
@@ -168,7 +168,7 @@ pub(crate) fn json_ld(page: &PageSeo<'_>, data: &LinkedData<'_>, config: &Config
         graph.push(site);
     } else if page.date.is_some() {
         let authors: Vec<Json> = if page.authors.is_empty() {
-            vec![json!({ "@type": "Organization", "name": config.title })]
+            vec![json!({ "@type": "Organization", "name": config.title(page.lang) })]
         } else {
             page.authors
                 .iter()
@@ -184,7 +184,7 @@ pub(crate) fn json_ld(page: &PageSeo<'_>, data: &LinkedData<'_>, config: &Config
             "datePublished": page.date.map(rfc3339),
             "dateModified": page.updated.or(page.date).map(rfc3339),
             "author": authors,
-            "publisher": { "@type": "Organization", "name": config.title },
+            "publisher": { "@type": "Organization", "name": config.title(page.lang) },
         });
         if let Some(description) = page.description {
             article["description"] = description.into();

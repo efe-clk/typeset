@@ -294,7 +294,7 @@ flowchart TD
   #as-svg(alt: "Akış şeması")[#diagram(...)]         // zorla SVG
   ```
 - **Veri API'si (3.4):**
-  - `site`: `site.toml`'dan `title`, `author`, `base_url`, `default_lang`, `languages`, `menus`, `extra`.
+  - `site`: `site.toml`'dan `title`, `author`, `base_url`, `default_lang`, `languages`, `menus`, `extra`. `title` ve `menus` sayfanın dilindekilerdir (`[lang.<kod>]`, 6.1c).
   - `pages()`: Bütün sayfalar, URL sırasıyla. Alanlar: `path`, `url`, `lang`, `title`, `date`, `updated`, `summary`, `draft`, `noindex`, `weight`, `translation_key`, `translations`, `authors`, `terms` (taksonomi başına), `frontmatter`.
     - `translations` (6.1): sayfanın diğer dillerdeki karşılıkları (`lang`, `url`, `title`), `site.toml`'daki `languages` sırasıyla; sayfanın kendisi dahil değildir.
     - `authors`: sayfanın frontmatter'daki `author`'ı, yoksa `site.toml`'daki `author` (tek elemanlı), o da yoksa boş dizi. Üretilen sayfalarda (liste, terim) site yazarıdır.
@@ -527,7 +527,7 @@ title = "Showcase"
 author = "Ad Soyad"           # isteğe bağlı; beslemelerde yazar
 base_url = "https://example.com"
 default_lang = "tr"
-languages = ["tr"]            # ileride ["tr", "en"]
+languages = ["tr", "en"]      # tek dilli sitede yazılmaz
 theme = "default"             # isteğe bağlı, themes/default
 
 [menu]
@@ -535,6 +535,10 @@ main = [
   { title = "Haberler", url = "/haberler/" },
   { title = "Hakkında", url = "/hakkinda/" },
 ]
+
+[lang.en]                     # bir dile özel ayarlar (6.1c)
+title = "Showcase EN"
+menu.main = [{ title = "News", url = "/en/news/" }]
 
 [taxonomies]
 tags = { feed = true }
@@ -578,8 +582,9 @@ Kurallar (`crates/tfw-site/src/config.rs`):
   - `default_lang` için varsayılan `en`'dir.
   - `languages` boşsa `[default_lang]` sayılır. Doluysa `default_lang`'ı içermelidir.
   - Dil kodları `tr`, `en-US` biçimindedir.
+  - `[lang.<kod>]` (6.1c): bir dilin kendi `title`'ı ve menüleri (`menu.<ad>`). Kod `languages`'ta olmalıdır; `title` boş olamaz. Dilin menüsü yalnızca aynı adlı menünün yerine geçer; dilin tanımlamadığı menüler `[menu]`'den gelir. O dildeki sayfalarda `site.title` ve `site.menus` (Typst'te ve şablonlarda), besleme başlıkları, Open Graph `og:site_name`, JSON-LD ve sayfa yolundaki (breadcrumb) site adı bunları kullanır.
 - **`theme`:** `themes/` altında bir klasör adıdır (harf, rakam, `-`, `_`).
-- **Menü:** Her bağlantı `/` ile başlar ya da mutlak bir URL'dir.
+- **Menü:** Her bağlantı (`[lang.<kod>]` menüleri dahil) `/` ile başlar ya da mutlak bir URL'dir.
 - **Taksonomiler:** `[taxonomies]` yoksa `tags` ve `categories` vardır. Varsa yalnızca orada yazılanlar vardır. Her taksonomi `feed` ve `paginate` (terim sayfaları için, en az 1) alabilir: `tags = { paginate = 20 }`.
 - **`[build]`:** Varsayılanlar: `minify = true`, `pdf = false`, `search = true`, `og_images = false`, `drafts = false`, `future = false`, `sitemap = true`, `robots = true`, `not_found = true`.
 - **`[images]`:** `widths` 16–8192 piksel arasıdır (sıralanır, tekrarlar atılır); `quality` 1–100'dür.
@@ -1159,3 +1164,4 @@ Her faz kendi içinde küçük adımlara bölünür (ayrıntı: `PLAN.md`). Her 
 | 0.22 | 03.12.2026 | Yayın (5.11): Coolify'da `sitedeneme.romlab.dev`, Lighthouse 97–100; `TFW_BASE_URL` derleme argümanı; CSP'de Cloudflare Web Analytics; SHA-256 depo için `actions/checkout@v7` ve Coolify notu; çıktı klasörü denetimi sembolik bağlantılarda da çalışır |
 | 0.23 | 03.12.2026 | Çeviriler (6.1a): `translation_key` ya da aynı kaynak yolu ile eşleşme, `page.translations`, `page.alternates`, `<head>`'de ve site haritasında `hreflang` |
 | 0.24 | 03.12.2026 | Sayfanın dili Typst'e `text.lang` ve `text.region` varsayılanı olarak verilir (6.1b) |
+| 0.25 | 03.12.2026 | Dil bazında ayarlar (6.1c): `[lang.<kod>]` ile `title` ve menüler; `site` her dilde kendi değerleriyle |

@@ -252,6 +252,26 @@ fn validation() {
         ),
         (
             title,
+            "title = \"Showcase\"\nlang = { fr = { title = \"Vitrine\" } }",
+            "`[lang.fr]`: `fr` is not one of `languages` (en)",
+        ),
+        (
+            title,
+            "title = \"Showcase\"\nlang = { en = { title = \" \" } }",
+            "`[lang.en]`: `title` must not be empty",
+        ),
+        (
+            title,
+            "title = \"Showcase\"\nlang = { en = { menu = { main = [{ title = \"A\", url = \"a\" }] } } }",
+            "`[lang.en]` menu `main`: `a` must start with `/`",
+        ),
+        (
+            title,
+            "title = \"Showcase\"\nlang = { en = { titel = \"A\" } }",
+            "unknown field `titel`",
+        ),
+        (
+            title,
             "title = \"Showcase\"\nenv = { dev = { schema_version = 1 } }",
             "cannot set `schema_version`",
         ),
@@ -276,4 +296,17 @@ fn load_reads_the_file() {
             .title,
         "Showcase"
     );
+}
+
+#[test]
+fn languages_have_their_own_title_and_menus() {
+    let config = parse(&format!(
+        "{FULL}\n[lang.en]\ntitle = \"Showroom\"\nmenu.main = [{{ title = \"Posts\", url = \"/en/posts/\" }}]\n"
+    ))
+    .unwrap();
+    assert_eq!(config.title("tr"), "Showcase");
+    assert_eq!(config.title("en"), "Showroom");
+    assert_eq!(config.menus("tr")["main"][0].title, "News");
+    assert_eq!(config.menus("en")["main"][0].title, "Posts");
+    assert_eq!(config.menus("en")["main"].len(), 1);
 }

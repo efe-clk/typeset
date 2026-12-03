@@ -8,6 +8,7 @@
 use std::collections::{BTreeMap, HashMap};
 use std::fmt;
 use std::path::{Path, PathBuf};
+use std::sync::Arc;
 use std::time::{Duration, Instant};
 
 use rayon::prelude::*;
@@ -138,7 +139,7 @@ pub struct CompiledPage {
 pub struct SiteAsset {
     /// The URL, relative to `base_url`: `/news/photo.jpg`.
     pub url: String,
-    pub data: std::sync::Arc<[u8]>,
+    pub data: Arc<[u8]>,
 }
 
 /// The result of compiling every page.
@@ -287,10 +288,22 @@ impl Site {
 
     fn compile_passes(&self) -> Compilation {
         let config = &self.config;
-        let site = data::site(config);
+        let sites: HashMap<&str, Arc<str>> = config
+            .languages
+            .iter()
+            .map(|lang| (lang.as_str(), data::site(config, lang)))
+            .collect();
+        // Pages that read `site` are compiled again when any language's
+        // changes.
+        let all_sites: String = config
+            .languages
+            .iter()
+            .map(|lang| &*sites[lang.as_str()])
+            .collect::<Vec<_>>()
+            .join("\n");
         let cache = self
             .use_cache
-            .then(|| Cache::new(&self.root, self.env.fingerprint(), &site));
+            .then(|| Cache::new(&self.root, self.env.fingerprint(), &all_sites));
         let cache = cache.as_ref();
         let sources = &self.content.pages;
 
@@ -317,7 +330,7 @@ impl Site {
             .map(|(source, entry)| {
                 let page = data::entry(entry, config).to_string().into();
                 let data = SiteData {
-                    site: site.clone(),
+                    site: sites[source.lang.as_str()].clone(),
                     page,
                     index: index.clone(),
                     lang: Some(source.lang.clone()),
@@ -362,7 +375,7 @@ impl Site {
                     .find(|entry| entry.path == path)
                     .unwrap_or(&provisional[i]);
                 let data = SiteData {
-                    site: site.clone(),
+                    site: sites[source.lang.as_str()].clone(),
                     page: data::entry(entry, config).to_string().into(),
                     index: index.clone(),
                     lang: Some(source.lang.clone()),
@@ -447,7 +460,7 @@ impl Site {
         );
 
         let base = data::base_path(config);
-        let mut assets: BTreeMap<String, (std::sync::Arc<[u8]>, Vec<PathBuf>)> = BTreeMap::new();
+        let mut assets: BTreeMap<String, (Arc<[u8]>, Vec<PathBuf>)> = BTreeMap::new();
         for page in &mut pages {
             let urls: HashMap<&str, String> = page
                 .page
@@ -538,7 +551,7 @@ impl Site {
                 Some(Ok(ImageRef::File(file))) => {
                     let url = passes::asset_url(&format!("/{file}"));
                     let data = match std::fs::read(self.root.join(&file)) {
-                        Ok(data) => std::sync::Arc::<[u8]>::from(data),
+                        Ok(data) => Arc::<[u8]>::from(data),
                         Err(err) => {
                             errors.push(Diagnostic::error(format!(
                                 "{}: frontmatter field `image`: cannot read `{file}`: {err}",
@@ -618,7 +631,7 @@ impl Site {
     /// The variants of every JPEG and PNG a page uses, by URL.
     fn image_variants(
         &self,
-        assets: &BTreeMap<String, (std::sync::Arc<[u8]>, Vec<PathBuf>)>,
+        assets: &BTreeMap<String, (Arc<[u8]>, Vec<PathBuf>)>,
     ) -> Vec<(String, Result<ImageSet, String>)> {
         let images = &self.config.images;
         let options = ImageOptions {

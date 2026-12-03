@@ -15,7 +15,11 @@ main = [
   { title = "Etiketler", url = "/tags/" },
   { title = "Hakkında", url = "/hakkinda/" },
 ]
-main_en = [
+
+# The English pages: their own site name and menu.
+[lang.en]
+title = "tfw Showcase"
+menu.main = [
   { title = "Posts", url = "/en/posts/" },
   { title = "About", url = "/en/about/" },
 ]
