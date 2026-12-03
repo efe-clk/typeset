@@ -212,6 +212,27 @@ fn dangerous_output_folders_are_refused() {
     assert!(empty.path().join("www/index.html").is_file());
 }
 
+/// The site reached through a symbolic link, like temporary folders on
+/// macOS (`/var` → `/private/var`): a source folder that does not exist
+/// yet is still refused.
+#[cfg(unix)]
+#[test]
+fn dangerous_output_folders_are_refused_through_symbolic_links() {
+    let dir = site("", &[("content/index.typ", "Hi")]);
+    let links = tempfile::tempdir().unwrap();
+    let link = links.path().join("site");
+    std::os::unix::fs::symlink(dir.path(), &link).unwrap();
+    let site = load(&link);
+    let output = plan(&site).unwrap();
+    for out in [".", "..", "content", "templates/x", "assets/a/b"] {
+        let err = output.write(&site, Path::new(out)).unwrap_err();
+        assert!(
+            err.starts_with("refusing to write the site into"),
+            "{out}: {err}"
+        );
+    }
+}
+
 #[test]
 fn accessibility_problems_are_warnings_once_per_problem() {
     let dir = site(

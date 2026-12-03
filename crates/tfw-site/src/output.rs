@@ -312,6 +312,27 @@ fn absolute(root: &Path, path: &Path) -> PathBuf {
     out
 }
 
+/// `path` with symbolic links resolved, even if it does not exist yet: its
+/// deepest existing ancestor is resolved and the rest appended. Without
+/// this, a folder in a site reached through a link (macOS: `/var` →
+/// `/private/var`) would not be seen as inside the site.
+fn resolve(path: &Path) -> PathBuf {
+    let mut rest = Vec::new();
+    let mut existing = path;
+    loop {
+        if let Ok(real) = fs::canonicalize(existing) {
+            return rest.iter().rev().fold(real, |path, name| path.join(name));
+        }
+        match (existing.parent(), existing.file_name()) {
+            (Some(parent), Some(name)) => {
+                rest.push(name.to_owned());
+                existing = parent;
+            }
+            _ => return path.to_owned(),
+        }
+    }
+}
+
 /// `tfw clean`: removes the output folder `out` (relative to the site
 /// folder), what an interrupted build left next to it, and the cache folder
 /// `.tfw/`. Only folders inside the site are removed. Returns what was
@@ -327,13 +348,8 @@ pub fn clean(root: &Path, out: &Path) -> Result<Vec<PathBuf>, String> {
     let out = absolute(root, out);
     check_out_dir(root, &out)
         .map_err(|message| message.replace("write the site into", "remove"))?;
-    let real_root = fs::canonicalize(root).unwrap_or_else(|_| root.to_owned());
-    let real_out = match (out.parent(), out.file_name()) {
-        (Some(parent), Some(name)) => fs::canonicalize(parent)
-            .map(|parent| parent.join(name))
-            .unwrap_or_else(|_| out.clone()),
-        _ => out.clone(),
-    };
+    let real_root = resolve(root);
+    let real_out = resolve(&out);
     if !real_out.starts_with(&real_root) {
         return Err(format!(
             "refusing to remove `{}`: it is outside the site; remove it yourself",
@@ -371,14 +387,8 @@ pub const TFW_DIR: &str = ".tfw";
 /// site itself, a folder containing it, one of its source folders, or a
 /// non-empty folder outside the site.
 fn check_out_dir(root: &Path, out: &Path) -> Result<(), String> {
-    let root = fs::canonicalize(root).unwrap_or_else(|_| root.to_owned());
-    // The folder may not exist yet: resolve its parent.
-    let out = match (out.parent(), out.file_name()) {
-        (Some(parent), Some(name)) => fs::canonicalize(parent)
-            .map(|parent| parent.join(name))
-            .unwrap_or_else(|_| out.to_owned()),
-        _ => out.to_owned(),
-    };
+    let root = resolve(root);
+    let out = resolve(out);
     let refuse = |why: &str| {
         Err(format!(
             "refusing to write the site into `{}`: {why}",

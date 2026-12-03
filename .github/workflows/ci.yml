@@ -26,6 +26,10 @@ env:
   CARGO_BUILD_JOBS: 2
   RUST_TEST_THREADS: 2
   RUSTFLAGS: -D warnings
+  # Every test binary links all of Typst; with debug info the debug build
+  # outgrows the runners' disks (the linker died with a bus error).
+  CARGO_PROFILE_DEV_DEBUG: 0
+  CARGO_INCREMENTAL: 0
 
 jobs:
   gates:
@@ -34,6 +38,12 @@ jobs:
     timeout-minutes: 45
     steps:
       - uses: actions/checkout@v7
+
+      # Tools this job does not use take a third of the runner's disk.
+      - name: Free disk space
+        run: |
+          sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /opt/hostedtoolcache/CodeQL
+          df -h /
 
       # rustup installs the toolchain pinned in rust-toolchain.toml.
       - name: Install the Rust toolchain
