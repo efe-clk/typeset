@@ -4,6 +4,7 @@
 //! The path is relative to the linking page's folder, or to the site root if
 //! it starts with `/`. It may end with a `#fragment`.
 
+use crate::site::slash_path;
 use std::collections::HashMap;
 use std::path::{Component, Path, PathBuf};
 
@@ -47,12 +48,12 @@ pub(crate) fn resolve(
                 }
                 Some(Err(reason)) => errors.push(format!(
                     "page-link to `{target}`: `{}` is {reason} and not published",
-                    path.as_ref().expect("found by path").display()
+                    slash_path(path.as_ref().expect("found by path"))
                 )),
                 None => errors.push(format!(
                     "page-link to `{target}`: there is no page compiled from `{}`",
                     locate(page_path, file)
-                        .map_or_else(|| file.to_owned(), |path| path.display().to_string())
+                        .map_or_else(|| file.to_owned(), |path| slash_path(&path))
                 )),
             }
         }

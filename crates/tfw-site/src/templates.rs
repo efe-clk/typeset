@@ -12,6 +12,7 @@
 //! up at once. Undefined values are errors (a typo is never silently empty);
 //! use `is defined` or the `default` filter for optional values.
 
+use crate::site::slash_path;
 use std::collections::BTreeMap;
 use std::fs;
 use std::path::{Path, PathBuf};
@@ -75,7 +76,7 @@ impl Templates {
             if !root.join(&dir).is_dir() {
                 return Err(vec![format!(
                     "the theme `{theme}` does not exist; expected the folder `{}`",
-                    dir.display()
+                    slash_path(&dir)
                 )]);
             }
             layers.push(dir.join(TEMPLATES_DIR));
@@ -190,9 +191,9 @@ fn read_dir(
             .collect();
         match fs::read_to_string(root.join(&path)) {
             Ok(source) => {
-                sources.insert(name.join("/"), (source, path.display().to_string()));
+                sources.insert(name.join("/"), (source, slash_path(&path)));
             }
-            Err(err) => errors.push(format!("{}: cannot read: {err}", path.display())),
+            Err(err) => errors.push(format!("{}: cannot read: {err}", slash_path(&path))),
         }
     }
 }

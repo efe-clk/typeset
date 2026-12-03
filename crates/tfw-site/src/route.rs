@@ -88,7 +88,7 @@ impl fmt::Display for Conflict {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         write!(f, "several pages have the URL `{}`:", self.url)?;
         for path in &self.paths {
-            write!(f, " {}", path.display())?;
+            write!(f, " {}", crate::site::slash_path(path))?;
         }
         Ok(())
     }

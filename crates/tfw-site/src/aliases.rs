@@ -91,7 +91,10 @@ pub(crate) fn generate(config: &Config, compilation: &Compilation) -> Vec<Genera
                      <body>\n<p><a href=\"{target}\">{target}</a></p>\n</body>\n</html>\n",
                     lang = xml(&page.source.lang),
                 ),
-                origin: format!("alias `{alias}` of {}", page.source.path.display()),
+                origin: format!(
+                    "alias `{alias}` of {}",
+                    crate::site::slash_path(&page.source.path)
+                ),
             });
         }
     }

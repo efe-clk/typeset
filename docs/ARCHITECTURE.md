@@ -1059,6 +1059,12 @@ Kurallar:
   - Benchmark: `criterion` ile 1.000 sayfalık sentetik site; gerilemeler PR'da görünür.
 - **Dağıtım ve operasyon:**
   - CI (GitHub Actions): `fmt`, `clippy -D warnings`, `test`, `cargo-deny`, örnek site derlemesi; Linux/macOS/Windows matrisi.
+  - Uygulama (5.9, `.github/workflows/ci.yml`), dört iş:
+    - `gates` (Linux): `fmt`, derleme, test (örnek sitenin `--strict` derlemesi dahil), `clippy -D warnings`.
+    - `platforms` (macOS 15, Windows 2025): derleme ve test; biri düşerse öteki sürer (`fail-fast: false`). Dakika sınırı aşılırsa kaldırılacak iş budur.
+    - `deny`: `cargo deny check` (`deny.toml`): yalnızca izin verilen açık lisanslar, RustSec güvenlik bildirimleri ve geri çekilmiş sürümler hata, yalnızca crates.io. Bilinçli istisnalar gerekçesiyle `deny.toml`'da: `quick-xml` 0.38 (Typst'in kaynakça stilleri; yalnızca sitenin kendi dosyalarını okur, Typst yükseltmesiyle düzelir) ve `rkyv` 0.7 (lightningcss'in kaynak haritası bağımlılığı; tfw rkyv arşivi okumaz).
+    - `docker`: imaj derlenir (GitHub Actions katman önbelleği), çalıştırılır ve denenir: 200, 404, takma ad 301'i, `_redirects.caddy`'nin yayımlanmadığı, CSP ve önbellek başlıkları.
+  - Yollar: hata ve uyarılarda sitenin içindeki yollar her sistemde `/` ile gösterilir (`tfw_site::site::slash_path`); sitenin dışındaki mutlak yollar sistemin biçimiyle kalır. `.gitattributes` metin dosyalarını her sistemde LF tutar; böylece Windows'ta da aynı baytlar derlenir ve karşılaştırılır.
   - Sürüm: etiket (`v0.x.y`) → `cargo-dist` ile hazır ikili dosyalar (private GitHub Releases) + private `ghcr.io/efe-clk/tfw` Docker imajı. Coolify private imajı kayıt defteri kimlik bilgisiyle çeker, ya da site Dockerfile'ı `tfw`'yi kaynaktan derler (varsayılan, ek ayar gerektirmez).
   - Site yayını: kökteki `Dockerfile` çok aşamalı: (1) `rust` imajında `tfw` derlenir (ya da hazır `tfw` imajı kullanılır), (2) `tfw build --env production`, (3) `caddy:2-alpine` imajına yalnızca `dist/` + `Caddyfile` kopyalanır. Coolify bu Dockerfile'ı doğrudan kullanır.
   - Uygulama (5.8): kökteki `Dockerfile` örnek siteyi derler (`--build-arg SITE=...` ile depodaki başka bir siteyi). Aşamalar: (1) `rust:1.99.1-slim-trixie` (sürüm `rust-toolchain.toml` ile aynı; BuildKit önbellek bağlamalarıyla `cargo build --release --locked -j 4`, `JOBS` ile değişir; önbellekteki `target/` kopyalanan kaynaklardan yeni olabileceği için `crates/` altındaki `.rs` dosyalarına önce `touch` yapılır, yoksa Cargo eski ikiliyi kullanır), (2) `tfw build --env production --out /dist`; `_redirects.caddy` yayın klasöründen çıkarılır (yoksa boş dosya), (3) `caddy:2.10-alpine`'a `dist/` → `/srv`, `deploy/Caddyfile`, yönlendirmeler `/etc/caddy/redirects.caddy`. `HEALTHCHECK` ana sayfayı ister.
@@ -1135,3 +1141,4 @@ Her faz kendi içinde küçük adımlara bölünür (ayrıntı: `PLAN.md`). Her 
 | 0.17 | 03.12.2026 | `tfw vendor` (5.6): kullanılan paketlerin (iç içe olanlar dahil) `vendor/packages/`'a güvenli kopyası, kullanılmayanların raporu |
 | 0.18 | 03.12.2026 | Örnek site ve `default` tema (5.7); gömülü `tfw/head.html` parçası |
 | 0.19 | 03.12.2026 | `Dockerfile` (çok aşamalı) ve `deploy/Caddyfile` (5.8): sıkıştırma, önbellek başlıkları, CSP ve güvenlik başlıkları, `_redirects.caddy` içe aktarımı, dil klasörüne göre 404; `production`/`development` profilleri tanımsızken de seçilebilir |
+| 0.20 | 03.12.2026 | CI (5.9): Linux kapıları, macOS/Windows derleme ve testi, `cargo-deny` (`deny.toml`), Docker imajı denemesi; yollar hata mesajlarında her sistemde `/` ile; `.gitattributes` |

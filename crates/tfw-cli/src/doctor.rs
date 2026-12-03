@@ -328,7 +328,7 @@ fn writable(dir: &Path) -> std::io::Result<()> {
 /// A path relative to the site folder if it is inside, else as it is.
 fn shown_path(root: &Path, path: &Path) -> String {
     match path.strip_prefix(root) {
-        Ok(inside) => format!("`{}`", inside.display()),
+        Ok(inside) => format!("`{}`", tfw_site::site::slash_path(inside)),
         Err(_) => format!("`{}`", path.display()),
     }
 }

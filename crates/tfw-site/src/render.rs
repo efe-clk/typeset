@@ -578,7 +578,7 @@ fn render_job(
                 html
             },
         })
-        .map_err(|message| format!("{}: template `{name}`: {message}", path.display()))
+        .map_err(|message| format!("{}: template `{name}`: {message}", slash_path(&path)))
 }
 
 /// The title of the built-in 404 page.

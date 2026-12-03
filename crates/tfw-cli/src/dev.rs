@@ -6,7 +6,7 @@ use std::process::ExitCode;
 use std::sync::Arc;
 
 use tfw_server::{DevOptions, Event};
-use tfw_site::site::Exclusion;
+use tfw_site::site::{Exclusion, slash_path};
 
 use crate::report;
 use crate::site_cmd::{self, SiteArgs};
@@ -74,11 +74,11 @@ fn show(event: Event<'_>, open: bool) {
             report::diagnostics(&build.errors);
             let what = match changed {
                 [] => "built".to_owned(),
-                [one] => format!("rebuilt after `{}` changed", one.display()),
+                [one] => format!("rebuilt after `{}` changed", slash_path(one)),
                 [first, rest @ ..] => {
                     format!(
                         "rebuilt after `{}` and {} more changed",
-                        first.display(),
+                        slash_path(first),
                         rest.len()
                     )
                 }

@@ -1,0 +1,14 @@
+# Sources, templates and expected outputs keep LF on every system, so that
+# Windows checkouts compile and compare the same bytes as Linux ones.
+* text=auto eol=lf
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.avif binary
+*.webp binary
+*.gif binary
+*.ico binary
+*.woff binary
+*.woff2 binary
+*.ttf binary
+*.otf binary

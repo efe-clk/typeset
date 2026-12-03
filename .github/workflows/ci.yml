@@ -1,8 +1,8 @@
 # Quality gates on every push and pull request (see CLAUDE.md).
 #
-# Linux only for now: the repository is private, where macOS minutes count
-# ten times and Windows minutes twice (docs/ARCHITECTURE.md, V-7). The full
-# Linux/macOS/Windows matrix comes with phase 5.
+# The repository is private, where macOS minutes count ten times and
+# Windows minutes twice (docs/ARCHITECTURE.md, V-7). If the monthly minutes
+# run out, the `platforms` job is the one to drop.
 
 name: CI
 
@@ -24,11 +24,12 @@ env:
   CARGO_TERM_COLOR: always
   # Compiling Typst needs a lot of memory; limit parallel jobs (CLAUDE.md).
   CARGO_BUILD_JOBS: 2
+  RUST_TEST_THREADS: 2
   RUSTFLAGS: -D warnings
 
 jobs:
   gates:
-    name: Build, test, lint
+    name: Build, test, lint (Linux)
     runs-on: ubuntu-24.04
     timeout-minutes: 45
     steps:
@@ -46,8 +47,87 @@ jobs:
       - name: Build
         run: cargo build --all-targets --locked
 
+      # Includes the showcase site (`crates/tfw-cli/tests/showcase.rs`): it
+      # must build with `--strict`, without errors or warnings.
       - name: Test
-        run: cargo test --locked
+        run: cargo test --locked --no-fail-fast
 
       - name: Clippy
         run: cargo clippy --all-targets --locked -- -D warnings
+
+  platforms:
+    name: Build and test (${{ matrix.os }})
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [macos-15, windows-2025]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v5
+
+      - name: Install the Rust toolchain
+        run: rustup show active-toolchain || rustup toolchain install
+
+      - uses: Swatinem/rust-cache@v2
+
+      - name: Build
+        run: cargo build --all-targets --locked
+
+      - name: Test
+        run: cargo test --locked --no-fail-fast
+
+  deny:
+    name: Licenses and advisories
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v5
+
+      # deny.toml: permissive licenses, RustSec advisories, crates.io only.
+      - uses: EmbarkStudios/cargo-deny-action@v2
+        with:
+          command: check
+
+  docker:
+    name: Docker image of the showcase
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: docker/setup-buildx-action@v3
+
+      - name: Build the image
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          load: true
+          tags: tfw-showcase:ci
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+
+      # The site is served, with the 404 page, the aliases' redirects and
+      # the cache and security headers of deploy/Caddyfile.
+      - name: Serve it
+        shell: bash
+        run: |
+          docker run -d --name site -p 8080:80 tfw-showcase:ci
+          for _ in $(seq 20); do
+            curl -sf -o /dev/null http://127.0.0.1:8080/ && break
+            sleep 1
+          done
+          status() { curl -s -o /dev/null -w '%{http_code}' "http://127.0.0.1:8080$1"; }
+          headers() { curl -s -o /dev/null -D - "http://127.0.0.1:8080$1"; }
+          test "$(status /)" = 200
+          test "$(status /does-not-exist/)" = 404
+          test "$(status /eski/metin-ogeleri/)" = 301
+          test "$(status /_redirects.caddy)" = 404
+          # Read whole responses first: `grep -q` would cut pipes short.
+          home=$(headers /)
+          grep -qi '^content-security-policy:' <<< "$home"
+          grep -qi '^cache-control: no-cache' <<< "$home"
+          page=$(curl -s http://127.0.0.1:8080/)
+          css=$(grep -o '/assets/css/[^"]*\.css' <<< "$page" | head -n 1)
+          css_headers=$(headers "$css")
+          grep -qi '^cache-control: public, max-age=31536000, immutable' <<< "$css_headers"

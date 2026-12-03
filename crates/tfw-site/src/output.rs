@@ -94,7 +94,7 @@ impl Output {
                     url: page.url.clone(),
                     html: page.html.as_str().into(),
                 },
-                page.path.display().to_string(),
+                crate::site::slash_path(&page.path),
             );
         }
         for file in &rendering.files {

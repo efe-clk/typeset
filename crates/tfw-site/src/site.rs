@@ -376,7 +376,7 @@ impl Site {
                 result.page = Err(vec![Diagnostic::error(format!(
                     "{}: the frontmatter changes with the site data; it must not use \
                      `page()` or `pages()`",
-                    sources[i].path.display()
+                    slash_path(&sources[i].path)
                 ))]);
             }
             results[i] = result;
@@ -463,7 +463,7 @@ impl Site {
                     "different files would be published at `{url}`, used by: {}",
                     clashing
                         .iter()
-                        .map(|path| path.display().to_string())
+                        .map(|path| slash_path(path))
                         .collect::<Vec<_>>()
                         .join(", ")
                 )));
@@ -533,7 +533,7 @@ impl Site {
                         Err(err) => {
                             errors.push(Diagnostic::error(format!(
                                 "{}: frontmatter field `image`: cannot read `{file}`: {err}",
-                                page.source.path.display()
+                                slash_path(&page.source.path)
                             )));
                             continue;
                         }
@@ -543,7 +543,7 @@ impl Site {
                             errors.push(Diagnostic::error(format!(
                                 "{}: the preview image `{file}` would be published at `{url}`, \
                                  where another file is",
-                                page.source.path.display()
+                                slash_path(&page.source.path)
                             )));
                         }
                         Some(_) => {}
@@ -571,7 +571,7 @@ impl Site {
             for message in links::resolve(&mut page.page.body, &page.source.path, &hrefs) {
                 errors.push(Diagnostic::error(format!(
                     "{}: {message}",
-                    page.source.path.display()
+                    slash_path(&page.source.path)
                 )));
             }
             page.toc = passes::toc(&page.page.body);
@@ -738,7 +738,7 @@ impl Site {
         let error = |message: String| PageResult {
             page: Err(vec![Diagnostic::error(format!(
                 "{}: {message}",
-                source.path.display()
+                slash_path(&source.path)
             ))]),
             warnings: warnings.clone(),
             read_index,
@@ -890,7 +890,7 @@ pub(crate) fn canonical_url(canonical: &str, config: &Config) -> Result<String, 
 }
 
 /// A relative path with `/` separators on every system.
-pub(crate) fn slash_path(path: &Path) -> String {
+pub fn slash_path(path: &Path) -> String {
     let parts: Vec<String> = path
         .components()
         .map(|part| part.as_os_str().to_string_lossy().into_owned())
