@@ -197,6 +197,8 @@ pub struct IndexEntry {
     pub noindex: bool,
     pub weight: i64,
     pub translation_key: Option<String>,
+    /// The same page in the site's other languages.
+    pub translations: Vec<crate::translations::Translation>,
     /// The page's authors: its frontmatter `author`, else the site's
     /// `author`; empty if neither is set.
     pub authors: Vec<String>,
@@ -407,6 +409,11 @@ impl Site {
         }
 
         let index = SiteIndex::new(&pages, config);
+        errors.extend(
+            crate::translations::conflicts(&pages)
+                .into_iter()
+                .map(Diagnostic::error),
+        );
         let groups = collections::build(&self.collection_defs, &index.pages, &by_path, config);
         let terms = taxonomies::build(&index.pages, config);
 
@@ -827,6 +834,7 @@ impl IndexEntry {
             noindex: false,
             weight: 0,
             translation_key: None,
+            translations: Vec::new(),
             authors: config.author.iter().cloned().collect(),
             terms: BTreeMap::new(),
             frontmatter: serde_json::Map::new(),
@@ -836,9 +844,11 @@ impl IndexEntry {
 
 impl SiteIndex {
     fn new(pages: &[CompiledPage], config: &Config) -> Self {
+        let translations = crate::translations::find(pages, config);
         let mut entries: Vec<IndexEntry> = pages
             .iter()
-            .map(|page| IndexEntry {
+            .zip(translations)
+            .map(|(page, translations)| IndexEntry {
                 path: slash_path(&page.source.path),
                 url: page.url.clone(),
                 lang: page.source.lang.clone(),
@@ -850,6 +860,7 @@ impl SiteIndex {
                 noindex: page.meta.noindex,
                 weight: page.meta.weight,
                 translation_key: page.meta.translation_key.clone(),
+                translations,
                 authors: if page.meta.authors.is_empty() {
                     config.author.iter().cloned().collect()
                 } else {

@@ -1,7 +1,8 @@
 {% if page.summary %}<meta name="description" content="{{ page.summary }}">
 {% endif %}{% if page.noindex %}<meta name="robots" content="noindex">
 {% endif %}<link rel="canonical" href="{{ page.canonical }}">
-{% if page.authors %}<meta name="author" content="{{ page.authors | join(", ") }}">
+{% for alternate in page.alternates %}<link rel="alternate" hreflang="{{ alternate.lang }}" href="{{ alternate.url }}">
+{% endfor %}{% if page.authors %}<meta name="author" content="{{ page.authors | join(", ") }}">
 {% endif %}<meta property="og:type" content="{{ page.seo.type }}">
 <meta property="og:title" content="{{ page.seo.title }}">
 <meta property="og:url" content="{{ page.canonical }}">

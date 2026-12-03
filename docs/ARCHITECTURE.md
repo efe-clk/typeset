@@ -295,7 +295,8 @@ flowchart TD
   ```
 - **Veri API'si (3.4):**
   - `site`: `site.toml`'dan `title`, `author`, `base_url`, `default_lang`, `languages`, `menus`, `extra`.
-  - `pages()`: Bütün sayfalar, URL sırasıyla. Alanlar: `path`, `url`, `lang`, `title`, `date`, `updated`, `summary`, `draft`, `noindex`, `weight`, `translation_key`, `authors`, `terms` (taksonomi başına), `frontmatter`.
+  - `pages()`: Bütün sayfalar, URL sırasıyla. Alanlar: `path`, `url`, `lang`, `title`, `date`, `updated`, `summary`, `draft`, `noindex`, `weight`, `translation_key`, `translations`, `authors`, `terms` (taksonomi başına), `frontmatter`.
+    - `translations` (6.1): sayfanın diğer dillerdeki karşılıkları (`lang`, `url`, `title`), `site.toml`'daki `languages` sırasıyla; sayfanın kendisi dahil değildir.
     - `authors`: sayfanın frontmatter'daki `author`'ı, yoksa `site.toml`'daki `author` (tek elemanlı), o da yoksa boş dizi. Üretilen sayfalarda (liste, terim) site yazarıdır.
     - `path` site köküne göredir ve `/` ile başlar (`/content/haberler/ilk.typ`); doğrudan `page-link`'e verilebilir.
     - `url` bağlantıya hazırdır ve `base_url`'in yolunu içerir (`/blog/haberler/ilk/`).
@@ -600,6 +601,13 @@ Kurallar (`crates/tfw-site/src/config.rs`):
   - Bilinmeyen anahtar hata verir.
   - Hata kaynağını adlandırır: `site.toml:7:1`, `[env.staging] in site.toml`, `environment variable TFW_X` ya da `option --x`.
 
+**Çeviriler** (6.1, `translations.rs`):
+
+- Aynı `translation_key`'i taşıyan sayfalar birbirinin çevirisidir (`hakkinda.typ` ↔ `en/about.typ`).
+- `translation_key`'i olmayan sayfa, dil klasörü ve dil eki çıkarıldıktan sonra kaynak yolu aynı olan sayfalarla eşleşir: `content/x.typ`, `content/en/x.typ` ve `content/x.de.typ` aynı sayfadır.
+- Bir dilde aynı `translation_key`'i taşıyan iki sayfa hatadır.
+- `noindex`'li ya da kanonik adresi başka yeri gösteren çeviri `hreflang`'e girmez, ama `page.translations`'ta görünür (dil seçici için).
+
 **İçerik klasörü ve URL'ler** (`discover.rs`, `route.rs`):
 
 - **Sayfalar:**
@@ -693,6 +701,7 @@ Site haritası, `robots.txt` ve kanonik URL (5.3, `sitemap.rs`):
 - **`sitemap.xml`:** Sitenin kökündedir. Yayındaki her sayfayı içerir (üretilen liste, taksonomi ve terim sayfaları, sayfalama sayfaları dahil); URL sırasıyla, tam adresle.
   - Dışarıda kalanlar: `noindex: true` olan sayfalar ve kanonik adresi kendisi olmayan sayfalar (site haritası yalnızca kanonik adresleri listeler).
   - `lastmod`: sayfanın `updated`'ı, yoksa `date`'i. Yalnızca tarih ise `2026-12-01`, saatli ise UTC sayılır: `2026-12-01T09:30:00Z`. Üretilen sayfalarda yoktur.
+  - Çevirisi olan sayfada bütün diller, sayfanın kendisi ve `x-default` (varsayılan dildeki sürüm) `<xhtml:link rel="alternate" hreflang>` olarak listelenir (6.1).
   - 50 000 adres (protokol sınırı) aşılırsa `sitemap-1.xml`, `sitemap-2.xml`… dosyalarına bölünür, `sitemap.xml` bunların dizini (`sitemapindex`) olur.
 - **`robots.txt`:** Her şeye izin verir ve site haritasını gösterir (`Sitemap: https://…/sitemap.xml`; site haritası kapalıysa bu satır yoktur).
   - `static/robots.txt` varsa o kullanılır, üretilmez (çakışma hatası olmaz).
@@ -789,6 +798,8 @@ Kurallar:
 - `page`: `pages` öğelerinin alanlarına ek olarak `permalink` (tam URL), `canonical` (frontmatter'daki `canonical`'ın tam URL'si, yoksa `permalink`), `content` (gövde HTML'i), `seo` (Open Graph ve Twitter değerleri, 5.4b), `json_ld` (5.4c) ve `toc` (iç içe başlıklar: `level` (HTML düzeyi, `h2` → 2), `id`, `title`, `number`, `children`).
 - `pages`: Bütün sayfalar, Typst'teki `pages()` ile aynı biçimde (`url` bağlantıya hazırdır).
 - `lang`: Sayfanın dili.
+- `page.translations` (6.1): Sayfanın diğer dillerdeki karşılıkları (`lang`, `url`, `title`). Liste, taksonomi ve terim sayfaları da birbirine bağlıdır: aynı adlı koleksiyonun, aynı taksonominin ve aynı `slug`'lı terimin diğer dillerdeki sayfası.
+- `page.alternates` (6.1): `hreflang` için sayfanın bütün dillerdeki tam adresi (`lang`, `url`): kendisi, dizine girebilen çevirileri ve `x-default`. Çevirisi yoksa, sayfa `noindex` ise ya da sayfalı listenin 2. ve sonraki sayfasıysa boştur. Gömülü `tfw/head.html` bunları `<link rel="alternate" hreflang>` olarak yazar.
 - `collections`: Sayfanın dilindeki koleksiyonlar, ada göre (`collections.haberler`), sıralı sayfalarıyla.
 - Liste sayfalarında ayrıca şunlar vardır:
   - `collection`: `name`, `lang`, `url`, `title`, `pages` (bütün sıralı sayfalar).
@@ -1145,3 +1156,4 @@ Her faz kendi içinde küçük adımlara bölünür (ayrıntı: `PLAN.md`). Her 
 | 0.20 | 03.12.2026 | CI (5.9): Linux kapıları, macOS/Windows derleme ve testi, `cargo-deny` (`deny.toml`), Docker imajı denemesi; yollar hata mesajlarında her sistemde `/` ile; `.gitattributes` |
 | 0.21 | 03.12.2026 | Kullanım kılavuzu (5.10): `README.md` ve `docs/` altında altı Türkçe belge; çıkış kodları §7.6'da gerçek davranışa göre düzeltildi (kırık dış bağlantı uyarıdır) |
 | 0.22 | 03.12.2026 | Yayın (5.11): Coolify'da `sitedeneme.romlab.dev`, Lighthouse 97–100; `TFW_BASE_URL` derleme argümanı; CSP'de Cloudflare Web Analytics; SHA-256 depo için `actions/checkout@v7` ve Coolify notu; çıktı klasörü denetimi sembolik bağlantılarda da çalışır |
+| 0.23 | 03.12.2026 | Çeviriler (6.1a): `translation_key` ya da aynı kaynak yolu ile eşleşme, `page.translations`, `page.alternates`, `<head>`'de ve site haritasında `hreflang` |

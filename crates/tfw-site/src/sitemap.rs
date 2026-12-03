@@ -4,6 +4,8 @@
 //!   except pages with `noindex: true` and pages whose `canonical` points
 //!   elsewhere. `lastmod` is the page's `updated`, else its `date` (taken as
 //!   UTC); generated pages have none.
+//! - A page with translations lists them all, itself and `x-default`
+//!   included, as `<xhtml:link rel="alternate" hreflang>`.
 //! - Over 50,000 URLs (the protocol's limit) the sitemap is split into
 //!   `sitemap-1.xml`, `sitemap-2.xml`, ... and `sitemap.xml` becomes their
 //!   index.
@@ -36,13 +38,14 @@ pub(crate) fn generate(
 ) -> Vec<GeneratedFile> {
     let mut files = Vec::new();
     if config.build.sitemap {
-        let mut urls: Vec<(String, Option<String>)> = pages
+        let mut urls: Vec<Url> = pages
             .iter()
             .filter(|page| page.sitemap)
             .map(|page| {
                 (
                     absolute(config, &page.url),
                     page.lastmod.as_deref().map(lastmod),
+                    page.alternates.clone(),
                 )
             })
             .collect();
@@ -65,9 +68,12 @@ pub(crate) fn generate(
     files
 }
 
-/// The sitemap files for `urls` (full URL, `lastmod`), at most `max` URLs
-/// per file.
-fn sitemaps(config: &Config, urls: &[(String, Option<String>)], max: usize) -> Vec<GeneratedFile> {
+/// A URL of the sitemap: full URL, `lastmod`, alternates (language, full
+/// URL).
+type Url = (String, Option<String>, Vec<(String, String)>);
+
+/// The sitemap files for `urls`, at most `max` URLs per file.
+fn sitemaps(config: &Config, urls: &[Url], max: usize) -> Vec<GeneratedFile> {
     let origin = || format!("generated {SITEMAP}");
     if urls.len() <= max {
         return vec![GeneratedFile {
@@ -103,15 +109,27 @@ fn sitemaps(config: &Config, urls: &[(String, Option<String>)], max: usize) -> V
     files
 }
 
-fn urlset(urls: &[(String, Option<String>)]) -> String {
+fn urlset(urls: &[Url]) -> String {
     let mut out = String::from(
         "<?xml version=\"1.0\" encoding=\"utf-8\"?>\n\
-         <urlset xmlns=\"http://www.sitemaps.org/schemas/sitemap/0.9\">\n",
+         <urlset xmlns=\"http://www.sitemaps.org/schemas/sitemap/0.9\"",
     );
-    for (url, lastmod) in urls {
+    if urls.iter().any(|(_, _, alternates)| !alternates.is_empty()) {
+        out.push_str(" xmlns:xhtml=\"http://www.w3.org/1999/xhtml\"");
+    }
+    out.push_str(">\n");
+    for (url, lastmod, alternates) in urls {
         let _ = write!(out, "<url><loc>{}</loc>", xml(url));
         if let Some(lastmod) = lastmod {
             let _ = write!(out, "<lastmod>{lastmod}</lastmod>");
+        }
+        for (lang, href) in alternates {
+            let _ = write!(
+                out,
+                "<xhtml:link rel=\"alternate\" hreflang=\"{}\" href=\"{}\"/>",
+                xml(lang),
+                xml(href)
+            );
         }
         out.push_str("</url>\n");
     }
@@ -152,8 +170,8 @@ mod tests {
 
     #[test]
     fn splits_large_sitemaps() {
-        let urls: Vec<(String, Option<String>)> = (1..=5)
-            .map(|i| (format!("https://example.com/{i}/"), None))
+        let urls: Vec<Url> = (1..=5)
+            .map(|i| (format!("https://example.com/{i}/"), None, Vec::new()))
             .collect();
         let files = sitemaps(&config(), &urls, 2);
         let names: Vec<&str> = files.iter().map(|file| file.url.as_str()).collect();

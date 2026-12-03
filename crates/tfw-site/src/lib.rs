@@ -24,6 +24,7 @@ pub mod site;
 pub mod sitemap;
 pub mod taxonomies;
 pub mod templates;
+pub mod translations;
 pub mod vendor;
 
 pub use config::{Config, ConfigError, LoadOptions};

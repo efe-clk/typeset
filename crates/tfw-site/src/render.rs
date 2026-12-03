@@ -20,6 +20,7 @@ use crate::seo::{self, LinkedData, PageSeo};
 use crate::site::{self, Compilation, CompiledPage, slash_path};
 use crate::taxonomies::{Taxonomy, Term};
 use crate::templates::{self, ASSETS_VAR, Templates};
+use crate::translations::Translation;
 use crate::{aliases, data, route};
 
 /// The template of a taxonomy's list of terms.
@@ -46,6 +47,10 @@ pub struct RenderedPage {
     pub sitemap: bool,
     /// When the page last changed (`updated`, else `date`), ISO 8601.
     pub lastmod: Option<String>,
+    /// The page in every language, itself included, for `hreflang`:
+    /// (language or `x-default`, full URL). Empty if it has no indexable
+    /// translation.
+    pub alternates: Vec<(String, String)>,
 }
 
 /// The result of rendering the compiled site.
@@ -105,6 +110,11 @@ struct Shared {
     /// The name of each page with a title, generated ones included, by URL
     /// (relative to `base_url`), for breadcrumbs.
     names: HashMap<String, String>,
+    /// The translations of each index entry.
+    translations: Vec<Vec<Translation>>,
+    /// The translations of generated pages, by URL (of the first page of
+    /// a list).
+    generated_translations: HashMap<String, Vec<Translation>>,
 }
 
 /// Renders every output page and makes the feeds and the redirects of
@@ -182,6 +192,13 @@ pub(crate) fn render(
     }
     let shared = Shared {
         names,
+        generated_translations: generated_translations(compilation, config),
+        translations: compilation
+            .index
+            .pages
+            .iter()
+            .map(|entry| entry.translations.clone())
+            .collect(),
         site: Value::from(Serde(data::site_value(config))),
         pages: Value::from(Serde(&entries)),
         entries,
@@ -417,6 +434,54 @@ fn render_job(
     let noindex = not_found || source.is_some_and(|page| page.meta.noindex);
     fields.insert("noindex".into(), Value::from(noindex));
     let sitemap = !noindex && canonical == permalink;
+
+    // Translations: a compiled page's own; a list's also those of the
+    // lists of other languages.
+    let mut translations: Vec<Translation> = source
+        .map(|page| {
+            let i = positions[slash_path(&page.source.path).as_str()];
+            shared.translations[i].clone()
+        })
+        .unwrap_or_default();
+    let first_url = match job.kind {
+        Kind::Collection(_, c) => Some(&c.url),
+        Kind::Taxonomy(t) => Some(&t.url),
+        Kind::Term(_, term) => Some(&term.url),
+        Kind::Page(_) | Kind::NotFound => None,
+    };
+    if let Some(found) = first_url.and_then(|url| shared.generated_translations.get(url)) {
+        for t in found {
+            if translations.iter().all(|known| known.lang != t.lang) {
+                translations.push(t.clone());
+            }
+        }
+        translations.sort_by_key(|t| config.languages.iter().position(|l| *l == t.lang));
+    }
+    // Only the first page of a list has the others' first pages as its
+    // equivalents.
+    let alternates = if sitemap && job.number == 1 {
+        alternates(&lang, &permalink, &translations, config)
+    } else {
+        Vec::new()
+    };
+    fields.insert(
+        "translations".into(),
+        Value::from(Serde(
+            translations
+                .iter()
+                .map(|t| json!({ "lang": t.lang, "url": href(&t.url), "title": t.title }))
+                .collect::<Vec<_>>(),
+        )),
+    );
+    fields.insert(
+        "alternates".into(),
+        Value::from(Serde(
+            alternates
+                .iter()
+                .map(|(lang, url)| json!({ "lang": lang, "url": url }))
+                .collect::<Vec<_>>(),
+        )),
+    );
     let lastmod = source.and_then(|page| page.meta.updated.clone().or(page.meta.date.clone()));
     fields.insert("permalink".into(), Value::from(permalink));
     fields.insert("canonical".into(), Value::from(canonical.clone()));
@@ -572,6 +637,7 @@ fn render_job(
             url,
             sitemap,
             lastmod,
+            alternates,
             html: if config.build.minify {
                 tfw_html::minify(&html)
             } else {
@@ -579,6 +645,79 @@ fn render_job(
             },
         })
         .map_err(|message| format!("{}: template `{name}`: {message}", slash_path(&path)))
+}
+
+/// The translations of the generated pages: a collection's list in the
+/// other languages, a taxonomy's, and a term's with the same slug.
+fn generated_translations(
+    compilation: &Compilation,
+    config: &Config,
+) -> HashMap<String, Vec<Translation>> {
+    let mut groups: BTreeMap<String, Vec<Translation>> = BTreeMap::new();
+    let mut add = |key: String, lang: &str, url: &str, title: &str| {
+        groups.entry(key).or_default().push(Translation {
+            lang: lang.to_owned(),
+            url: url.to_owned(),
+            title: Some(title.to_owned()),
+            indexable: true,
+        });
+    };
+    for c in &compilation.collections {
+        let title = c.config.title.as_deref().unwrap_or(&c.name);
+        add(format!("collection:{}", c.name), &c.lang, &c.url, title);
+    }
+    for t in &compilation.taxonomies {
+        add(format!("taxonomy:{}", t.name), &t.lang, &t.url, &t.name);
+        for term in &t.terms {
+            let key = format!("term:{}/{}", t.name, term.slug);
+            add(key, &t.lang, &term.url, &term.name);
+        }
+    }
+    let mut out = HashMap::new();
+    for members in groups.values() {
+        for member in members {
+            let mut others: Vec<Translation> = members
+                .iter()
+                .filter(|other| other.lang != member.lang)
+                .cloned()
+                .collect();
+            others.sort_by_key(|t| config.languages.iter().position(|l| *l == t.lang));
+            out.insert(member.url.clone(), others);
+        }
+    }
+    out
+}
+
+/// The page in every language for `hreflang`: itself, its indexable
+/// translations and `x-default` (the default language's version). Empty
+/// if no translation is indexable.
+fn alternates(
+    lang: &str,
+    permalink: &str,
+    translations: &[Translation],
+    config: &Config,
+) -> Vec<(String, String)> {
+    let full = |url: &str| {
+        config
+            .base_url
+            .join(url.trim_start_matches('/'))
+            .map(String::from)
+            .unwrap_or_default()
+    };
+    let mut all: Vec<(String, String)> = translations
+        .iter()
+        .filter(|t| t.indexable)
+        .map(|t| (t.lang.clone(), full(&t.url)))
+        .collect();
+    if all.is_empty() {
+        return all;
+    }
+    all.push((lang.to_owned(), permalink.to_owned()));
+    all.sort_by_key(|(l, _)| config.languages.iter().position(|known| known == l));
+    if let Some((_, url)) = all.iter().find(|(l, _)| *l == config.default_lang) {
+        all.push(("x-default".to_owned(), url.clone()));
+    }
+    all
 }
 
 /// The title of the built-in 404 page.

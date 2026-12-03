@@ -49,6 +49,11 @@ pub(crate) fn entry(entry: &IndexEntry, config: &Config) -> Value {
     let mut value = serde_json::to_value(entry).expect("index entries are plain data");
     value["path"] = Value::String(format!("/{}", entry.path));
     value["url"] = Value::String(format!("{}{}", base_path(config), entry.url));
+    value["translations"] = entry
+        .translations
+        .iter()
+        .map(|t| json!({ "lang": t.lang, "url": format!("{}{}", base_path(config), t.url), "title": t.title }))
+        .collect();
     // Terms and links to them for every taxonomy of `site.toml`, empty if
     // the page has none, so that the shape of the data never changes.
     let mut terms = serde_json::Map::new();
