@@ -1042,7 +1042,7 @@ Kurallar:
   - Ağ erişimi yalnızca Typst Universe paket indirme (HTTPS); `--offline` ile tamamen kapatılır.
   - HTML kaçışlama IR serileştiricisinde zorunlu; ham HTML yalnızca `raw-html` ile, yazarın açık tercihiyle girer.
   - Çıktı yolları `dist/` dışına yazamaz (URL'den yol üretiminde doğrulama).
-  - Üretilen siteye uygun, sıkı bir `Content-Security-Policy` başlığı `deploy/Caddyfile`'da: inline script ve `<style>` yok; yalnızca `style` özniteliklerine izin var (`style-src-attr 'unsafe-inline'`), çünkü matematik SVG'leri boyutlarını ve taban çizgisi kaymalarını onlarla alır (`vertical-align`'ın SVG öznitelik karşılığı yok).
+  - Üretilen siteye uygun, sıkı bir `Content-Security-Policy` başlığı `deploy/Caddyfile`'da: inline script ve `<style>` yok; yalnızca `style` özniteliklerine izin var (`style-src-attr 'unsafe-inline'`), çünkü matematik SVG'leri boyutlarını ve taban çizgisi kaymalarını onlarla alır (`vertical-align`'ın SVG öznitelik karşılığı yok). Cloudflare Web Analytics'e izin verilir (`script-src https://static.cloudflareinsights.com`, `connect-src https://cloudflareinsights.com`): alan adında açıksa Cloudflare betiğini sayfalara ekler, engellenirse konsol hatası Lighthouse'un "Best Practices" puanını düşürür (5.11).
   - Bağımlılıklar: `cargo-deny` (lisans + RustSec), Dependabot.
 - **Gözlemlenebilirlik:** `tracing` span'leri (sayfa, aşama). `--verbose`, `--timings` (en yavaş 10 sayfa ve aşama süreleri; `Build::timings`), `--format json`, `tfw doctor`. Derleme raporu: sayfa sayısı, süre, önbellek isabet oranı, uyarılar.
 - **Yapılandırma:** §10.2. Öncelik: CLI > `TFW_*` ortam değişkeni > `[env.<ad>]` > `site.toml` > varsayılan. Bilinmeyen anahtar → hata (yazım hatası sessizce yutulmaz).
