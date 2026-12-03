@@ -14,8 +14,8 @@
 {% for item in site.menus.main %}<li><a href="{{ url(item.url) }}"{% if url(item.url) == page.url %} aria-current="page"{% endif %}>{{ item.title }}</a></li>
 {% endfor %}</ul>
 </nav>
-{% endif %}</header>
-<main id="main">
+{% endif %}{% include "tfw/search.html" %}</header>
+<main id="main" data-pagefind-body>
 {% block main %}{% endblock %}
 </main>
 </body>

@@ -6,7 +6,7 @@
 {% endif %}{% if page.date %}{% include "partials/page-meta.html" %}{% endif %}
 {% if page.summary %}<p class="lead">{{ page.summary }}</p>
 {% endif %}</header>
-{% if page.frontmatter.toc is defined and page.frontmatter.toc and page.toc %}<nav class="toc" aria-labelledby="toc-title">
+{% if page.frontmatter.toc is defined and page.frontmatter.toc and page.toc %}<nav class="toc" aria-labelledby="toc-title" data-pagefind-ignore>
 <p id="toc-title"><strong>{{ t("contents") }}</strong></p>
 <ol>
 {% for entry in page.toc %}<li><a href="#{{ entry.id }}">{{ entry.title }}</a>{% if entry.children %}

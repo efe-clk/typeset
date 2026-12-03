@@ -104,6 +104,13 @@ impl Output {
                 file.origin.clone(),
             );
         }
+        for asset in &rendering.assets {
+            add(
+                asset.url.trim_start_matches('/').to_owned(),
+                OutputFile::Data(asset.data.clone()),
+                format!("generated `{}`", asset.url),
+            );
+        }
         for asset in &compilation.assets {
             add(
                 asset.url.trim_start_matches('/').to_owned(),

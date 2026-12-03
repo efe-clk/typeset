@@ -106,8 +106,11 @@ fn built_in_templates_make_a_complete_page() {
 <li><a href="/about/" aria-current="page">Hakkında</a></li>
 </ul>
 </nav>
+<link rel="stylesheet" href="/pagefind/pagefind-component-ui.css">
+<script src="/pagefind/pagefind-component-ui.js" type="module"></script>
+<pagefind-searchbox></pagefind-searchbox>
 </header>
-<main id="main">
+<main id="main" data-pagefind-body>
 
 <article>
 <h1>Hakkında &lt;biz&gt;</h1>

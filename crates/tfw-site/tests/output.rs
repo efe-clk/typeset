@@ -88,7 +88,13 @@ fn writes_pages_files_and_static() {
     );
     let site = load(dir.path());
     let output = plan(&site).unwrap();
-    let paths: Vec<&str> = output.files.keys().map(String::as_str).collect();
+    // The search index has its own tests.
+    let paths: Vec<&str> = output
+        .files
+        .keys()
+        .map(String::as_str)
+        .filter(|path| !path.starts_with("pagefind/"))
+        .collect();
     assert_eq!(
         paths,
         [

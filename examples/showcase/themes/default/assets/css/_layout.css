@@ -61,6 +61,25 @@ main {
   padding-block: 0.25rem;
 }
 
+.site-search {
+  flex: 1 1 14rem;
+  max-width: 20rem;
+}
+
+/* Pagefind's search box, in the theme's colours. */
+.site-search pagefind-searchbox {
+  --pf-font: var(--font-body);
+  --pf-text: var(--text);
+  --pf-text-secondary: var(--muted);
+  --pf-text-muted: var(--muted);
+  --pf-background: var(--bg);
+  --pf-hover: var(--bg-soft);
+  --pf-border: var(--border);
+  --pf-border-focus: var(--accent);
+  --pf-border-radius: var(--radius);
+  --pf-mark: var(--text);
+}
+
 .site-nav a:hover,
 .site-nav a[aria-current="page"] {
   color: var(--accent);

@@ -219,7 +219,7 @@ flowchart TD
     - `rel="noopener"` eklenmez: yalnızca `target="_blank"` ile anlamlıdır ve modern tarayıcılar bunu zaten uygular; `tfw` `target` koymaz.
     - Sonra eklenenler: `srcset` ve görsel varyantları (5.1b), küçültme (`minify`, 5.1c, bitmiş sayfada), kırık iç bağlantı denetimi (3.10).
   - `templates.rs`: minijinja ortamı, tema + site katmanları, filtreler (`date`, `url`, `asset`, `t` (çeviri), `markdownify` yok).
-  - `feeds.rs` (5.2): Atom, RSS 2.0 ve JSON Feed; `sitemap.rs` (5.3): `sitemap.xml` ve `robots.txt` (kurallar §10.2'de). Üretilen dosyalar (`GeneratedFile`) sayfalarla birlikte çıktı planına girer. `seo.rs` (5.4): Open Graph, Twitter kartları, JSON-LD; `aliases.rs` (5.5): yönlendirme sayfaları ve `_redirects.caddy`; gömülü `404.html` şablonu (5.5). Sonra gelecek üreteçler: `search`, `og_images`, `pdf`.
+  - `feeds.rs` (5.2): Atom, RSS 2.0 ve JSON Feed; `sitemap.rs` (5.3): `sitemap.xml` ve `robots.txt` (kurallar §10.2'de). Üretilen dosyalar (`GeneratedFile`) sayfalarla birlikte çıktı planına girer. `seo.rs` (5.4): Open Graph, Twitter kartları, JSON-LD; `aliases.rs` (5.5): yönlendirme sayfaları ve `_redirects.caddy`; gömülü `404.html` şablonu (5.5). `search.rs` (6.2): Pagefind arama indeksi. Sonra gelecek üreteçler: `og_images`, `pdf`.
   - `cache.rs`: `.tfw/cache/` (§8.2).
 - **Bağımlılıklar:** `tfw-typst`, `tfw-html`, `tfw-assets`, `minijinja`, `rayon`.
 - **Değiştirilebilirlik:** Geçişler ve üreteçler, kod içinde düzen için trait arkasında durur; bu bir iç yapıdır, dışarıya eklenti arayüzü olarak açılmaz (KR-11). Şablon motoru `trait Renderer` arkasındadır.
@@ -701,6 +701,18 @@ Beslemeler (5.2, `feeds.rs`):
 - **Yazar:** Beslemenin yazarı `site.toml`'daki `author`, yoksa site başlığıdır (Atom yazar ister). Kendi `author`'ı olan sayfanın öğesine yazarları ayrıca yazılır: Atom'da her biri için `<author><name>`, RSS'te `<dc:creator>` (RSS'in kendi `<author>`'ı e-posta ister), JSON Feed'de `authors`. Yazarı site yazarıyla aynı olan öğede yazar tekrarlanmaz (beslemeden miras alır).
 - **Güvenlik:** XML'de `& < > " '` kaçışlanır, XML 1.0'ın izin vermediği denetim karakterleri atılır.
 - **Keşif:** Şablonlarda `feeds` değişkeni vardır; gömülü `base.html` her biri için `<link rel="alternate">` yazar.
+
+Site içi arama (6.2, `search.rs`):
+
+- **Kütüphane:** Pagefind (`pagefind` crate'i, `=1.6.0`, `default-features = false`), ayrı bir program değil. Render edilmiş HTML bellekten verilir (`add_html_file`), dosyalar bellekten alınır (`get_files`); diske yazılıp okunmaz. Pagefind'ın async API'si için o an küçük bir tokio çalışma ortamı açılır.
+- **İndekse girenler:** Derlenen her sayfa; site haritasına giren (`noindex` değil, kanonik adresi kendisi) ve 404 olmayan. Liste, taksonomi ve terim sayfaları girmez. URL'ler `base_url`'in yolunu içerir (`/blog/x/`).
+- **Pagefind'ın kendi kuralları:** Dil `<html lang>`'den (her dile ayrı indeks ve kök bulma), başlık ilk `<h1>`'den, metin `data-pagefind-body` işaretli öğeden (yoksa `<body>`); `data-pagefind-ignore` dışarıda bırakır.
+- **Çıktı:** `/pagefind/` altında indeks, Pagefind'ın JavaScript'i, wasm ve arayüz dosyaları. Aynı sayfalar aynı dosyaları verir (dosyalar ada göre sıralanır). Örnek sitede ≈ 780 KB, çoğu Pagefind'ın kendi dosyaları.
+- **Şablonlar:** `search` değişkeni arama dosyalarının adresidir (`/blog/pagefind/`); arama kapalıysa boş. Gömülü `tfw/search.html` parçası Pagefind'ın Component UI'ından `<pagefind-searchbox>`'ı koyar: başlatma betiği gerekmez (CSP'de satır içi betik yok), yazıları `<html lang>`'e göre çevrilir. Gömülü `base.html` bunu başlıkta gösterir ve `<main>`'e `data-pagefind-body` koyar.
+- **Süre:** `--timings`'te ayrı aşama (`search index`); örnek sitede ≈ 0,1 s.
+- **Caddy:** CSP'de `'wasm-unsafe-eval'`; `.pf_*` dosyaları bir yıl, öteki `/pagefind/` dosyaları her ziyarette denetlenir.
+- **Lisans:** `minicbor` (Pagefind'ın bağımlılığı) Blue Oak 1.0.0 lisanslıdır; izin verici olduğu için `deny.toml`'a eklendi.
+- **Kapatma:** `[build] search = false`.
 
 Site haritası, `robots.txt` ve kanonik URL (5.3, `sitemap.rs`):
 
@@ -1185,3 +1197,4 @@ Her faz kendi içinde küçük adımlara bölünür (ayrıntı: `PLAN.md`). Her 
 | 0.25 | 03.12.2026 | Dil bazında ayarlar (6.1c): `[lang.<kod>]` ile `title` ve menüler; `site` her dilde kendi değerleriyle |
 | 0.26 | 03.12.2026 | Arayüz sözcükleri (6.1d): `i18n/<dil>.toml` (site, tema, gömülü), `t()`, `date` filtresinde ay adları ve `padding:none`, şablonlarda `home`; gömülü 404 her dilde |
 | 0.27 | 03.12.2026 | Çok dillilik tamam (6.1e): örnek sitede `[lang.en]`, dile göre tarihler, bağlı liste sayfaları; kullanım belgeleri |
+| 0.28 | 03.12.2026 | Site içi arama (6.2): Pagefind kütüphane olarak, `/pagefind/` altında dil başına indeks, `tfw/search.html` (Component UI), `data-pagefind-body`; CSP'de `'wasm-unsafe-eval'`, arama dosyaları için önbellek kuralı; `deny.toml`'da BlueOak-1.0.0 |

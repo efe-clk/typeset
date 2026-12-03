@@ -264,6 +264,14 @@ impl Site {
                 &in_static,
             )
         });
+        if self.config.build.search {
+            let started = Instant::now();
+            match crate::search::index(&self.config, &rendering.pages) {
+                Ok(files) => rendering.assets = files,
+                Err(message) => rendering.errors.push(Diagnostic::error(message)),
+            }
+            rendering.search_time = started.elapsed();
+        }
         let static_robots = static_dir.join(sitemap::ROBOTS).exists();
         rendering.files.extend(sitemap::generate(
             &self.config,

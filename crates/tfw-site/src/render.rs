@@ -17,7 +17,7 @@ use crate::collections::{self, Collection};
 use crate::config::Config;
 use crate::feeds::{self, FeedSource};
 use crate::seo::{self, LinkedData, PageSeo};
-use crate::site::{self, Compilation, CompiledPage, slash_path};
+use crate::site::{self, Compilation, CompiledPage, SiteAsset, slash_path};
 use crate::taxonomies::{Taxonomy, Term};
 use crate::templates::{self, ASSETS_VAR, Templates};
 use crate::translations::Translation;
@@ -51,6 +51,9 @@ pub struct RenderedPage {
     /// (language or `x-default`, full URL). Empty if it has no indexable
     /// translation.
     pub alternates: Vec<(String, String)>,
+    /// Whether the page belongs in the search index: a compiled page in
+    /// the sitemap, not a 404 page.
+    pub search: bool,
 }
 
 /// The result of rendering the compiled site.
@@ -62,6 +65,10 @@ pub struct Rendering {
     /// Generated files: feeds ([`crate::feeds`]), the sitemap and
     /// `robots.txt` ([`crate::sitemap`]).
     pub files: Vec<GeneratedFile>,
+    /// Generated binary files: the search index ([`crate::search`]).
+    pub assets: Vec<SiteAsset>,
+    /// How long building the search index took.
+    pub search_time: std::time::Duration,
     pub errors: Vec<Diagnostic>,
 }
 
@@ -324,6 +331,8 @@ pub(crate) fn render(
     Rendering {
         pages,
         files,
+        assets: Vec::new(),
+        search_time: std::time::Duration::ZERO,
         errors,
     }
 }
@@ -608,6 +617,15 @@ fn render_job(
         ),
         ("feeds", Value::from(Serde(feeds))),
         ("home", Value::from(href(&shared.homes[&lang]))),
+        (
+            "search",
+            Value::from(
+                config
+                    .build
+                    .search
+                    .then(|| href(&format!("/{}/", crate::search::BUNDLE_DIR))),
+            ),
+        ),
         ("lang", Value::from(lang)),
         (ASSETS_VAR, shared.assets.clone()),
     ]);
@@ -671,6 +689,7 @@ fn render_job(
             sitemap,
             lastmod,
             alternates,
+            search: sitemap && !not_found && matches!(job.kind, Kind::Page(_)),
             html: if config.build.minify {
                 tfw_html::minify(&html)
             } else {

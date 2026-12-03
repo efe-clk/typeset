@@ -131,6 +131,16 @@ home = "Ana sayfa"
 - Bulunamayan sözcük derlemeyi durdurur ve hangi dosyaya ekleneceğini söyler. Yeni bir dil eklediğinizde temanın sözcüklerini o dil için yazmanız gerekir.
 - Ay adları (`months.long`, `months.short`) ve hazır 404 sayfasının sözcükleri (`not_found.title`, `not_found.text`, `not_found.home`) Türkçe ve İngilizce olarak `tfw`'de hazırdır. Başka bir dilde ay adı kullanıyorsanız on iki adı listeleyin: `months.long = ["Januar", "Februar", …]`.
 
+## Site içi arama
+
+`tfw build` her derlemede sitenin arama indeksini [Pagefind](https://pagefind.app) ile üretir (`[build] search = false` kapatır). Arama ziyaretçinin tarayıcısında çalışır; sunucu gerekmez.
+
+- **Arama kutusu:** `{% include "tfw/search.html" %}` arama kutusunu koyar (`default` teması başlıkta gösterir). Kutunun yazıları sayfanın diline göre kendiliğinden çevrilir (`Araştır`, `Search`). Arama kapalıysa bu parça bir şey yazmaz; şablonlarda `search` değişkeni de boştur.
+- **Neler aranır:** Sayfa olarak yazılmış her `.typ` dosyası. Liste, etiket ve 404 sayfaları, `noindex: true` olan sayfalar ve kanonik adresi başka yeri gösteren sayfalar aranmaz.
+- **Her dil ayrı aranır:** Türkçe sayfadaki kutu Türkçe sayfaları, İngilizce sayfadaki İngilizceleri bulur. Türkçe ekler de tanınır: "tablolarda" araması "Tablolar" başlıklı sayfayı bulur.
+- **Sayfanın hangi kısmı:** `data-pagefind-body` işaretli öğenin içi (gömülü `base.html` ve `default` teması bunu `<main>`'e koyar); işaret yoksa bütün `<body>`. İçindekiler tablosu gibi aranmaması gereken kısımlara `data-pagefind-ignore` ekleyin.
+- **Görünüm:** Kutu, `--pf-` ile başlayan CSS değişkenleriyle temaya uydurulur (`--pf-text`, `--pf-background`, `--pf-border`…). Örnek: `default` temasının `_layout.css` dosyası.
+
 ## CSS ve tasarım dosyaları: `assets/`
 
 Temanın `themes/<ad>/assets/` klasörü ve sitenin `assets/` klasörü işlenerek yayınlanır:

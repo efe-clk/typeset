@@ -1,0 +1,6 @@
+{#- The search box of Pagefind's Component UI; nothing if `[build] search` is off.
+    Its words follow the page's `<html lang>`. -#}
+{% if search %}<link rel="stylesheet" href="{{ search }}pagefind-component-ui.css">
+<script src="{{ search }}pagefind-component-ui.js" type="module"></script>
+<pagefind-searchbox></pagefind-searchbox>
+{% endif %}

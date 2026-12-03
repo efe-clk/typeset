@@ -20,6 +20,7 @@ pub mod output;
 pub mod passes;
 pub mod render;
 pub mod route;
+pub mod search;
 mod seo;
 pub mod site;
 pub mod sitemap;

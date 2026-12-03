@@ -66,7 +66,12 @@ fn the_blog_builds_the_same_every_time() {
     let serial = build(&dir.path().join("serial"), &["-j", "1"]);
     let again = build(&dir.path().join("again"), &["-j", "3"]);
 
-    let names: Vec<&str> = first.keys().map(String::as_str).collect();
+    // The search index has content hashes in its names: only its entry.
+    let names: Vec<&str> = first
+        .keys()
+        .map(String::as_str)
+        .filter(|name| !name.starts_with("pagefind/") || *name == "pagefind/pagefind-entry.json")
+        .collect();
     assert_eq!(
         names,
         [
@@ -101,6 +106,7 @@ fn the_blog_builds_the_same_every_time() {
             "haberler/ucuncu/index.html",
             "hakkinda/index.html",
             "index.html",
+            "pagefind/pagefind-entry.json",
             "robots.txt",
             "sitemap.xml",
             "tags/duyuru/atom.xml",

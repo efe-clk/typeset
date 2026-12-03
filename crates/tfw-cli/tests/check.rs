@@ -149,7 +149,13 @@ fn timings_list_phases_and_pages() {
     let dir = site(&[("index.typ", "Hello"), ("about.typ", "About")]);
     let out = tfw(dir.path(), &["check", "--offline", "--timings"]);
     let stderr = String::from_utf8(out.stderr).unwrap();
-    for phase in ["load", "compile: pass 1", "templates", "total"] {
+    for phase in [
+        "load",
+        "compile: pass 1",
+        "templates",
+        "search index",
+        "total",
+    ] {
         assert!(stderr.contains(&format!("  {phase} ")), "{stderr}");
     }
     assert!(stderr.contains("slowest pages (2 of 2):"), "{stderr}");
@@ -162,7 +168,7 @@ fn timings_list_phases_and_pages() {
     let report: serde_json::Value = serde_json::from_slice(&out.stdout).unwrap();
     assert_eq!(
         report["output"],
-        serde_json::json!({ "dir": "dist", "files": 5 })
+        serde_json::json!({ "dir": "dist", "files": 21 })
     );
     let phases: Vec<&str> = report["timings"]["phases"]
         .as_array()

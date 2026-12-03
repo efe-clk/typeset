@@ -35,7 +35,7 @@ fn builds_into_dist() {
     let stderr = String::from_utf8(out.stderr).unwrap();
     assert_eq!(out.status.code(), Some(0), "{stderr}");
     assert!(
-        stderr.starts_with("built 2 pages: 0 errors, 0 warnings; wrote 5 files to dist in "),
+        stderr.starts_with("built 2 pages: 0 errors, 0 warnings; wrote 21 files to dist in "),
         "{stderr}"
     );
     let home = fs::read_to_string(dir.path().join("dist/index.html")).unwrap();

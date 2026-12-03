@@ -51,7 +51,13 @@ impl Site {
         let mut timings = compilation.timings.clone();
         let started = Instant::now();
         let rendering = self.render(&compilation);
-        timings.phases.push(("templates", started.elapsed()));
+        let search = rendering.search_time;
+        timings
+            .phases
+            .push(("templates", started.elapsed().saturating_sub(search)));
+        if self.config.build.search {
+            timings.phases.push(("search index", search));
+        }
         let started = Instant::now();
         let mut errors = compilation.errors.clone();
         errors.extend(rendering.errors.iter().cloned());

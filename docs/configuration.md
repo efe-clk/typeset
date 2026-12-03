@@ -118,7 +118,8 @@ series = {}
 | `sitemap` | `true` | `sitemap.xml` üretilir |
 | `robots` | `true` | `robots.txt` üretilir (`static/robots.txt` yoksa; site alt yoldaysa üretilmez, çünkü tarayıcılar onu yalnızca alan adının kökünde okur) |
 | `not_found` | `true` | Bir dilin 404 sayfası yoksa (`content/404.typ`, `static/404.html`; diğer dillerde `content/en/404.typ`…) o dilde sade bir 404 sayfası üretilir |
-| `search`, `pdf`, `og_images` | | Faz 6'da gelecek özelliklerin (site içi arama, PDF sürümleri, paylaşım görseli üretimi) ayarları; şimdilik etkisi yok |
+| `search` | `true` | Site içi arama: arama indeksi `/pagefind/` altına yazılır, şablonlar arama kutusunu gösterebilir ([Şablonlar](templates.md#site-içi-arama)) |
+| `pdf`, `og_images` | | Faz 6'da gelecek özelliklerin (PDF sürümleri, paylaşım görseli üretimi) ayarları; şimdilik etkisi yok |
 
 ## `[images]`
 

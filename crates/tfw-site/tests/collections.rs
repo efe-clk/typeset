@@ -168,7 +168,11 @@ fn members_and_list_pages() {
          \"position\":1,\"name\":\"T\",\"item\":\"https://example.com/\"},\
          {\"@type\":\"ListItem\",\"position\":2,\"name\":\"News\",\
          \"item\":\"https://example.com/news/\"}]}]}</script>\n\n\
-         </head>\n<body>\n<header>\n<a href=\"/\">T</a>\n</header>\n<main id=\"main\">\n\n\
+         </head>\n<body>\n<header>\n<a href=\"/\">T</a>\n\
+         <link rel=\"stylesheet\" href=\"/pagefind/pagefind-component-ui.css\">\n\
+         <script src=\"/pagefind/pagefind-component-ui.js\" type=\"module\"></script>\n\
+         <pagefind-searchbox></pagefind-searchbox>\n\
+         </header>\n<main id=\"main\" data-pagefind-body>\n\n\
          <section class=\"collection\">\n<h1>News</h1>\n<p>Latest news.</p>\n\
          <ul class=\"collection-pages\">\n\
          <li><a href=\"/news/a/\">A</a></li>\n\

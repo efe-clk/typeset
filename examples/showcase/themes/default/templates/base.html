@@ -12,7 +12,7 @@
 <body>
 <a class="skip-link" href="#main">{{ t("skip") }}</a>
 {% include "partials/header.html" %}
-<main id="main">
+<main id="main" data-pagefind-body>
 {% block main %}{% endblock %}
 </main>
 {% include "partials/footer.html" %}

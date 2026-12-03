@@ -52,6 +52,7 @@ const BUILT_IN: &[(&str, &str)] = &[
     ("term.html", include_str!("templates/term.html")),
     ("404.html", include_str!("templates/404.html")),
     ("tfw/head.html", include_str!("templates/tfw/head.html")),
+    ("tfw/search.html", include_str!("templates/tfw/search.html")),
 ];
 
 /// The loaded templates of a site.
