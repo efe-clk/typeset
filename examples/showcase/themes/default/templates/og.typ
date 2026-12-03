@@ -1,0 +1,53 @@
+// The theme's Open Graph image: the preview shown when a page is shared.
+// tfw lays it out on a 600 × 315 pt page and saves a 1200 × 630 px PNG.
+// It reads the page like any page does, through `@tfw/web`. (Imported
+// under a name: `page` would hide Typst's own `page` function.)
+
+#import "@tfw/web:0.1.0" as tfw
+
+#let this = tfw.page()
+#let title = this.at("title", default: none)
+#let title = if title == none { tfw.site.title } else { title }
+#let summary = this.at("summary", default: none)
+#let date = this.at("date", default: none)
+#let tags = this.at("terms", default: (:)).at("tags", default: ())
+
+#let bg = rgb("#16181d")
+#let text-colour = rgb("#e6e7ea")
+#let muted = rgb("#a3abb5")
+#let accent = rgb("#7cb7ff")
+
+#set page(fill: bg, margin: (x: 40pt, y: 34pt))
+#set text(fill: text-colour, size: 14pt)
+
+#grid(
+  rows: (auto, 1fr, auto),
+  row-gutter: 12pt,
+  grid(
+    columns: (auto, 1fr),
+    column-gutter: 8pt,
+    align: horizon,
+    image("../assets/images/favicon.svg", height: 18pt),
+    text(fill: accent, weight: "bold", tfw.site.title),
+  ),
+  align(horizon, stack(
+    spacing: 16pt,
+    text(
+      weight: "bold",
+      size: if title.clusters().len() > 60 { 26pt } else { 34pt },
+      title,
+    ),
+    if summary != none { text(fill: muted, summary) },
+  )),
+  grid(
+    columns: (1fr, auto),
+    align: (left + horizon, right + horizon),
+    stack(dir: ltr, spacing: 6pt, ..tags.map(tag => box(
+      fill: rgb("#20232a"),
+      inset: (x: 7pt, y: 4pt),
+      radius: 4pt,
+      text(fill: accent, size: 11pt, "#" + tag),
+    ))),
+    if date != none { text(fill: muted, size: 12pt, date.display("[day].[month].[year]")) },
+  ),
+)

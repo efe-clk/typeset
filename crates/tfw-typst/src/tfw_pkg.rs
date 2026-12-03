@@ -25,7 +25,18 @@ const FILES: &[(&str, &str, &str, &str)] = &[
         "lib.typ",
         include_str!("tfw_pkg/web/0.1.0/lib.typ"),
     ),
+    (
+        "web",
+        "0.1.0",
+        "og.typ",
+        include_str!("tfw_pkg/web/0.1.0/og.typ"),
+    ),
 ];
+
+/// `@tfw/web:0.1.0`, whose files include the built-in Open Graph template.
+pub(crate) fn web_spec() -> PackageSpec {
+    "@tfw/web:0.1.0".parse().expect("a valid package spec")
+}
 
 /// Loads a file of a built-in package.
 pub(crate) fn load(spec: &PackageSpec, vpath: &VirtualPath) -> FileResult<Bytes> {

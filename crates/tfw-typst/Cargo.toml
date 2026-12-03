@@ -18,6 +18,7 @@ typst-eval.workspace = true
 typst-realize.workspace = true
 typst-layout.workspace = true
 typst-svg.workspace = true
+typst-render.workspace = true
 typst-utils.workspace = true
 typst-kit.workspace = true
 comemo.workspace = true

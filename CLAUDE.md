@@ -31,7 +31,7 @@ designed or built in this repo; only a generic example site lives here.
 
 - Do **not** depend on or call `typst` (the facade) or `typst-html` (`typst-realize` pulls `typst-html`
   in transitively only to recognise `HtmlElem`; that path never runs for us). Use `typst-library`, `typst-syntax`,
-  `typst-eval`, `typst-realize`, `typst-layout`, `typst-svg`, `typst-kit` directly.
+  `typst-eval`, `typst-realize`, `typst-layout`, `typst-svg`, `typst-render` (PNG), `typst-kit` directly.
 - HTML comes from our own converter, which walks realized content. Realization uses our own
   `Routines` table with no HTML native rules, so semantic elements survive realization.
 - Unsupported elements and math fall back to `layout_frame` + `typst-svg` (inline SVG).

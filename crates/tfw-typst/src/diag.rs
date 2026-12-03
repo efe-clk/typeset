@@ -113,7 +113,7 @@ impl Diagnostic {
 }
 
 /// A position in a source file.
-#[derive(Debug, Clone, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
+#[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Serialize, serde::Deserialize)]
 pub struct SourceLocation {
     /// The file: a path relative to the project root such as `content/a.typ`,
     /// or `@preview/name:1.0.0/lib.typ` for package files.

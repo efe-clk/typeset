@@ -85,7 +85,7 @@ Her adım bitince: `cargo build`, `cargo test`, `cargo clippy --all-targets -- -
 
 - [x] 6.1 Çok dillilik (hreflang, çeviriler, dil bazında feed; sayfa dilinin Typst'e `text(lang:)` olarak verilmesi, böylece tırnak ve tireleme dile uyar; dil bazında menüler — şu an `en` sayfaları da `tr` menüsünü gösteriyor)
 - [x] 6.2 Site içi arama (Pagefind) — kesin özellik
-- [ ] 6.3 Open Graph görsellerinin Typst şablonundan üretimi
+- [x] 6.3 Open Graph görsellerinin Typst şablonundan üretimi
 - [ ] 6.4 Matematik için MathML (SVG yedekli)
 - [ ] 6.5 Sayfaların PDF sürümleri — kesin özellik
 - [ ] 6.6 Hazır ikili sürümler (`cargo-dist`) ve `tfw` Docker imajı

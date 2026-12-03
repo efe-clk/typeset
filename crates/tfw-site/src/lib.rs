@@ -16,6 +16,7 @@ pub mod feeds;
 pub mod i18n;
 mod links;
 pub mod meta;
+pub mod og;
 pub mod output;
 pub mod passes;
 pub mod render;

@@ -41,6 +41,7 @@ Böylece temanın tek bir dosyasını değiştirmek için aynı adla `templates/
 | `taxonomy.html` | Bir taksonominin bütün terimleri (`/tags/`) |
 | `term.html` | Bir terimin sayfaları (`/tags/typst/`) |
 | `404.html` | Üretilen 404 sayfası |
+| `og.typ` | Paylaşım görselleri (Typst; [aşağıda](#paylaşım-görselleri-ogtyp)) |
 | `base.html` | Diğerlerinin genişlettiği iskelet |
 
 ## Şablon dili
@@ -140,6 +141,35 @@ home = "Ana sayfa"
 - **Her dil ayrı aranır:** Türkçe sayfadaki kutu Türkçe sayfaları, İngilizce sayfadaki İngilizceleri bulur. Türkçe ekler de tanınır: "tablolarda" araması "Tablolar" başlıklı sayfayı bulur.
 - **Sayfanın hangi kısmı:** `data-pagefind-body` işaretli öğenin içi (gömülü `base.html` ve `default` teması bunu `<main>`'e koyar); işaret yoksa bütün `<body>`. İçindekiler tablosu gibi aranmaması gereken kısımlara `data-pagefind-ignore` ekleyin.
 - **Görünüm:** Kutu, `--pf-` ile başlayan CSS değişkenleriyle temaya uydurulur (`--pf-text`, `--pf-background`, `--pf-border`…). Örnek: `default` temasının `_layout.css` dosyası.
+
+## Paylaşım görselleri: `og.typ`
+
+Bağlantı paylaşıldığında (WhatsApp, X, LinkedIn) görünen görsel her sayfa için ayrı çizilebilir. `site.toml`'da açın:
+
+```toml
+[build]
+og_images = true
+```
+
+- **Hangi sayfalar:** Kendi `image`'ı olmayan her sayfa. `image` yazılmış sayfa onu kullanır. Liste, etiket ve 404 sayfaları `[seo] image`'ı kullanır.
+- **Şablon:** Önce sitenin `templates/og.typ` dosyasına, sonra temanın `templates/og.typ` dosyasına bakılır. İkisi de yoksa tfw'nin kendi sade şablonu kullanılır: açık zeminde site adı, sayfa başlığı, özet ve alan adı.
+- **Şablon nasıl yazılır:** Sıradan bir Typst dosyasıdır. Sayfayı, bir sayfanın yaptığı gibi `@tfw/web` ile okur. Sayfa 600 × 315 pt'dir ve 1200 × 630 piksel PNG olarak kaydedilir. `#set page(...)` ile boyutu ya da zemini değiştirebilirsiniz; görsel her zaman sayfa boyutunun iki katı piksel olur. Yalnızca ilk sayfa kullanılır.
+
+  ```typst
+  // `page` adı Typst'in kendi `page` fonksiyonunu örteceği için paketi bir adla alın.
+  #import "@tfw/web:0.1.0" as tfw
+
+  #set page(fill: rgb("#16181d"))
+  #set text(fill: white, size: 14pt)
+
+  #text(weight: "bold", tfw.site.title)
+  #v(1fr)
+  #text(size: 34pt, weight: "bold", tfw.page().title)
+  ```
+
+  Şablon dosya da okuyabilir: `image("../assets/images/logo.svg")`, `read(...)`. `default` temasının `templates/og.typ` dosyası etiketleri ve tarihi de gösteren tam bir örnektir.
+- **Nereye yazılır:** `/og/` altına, sayfanın adresiyle ve içeriğe göre bir özetle: `/og/yazilar/matematik.03088be430.png`. Görsel değişince adı da değişir; sunucular dosyayı uzun süre saklayabilir.
+- **Hız:** Görseller `.tfw/cache/og/`'de saklanır. Bir görsel yalnızca sayfanın bilgileri, site ayarları ya da şablonun okuduğu bir dosya değişince yeniden çizilir.
 
 ## CSS ve tasarım dosyaları: `assets/`
 

@@ -119,7 +119,8 @@ series = {}
 | `robots` | `true` | `robots.txt` üretilir (`static/robots.txt` yoksa; site alt yoldaysa üretilmez, çünkü tarayıcılar onu yalnızca alan adının kökünde okur) |
 | `not_found` | `true` | Bir dilin 404 sayfası yoksa (`content/404.typ`, `static/404.html`; diğer dillerde `content/en/404.typ`…) o dilde sade bir 404 sayfası üretilir |
 | `search` | `true` | Site içi arama: arama indeksi `/pagefind/` altına yazılır, şablonlar arama kutusunu gösterebilir ([Şablonlar](templates.md#site-içi-arama)) |
-| `pdf`, `og_images` | | Faz 6'da gelecek özelliklerin (PDF sürümleri, paylaşım görseli üretimi) ayarları; şimdilik etkisi yok |
+| `og_images` | `false` | Kendi `image`'ı olmayan her sayfanın paylaşım görseli bir Typst şablonundan (`og.typ`) çizilir ([Şablonlar](templates.md#paylaşım-görselleri-ogtyp)) |
+| `pdf` | | Faz 6'da gelecek PDF sürümlerinin ayarı; şimdilik etkisi yok |
 
 ## `[images]`
 
@@ -148,7 +149,7 @@ Bağlantı paylaşıldığında (WhatsApp, X, LinkedIn) görünen önizleme.
 
 | Anahtar | Ne işe yarar |
 |---|---|
-| `image` | Kendi `image`'ı olmayan sayfaların önizleme görseli: site yolu (`/images/kart.png`, ör. `static/images/kart.png`) ya da tam adres. 1200×630 piksel önerilir |
+| `image` | Kendi `image`'ı olmayan sayfaların önizleme görseli: site yolu (`/images/kart.png`, ör. `static/images/kart.png`) ya da tam adres. 1200×630 piksel önerilir. `[build] og_images` açıksa yalnızca liste, etiket ve 404 sayfalarında kullanılır |
 | `twitter` | Sitenin X (Twitter) hesabı: `@hesabim` |
 
 Sayfa başlığı, açıklama (`summary`), yazarlar, tarihler ve etiketler kendiliğinden yazılır. Arama motorları için JSON-LD de üretilir.

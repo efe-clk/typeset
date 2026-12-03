@@ -212,6 +212,10 @@ fn read_dir(
             read_dir(root, layer, &path, sources, errors);
             continue;
         }
+        // The Open Graph template is Typst, not a page template.
+        if path.extension().is_some_and(|ext| ext == "typ") {
+            continue;
+        }
         let name: Vec<String> = path
             .strip_prefix(layer)
             .expect("inside the layer")

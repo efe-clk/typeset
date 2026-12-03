@@ -34,6 +34,8 @@ minify = true
 sitemap = true
 robots = true
 not_found = true
+# Preview images of pages for link sharing, drawn from templates/og.typ.
+og_images = true
 
 [images]
 widths = [480, 800, 1200]

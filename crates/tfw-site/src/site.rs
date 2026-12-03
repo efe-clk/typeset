@@ -5,7 +5,7 @@
 //! site index is built from the frontmatters. Every problem of every page is
 //! collected; nothing stops at the first error.
 
-use std::collections::{BTreeMap, HashMap};
+use std::collections::{BTreeMap, HashMap, HashSet};
 use std::fmt;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
@@ -542,6 +542,82 @@ impl Site {
         }
         let images_time = images_started.elapsed();
 
+        // Open Graph images of pages without their own.
+        let og_started = Instant::now();
+        let mut og_images: HashMap<PathBuf, String> = HashMap::new();
+        if config.build.og_images {
+            let template = crate::og::template(&self.root, config);
+            let all = data::index(&index.pages, &groups, &terms, config);
+            let entries: HashMap<&str, &IndexEntry> = index
+                .pages
+                .iter()
+                .map(|entry| (entry.path.as_str(), entry))
+                .collect();
+            let made: Vec<_> = pages
+                .par_iter()
+                .filter(|page| page.meta.image.is_none() && !route::is_not_found(&page.source))
+                .map(|page| {
+                    let path = slash_path(&page.source.path);
+                    let data = SiteData {
+                        site: sites[page.source.lang.as_str()].clone(),
+                        page: entries.get(path.as_str()).map_or_else(
+                            || "{}".into(),
+                            |entry| data::entry(entry, config).to_string().into(),
+                        ),
+                        index: all.clone(),
+                        lang: Some(page.source.lang.clone()),
+                    };
+                    let image =
+                        crate::og::image(&self.env, template.as_deref(), cache, &page.url, &data);
+                    (path, page.source.path.clone(), image)
+                })
+                .collect();
+            let mut reported = HashSet::new();
+            for (path, source, image) in made {
+                match image {
+                    Ok(image) => {
+                        warnings.extend(image.warnings.into_iter().filter(|warning| {
+                            reported.insert((warning.message.clone(), warning.location.clone()))
+                        }));
+                        if assets.contains_key(&image.url) {
+                            errors.push(Diagnostic::error(format!(
+                                "{path}: the Open Graph image would be published at `{}`, \
+                                 where another file is",
+                                image.url
+                            )));
+                            continue;
+                        }
+                        og_images.insert(
+                            source,
+                            config
+                                .base_url
+                                .join(image.url.trim_start_matches('/'))
+                                .map(String::from)
+                                .unwrap_or_default(),
+                        );
+                        assets.insert(image.url, (image.png, Vec::new()));
+                    }
+                    // A broken template fails every page the same way:
+                    // each error once, with the first page it failed for.
+                    Err(failures) => {
+                        for mut error in failures {
+                            if reported.insert((error.message.clone(), error.location.clone())) {
+                                error.message =
+                                    format!("Open Graph image of {path}: {}", error.message);
+                                errors.push(error);
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        if config.build.og_images
+            && let Some(cache) = cache
+        {
+            cache.og_prune();
+        }
+        let og_time = og_started.elapsed();
+
         // Preview images: files are published as they are, next to the
         // images of pages.
         let default_image = seo::default_image(config);
@@ -552,7 +628,9 @@ impl Site {
                 .as_deref()
                 .map(|image| seo::image_ref(image, &page.source.path, config));
             page.image = match reference {
-                None => default_image.clone(),
+                None => og_images
+                    .remove(&page.source.path)
+                    .or_else(|| default_image.clone()),
                 // Checked when the page was compiled.
                 Some(Err(_)) => None,
                 Some(Ok(ImageRef::Url(url))) => Some(url),
@@ -606,8 +684,14 @@ impl Site {
             }
             page.toc = passes::toc(&page.page.body);
         }
-        phases.push(("index, URLs and links", started.elapsed() - images_time));
+        phases.push((
+            "index, URLs and links",
+            started.elapsed() - images_time - og_time,
+        ));
         phases.push(("images", images_time));
+        if config.build.og_images {
+            phases.push(("open graph images", og_time));
+        }
 
         Compilation {
             pages,

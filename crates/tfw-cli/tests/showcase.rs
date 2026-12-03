@@ -118,6 +118,22 @@ fn the_showcase_builds_cleanly() {
     let list = read(root, "yazilar/index.html");
     assert!(list.contains("Kasım 2026</time>"), "{list}");
     assert!(read(root, "en/404.html").contains("Page not found"));
+
+    // Open Graph images from the theme's `og.typ`, for pages without their
+    // own image.
+    let math = read(root, "yazilar/matematik/index.html");
+    let og = math
+        .split("<meta property=\"og:image\" content=\"https://showcase.example.com/")
+        .nth(1)
+        .and_then(|rest| rest.split('"').next())
+        .unwrap_or_else(|| panic!("{math}"));
+    assert!(
+        og.starts_with("og/yazilar/matematik.") && og.ends_with(".png"),
+        "{og}"
+    );
+    assert!(exists(og), "missing `{og}`");
+    let photos = read(root, "yazilar/tablolar-ve-gorseller/index.html");
+    assert!(photos.contains("content=\"https://showcase.example.com/yazilar/manzara.jpg\""));
 }
 
 #[test]

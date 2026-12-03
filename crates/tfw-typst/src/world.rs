@@ -281,6 +281,8 @@ pub(crate) struct PageWorld<'a> {
     data: &'a SiteData,
     /// Whether the page read `page.json` or `index.json`.
     read_index: AtomicBool,
+    /// Whether the page read `index.json` (all pages).
+    read_pages: AtomicBool,
     /// Whether the page read `site.json`.
     read_site: AtomicBool,
     /// Whether the page asked for the current date.
@@ -303,20 +305,40 @@ impl<'a> PageWorld<'a> {
                 VirtualPath::virtualize(env.root(), &real).ok()
             })?;
         let main = RootedPath::new(VirtualRoot::Project, vpath).intern();
-        Some(Self {
+        Some(Self::with_main(env, main, data))
+    }
+
+    /// Creates a world whose main file is a file of the built-in `@tfw/web`
+    /// package, such as `og.typ`.
+    pub(crate) fn built_in(env: &'a Environment, path: &str, data: &'a SiteData) -> Self {
+        let spec = crate::tfw_pkg::web_spec();
+        let vpath = VirtualPath::new(path).expect("a valid built-in path");
+        let main = RootedPath::new(VirtualRoot::Package(spec), vpath).intern();
+        Self::with_main(env, main, data)
+    }
+
+    fn with_main(env: &'a Environment, main: FileId, data: &'a SiteData) -> Self {
+        Self {
             env,
             main,
             data,
             read_index: AtomicBool::new(false),
+            read_pages: AtomicBool::new(false),
             read_site: AtomicBool::new(false),
             used_today: AtomicBool::new(false),
             accessed: Mutex::new(HashSet::new()),
-        })
+        }
     }
 
     /// Whether the page used data that depends on other pages.
     pub(crate) fn read_index(&self) -> bool {
         self.read_index.load(Ordering::Relaxed)
+    }
+
+    /// Whether the page read the data of all pages (`pages()` and the
+    /// functions built on it), not only its own.
+    pub(crate) fn read_pages(&self) -> bool {
+        self.read_pages.load(Ordering::Relaxed)
     }
 
     /// Whether the page read the site settings (`site` in `@tfw/web`).
@@ -367,6 +389,9 @@ impl<'a> PageWorld<'a> {
         if id.vpath().get_without_slash().ends_with("site.json") {
             self.read_site.store(true, Ordering::Relaxed);
         } else {
+            if id.vpath().get_without_slash().ends_with("index.json") {
+                self.read_pages.store(true, Ordering::Relaxed);
+            }
             self.read_index.store(true, Ordering::Relaxed);
         }
         Some(Bytes::new(Json(text.clone())))

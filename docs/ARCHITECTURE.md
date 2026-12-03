@@ -195,8 +195,9 @@ flowchart TD
   - `convert/`: Eleman başına bir modül (`heading.rs`, `list.rs`, `table.rs`…). `trait ElementHandler` ile kayıt tablosu; bilinmeyen eleman → SVG yedeği + uyarı.
   - `svg.rs`: `layout_frame` (Target::Paged) → `typst_svg::svg` → `em` birimli boyut, `role="img"`, `aria-label`. Aynı içerik için sonuç önbelleğe alınır.
   - `highlight.rs`, `frontmatter.rs` (Typst `Value` → JSON; `datetime` → ISO 8601), `diag.rs`.
+  - `image.rs` (6.3): `Environment::render_og_image`. Şablon aynı derleme döngüsüyle (`compile_impl::<PagedDocument>`, `Target::Paged`) dizilir, ilk sayfası `typst-render` ile PNG'ye çevrilir. Varsayılan sayfa 600 × 315 pt'dir, 2 piksel/pt ile 1200 × 630 piksel olur. Gömülü şablon `@tfw/web` paketinin `og.typ` dosyasıdır.
   - `tfw_pkg/`: `@tfw/web` paketinin Typst kaynakları (`include_str!` ile gömülü), sürümlü.
-- **Bağımlılıklar:** `typst-*` (`=0.15.1`), `tfw-html`.
+- **Bağımlılıklar:** `typst-*` (`=0.15.1`; 6.3'ten beri PNG için `typst-render` de), `tfw-html`.
 - **Değiştirilebilirlik:** Typst güncellemesi yalnızca bu crate'i etkiler. Dışarıya Typst tipi sızdırılmaz (`PageResult` tamamen kendi tiplerimiz).
 
 ### 7.3 tfw-site (site motoru)
@@ -219,7 +220,7 @@ flowchart TD
     - `rel="noopener"` eklenmez: yalnızca `target="_blank"` ile anlamlıdır ve modern tarayıcılar bunu zaten uygular; `tfw` `target` koymaz.
     - Sonra eklenenler: `srcset` ve görsel varyantları (5.1b), küçültme (`minify`, 5.1c, bitmiş sayfada), kırık iç bağlantı denetimi (3.10).
   - `templates.rs`: minijinja ortamı, tema + site katmanları, filtreler (`date`, `url`, `asset`, `t` (çeviri), `markdownify` yok).
-  - `feeds.rs` (5.2): Atom, RSS 2.0 ve JSON Feed; `sitemap.rs` (5.3): `sitemap.xml` ve `robots.txt` (kurallar §10.2'de). Üretilen dosyalar (`GeneratedFile`) sayfalarla birlikte çıktı planına girer. `seo.rs` (5.4): Open Graph, Twitter kartları, JSON-LD; `aliases.rs` (5.5): yönlendirme sayfaları ve `_redirects.caddy`; gömülü `404.html` şablonu (5.5). `search.rs` (6.2): Pagefind arama indeksi. Sonra gelecek üreteçler: `og_images`, `pdf`.
+  - `feeds.rs` (5.2): Atom, RSS 2.0 ve JSON Feed; `sitemap.rs` (5.3): `sitemap.xml` ve `robots.txt` (kurallar §10.2'de). Üretilen dosyalar (`GeneratedFile`) sayfalarla birlikte çıktı planına girer. `seo.rs` (5.4): Open Graph, Twitter kartları, JSON-LD; `aliases.rs` (5.5): yönlendirme sayfaları ve `_redirects.caddy`; gömülü `404.html` şablonu (5.5). `search.rs` (6.2): Pagefind arama indeksi. `og.rs` (6.3): Open Graph görselleri. Sonra gelecek üretici: `pdf`.
   - `cache.rs`: `.tfw/cache/` (§8.2).
 - **Bağımlılıklar:** `tfw-typst`, `tfw-html`, `tfw-assets`, `minijinja`, `rayon`.
 - **Değiştirilebilirlik:** Geçişler ve üreteçler, kod içinde düzen için trait arkasında durur; bu bir iç yapıdır, dışarıya eklenti arayüzü olarak açılmaz (KR-11). Şablon motoru `trait Renderer` arkasındadır.
@@ -367,6 +368,7 @@ erDiagram
     - Bugünün tarihini soran sayfalar.
     - Hata veren sayfalar.
   - **Bozuk kayıt:** Bozuk ya da eski kayıt sessizce yok sayılır ve sayfa yeniden derlenir; yazma hataları da derlemeyi etkilemez. Kayıtlar yan dosyaya yazılıp yeniden adlandırılır.
+  - **Open Graph görselleri (6.3):** `.tfw/cache/og/`. Anahtar şablonun yolu, dil, sayfanın verisi (`page()`) ve dilin `site` verisinin özetidir. Kayıt, şablonun okuduğu dosyaları ve (`pages()` okuduysa) bütün sayfaların verisinin özetini tutar; geçerlilik sayfa kayıtlarındaki gibi denetlenir. Sayfa verisi değişince anahtar da değiştiği için, her derleme o derlemede kullanılmayan görsel kayıtlarını siler. Bugünün tarihini soran şablonun görseli kaydedilmez.
   - **Kullanım:** `tfw build`, `tfw check` ve `tfw dev` önbelleği kullanır; `--no-cache` kapatır. Özette önbellekten gelen sayfa sayısı gösterilir. Önbellek bir derlemeyi hızlandırabilir, asla değiştiremez (4.5'te test edilir).
 - **Paketler:** typst-kit önbelleği (`~/.cache/typst/packages`) veya `vendor/packages/` (`tfw vendor` ile, çevrimdışı/Docker için).
 - **Şema sürümleme:** `site.toml` içinde `schema_version = 1`. Kırıcı değişiklikte `tfw migrate` dosyayı yeni şemaya çevirir. `@tfw/web` paketi semver ile sürümlenir.
@@ -741,6 +743,16 @@ Open Graph ve Twitter kartları (5.4b, `seo.rs`):
 - **Diğer etiketler:** `og:title` (sayfa başlığı, yoksa site başlığı), `og:url` (kanonik adres), `og:site_name`, `og:description` (`summary`), `og:locale` (yalnızca bölgeli dillerde: `en-US` → `en_US`; bölge tahmin edilmez), `<meta name="author">` (yazarlar, virgülle).
 - **Twitter:** Görsel varsa `summary_large_image`, yoksa `summary`. `[seo] twitter` varsa `twitter:site`; `@` yazılmasa da eklenir, ad 1–15 harf, rakam ya da `_`'dir. Başlık, açıklama ve görsel için X, Open Graph etiketlerini okur; tekrarlanmaz.
 - **Şablonlar:** Değerler `page.seo`'dadır (`type`, `title`, `description`, `image`, `locale`, `published`, `modified`, `authors`, `tags`, `twitter_card`, `twitter_site`); gömülü `base.html` etiketleri bunlardan yazar.
+
+Open Graph görselleri (6.3, `og.rs`):
+
+- **Açma:** `[build] og_images = true` (varsayılan kapalı).
+- **Hangi sayfalar:** Frontmatter'ında `image` olmayan her derlenmiş sayfa; 404 sayfaları hariç. Üretilen liste, taksonomi ve terim sayfaları `[seo] image`'ı kullanır. Taslak ve ileri tarihli sayfalar yayından çıktığı için görselleri de üretilmez.
+- **Şablon:** `templates/og.typ`, yoksa temanın `themes/<ad>/templates/og.typ`'si, yoksa gömülü şablon. Şablon klasörlerindeki `.typ` dosyaları HTML şablonu olarak okunmaz.
+- **Veri:** Şablon, sayfanın kendisiyle aynı `@tfw/web` verisini görür (ikinci geçişten sonraki son `page()`, dilin `site`'ı, bütün sayfalar). Varsayılan stiller sayfanın dili (`text.lang`, `text.region`) ve 600 × 315 pt sayfa boyutudur.
+- **Çıktı:** İlk sayfa, 2 piksel/pt ile PNG. Birden çok sayfa çıkarsa uyarı verilir ve yalnızca ilki kullanılır. Adres `/og/<sayfa adresi>.<içerik özetinin ilk 10 hanesi>.png`; ana sayfa `/og/index.<özet>.png`. Özet adında olduğu için Caddy kuralı (`@hashed`) bunu bir yıl saklar. Aynı adreste başka bir dosya varsa hatadır.
+- **Hatalar:** Şablon hatası her sayfada aynı olacağı için her hata (ileti ve yer) bir kez, ilk sayfanın adıyla bildirilir: `Open Graph image of content/x.typ: …`. Uyarılar da tekilleştirilir.
+- **Süre:** `--timings`'te ayrı aşama: `open graph images`.
 
 JSON-LD (5.4c, `seo.rs`):
 
@@ -1199,3 +1211,4 @@ Her faz kendi içinde küçük adımlara bölünür (ayrıntı: `PLAN.md`). Her 
 | 0.27 | 03.12.2026 | Çok dillilik tamam (6.1e): örnek sitede `[lang.en]`, dile göre tarihler, bağlı liste sayfaları; kullanım belgeleri |
 | 0.28 | 03.12.2026 | Site içi arama (6.2): Pagefind kütüphane olarak, `/pagefind/` altında dil başına indeks, `tfw/search.html` (Component UI), `data-pagefind-body`; CSP'de `'wasm-unsafe-eval'`, arama dosyaları için önbellek kuralı; `deny.toml`'da BlueOak-1.0.0 |
 | 0.29 | 03.12.2026 | Depo SHA-256'dan SHA-1'e çevrildi (Coolify yalnızca 40 haneli commit kimliği tanıyor); yayın notları güncellendi |
+| 0.30 | 03.12.2026 | Open Graph görselleri (6.3): `og.typ` (site, tema, gömülü), `@tfw/web` verisiyle sayfa düzeninde dizilip `typst-render` ile 1200 × 630 PNG; `/og/` altında özetli adlar, `.tfw/cache/og/` önbelleği; derleme döngüsü çıktı tipine göre genel |

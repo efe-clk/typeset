@@ -124,12 +124,16 @@ impl Output for WebDocument {
 /// and other language rules follow the page's language.
 pub(crate) fn compile(world: &dyn World, lang: Option<&str>) -> Warned<SourceResult<WebDocument>> {
     let mut sink = Sink::new();
-    let output = compile_impl(
+    let output = compile_impl::<WebDocument>(
         world.track(),
         Traced::default().track(),
         &mut sink,
         &language_styles(lang),
     )
+    .and_then(|mut document| {
+        document.frontmatter = crate::frontmatter::read(&document)?;
+        Ok(document)
+    })
     .map_err(deduplicate);
     Warned {
         output,
@@ -139,7 +143,7 @@ pub(crate) fn compile(world: &dyn World, lang: Option<&str>) -> Warned<SourceRes
 
 /// `text.lang` and `text.region` for a language code; parts Typst does not
 /// know (a script like `Latn`) are left out.
-fn language_styles(lang: Option<&str>) -> Styles {
+pub(crate) fn language_styles(lang: Option<&str>) -> Styles {
     let mut styles = Vec::new();
     let mut parts = lang.unwrap_or_default().split('-');
     if let Some(Ok(lang)) = parts.next().map(Lang::from_str) {
@@ -154,17 +158,20 @@ fn language_styles(lang: Option<&str>) -> Styles {
     styles.into_iter().collect()
 }
 
-fn compile_impl(
+/// Evaluates the main file and turns it into a `D` (HTML or pages) until
+/// all introspections stabilize. `extra` are styles on top of the target's
+/// (the language, a default page size).
+pub(crate) fn compile_impl<D: Output>(
     world: Tracked<'_, dyn World + '_>,
     traced: Tracked<'_, Traced>,
     sink: &mut Sink,
-    lang: &Styles,
-) -> SourceResult<WebDocument> {
+    extra: &Styles,
+) -> SourceResult<D> {
     let library = world.library();
     let base = StyleChain::new(&library.styles);
-    let target = TargetElem::target.set(Target::Html).wrap();
+    let target = TargetElem::target.set(D::target()).wrap();
     let styles = base.chain(&target);
-    let styles = styles.chain(lang);
+    let styles = styles.chain(extra);
     let empty = EmptyIntrospector;
 
     let main = world.main();
@@ -185,11 +192,10 @@ fn compile_impl(
     )?
     .content();
 
-    let mut history: Vec<WebDocument> = Vec::with_capacity(MAX_ITERS - 1);
+    let mut history: Vec<D> = Vec::with_capacity(MAX_ITERS - 1);
     let document = loop {
-        let introspector: &dyn Introspector = history
-            .last()
-            .map_or(&empty, |doc| doc as &dyn Introspector);
+        let introspector: &dyn Introspector =
+            history.last().map_or(&empty, |doc| doc.introspector());
         let constraint = comemo::Constraint::new();
         let mut subsink = Sink::new();
         let mut engine = Engine {
@@ -201,7 +207,7 @@ fn compile_impl(
             route: Route::default(),
         };
 
-        let document = WebDocument::create(&mut engine, &content, styles)?;
+        let document = D::create(&mut engine, &content, styles)?;
 
         if constraint.validate(document.introspector()) {
             sink.extend_from_sink(subsink);
@@ -212,9 +218,9 @@ fn compile_impl(
             // Did not converge: explain which introspections kept changing.
             let mut introspectors = [&empty as &dyn Introspector; MAX_ITERS + 1];
             for (slot, doc) in introspectors[1..].iter_mut().zip(&history) {
-                *slot = doc;
+                *slot = doc.introspector();
             }
-            introspectors[MAX_ITERS] = &document;
+            introspectors[MAX_ITERS] = document.introspector();
             let warnings = typst_library::introspection::analyze(
                 world,
                 introspectors,
@@ -236,8 +242,6 @@ fn compile_impl(
         return Err(delayed);
     }
 
-    let mut document = document;
-    document.frontmatter = crate::frontmatter::read(&document)?;
     Ok(document)
 }
 
