@@ -111,7 +111,15 @@ HEALTHCHECK --interval=30s --timeout=3s \
 4. Alan adını girin. HTTPS sertifikasını Coolify alır.
 5. Ayrı depodaki site `tfw`'yi alt modül olarak kullanıyorsa, Coolify'ın alt modülleri de çekmesi ve `tfw` deposuna erişebilmesi gerekir (aynı GitHub App'e o depoya da izin verin).
 
-Her push'ta Coolify imajı yeniden derler. Derleme başarısız olursa eski imaj çalışmaya devam eder; yayındaki site bozulmaz. İmajdaki sağlık denetimi (`HEALTHCHECK`), Coolify'a sitenin ayakta olup olmadığını bildirir.
+Örnek sitenin kendisi böyle yayında: <https://sitedeneme.romlab.dev>.
+
+Dikkat edilecekler:
+
+- **Cloudflare Tunnel arkasında** (HTTPS'i Cloudflare yapıyorsa) Coolify'daki alan adını `http://` ile yazın (`http://sitedeneme.romlab.dev`). `https://` yazılırsa Coolify'ın Traefik'i HTTPS'e yönlendirir; tünel de isteği yine HTTP ile getirdiği için yönlendirme döngüye girer.
+- **Örnek sitenin adresi:** Örnek sitenin `site.toml`'unda `base_url` genel bir adrestir. Coolify'da derleme değişkeni (build variable) olarak `TFW_BASE_URL=https://sitedeneme.romlab.dev` verin; Dockerfile bunu `tfw build`'e geçirir. Kendi `base_url`'i doğru olan sitelerde gerekmez.
+- **SHA-256 depolar:** Coolify 4.7 commit kimliğini yalnızca 40 haneli (SHA-1) biçimde tanır. Depo SHA-256 ise her yayını "değişiklik yok" sayıp eski imajı yeniden başlatır. Böyle bir depoda Coolify'da **Force deploy** (önbelleksiz yeniden derleme) kullanın. Rust önbelleği korunduğu için yine de birkaç dakikada biter.
+
+Webhook kurulduysa Coolify her push'ta imajı yeniden derler. Derleme başarısız olursa eski imaj çalışmaya devam eder; yayındaki site bozulmaz. İmajdaki sağlık denetimi (`HEALTHCHECK`), Coolify'a sitenin ayakta olup olmadığını bildirir.
 
 ## Ağsız derleme: `tfw vendor`
 
