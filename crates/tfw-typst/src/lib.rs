@@ -10,6 +10,7 @@ mod frontmatter;
 mod highlight;
 mod image;
 mod packages;
+mod pdf;
 mod routines;
 mod rules;
 mod sandbox;
@@ -20,8 +21,9 @@ pub use diag::{
     Asset, Compiled, Dependency, Diagnostic, Page, Severity, SourceLocation, content_hash,
 };
 pub use highlight::{highlight_css, highlight_themes};
-pub use image::{OG_HEIGHT, OG_WIDTH, PIXELS_PER_POINT, RenderedImage};
+pub use image::{OG_HEIGHT, OG_WIDTH, PIXELS_PER_POINT, Rendered};
 pub use packages::{PackageOptions, UsedPackage};
+pub use pdf::PdfRequest;
 /// The Typst version `tfw` compiles with (the pinned `typst-*` crates).
 pub const TYPST_VERSION: &str = "0.15.1";
 

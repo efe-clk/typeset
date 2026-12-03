@@ -3,7 +3,7 @@
 use std::fs;
 use std::path::Path;
 
-use tfw_typst::{Environment, EnvironmentOptions, PackageOptions, RenderedImage, SiteData};
+use tfw_typst::{Environment, EnvironmentOptions, PackageOptions, Rendered, SiteData};
 
 fn env(dir: &Path) -> Environment {
     let mut options = EnvironmentOptions::new(dir);
@@ -32,7 +32,7 @@ fn size(png: &[u8]) -> (u32, u32) {
     (number(16), number(20))
 }
 
-fn png(rendered: RenderedImage) -> Vec<u8> {
+fn png(rendered: Rendered) -> Vec<u8> {
     rendered
         .output
         .unwrap_or_else(|errors| panic!("{errors:#?}"))

@@ -116,3 +116,60 @@
     term
   })
 }
+
+// ---------------------------------------------------------------------------
+// PDF versions of pages (`[build] pdf`).
+
+// The built-in layout of a page's PDF: A4, the page's title, date and
+// summary above its content, the site's title and page numbers around it.
+// A site's `templates/pdf.typ` defines `template(body)`; it can start from
+// this one: `#let template(body) = tfw.pdf-template(body)`.
+#let pdf-template(body) = {
+  let data = page()
+  let title = data.at("title", default: none)
+  let date = data.at("date", default: none)
+  let summary = data.at("summary", default: none)
+  let lang = data.at("lang", default: "en")
+  let site-title = site.at("title", default: none)
+  let muted = rgb("#55575c")
+
+  set std.page(
+    paper: "a4",
+    margin: (x: 2.5cm, top: 2.5cm, bottom: 2.2cm),
+    header: context if here().page() > 1 {
+      set text(size: 8.5pt, fill: muted)
+      site-title
+      h(1fr)
+      title
+    },
+    footer: context {
+      set text(size: 8.5pt, fill: muted)
+      h(1fr)
+      counter(std.page).display("1")
+      h(1fr)
+    },
+  )
+  set text(size: 11pt)
+  set par(justify: true)
+  show link: set text(fill: rgb("#2f5d8a"))
+
+  if title != none {
+    block(below: 0.8em, text(size: 22pt, weight: "bold", hyphenate: false, title))
+  }
+  let details = ()
+  if date != none {
+    details.push(date.display(if lang.starts-with("tr") { "[day].[month].[year]" } else { "[year]-[month]-[day]" }))
+  }
+  if site-title != none { details.push(site-title) }
+  if details.len() > 0 {
+    block(below: 1em, text(size: 9.5pt, fill: muted, details.join(" · ")))
+  }
+  if summary != none and summary != title {
+    block(below: 1.2em, text(style: "italic", summary))
+  }
+  if title != none or details.len() > 0 {
+    line(length: 100%, stroke: 0.5pt + muted.lighten(50%))
+    v(0.6em)
+  }
+  body
+}

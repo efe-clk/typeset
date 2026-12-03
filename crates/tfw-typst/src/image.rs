@@ -27,10 +27,10 @@ pub const OG_HEIGHT: f64 = 315.0;
 /// Pixels per point of the rendered image.
 pub const PIXELS_PER_POINT: f64 = 2.0;
 
-/// The outcome of rendering an image.
+/// The outcome of making a file from Typst: an image or a PDF.
 #[derive(Debug)]
-pub struct RenderedImage {
-    /// The PNG file, or the errors that prevented it.
+pub struct Rendered {
+    /// The file, or the errors that prevented it.
     pub output: Result<Vec<u8>, Vec<Diagnostic>>,
     /// Warnings, also present when rendering failed.
     pub warnings: Vec<Diagnostic>,
@@ -49,12 +49,12 @@ pub struct RenderedImage {
 impl Environment {
     /// Renders the Open Graph image of a page from `template` (relative to
     /// the project root), or from the built-in template if `None`.
-    pub fn render_og_image(&self, template: Option<&Path>, data: &SiteData) -> RenderedImage {
+    pub fn render_og_image(&self, template: Option<&Path>, data: &SiteData) -> Rendered {
         let world = match template {
             Some(path) => match PageWorld::new(self, path, data) {
                 Some(world) => world,
                 None => {
-                    return RenderedImage {
+                    return Rendered {
                         output: Err(vec![Diagnostic::error(format!(
                             "`{}` is not inside the project root",
                             path.display()
@@ -123,7 +123,7 @@ impl Environment {
         } else {
             Vec::new()
         };
-        RenderedImage {
+        Rendered {
             output: output.map_err(|errors| diag::convert(&world, errors)),
             warnings: diag::convert(&world, warnings),
             dependencies,

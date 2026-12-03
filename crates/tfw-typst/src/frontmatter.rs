@@ -43,6 +43,7 @@ const FIELDS: &[(&str, Kind)] = &[
     ("translation_key", Kind::Text),
     ("image", Kind::Text),
     ("canonical", Kind::Text),
+    ("pdf", Kind::Bool),
 ];
 
 /// Reads the frontmatter of a compiled document. A page without one has an

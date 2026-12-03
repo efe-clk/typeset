@@ -296,10 +296,16 @@ impl FileLoader for Loader {
     }
 }
 
+/// The path of a main file made by tfw ([`PageWorld::generated`]); no
+/// project file can have it.
+pub(crate) const GENERATED_MAIN: &str = "/<tfw>.typ";
+
 /// The world for compiling one page of a site.
 pub(crate) struct PageWorld<'a> {
     env: &'a Environment,
     main: FileId,
+    /// The main file's text, when it is not a file but made by tfw.
+    generated: Option<Source>,
     data: &'a SiteData,
     /// Whether the page read `page.json` or `index.json`.
     read_index: AtomicBool,
@@ -339,10 +345,22 @@ impl<'a> PageWorld<'a> {
         Self::with_main(env, main, data)
     }
 
+    /// Creates a world whose main file is `text`, made by tfw. It lives in
+    /// the project root as [`GENERATED_MAIN`], so it can include and import
+    /// project files by their paths from the root.
+    pub(crate) fn generated(env: &'a Environment, text: String, data: &'a SiteData) -> Self {
+        let vpath = VirtualPath::new(GENERATED_MAIN).expect("a valid path");
+        let main = RootedPath::new(VirtualRoot::Project, vpath).intern();
+        let mut world = Self::with_main(env, main, data);
+        world.generated = Some(Source::new(main, text));
+        world
+    }
+
     fn with_main(env: &'a Environment, main: FileId, data: &'a SiteData) -> Self {
         Self {
             env,
             main,
+            generated: None,
             data,
             read_index: AtomicBool::new(false),
             read_pages: AtomicBool::new(false),
@@ -469,6 +487,9 @@ impl World for PageWorld<'_> {
     }
 
     fn source(&self, id: FileId) -> FileResult<Source> {
+        if let Some(source) = self.generated.as_ref().filter(|_| id == self.main) {
+            return Ok(source.clone());
+        }
         self.accessed.lock().expect("not poisoned").insert(id);
         self.env.files.source(id)
     }
