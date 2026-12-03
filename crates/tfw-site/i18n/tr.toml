@@ -1,0 +1,13 @@
+# Words of tfw's built-in templates and month names, in Turkish. A site
+# replaces any of them in its own `i18n/tr.toml`.
+
+[not_found]
+title = "Sayfa bulunamadı"
+text = "Aradığınız sayfa yok ya da taşınmış."
+home = "Ana sayfaya dön"
+
+[months]
+long = ["Ocak", "Şubat", "Mart", "Nisan", "Mayıs", "Haziran", "Temmuz",
+  "Ağustos", "Eylül", "Ekim", "Kasım", "Aralık"]
+short = ["Oca", "Şub", "Mar", "Nis", "May", "Haz", "Tem", "Ağu", "Eyl", "Eki",
+  "Kas", "Ara"]

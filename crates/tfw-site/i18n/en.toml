@@ -1,0 +1,13 @@
+# Words of tfw's built-in templates and month names, in English. A site
+# replaces any of them in its own `i18n/en.toml`.
+
+[not_found]
+title = "Page not found"
+text = "The page you are looking for does not exist or has moved."
+home = "Back to the home page"
+
+[months]
+long = ["January", "February", "March", "April", "May", "June", "July",
+  "August", "September", "October", "November", "December"]
+short = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct",
+  "Nov", "Dec"]

@@ -1,9 +1,8 @@
 {#- A list of pages: `items` must be set by the including template. -#}
-{% import "partials/i18n.html" as i18n -%}
 <ul class="page-list">
 {% for item in items %}<li>
 <h2><a href="{{ item.url }}">{{ item.title if item.title else item.url }}</a></h2>
-{% if item.date %}<p class="meta"><time datetime="{{ item.date }}">{{ i18n.date(item.date, lang) }}</time>{% if item.authors %} · {{ item.authors | join(", ") }}{% endif %}</p>
+{% if item.date %}<p class="meta"><time datetime="{{ item.date }}">{{ item.date | date(t("date")) }}</time>{% if item.authors %} · {{ item.authors | join(", ") }}{% endif %}</p>
 {% endif %}{% if item.summary %}<p>{{ item.summary }}</p>
 {% endif %}</li>
 {% endfor %}</ul>

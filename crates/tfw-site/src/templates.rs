@@ -8,6 +8,9 @@
 //! themes with their own `base.html` to include). So a site works without any template, and a site can replace
 //! any single template of its theme.
 //!
+//! `t("key")` gives a word of the interface in the page's language
+//! ([`crate::i18n`]).
+//!
 //! Every template is compiled when the site is loaded, so syntax errors show
 //! up at once. Undefined values are errors (a typo is never silently empty);
 //! use `is defined` or the `default` filter for optional values.
@@ -16,6 +19,7 @@ use crate::site::slash_path;
 use std::collections::BTreeMap;
 use std::fs;
 use std::path::{Path, PathBuf};
+use std::sync::Arc;
 
 use minijinja::value::Kwargs;
 use minijinja::{
@@ -25,6 +29,7 @@ use url::Url;
 
 use crate::config::Config;
 use crate::data;
+use crate::i18n::I18n;
 
 /// The site's templates folder.
 pub const TEMPLATES_DIR: &str = "templates";
@@ -52,6 +57,7 @@ const BUILT_IN: &[(&str, &str)] = &[
 /// The loaded templates of a site.
 pub struct Templates {
     env: Environment<'static>,
+    i18n: Arc<I18n>,
     /// Where each template comes from, for messages.
     origins: BTreeMap<String, String>,
 }
@@ -69,6 +75,10 @@ impl Templates {
             })
             .collect();
         let mut errors = Vec::new();
+        let i18n = Arc::new(I18n::load(root, config).unwrap_or_else(|i18n_errors| {
+            errors.extend(i18n_errors);
+            I18n::default()
+        }));
 
         let mut layers = Vec::new();
         if let Some(theme) = &config.theme {
@@ -97,7 +107,20 @@ impl Templates {
             url(path, &base_path, &base_url, kwargs)
         });
         env.add_function("asset", asset);
-        env.add_filter("date", date);
+        let words = i18n.clone();
+        env.add_function(
+            "t",
+            move |state: &State<'_, '_>, key: &str, kwargs: Kwargs| {
+                translate(&words, state, key, &kwargs)
+            },
+        );
+        let words = i18n.clone();
+        env.add_filter(
+            "date",
+            move |state: &State<'_, '_>, value: &str, format: Option<&str>| {
+                date(&words, state, value, format)
+            },
+        );
 
         let mut origins = BTreeMap::new();
         for (name, (source, origin)) in sources {
@@ -107,10 +130,15 @@ impl Templates {
             origins.insert(name, origin);
         }
         if errors.is_empty() {
-            Ok(Self { env, origins })
+            Ok(Self { env, i18n, origins })
         } else {
             Err(errors)
         }
+    }
+
+    /// The words of the interface.
+    pub fn i18n(&self) -> &I18n {
+        &self.i18n
     }
 
     /// Renders the template `name` with `context`.
@@ -268,17 +296,53 @@ fn url(path: &str, base_path: &str, base_url: &Url, kwargs: Kwargs) -> Result<St
     }
 }
 
-/// `date` filter: formats an ISO 8601 date (`2026-12-01` or
-/// `2026-12-01T09:30:00`) with the same components as Typst's
-/// `datetime.display`: `[year]`, `[month]`, `[day]`, `[hour]`, `[minute]`,
-/// `[second]`. Without a format: `[year]-[month]-[day]`.
-fn date(_: &State<'_, '_>, value: &str, format: Option<&str>) -> Result<String, Error> {
-    let invalid = || {
+/// The page's language, from the context.
+fn page_lang(state: &State<'_, '_>) -> Option<String> {
+    state
+        .lookup("lang")
+        .and_then(|lang| lang.as_str().map(str::to_owned))
+}
+
+/// `t("key", name=value, ...)`: the word `key` in the page's language, with
+/// `{name}` replaced by each value.
+fn translate(
+    i18n: &I18n,
+    state: &State<'_, '_>,
+    key: &str,
+    kwargs: &Kwargs,
+) -> Result<String, Error> {
+    let fail = |message: String| {
         Error::new(
             ErrorKind::InvalidOperation,
-            format!("date: `{value}` is not a date like `2026-12-01`"),
+            format!("t(\"{key}\"): {message}"),
         )
     };
+    let lang = page_lang(state).ok_or_else(|| fail("the page has no `lang`".into()))?;
+    let mut text = i18n.text(&lang, key).map_err(fail)?.to_owned();
+    for name in kwargs.args() {
+        let value: Value = kwargs.get(name)?;
+        text = text.replace(&format!("{{{name}}}"), &value.to_string());
+    }
+    Ok(text)
+}
+
+/// `date` filter: formats an ISO 8601 date (`2026-12-01` or
+/// `2026-12-01T09:30:00`) with the components of Typst's
+/// `datetime.display`: `[year]`, `[month]`, `[day]`, `[hour]`, `[minute]`,
+/// `[second]`. Without a format: `[year]-[month]-[day]`.
+///
+/// Modifiers: `padding:none` drops the leading zero (`[day padding:none]`:
+/// `3`); `[month repr:long]` and `[month repr:short]` give the month's name
+/// in the page's language (`months.long`, `months.short`).
+fn date(
+    i18n: &I18n,
+    state: &State<'_, '_>,
+    value: &str,
+    format: Option<&str>,
+) -> Result<String, Error> {
+    let fail =
+        |message: String| Error::new(ErrorKind::InvalidOperation, format!("date: {message}"));
+    let invalid = || fail(format!("`{value}` is not a date like `2026-12-01`"));
     let (day_part, time_part) = match value.split_once('T') {
         Some((date, time)) => (date, Some(time)),
         None => (value, None),
@@ -299,13 +363,27 @@ fn date(_: &State<'_, '_>, value: &str, format: Option<&str>) -> Result<String, 
     while let Some(start) = rest.find('[') {
         out.push_str(&rest[..start]);
         let Some(end) = rest[start..].find(']') else {
-            return Err(Error::new(
-                ErrorKind::InvalidOperation,
-                "date: unclosed `[` in the format",
-            ));
+            return Err(fail("unclosed `[` in the format".into()));
         };
-        let component = &rest[start + 1..start + end];
-        let value = match (component, &time) {
+        let spec = &rest[start + 1..start + end];
+        let mut words = spec.split_whitespace();
+        let component = words.next().unwrap_or_default();
+        let mut padding = true;
+        let mut repr = "numerical";
+        for modifier in words {
+            match (component, modifier.split_once(':')) {
+                (_, Some(("padding", "zero"))) => padding = true,
+                (_, Some(("padding", "none"))) => padding = false,
+                ("month", Some(("repr", r @ ("numerical" | "long" | "short")))) => repr = r,
+                _ => {
+                    return Err(fail(format!(
+                        "unknown modifier `{modifier}` in `[{spec}]`; use `padding:none`, \
+                         or `repr:long` / `repr:short` for the month"
+                    )));
+                }
+            }
+        }
+        let number = match (component, &time) {
             ("year", _) => &date[0],
             ("month", _) => &date[1],
             ("day", _) => &date[2],
@@ -313,22 +391,28 @@ fn date(_: &State<'_, '_>, value: &str, format: Option<&str>) -> Result<String, 
             ("minute", Some(time)) => &time[1],
             ("second", Some(time)) => &time[2],
             ("hour" | "minute" | "second", None) => {
-                return Err(Error::new(
-                    ErrorKind::InvalidOperation,
-                    format!("date: `{value}` has no time for `[{component}]`"),
-                ));
+                return Err(fail(format!("`{value}` has no time for `[{component}]`")));
             }
             _ => {
-                return Err(Error::new(
-                    ErrorKind::InvalidOperation,
-                    format!(
-                        "date: unknown component `[{component}]`; use [year], [month], [day], \
-                         [hour], [minute] or [second]"
-                    ),
-                ));
+                return Err(fail(format!(
+                    "unknown component `[{component}]`; use [year], [month], [day], \
+                     [hour], [minute] or [second]"
+                )));
             }
         };
-        out.push_str(value);
+        if repr != "numerical" {
+            let lang = page_lang(state).ok_or_else(|| fail("the page has no `lang`".into()))?;
+            let names = i18n.list(&lang, &format!("months.{repr}")).map_err(fail)?;
+            let month: usize = number.parse().map_err(|_| invalid())?;
+            out.push_str(names.get(month.wrapping_sub(1)).ok_or_else(invalid)?);
+        } else if padding || component == "year" {
+            out.push_str(number);
+        } else {
+            out.push_str(number.trim_start_matches('0'));
+            if number.chars().all(|c| c == '0') {
+                out.push('0');
+            }
+        }
         rest = &rest[start + end + 1..];
     }
     out.push_str(rest);
@@ -339,10 +423,24 @@ fn date(_: &State<'_, '_>, value: &str, format: Option<&str>) -> Result<String, 
 mod tests {
     use super::*;
 
+    fn render_date_in(lang: &str, value: &str, format: Option<&str>) -> Result<String, Error> {
+        let mut env = Environment::new();
+        let i18n = I18n::built_in();
+        env.add_filter(
+            "date",
+            move |state: &State<'_, '_>, value: &str, format: Option<&str>| {
+                date(&i18n, state, value, format)
+            },
+        );
+        let template = match format {
+            Some(format) => format!("{{{{ value | date({format:?}) }}}}"),
+            None => "{{ value | date }}".to_owned(),
+        };
+        env.render_str(&template, minijinja::context! { value, lang })
+    }
+
     fn render_date(value: &str, format: Option<&str>) -> Result<String, Error> {
-        let env = Environment::new();
-        let state = env.empty_state();
-        date(&state, value, format)
+        render_date_in("tr", value, format)
     }
 
     #[test]
@@ -359,6 +457,35 @@ mod tests {
         assert!(render_date("2026-12-01", Some("[hour]")).is_err());
         assert!(render_date("2026-12-01", Some("[weekday]")).is_err());
         assert!(render_date("yesterday", None).is_err());
+    }
+
+    #[test]
+    fn dates_with_month_names_and_without_padding() {
+        let long = Some("[day padding:none] [month repr:long] [year]");
+        assert_eq!(render_date("2026-03-01", long).unwrap(), "1 Mart 2026");
+        assert_eq!(
+            render_date_in(
+                "en",
+                "2026-12-03",
+                Some("[month repr:short] [day padding:none]")
+            )
+            .unwrap(),
+            "Dec 3"
+        );
+        // English month names for a language tfw has none for are an error:
+        // the site must give them.
+        let message = render_date_in("de", "2026-12-03", long)
+            .unwrap_err()
+            .to_string();
+        assert!(
+            message.contains("there is no `months.long` in `de`"),
+            "{message}"
+        );
+        assert_eq!(
+            render_date("2026-12-03T09:05:00", Some("[hour padding:none].[minute]")).unwrap(),
+            "9.05"
+        );
+        assert!(render_date("2026-12-03", Some("[year repr:long]")).is_err());
     }
 
     #[test]

@@ -1,4 +1,3 @@
-{% import "partials/i18n.html" as i18n -%}
 <!doctype html>
 <html lang="{{ page.lang }}">
 <head>
@@ -11,7 +10,7 @@
 {% include "tfw/head.html" %}{% block head %}{% endblock %}
 </head>
 <body>
-<a class="skip-link" href="#main">{{ i18n.t("skip", lang) }}</a>
+<a class="skip-link" href="#main">{{ t("skip") }}</a>
 {% include "partials/header.html" %}
 <main id="main">
 {% block main %}{% endblock %}

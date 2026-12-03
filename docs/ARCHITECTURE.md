@@ -635,7 +635,7 @@ Kurallar (`crates/tfw-site/src/config.rs`):
   - Zaten URL'ye uygun olmalıdır. Uygun değilse hata, uygun biçimi önerir (`Not OK` → `not-ok`).
   - `index.typ` içinde kullanılamaz; klasörün adı değiştirilmelidir.
 - **404 sayfası (5.5):** `content/404.typ` → `/404.html`, dil klasöründe `content/en/404.typ` → `/en/404.html` (sunucuların bilinmeyen adreste gösterdiği dosya). Bu sayfada `slug` hatadır; sayfa her zaman `noindex`'tir, site haritasına, koleksiyona ve JSON-LD'ye girmez.
-  - Varsayılan dilde 404 sayfası yoksa, `static/404.html` de yoksa ve `[build] not_found` açıksa gömülü `404.html` şablonuyla bir sayfa üretilir: başlık ve metin Türkçe (`tr`) ya da İngilizce, ana sayfaya bağlantı. Diğer diller için kendi `404.typ`'leri yazılır (dil bazında metinler 6.1'de).
+  - Bir dilin 404 sayfası yoksa (`content/404.typ`, `content/en/404.typ`), `static/`'te de yoksa (`static/404.html`, `static/en/404.html`) ve `[build] not_found` açıksa gömülü `404.html` şablonuyla o dilde bir sayfa üretilir (6.1d): başlık ve metin `not_found.title`, `not_found.text`, `not_found.home` sözcüklerinden; dilin ana sayfasına bağlantı. tfw'nin bu sözcükleri olmayan dillerde İngilizcesi kullanılır; site kendi `i18n/<dil>.toml`'unda verebilir.
   - Sayfa her adreste gösterileceği için bağlantıları kök göreli olmalıdır; tfw'nin ürettiği bütün bağlantılar zaten öyledir.
 - **Çakışma:** Aynı URL'yi alan sayfalar hata verir; hepsi listelenir (ör. `haberler.typ` ile `haberler/index.typ`, `a b.typ` ile `a-b.typ`).
 - **Klasör tarama:**
@@ -804,6 +804,7 @@ Kurallar:
 - `page`: `pages` öğelerinin alanlarına ek olarak `permalink` (tam URL), `canonical` (frontmatter'daki `canonical`'ın tam URL'si, yoksa `permalink`), `content` (gövde HTML'i), `seo` (Open Graph ve Twitter değerleri, 5.4b), `json_ld` (5.4c) ve `toc` (iç içe başlıklar: `level` (HTML düzeyi, `h2` → 2), `id`, `title`, `number`, `children`).
 - `pages`: Bütün sayfalar, Typst'teki `pages()` ile aynı biçimde (`url` bağlantıya hazırdır).
 - `lang`: Sayfanın dili.
+- `home` (6.1d): Sayfanın dilindeki ana sayfanın adresi (`/en/`); o dilin ana sayfası yoksa sitenin ana sayfası (`/`).
 - `page.translations` (6.1): Sayfanın diğer dillerdeki karşılıkları (`lang`, `url`, `title`). Liste, taksonomi ve terim sayfaları da birbirine bağlıdır: aynı adlı koleksiyonun, aynı taksonominin ve aynı `slug`'lı terimin diğer dillerdeki sayfası.
 - `page.alternates` (6.1): `hreflang` için sayfanın bütün dillerdeki tam adresi (`lang`, `url`): kendisi, dizine girebilen çevirileri ve `x-default`. Çevirisi yoksa, sayfa `noindex` ise ya da sayfalı listenin 2. ve sonraki sayfasıysa boştur. Gömülü `tfw/head.html` bunları `<link rel="alternate" hreflang>` olarak yazar.
 - `collections`: Sayfanın dilindeki koleksiyonlar, ada göre (`collections.haberler`), sıralı sayfalarıyla.
@@ -819,10 +820,27 @@ Kurallar:
 **Fonksiyonlar ve filtreler:**
 - `url("/yol/")`: `base_url`'in yolunu ekler; `url("/yol/", absolute=true)` tam URL verir.
 - `date` filtresi: Typst'in `display` biçimiyle çalışır (`[day].[month].[year]`); biçim verilmezse `[year]-[month]-[day]`.
-- Sonra gelecekler:
-  - `toc` (3.9).
-  - `asset()` (Faz 5).
-  - `t()` ve ay adları (6.1).
+  - `padding:none` baştaki sıfırı atar (`[day padding:none]` → `3`).
+  - `[month repr:long]` ve `[month repr:short]` ayın adını sayfanın dilinde verir (`months.long`, `months.short`; 6.1d).
+- `asset("css/main.css")`: `assets/`'teki dosyanın içerik özetli adresi.
+- `t("anahtar", ad=değer)` (6.1d): Arayüz sözcüğü, sayfanın dilinde; metindeki `{ad}` verilen değerle değişir. Bkz. **Arayüz sözcükleri**.
+
+**Arayüz sözcükleri** (6.1d, `i18n.rs`):
+
+- Sözcükler sitenin `i18n/<dil>.toml`'undan, sonra temanın `themes/<tema>/i18n/<dil>.toml`'undan, en son tfw'ye gömülü sözcüklerden (Türkçe, İngilizce) gelir; aynı anahtarda önce gelen kazanır.
+- Tablolar noktalı anahtara açılır: `[nav] next = "…"` → `t("nav.next")`. Değer metin ya da metin listesidir; başka türler hatadır.
+- `en-GB` gibi bir dil önce kendi dosyasına, sonra `en`'e bakar.
+- Gömülü şablonların sözcükleri (`not_found.*`) bulunamazsa İngilizcesi kullanılır. Öteki her eksik sözcük (ay adları dahil) derlemeyi durdurur ve hangi dosyaya ekleneceğini söyler: `there is no `next` in `de`; add it to `i18n/de.toml``.
+- `months.long` ve `months.short` on iki ay adından oluşan listelerdir; tfw Türkçe ve İngilizce adları içerir.
+- `i18n/` klasöründe yalnızca `<dil>.toml` dosyaları bulunur; diğerleri hatadır.
+- Dosyalar her derlemede okunur; `tfw dev` değişikliği hemen gösterir.
+
+```toml
+# themes/default/i18n/tr.toml
+next = "Sonraki"
+date = "[day padding:none] [month repr:long] [year]"   # {{ page.date | date(t("date")) }}
+count = "{n} yazı"                                      # {{ t("count", n=3) }}
+```
 
 ```jinja
 {% extends "base.html" %}
@@ -1165,3 +1183,4 @@ Her faz kendi içinde küçük adımlara bölünür (ayrıntı: `PLAN.md`). Her 
 | 0.23 | 03.12.2026 | Çeviriler (6.1a): `translation_key` ya da aynı kaynak yolu ile eşleşme, `page.translations`, `page.alternates`, `<head>`'de ve site haritasında `hreflang` |
 | 0.24 | 03.12.2026 | Sayfanın dili Typst'e `text.lang` ve `text.region` varsayılanı olarak verilir (6.1b) |
 | 0.25 | 03.12.2026 | Dil bazında ayarlar (6.1c): `[lang.<kod>]` ile `title` ve menüler; `site` her dilde kendi değerleriyle |
+| 0.26 | 03.12.2026 | Arayüz sözcükleri (6.1d): `i18n/<dil>.toml` (site, tema, gömülü), `t()`, `date` filtresinde ay adları ve `padding:none`, şablonlarda `home`; gömülü 404 her dilde |

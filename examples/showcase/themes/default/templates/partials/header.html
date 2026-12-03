@@ -1,8 +1,7 @@
-{% import "partials/i18n.html" as i18n -%}
 <header class="site-header">
 <div class="inner">
-<a class="site-title" href="{{ url('/' if lang == site.default_lang else '/' ~ lang ~ '/') }}">{{ site.title }}</a>
-{% if site.menus.main is defined %}<nav class="site-nav" aria-label="{{ i18n.t('menu', lang) }}">
+<a class="site-title" href="{{ home }}">{{ site.title }}</a>
+{% if site.menus.main is defined %}<nav class="site-nav" aria-label="{{ t('menu') }}">
 <ul>
 {% for item in site.menus.main %}<li><a href="{{ url(item.url) }}"{% if url(item.url) == page.url %} aria-current="page"{% endif %}>{{ item.title }}</a></li>
 {% endfor %}</ul>

@@ -1,10 +1,9 @@
 {#- The showcase replaces the theme's footer: a file in the site's
     `templates/` wins over the theme's. -#}
-{% import "partials/i18n.html" as i18n -%}
 <footer class="site-footer">
 <div class="inner">
-<p>© {{ site.author }} · {{ i18n.t("made_with", lang) }}</p>
-<nav aria-label="{{ i18n.t('feeds', lang) }}">
+<p>© {{ site.author }} · {{ t("made_with") }}</p>
+<nav aria-label="{{ t('feeds') }}">
 <ul>
 {% for feed in feeds %}{% if feed.format == "atom" %}<li><a href="{{ feed.url }}" type="{{ feed.type }}">{{ feed.title }}</a></li>
 {% endif %}{% endfor %}<li><a href="{{ url('/sitemap.xml') }}">sitemap.xml</a></li>

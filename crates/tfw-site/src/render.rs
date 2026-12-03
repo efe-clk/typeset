@@ -82,8 +82,8 @@ enum Kind<'a> {
     Collection(Option<&'a CompiledPage>, &'a Collection),
     Taxonomy(&'a Taxonomy),
     Term(&'a Taxonomy, &'a Term),
-    /// The built-in 404 page, when the site has none.
-    NotFound,
+    /// The built-in 404 page of a language, when the site has none.
+    NotFound(&'a str),
 }
 
 struct Job<'a> {
@@ -111,6 +111,9 @@ struct Shared {
     /// The name of each page with a title, generated ones included, by URL
     /// (relative to `base_url`), for breadcrumbs.
     names: HashMap<String, String>,
+    /// The home page of each language (relative to `base_url`): `/en/` if
+    /// there is one, else the site's `/`.
+    homes: HashMap<String, String>,
     /// The translations of each index entry.
     translations: Vec<Vec<Translation>>,
     /// The translations of generated pages, by URL (of the first page of
@@ -120,13 +123,13 @@ struct Shared {
 
 /// Renders every output page and makes the feeds and the redirects of
 /// aliases. `now` is the build time (`YYYY-MM-DDTHH:MM:SS`, UTC);
-/// `static_not_found`: whether `static/` has a `404.html`.
+/// `in_static`: whether `static/` has a file for a URL.
 pub(crate) fn render(
     config: &Config,
     templates: &Templates,
     compilation: &Compilation,
     now: &str,
-    static_not_found: bool,
+    in_static: &(dyn Fn(&str) -> bool + Sync),
 ) -> Rendering {
     let entries: Vec<Json> = compilation
         .index
@@ -194,6 +197,21 @@ pub(crate) fn render(
     let shared = Shared {
         names,
         generated_translations: generated_translations(compilation, config),
+        homes: config
+            .languages
+            .iter()
+            .map(|lang| {
+                let own = format!("/{lang}/");
+                let exists = compilation.pages.iter().any(|page| page.url == own)
+                    || compilation.collections.iter().any(|c| c.url == own);
+                let home = if lang != &config.default_lang && exists {
+                    own
+                } else {
+                    "/".to_owned()
+                };
+                (lang.clone(), home)
+            })
+            .collect(),
         translations: compilation
             .index
             .pages
@@ -270,18 +288,16 @@ pub(crate) fn render(
             }));
         }
     }
-    let not_found_url = format!("/{}", route::NOT_FOUND);
-    if config.build.not_found
-        && !static_not_found
-        && !compilation
-            .pages
-            .iter()
-            .any(|page| page.url == not_found_url)
-    {
-        jobs.push(Job {
-            kind: Kind::NotFound,
-            number: 1,
-        });
+    if config.build.not_found {
+        for lang in &config.languages {
+            let url = not_found_url(lang, config);
+            if !in_static(&url) && !compilation.pages.iter().any(|page| page.url == url) {
+                jobs.push(Job {
+                    kind: Kind::NotFound(lang),
+                    number: 1,
+                });
+            }
+        }
     }
 
     let positions: HashMap<&str, usize> = compilation
@@ -381,12 +397,18 @@ fn render_job(
             TERM_TEMPLATE,
             Some(term.name.clone()),
         ),
-        Kind::NotFound => (
+        Kind::NotFound(lang) => (
             PathBuf::from(format!("built-in {}", route::NOT_FOUND)),
-            config.default_lang.clone(),
-            format!("/{}", route::NOT_FOUND),
+            lang.to_owned(),
+            not_found_url(lang, config),
             NOT_FOUND_TEMPLATE,
-            Some(not_found_title(&config.default_lang).to_owned()),
+            Some(
+                templates
+                    .i18n()
+                    .text(lang, "not_found.title")
+                    .map_err(|message| format!("built-in {}: {message}", route::NOT_FOUND))?
+                    .to_owned(),
+            ),
         ),
     };
     // The page servers show for unknown addresses: never indexed.
@@ -457,7 +479,7 @@ fn render_job(
         Kind::Collection(_, c) => Some(&c.url),
         Kind::Taxonomy(t) => Some(&t.url),
         Kind::Term(_, term) => Some(&term.url),
-        Kind::Page(_) | Kind::NotFound => None,
+        Kind::Page(_) | Kind::NotFound(_) => None,
     };
     if let Some(found) = first_url.and_then(|url| shared.generated_translations.get(url)) {
         for t in found {
@@ -585,6 +607,7 @@ fn render_job(
             shared.taxonomies.get(&lang).cloned().unwrap_or_default(),
         ),
         ("feeds", Value::from(Serde(feeds))),
+        ("home", Value::from(href(&shared.homes[&lang]))),
         ("lang", Value::from(lang)),
         (ASSETS_VAR, shared.assets.clone()),
     ]);
@@ -622,7 +645,7 @@ fn render_job(
             );
             list = Some((&term.url, &term.pages, t.config.paginate));
         }
-        Kind::Page(_) | Kind::NotFound => {}
+        Kind::Page(_) | Kind::NotFound(_) => {}
     }
     if let Some((first, all, paginate)) = list {
         let total = collections::page_count(all.len(), paginate);
@@ -730,11 +753,12 @@ fn alternates(
     all
 }
 
-/// The title of the built-in 404 page.
-fn not_found_title(lang: &str) -> &'static str {
-    match lang.split('-').next() {
-        Some("tr") => "Sayfa bulunamadı",
-        _ => "Page not found",
+/// Where a language's 404 page is: `/404.html`, `/en/404.html`.
+fn not_found_url(lang: &str, config: &Config) -> String {
+    if lang == config.default_lang {
+        format!("/{}", route::NOT_FOUND)
+    } else {
+        format!("/{lang}/{}", route::NOT_FOUND)
     }
 }
 

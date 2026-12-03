@@ -254,14 +254,14 @@ impl Site {
     /// `robots.txt`.
     pub fn render(&self, compilation: &Compilation) -> Rendering {
         let static_dir = self.root.join(crate::output::STATIC_DIR);
-        let static_not_found = static_dir.join(route::NOT_FOUND).exists();
+        let in_static = |url: &str| static_dir.join(url.trim_start_matches('/')).is_file();
         let mut rendering = self.in_pool(|| {
             render::render(
                 &self.config,
                 &self.templates,
                 compilation,
                 &self.now,
-                static_not_found,
+                &in_static,
             )
         });
         let static_robots = static_dir.join(sitemap::ROBOTS).exists();

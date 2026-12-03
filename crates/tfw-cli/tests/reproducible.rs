@@ -74,6 +74,7 @@ fn the_blog_builds_the_same_every_time() {
             "_redirects.caddy",
             "categories/genel/index.html",
             "categories/index.html",
+            "en/404.html",
             "en/index.html",
             "en/news/hello/index.html",
             "en/news/index.html",

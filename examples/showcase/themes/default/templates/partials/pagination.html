@@ -1,9 +1,8 @@
-{% import "partials/i18n.html" as i18n -%}
-{% if paginator.total > 1 %}<nav class="pagination" aria-label="{{ i18n.t('pages', lang) }}">
+{% if paginator.total > 1 %}<nav class="pagination" aria-label="{{ t('pages') }}">
 <ol>
-{% if paginator.previous %}<li><a href="{{ paginator.previous }}" rel="prev">← {{ i18n.t("previous", lang) }}</a></li>
+{% if paginator.previous %}<li><a href="{{ paginator.previous }}" rel="prev">← {{ t("previous") }}</a></li>
 {% endif %}{% for url in paginator.urls %}<li><a href="{{ url }}"{% if loop.index == paginator.number %} aria-current="page"{% endif %}>{{ loop.index }}</a></li>
-{% endfor %}{% if paginator.next %}<li><a href="{{ paginator.next }}" rel="next">{{ i18n.t("next", lang) }} →</a></li>
+{% endfor %}{% if paginator.next %}<li><a href="{{ paginator.next }}" rel="next">{{ t("next") }} →</a></li>
 {% endif %}</ol>
 </nav>
 {% endif %}

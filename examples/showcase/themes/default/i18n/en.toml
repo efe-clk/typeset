@@ -1,0 +1,17 @@
+# The theme's words in English. A site replaces any of them in its own
+# `i18n/en.toml`.
+skip = "Skip to content"
+menu = "Main menu"
+by = "By"
+updated = "updated"
+contents = "Contents"
+tags = "Tags"
+pages = "Pages"
+previous = "Previous"
+next = "Next"
+feeds = "Feeds"
+also_in = "This page in other languages"
+made_with = "Made with tfw"
+terms_of = "With this term"
+# Dates: December 3, 2026.
+date = "[month repr:long] [day padding:none], [year]"
