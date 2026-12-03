@@ -87,5 +87,5 @@ Her adım bitince: `cargo build`, `cargo test`, `cargo clippy --all-targets -- -
 - [x] 6.2 Site içi arama (Pagefind) — kesin özellik
 - [x] 6.3 Open Graph görsellerinin Typst şablonundan üretimi
 - [x] 6.4 Matematik için MathML (SVG yedekli)
-- [ ] 6.5 Sayfaların PDF sürümleri — kesin özellik
+- [x] 6.5 Sayfaların PDF sürümleri — kesin özellik
 - [ ] 6.6 Hazır ikili sürümler (`cargo-dist`) ve `tfw` Docker imajı

@@ -6,6 +6,9 @@ title = "Sayfa bulunamadı"
 text = "Aradığınız sayfa yok ya da taşınmış."
 home = "Ana sayfaya dön"
 
+[pdf]
+link = "PDF olarak"
+
 [months]
 long = ["Ocak", "Şubat", "Mart", "Nisan", "Mayıs", "Haziran", "Temmuz",
   "Ağustos", "Eylül", "Ekim", "Kasım", "Aralık"]

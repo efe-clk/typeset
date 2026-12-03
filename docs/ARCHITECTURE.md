@@ -62,7 +62,7 @@
 - [FG-15] Çok dillilik: `content/<dil>/…` veya `sayfa.<dil>.typ`, `hreflang` etiketleri, çeviriler arası bağlantı, dil bazında koleksiyon ve feed, arayüz metinleri için `i18n/<dil>.toml`.
 - [FG-16] Site içi arama (kesin özellik; zamanlaması önemsiz, KS-7): derleme anında arama indeksi üretilir (Pagefind), JavaScript ile istemci tarafında çalışır.
 - [FG-17] Open Graph görselleri bir Typst şablonundan (`og.typ`) otomatik PNG olarak üretilir.
-- [FG-18] Her sayfanın PDF sürümü (Typst'in kendi PDF çıktısıyla) üretilir; `site.toml` ile açılıp kapatılır (kesin özellik; zamanlaması önemsiz, KS-7).
+- [FG-18] Her sayfanın PDF sürümü (Typst'in kendi PDF çıktısıyla, `typst-pdf`) üretilir; `site.toml` ile açılıp kapatılır, sayfa frontmatter'daki `pdf` ile ayrıca seçer (kesin özellik, 6.5'te geldi, KS-7). Sayfa, tfw'nin yazdığı küçük bir ana dosyaya `#include` edilir: belge bilgileri sayfadan, `page-link` ve kök bağlantıları tam adrese, düzen `templates/pdf.typ`'nin `template(body)` fonksiyonundan (yoksa `@tfw/web`'in `pdf-template`'i). Çıktı etiketli ve tekrarlanabilir; `.tfw/cache/pdf/`'de saklanır.
 - [FG-19] Bağlantı denetimi: iç bağlantılar ve `#etiket` hedefleri derlemede doğrulanır. Kırık bağlantı hata verir. Dış bağlantılar isteğe bağlı denetlenir (`tfw check --external`).
 
 **Araç**
@@ -220,7 +220,7 @@ flowchart TD
     - `rel="noopener"` eklenmez: yalnızca `target="_blank"` ile anlamlıdır ve modern tarayıcılar bunu zaten uygular; `tfw` `target` koymaz.
     - Sonra eklenenler: `srcset` ve görsel varyantları (5.1b), küçültme (`minify`, 5.1c, bitmiş sayfada), kırık iç bağlantı denetimi (3.10).
   - `templates.rs`: minijinja ortamı, tema + site katmanları, filtreler (`date`, `url`, `asset`, `t` (çeviri), `markdownify` yok).
-  - `feeds.rs` (5.2): Atom, RSS 2.0 ve JSON Feed; `sitemap.rs` (5.3): `sitemap.xml` ve `robots.txt` (kurallar §10.2'de). Üretilen dosyalar (`GeneratedFile`) sayfalarla birlikte çıktı planına girer. `seo.rs` (5.4): Open Graph, Twitter kartları, JSON-LD; `aliases.rs` (5.5): yönlendirme sayfaları ve `_redirects.caddy`; gömülü `404.html` şablonu (5.5). `search.rs` (6.2): Pagefind arama indeksi. `og.rs` (6.3): Open Graph görselleri. Sonra gelecek üretici: `pdf`.
+  - `feeds.rs` (5.2): Atom, RSS 2.0 ve JSON Feed; `sitemap.rs` (5.3): `sitemap.xml` ve `robots.txt` (kurallar §10.2'de). Üretilen dosyalar (`GeneratedFile`) sayfalarla birlikte çıktı planına girer. `seo.rs` (5.4): Open Graph, Twitter kartları, JSON-LD; `aliases.rs` (5.5): yönlendirme sayfaları ve `_redirects.caddy`; gömülü `404.html` şablonu (5.5). `search.rs` (6.2): Pagefind arama indeksi. `og.rs` (6.3): Open Graph görselleri. `pdf.rs` (6.5): sayfaların PDF sürümleri; `math.rs` (6.4): matematik fontu ve stili.
   - `cache.rs`: `.tfw/cache/` (§8.2).
 - **Bağımlılıklar:** `tfw-typst`, `tfw-html`, `tfw-assets`, `minijinja`, `rayon`.
 - **Değiştirilebilirlik:** Geçişler ve üreteçler, kod içinde düzen için trait arkasında durur; bu bir iç yapıdır, dışarıya eklenti arayüzü olarak açılmaz (KR-11). Şablon motoru `trait Renderer` arkasındadır.
@@ -1217,3 +1217,4 @@ Her faz kendi içinde küçük adımlara bölünür (ayrıntı: `PLAN.md`). Her 
 | 0.29 | 03.12.2026 | Depo SHA-256'dan SHA-1'e çevrildi (Coolify yalnızca 40 haneli commit kimliği tanıyor); yayın notları güncellendi |
 | 0.30 | 03.12.2026 | Open Graph görselleri (6.3): `og.typ` (site, tema, gömülü), `@tfw/web` verisiyle sayfa düzeninde dizilip `typst-render` ile 1200 × 630 PNG; `/og/` altında özetli adlar, `.tfw/cache/og/` önbelleği; derleme döngüsü çıktı tipine göre genel |
 | 0.31 | 03.12.2026 | MathML (6.4): denklemler Typst'in matematik IR'ından MathML Core'a; çevrilemeyen denklem SVG'ye düşer; `[build] math`; New Computer Modern Math WOFF2 ve stil dosyası yalnızca matematik içeren sayfalarda (`page.math`); KR-6 kabul edildi |
+| 0.32 | 04.12.2026 | PDF sürümleri (6.5): `typst-pdf`; sayfa tfw'nin yazdığı ana dosyaya `#include` edilir, `templates/pdf.typ` (`template(body)`) ya da `@tfw/web`'in `pdf-template`'i; `page-link`'ler tam adres; frontmatter `pdf`; `page.pdf`; `/yazilar/ilk/ilk.pdf`; Open Graph ve PDF önbelleği ortak kayıt biçimi |

@@ -25,6 +25,7 @@ tfw build --root examples/showcase   # dist/ klasörüne
 | 404 sayfası | `content/404.typ` |
 | Sayfalama, beslemeler, etiket, kategori, özel taksonomi (`series`) | `site.toml`, `content/yazilar/_collection.toml` |
 | Temayı ezen şablon ve CSS | `templates/partials/footer.html`, `assets/css/_site.css` |
+| Paylaşım görselleri ve PDF sürümleri (Typst şablonlarıyla) | `site.toml` (`og_images`, `pdf`), `themes/default/templates/og.typ`, `themes/default/templates/pdf.typ` |
 | Olduğu gibi kopyalanan dosyalar | `static/` |
 
 ## Tema

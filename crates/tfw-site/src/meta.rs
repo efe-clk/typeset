@@ -29,6 +29,8 @@ pub struct PageMeta {
     /// Where the page really lives, if not here: a site path (`/x/`) or an
     /// absolute http(s) URL.
     pub canonical: Option<String>,
+    /// Whether the page gets a PDF version, if it says (`pdf`).
+    pub pdf: Option<bool>,
     pub aliases: Vec<String>,
     /// The page's own authors (`author`), trimmed; empty if it names none.
     pub authors: Vec<String>,
@@ -74,6 +76,7 @@ impl PageMeta {
             translation_key: text("translation_key"),
             image: text("image"),
             canonical: text("canonical"),
+            pdf: frontmatter.get("pdf").and_then(Value::as_bool),
             aliases: match frontmatter.get("aliases") {
                 Some(value) => text_list("aliases", value)?,
                 None => Vec::new(),

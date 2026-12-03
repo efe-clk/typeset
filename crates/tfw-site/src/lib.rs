@@ -20,6 +20,7 @@ pub mod meta;
 pub mod og;
 pub mod output;
 pub mod passes;
+pub mod pdf;
 pub mod render;
 pub mod route;
 pub mod search;

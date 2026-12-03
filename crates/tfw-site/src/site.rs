@@ -132,6 +132,9 @@ pub struct CompiledPage {
     /// The full URL of the page's preview image (frontmatter `image`, else
     /// `[seo] image`), if any.
     pub image: Option<String>,
+    /// Where its PDF version is published, relative to `base_url`, if it
+    /// has one ([`crate::pdf`]).
+    pub pdf: Option<String>,
 }
 
 /// A file pages use (an image), as it is published.
@@ -552,28 +555,36 @@ impl Site {
         // Open Graph images of pages without their own.
         let og_started = Instant::now();
         let mut og_images: HashMap<PathBuf, String> = HashMap::new();
+        let want_pdf = pages
+            .iter()
+            .any(|page| crate::pdf::wanted(&page.source, &page.meta, config));
+        // What `@tfw/web` gives Open Graph and PDF templates about a page.
+        let all = (config.build.og_images || want_pdf)
+            .then(|| data::index(&index.pages, &groups, &terms, config));
+        let entries: HashMap<&str, &IndexEntry> = index
+            .pages
+            .iter()
+            .map(|entry| (entry.path.as_str(), entry))
+            .collect();
+        let site_data = |page: &CompiledPage| SiteData {
+            site: sites[page.source.lang.as_str()].clone(),
+            page: entries
+                .get(slash_path(&page.source.path).as_str())
+                .map_or_else(
+                    || "{}".into(),
+                    |entry| data::entry(entry, config).to_string().into(),
+                ),
+            index: all.clone().unwrap_or_default(),
+            lang: Some(page.source.lang.clone()),
+        };
         if config.build.og_images {
             let template = crate::og::template(&self.root, config);
-            let all = data::index(&index.pages, &groups, &terms, config);
-            let entries: HashMap<&str, &IndexEntry> = index
-                .pages
-                .iter()
-                .map(|entry| (entry.path.as_str(), entry))
-                .collect();
             let made: Vec<_> = pages
                 .par_iter()
                 .filter(|page| page.meta.image.is_none() && !route::is_not_found(&page.source))
                 .map(|page| {
                     let path = slash_path(&page.source.path);
-                    let data = SiteData {
-                        site: sites[page.source.lang.as_str()].clone(),
-                        page: entries.get(path.as_str()).map_or_else(
-                            || "{}".into(),
-                            |entry| data::entry(entry, config).to_string().into(),
-                        ),
-                        index: all.clone(),
-                        lang: Some(page.source.lang.clone()),
-                    };
+                    let data = site_data(page);
                     let image =
                         crate::og::image(&self.env, template.as_deref(), cache, &page.url, &data);
                     (path, page.source.path.clone(), image)
@@ -621,7 +632,7 @@ impl Site {
         if config.build.og_images
             && let Some(cache) = cache
         {
-            cache.og_prune();
+            cache.made_prune(crate::cache::Made::OgImage);
         }
         let og_time = og_started.elapsed();
 
@@ -682,22 +693,100 @@ impl Site {
         for (page, reason) in &excluded_pages {
             hrefs.insert(page.source.path.clone(), Err(reason.describe()));
         }
+        // `page-link` targets per page, as full URLs, for PDFs.
+        let mut page_links: Vec<Vec<(String, String)>> = Vec::with_capacity(pages.len());
         for page in &mut pages {
-            for message in links::resolve(&mut page.page.body, &page.source.path, &hrefs) {
+            let mut resolved = Vec::new();
+            for message in links::resolve(
+                &mut page.page.body,
+                &page.source.path,
+                &hrefs,
+                &mut resolved,
+            ) {
                 errors.push(Diagnostic::error(format!(
                     "{}: {message}",
                     slash_path(&page.source.path)
                 )));
             }
             page.toc = passes::toc(&page.page.body);
+            resolved.sort();
+            resolved.dedup();
+            page_links.push(
+                resolved
+                    .into_iter()
+                    .filter_map(|(target, href)| {
+                        let url = config.base_url.join(&href).ok()?;
+                        Some((target, url.to_string()))
+                    })
+                    .collect(),
+            );
         }
-        phases.push((
-            "index, URLs and links",
-            started.elapsed() - images_time - og_time,
-        ));
+        let links_time = started.elapsed() - images_time - og_time;
+
+        // PDF versions of pages.
+        let pdf_started = Instant::now();
+        if want_pdf {
+            let template = crate::pdf::template(&self.root, config);
+            let made: Vec<_> = pages
+                .par_iter()
+                .zip(&page_links)
+                .enumerate()
+                .filter(|(_, (page, _))| crate::pdf::wanted(&page.source, &page.meta, config))
+                .map(|(i, (page, links))| {
+                    let data = site_data(page);
+                    let url = crate::pdf::url(&page.url);
+                    let input = crate::pdf::Input {
+                        source: &page.source.path,
+                        url: &page.url,
+                        data: &data,
+                        links,
+                    };
+                    let pdf =
+                        crate::pdf::make(&self.env, template.as_deref(), cache, config, &input);
+                    (i, url, pdf)
+                })
+                .collect();
+            let mut reported = HashSet::new();
+            for (i, url, pdf) in made {
+                let path = slash_path(&pages[i].source.path);
+                match pdf {
+                    Ok(pdf) => {
+                        warnings.extend(pdf.warnings.into_iter().filter(|warning| {
+                            reported.insert((warning.message.clone(), warning.location.clone()))
+                        }));
+                        if assets.contains_key(&url) {
+                            errors.push(Diagnostic::error(format!(
+                                "{path}: the PDF would be published at `{url}`, \
+                                 where another file is"
+                            )));
+                            continue;
+                        }
+                        assets.insert(url.clone(), (pdf.data, Vec::new()));
+                        pages[i].pdf = Some(url);
+                    }
+                    // A broken template fails every page the same way.
+                    Err(failures) => {
+                        for mut error in failures {
+                            if reported.insert((error.message.clone(), error.location.clone())) {
+                                error.message = format!("PDF of {path}: {}", error.message);
+                                errors.push(error);
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        if let Some(cache) = cache {
+            cache.made_prune(crate::cache::Made::Pdf);
+        }
+        let pdf_time = pdf_started.elapsed();
+        phases.push(("index, URLs and links", links_time));
         phases.push(("images", images_time));
         if config.build.og_images {
             phases.push(("open graph images", og_time));
+        }
+        if want_pdf {
+            phases.push(("pdf", pdf_time));
         }
 
         Compilation {
@@ -916,6 +1005,7 @@ impl Site {
                 page,
                 toc: Vec::new(),
                 image: None,
+                pdf: None,
             }),
             warnings,
             read_index,

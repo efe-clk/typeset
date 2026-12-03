@@ -15,12 +15,14 @@ const PREFIX: &str = "tfw-page:";
 
 /// Rewrites the page links in `nodes`, from the page at `page_path`.
 /// `hrefs` maps source paths (relative to the site root) to link targets,
-/// or to why the page is not published. Returns a message for each link to a
-/// page that does not exist or is not published.
+/// or to why the page is not published. Each link rewritten is added to
+/// `resolved`: its `href` before (`tfw-page:first.typ`) and after. Returns a
+/// message for each link to a page that does not exist or is not published.
 pub(crate) fn resolve(
     nodes: &mut [Node],
     page_path: &Path,
     hrefs: &HashMap<PathBuf, Result<String, &str>>,
+    resolved: &mut Vec<(String, String)>,
 ) -> Vec<String> {
     let mut errors = Vec::new();
     for node in nodes {
@@ -44,6 +46,7 @@ pub(crate) fn resolve(
                         Some(fragment) => format!("{href}#{fragment}"),
                         None => href.clone(),
                     };
+                    resolved.push((format!("{PREFIX}{target}"), href.clone()));
                     element.set_attr(AttrName::new("href").expect("valid name"), href);
                 }
                 Some(Err(reason)) => errors.push(format!(
@@ -57,7 +60,12 @@ pub(crate) fn resolve(
                 )),
             }
         }
-        errors.extend(resolve(element.child_nodes_mut(), page_path, hrefs));
+        errors.extend(resolve(
+            element.child_nodes_mut(),
+            page_path,
+            hrefs,
+            resolved,
+        ));
     }
     errors
 }

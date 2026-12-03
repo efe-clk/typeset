@@ -3,6 +3,7 @@
 <article>
 {% if page.title %}<h1>{{ page.title }}</h1>
 {% endif %}{% if page.date %}<p><time datetime="{{ page.date }}">{{ page.date | date }}</time></p>
+{% endif %}{% if page.pdf %}<p class="pdf"><a href="{{ page.pdf }}" type="application/pdf">{{ t("pdf.link") }}</a></p>
 {% endif %}{{ page.content }}
 </article>
 {% endblock %}

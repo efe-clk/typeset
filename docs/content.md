@@ -1,6 +1,6 @@
 # İçerik yazmak
 
-Her sayfa bir Typst dosyasıdır. Typst'te bildiğiniz her şey çalışır; `tfw` sonucu PDF yerine anlamlı HTML'e çevirir. Görünüş (yazı tipi, renk, boşluklar) Typst'ten değil temanın CSS'inden gelir; bu yüzden `#set text(size: ...)` gibi biçim ayarları web sayfasını değiştirmez.
+Her sayfa bir Typst dosyasıdır. Typst'te bildiğiniz her şey çalışır; `tfw` sonucu PDF yerine anlamlı HTML'e çevirir. Görünüş (yazı tipi, renk, boşluklar) Typst'ten değil temanın CSS'inden gelir; bu yüzden `#set text(size: ...)` gibi biçim ayarları web sayfasını değiştirmez; sayfanın [PDF sürümünde](templates.md#pdf-sürümleri-pdftyp) ise geçerlidir.
 
 ## Bir sayfanın yapısı
 
@@ -59,6 +59,7 @@ Bölüm başlıkları `=` ile yazılır.
 | `image` | metin | Paylaşım kartı görseli: sayfaya göre dosya (`kapak.jpg`), site yolu (`/images/kart.png`) ya da tam adres |
 | `canonical` | metin | Asıl adres; yazı önce başka yerde yayınlandıysa onun adresi |
 | `noindex` | `true`/`false` | Arama motorları dizine eklemesin; site haritasından da çıkar |
+| `pdf` | `true`/`false` | Bu sayfanın PDF sürümü olsun mu; yazılmazsa `[build] pdf` geçerlidir ([Şablonlar](templates.md#pdf-sürümleri-pdftyp)) |
 | `aliases` | metin ya da metin dizisi | Eski adresler: oradan buraya yönlendirilir (ör. `"/eski/yazi/"`) |
 | `lang` | metin | Sayfanın dili (çok dilli sitede; aşağıda) |
 | `translation_key` | metin | Aynı yazının farklı dillerdeki sürümlerini birbirine bağlar |

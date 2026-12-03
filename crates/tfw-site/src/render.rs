@@ -533,6 +533,11 @@ fn render_job(
     let content = source
         .map(|page| tfw_html::serialize(&page.page.body))
         .unwrap_or_default();
+    // `page.pdf`: the URL of the page's PDF version, if it has one.
+    fields.insert(
+        "pdf".into(),
+        Value::from(source.and_then(|page| page.pdf.as_deref()).map(href)),
+    );
     // `page.math`: the math stylesheet and font, if the page has MathML.
     let math = crate::math::has_math(&content);
     fields.insert(

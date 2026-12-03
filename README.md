@@ -18,6 +18,7 @@ tfw build                   # yayına hazır site: dist/
   - Open Graph, Twitter kartları ve JSON-LD.
   - 404 sayfası; eski adreslerden yönlendirme.
   - Görsellerin küçük sürümleri ve AVIF'i; küçültülmüş HTML ve CSS; içerik özetli dosya adları.
+  - Her sayfanın PDF sürümü, Typst'in kendi dizgisiyle; paylaşım görselleri bir Typst şablonundan; site içi arama.
 - **Yazarken rahatlık:**
   - `tfw dev`: kaydettiğiniz anda tarayıcı yenilenir, hatalar sayfanın üstünde gösterilir.
   - Kırık bağlantılar ve erişilebilirlik sorunları (eksik `alt`, atlanan başlık düzeyi) her derlemede raporlanır.

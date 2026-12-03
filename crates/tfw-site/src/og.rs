@@ -19,7 +19,7 @@ use std::sync::Arc;
 
 use tfw_typst::{Diagnostic, Environment, SiteData, content_hash};
 
-use crate::cache::Cache;
+use crate::cache::{Cache, Made};
 use crate::config::Config;
 use crate::templates::{TEMPLATES_DIR, THEMES_DIR};
 
@@ -61,7 +61,9 @@ pub(crate) fn image(
 ) -> Result<OgImage, Vec<Diagnostic>> {
     let key = cache_key(template, data);
     let index = content_hash(data.index.as_bytes());
-    if let Some((png, warnings)) = cache.and_then(|cache| cache.og_get(&key, &index)) {
+    if let Some((png, warnings)) =
+        cache.and_then(|cache| cache.made_get(Made::OgImage, &key, &index))
+    {
         return Ok(OgImage {
             url: url(page_url, &png),
             png: png.into(),
@@ -74,7 +76,8 @@ pub(crate) fn image(
         && !rendered.used_today
     {
         let index = rendered.read_index.then_some(index.as_str());
-        cache.og_put(
+        cache.made_put(
+            Made::OgImage,
             &key,
             &rendered.dependencies,
             index,

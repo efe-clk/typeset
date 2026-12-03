@@ -121,7 +121,7 @@ series = {}
 | `search` | `true` | Site içi arama: arama indeksi `/pagefind/` altına yazılır, şablonlar arama kutusunu gösterebilir ([Şablonlar](templates.md#site-içi-arama)) |
 | `math` | `"mathml"` | Denklemler nasıl yazılır: `"mathml"` tarayıcının kendi matematik dili MathML (metin seçilebilir, ekran okuyucular okur, yazı boyutuyla büyür; matematik içeren sayfalar `tfw`'nin matematik fontunu yükler), `"svg"` her denklem bir çizim ([İçerik](content.md#matematik)) |
 | `og_images` | `false` | Kendi `image`'ı olmayan her sayfanın paylaşım görseli bir Typst şablonundan (`og.typ`) çizilir ([Şablonlar](templates.md#paylaşım-görselleri-ogtyp)) |
-| `pdf` | | Faz 6'da gelecek PDF sürümlerinin ayarı; şimdilik etkisi yok |
+| `pdf` | `false` | Her sayfanın PDF sürümü, Typst'in kendi PDF çıktısıyla sayfanın yanına yazılır (`/yazilar/ilk/ilk.pdf`). Sayfa frontmatter'da `pdf: true`/`false` ile ayrıca seçebilir ([Şablonlar](templates.md#pdf-sürümleri-pdftyp)) |
 
 ## `[images]`
 

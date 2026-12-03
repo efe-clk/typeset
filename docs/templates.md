@@ -85,7 +85,7 @@ Böylece `tfw`'ye eklenen yeni SEO özellikleri temanıza kendiliğinden gelir.
 | Ad | İçinde ne var |
 |---|---|
 | `site` | `title`, `author`, `base_url`, `default_lang`, `languages`, `menus`, `extra`, `taxonomies`; `title` ve `menus` sayfanın dilindekilerdir |
-| `page` | `title`, `url`, `permalink` (tam adres), `date`, `updated`, `summary`, `authors`, `lang`, `terms` ve `term_links` (taksonomiye göre: `page.term_links.tags` → `name`, `url`), `translation_key`, `translations` (öteki dillerdeki sürümler: `lang`, `url`, `title`), `alternates` (`hreflang` için bütün diller), `frontmatter` (serbest alanlar dahil), `content` (sayfanın HTML'i), `toc` (başlıklar), `canonical`, `seo`, `json_ld`, `math` (sayfada MathML varsa matematik fontunun ve stilinin adresi: `font`, `css`; `tfw/head.html` bunları yükler) |
+| `page` | `title`, `url`, `permalink` (tam adres), `date`, `updated`, `summary`, `authors`, `lang`, `terms` ve `term_links` (taksonomiye göre: `page.term_links.tags` → `name`, `url`), `translation_key`, `translations` (öteki dillerdeki sürümler: `lang`, `url`, `title`), `alternates` (`hreflang` için bütün diller), `frontmatter` (serbest alanlar dahil), `content` (sayfanın HTML'i), `toc` (başlıklar), `canonical`, `seo`, `json_ld`, `pdf` (sayfanın PDF sürümünün adresi; yoksa boş), `math` (sayfada MathML varsa matematik fontunun ve stilinin adresi: `font`, `css`; `tfw/head.html` bunları yükler) |
 | `pages` | Bütün sayfalar (her biri `page` gibi; `content` hariç) |
 | `lang` | Sayfanın dili |
 | `home` | Sayfanın dilindeki ana sayfanın adresi (`/en/`); o dilin ana sayfası yoksa `/` |
@@ -170,6 +170,41 @@ og_images = true
   Şablon dosya da okuyabilir: `image("../assets/images/logo.svg")`, `read(...)`. `default` temasının `templates/og.typ` dosyası etiketleri ve tarihi de gösteren tam bir örnektir.
 - **Nereye yazılır:** `/og/` altına, sayfanın adresiyle ve içeriğe göre bir özetle: `/og/yazilar/matematik.03088be430.png`. Görsel değişince adı da değişir; sunucular dosyayı uzun süre saklayabilir.
 - **Hız:** Görseller `.tfw/cache/og/`'de saklanır. Bir görsel yalnızca sayfanın bilgileri, site ayarları ya da şablonun okuduğu bir dosya değişince yeniden çizilir.
+
+## PDF sürümleri: `pdf.typ`
+
+Her sayfanın PDF'i, Typst'in kendi PDF çıktısıyla üretilebilir. Web sayfası temanın CSS'iyle görünür; PDF ise Typst'in dizgisiyle: sayfanın `#set text(...)`, `#set page(...)` gibi ayarları PDF'te geçerlidir. `site.toml`'da açın:
+
+```toml
+[build]
+pdf = true
+```
+
+- **Hangi sayfalar:** 404 sayfaları dışındaki her sayfa. Bir sayfa frontmatter'da `pdf: false` ile çıkabilir; `[build] pdf` kapalıyken `pdf: true` yazan sayfa yine PDF alır. Liste ve etiket sayfalarının PDF'i yoktur.
+- **Nereye yazılır:** sayfanın yanına, adresinin son parçasıyla: `/yazilar/ilk/` → `/yazilar/ilk/ilk.pdf`, ana sayfa → `/index.pdf`. Şablonlar adresi `page.pdf` ile bulur; tfw'nin kendi `page.html`'i "PDF olarak" bağlantısını gösterir (sözcük: `t("pdf.link")`):
+
+  ```jinja
+  {% if page.pdf %}<a href="{{ page.pdf }}" type="application/pdf">{{ t("pdf.link") }}</a>{% endif %}
+  ```
+
+- **Düzen:** Önce sitenin `templates/pdf.typ` dosyasına, sonra temanın `templates/pdf.typ` dosyasına bakılır. İkisi de yoksa tfw'nin kendi düzeni kullanılır: A4, başlık, tarih, özet, sayfa numaraları. `pdf.typ` sayfayı saran bir `template(body)` fonksiyonu tanımlar (Typst şablonlarının bilinen biçimi); sayfanın bilgilerini `@tfw/web` ile okur:
+
+  ```typst
+  #import "@tfw/web:0.1.0" as tfw
+
+  #let template(body) = {
+    set page(paper: "a5", numbering: "1")
+    set text(font: "New Computer Modern", size: 10pt)
+    text(size: 18pt, weight: "bold", tfw.page().title)
+    body
+  }
+  ```
+
+  tfw'nin düzeninden başlamak için `tfw.pdf-template(body)` çağırın; `default` temasının `templates/pdf.typ` dosyası bunu yapar ve başlıklara temanın rengini verir.
+- **Bağlantılar:** `page-link`'ler ve `/` ile başlayan bağlantılar PDF'te tam adres olur (`https://ornek.com/hakkinda/`). Yayınlanmayan bir sayfaya giden bağlantının yalnızca metni kalır.
+- **Belge bilgileri:** PDF'in başlığı, yazarları, anahtar sözcükleri (sayfanın terimleri) ve tarihi sayfadan gelir. PDF etiketlidir (ekran okuyucular için yapısı vardır) ve aynı sayfa her derlemede aynı dosyayı verir.
+- **Web'e özel işaretler:** `class`, `raw-html`, `as-svg` gibi `@tfw/web` işaretleri PDF'te yalnızca içerikleriyle görünür; `raw-html`'in HTML'i PDF'e girmez.
+- **Hız:** PDF'ler `.tfw/cache/pdf/`'de saklanır. Bir PDF yalnızca sayfa, site ayarları, sayfanın ya da şablonun okuduğu bir dosya değişince yeniden üretilir.
 
 ## CSS ve tasarım dosyaları: `assets/`
 
