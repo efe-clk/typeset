@@ -294,7 +294,14 @@ impl<'a> PageWorld<'a> {
     /// project root (absolute, or relative to the root).
     pub(crate) fn new(env: &'a Environment, path: &Path, data: &'a SiteData) -> Option<Self> {
         let absolute = env.root().join(path);
-        let vpath = VirtualPath::virtualize(env.root(), &absolute).ok()?;
+        // The root is canonical; the path may name it another way (a
+        // symbolic link, or a Windows short name like `RUNNER~1`).
+        let vpath = VirtualPath::virtualize(env.root(), &absolute)
+            .ok()
+            .or_else(|| {
+                let real = std::fs::canonicalize(&absolute).ok()?;
+                VirtualPath::virtualize(env.root(), &real).ok()
+            })?;
         let main = RootedPath::new(VirtualRoot::Project, vpath).intern();
         Some(Self {
             env,

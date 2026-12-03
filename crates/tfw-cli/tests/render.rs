@@ -24,6 +24,32 @@ fn renders_html_to_stdout() {
     );
 }
 
+/// The file named through a symbolic link to the root: still inside it
+/// (like Windows' short names, `C:\Users\RUNNER~1`, of a long path).
+#[cfg(unix)]
+#[test]
+fn a_file_through_a_symbolic_link_is_inside_the_root() {
+    let dir = tempfile::tempdir().unwrap();
+    fs::write(dir.path().join("a.typ"), "Hi").unwrap();
+    let links = tempfile::tempdir().unwrap();
+    let link = links.path().join("site");
+    std::os::unix::fs::symlink(dir.path(), &link).unwrap();
+    let file = link.join("a.typ");
+    let out = tfw(
+        links.path(),
+        &[
+            "render",
+            file.to_str().unwrap(),
+            "--root",
+            link.to_str().unwrap(),
+            "--offline",
+        ],
+    );
+    let stderr = String::from_utf8(out.stderr).unwrap();
+    assert_eq!(out.status.code(), Some(0), "{stderr}");
+    assert_eq!(String::from_utf8(out.stdout).unwrap(), "<p>Hi</p>\n");
+}
+
 #[test]
 fn compile_error_exits_with_1_and_points_at_the_source() {
     let dir = tempfile::tempdir().unwrap();

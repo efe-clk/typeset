@@ -39,7 +39,7 @@ fn routes(root: &Path, config: &Config) -> Vec<(String, String, String)> {
         .map(|source| {
             let path = source.path.strip_prefix("content").unwrap();
             (
-                path.to_str().unwrap().to_owned(),
+                tfw_site::site::slash_path(path),
                 source.lang.clone(),
                 url(source, None, config).unwrap(),
             )
@@ -141,7 +141,7 @@ fn a_single_language_site_has_no_language_rules() {
 
 #[test]
 fn problems_are_all_reported() {
-    let dir = site(&["en/x.de.typ", "!!!.typ", "ok.typ", "???/y.typ"]);
+    let dir = site(&["en/x.de.typ", "!!!.typ", "ok.typ", "---/y.typ"]);
     let config = config("languages = [\"en\", \"de\"]");
     let errors: Vec<String> = discover(dir.path(), &config)
         .unwrap_err()
@@ -152,7 +152,7 @@ fn problems_are_all_reported() {
         errors,
         [
             "content/!!!.typ: `!!!` has no letters or digits to make a URL from",
-            "content/???/y.typ: `???` has no letters or digits to make a URL from",
+            "content/---/y.typ: `---` has no letters or digits to make a URL from",
             "content/en/x.de.typ: the file name says `de`, but it is in the `en` language folder",
         ]
     );
