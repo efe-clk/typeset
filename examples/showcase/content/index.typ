@@ -34,7 +34,7 @@ Bu site *tfw* ile Typst dosyalarından üretildi. Her sayfa bir özelliği göst
   #grid(
     columns: 3,
     [*Typst öğeleri* \ Başlıklar, listeler, tablolar, dipnotlar, kaynakça.],
-    [*Matematik ve çizim* \ Denklemler ve şekiller erişilebilir SVG olarak.],
+    [*Matematik ve çizim* \ Denklemler MathML, şekiller erişilebilir SVG olarak.],
     [*Site motoru* \ Koleksiyonlar, etiketler, sayfalama, beslemeler.],
   )
 ]

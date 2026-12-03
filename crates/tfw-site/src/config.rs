@@ -151,6 +151,19 @@ pub struct Build {
     /// Write a built-in `404.html`, unless `content/404.typ` or
     /// `static/404.html` exists.
     pub not_found: bool,
+    /// How equations are shown.
+    pub math: Math,
+}
+
+/// How equations are shown: `[build] math`.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum Math {
+    /// MathML, with SVG for what MathML cannot show.
+    #[default]
+    Mathml,
+    /// Always SVG.
+    Svg,
 }
 
 impl Default for Build {
@@ -165,6 +178,7 @@ impl Default for Build {
             sitemap: true,
             robots: true,
             not_found: true,
+            math: Math::default(),
         }
     }
 }

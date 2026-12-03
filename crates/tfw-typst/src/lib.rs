@@ -25,7 +25,9 @@ pub use packages::{PackageOptions, UsedPackage};
 /// The Typst version `tfw` compiles with (the pinned `typst-*` crates).
 pub const TYPST_VERSION: &str = "0.15.1";
 
-pub use world::{Environment, EnvironmentError, EnvironmentOptions, FontSummary, SiteData};
+pub use world::{
+    Environment, EnvironmentError, EnvironmentOptions, FontSummary, MathOutput, SiteData,
+};
 
 #[cfg(test)]
 mod tests {

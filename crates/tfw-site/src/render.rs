@@ -54,6 +54,9 @@ pub struct RenderedPage {
     /// Whether the page belongs in the search index: a compiled page in
     /// the sitemap, not a 404 page.
     pub search: bool,
+    /// Whether the page has MathML and loads tfw's math files
+    /// ([`crate::math`]).
+    pub math: bool,
 }
 
 /// The result of rendering the compiled site.
@@ -65,7 +68,8 @@ pub struct Rendering {
     /// Generated files: feeds ([`crate::feeds`]), the sitemap and
     /// `robots.txt` ([`crate::sitemap`]).
     pub files: Vec<GeneratedFile>,
-    /// Generated binary files: the search index ([`crate::search`]).
+    /// Generated binary files: the search index ([`crate::search`]) and
+    /// the math files ([`crate::math`]).
     pub assets: Vec<SiteAsset>,
     /// How long building the search index took.
     pub search_time: std::time::Duration,
@@ -529,6 +533,15 @@ fn render_job(
     let content = source
         .map(|page| tfw_html::serialize(&page.page.body))
         .unwrap_or_default();
+    // `page.math`: the math stylesheet and font, if the page has MathML.
+    let math = crate::math::has_math(&content);
+    fields.insert(
+        "math".into(),
+        Value::from(Serde(math.then(|| {
+            let files = &*crate::math::FILES;
+            json!({ "css": href(&files.css_url), "font": href(&files.font_url) })
+        }))),
+    );
     fields.insert("content".into(), Value::from_safe_string(content));
     let toc = source.map(|page| page.toc.as_slice()).unwrap_or_default();
     fields.insert("toc".into(), Value::from(Serde(toc)));
@@ -690,6 +703,7 @@ fn render_job(
             lastmod,
             alternates,
             search: sitemap && !not_found && matches!(job.kind, Kind::Page(_)),
+            math,
             html: if config.build.minify {
                 tfw_html::minify(&html)
             } else {

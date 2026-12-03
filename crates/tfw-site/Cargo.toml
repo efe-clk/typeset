@@ -25,6 +25,7 @@ ureq.workspace = true
 thiserror.workspace = true
 toml.workspace = true
 url.workspace = true
+unicode-normalization.workspace = true
 pagefind.workspace = true
 # pagefind needs `io-util` but does not ask for it without its `serve` feature.
 tokio = { workspace = true, features = ["io-util"] }

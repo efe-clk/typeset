@@ -15,6 +15,7 @@ pub mod external;
 pub mod feeds;
 pub mod i18n;
 mod links;
+pub mod math;
 pub mod meta;
 pub mod og;
 pub mod output;

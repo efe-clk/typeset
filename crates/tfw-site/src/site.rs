@@ -218,6 +218,10 @@ impl Site {
         env_options.system_fonts = options.system_fonts;
         env_options.packages.online = !options.offline;
         env_options.now = options.now;
+        env_options.math = match config.build.math {
+            crate::config::Math::Mathml => tfw_typst::MathOutput::MathMl,
+            crate::config::Math::Svg => tfw_typst::MathOutput::Svg,
+        };
         let env = Environment::new(&env_options).map_err(LoadError::Environment)?;
         let templates = Templates::load(root, &config).map_err(LoadError::Templates)?;
         Ok(Self {
@@ -267,10 +271,13 @@ impl Site {
         if self.config.build.search {
             let started = Instant::now();
             match crate::search::index(&self.config, &rendering.pages) {
-                Ok(files) => rendering.assets = files,
+                Ok(files) => rendering.assets.extend(files),
                 Err(message) => rendering.errors.push(Diagnostic::error(message)),
             }
             rendering.search_time = started.elapsed();
+        }
+        if rendering.pages.iter().any(|page| page.math) {
+            rendering.assets.extend(crate::math::FILES.assets());
         }
         let static_robots = static_dir.join(sitemap::ROBOTS).exists();
         rendering.files.extend(sitemap::generate(

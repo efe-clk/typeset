@@ -66,11 +66,19 @@ fn the_blog_builds_the_same_every_time() {
     let serial = build(&dir.path().join("serial"), &["-j", "1"]);
     let again = build(&dir.path().join("again"), &["-j", "3"]);
 
-    // The search index has content hashes in its names: only its entry.
+    // The search index and the math files have content hashes in their
+    // names: only the search entry is listed.
+    let math: Vec<&str> = first
+        .keys()
+        .map(String::as_str)
+        .filter(|name| name.starts_with("assets/tfw/math."))
+        .collect();
+    assert_eq!(math.len(), 2, "{math:?}");
     let names: Vec<&str> = first
         .keys()
         .map(String::as_str)
         .filter(|name| !name.starts_with("pagefind/") || *name == "pagefind/pagefind-entry.json")
+        .filter(|name| !name.starts_with("assets/tfw/"))
         .collect();
     assert_eq!(
         names,

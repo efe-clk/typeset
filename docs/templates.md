@@ -67,7 +67,7 @@ Böylece temanın tek bir dosyasını değiştirmek için aynı adla `templates/
 
 ### Kendi `base.html`'iniz
 
-`<head>`'in SEO bölümünü (açıklama, kanonik adres, Open Graph, Twitter, JSON-LD, besleme bağlantıları, `hreflang`) `tfw` yazar. Kendi `base.html`'inizde bunu içeri alın:
+`<head>`'in SEO bölümünü (açıklama, kanonik adres, Open Graph, Twitter, JSON-LD, besleme bağlantıları, `hreflang`) ve matematik içeren sayfalarda matematik fontunu `tfw` yazar. Kendi `base.html`'inizde bunu içeri alın:
 
 ```jinja
 <head>
@@ -85,7 +85,7 @@ Böylece `tfw`'ye eklenen yeni SEO özellikleri temanıza kendiliğinden gelir.
 | Ad | İçinde ne var |
 |---|---|
 | `site` | `title`, `author`, `base_url`, `default_lang`, `languages`, `menus`, `extra`, `taxonomies`; `title` ve `menus` sayfanın dilindekilerdir |
-| `page` | `title`, `url`, `permalink` (tam adres), `date`, `updated`, `summary`, `authors`, `lang`, `terms` ve `term_links` (taksonomiye göre: `page.term_links.tags` → `name`, `url`), `translation_key`, `translations` (öteki dillerdeki sürümler: `lang`, `url`, `title`), `alternates` (`hreflang` için bütün diller), `frontmatter` (serbest alanlar dahil), `content` (sayfanın HTML'i), `toc` (başlıklar), `canonical`, `seo`, `json_ld` |
+| `page` | `title`, `url`, `permalink` (tam adres), `date`, `updated`, `summary`, `authors`, `lang`, `terms` ve `term_links` (taksonomiye göre: `page.term_links.tags` → `name`, `url`), `translation_key`, `translations` (öteki dillerdeki sürümler: `lang`, `url`, `title`), `alternates` (`hreflang` için bütün diller), `frontmatter` (serbest alanlar dahil), `content` (sayfanın HTML'i), `toc` (başlıklar), `canonical`, `seo`, `json_ld`, `math` (sayfada MathML varsa matematik fontunun ve stilinin adresi: `font`, `css`; `tfw/head.html` bunları yükler) |
 | `pages` | Bütün sayfalar (her biri `page` gibi; `content` hariç) |
 | `lang` | Sayfanın dili |
 | `home` | Sayfanın dilindeki ana sayfanın adresi (`/en/`); o dilin ana sayfası yoksa `/` |

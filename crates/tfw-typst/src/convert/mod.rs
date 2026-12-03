@@ -8,6 +8,7 @@
 //! - `inline.rs`: text and inline-level elements
 //! - `biblio.rs`: citations and bibliographies
 //! - `block.rs`: block-level elements
+//! - `mathml.rs`: equations as MathML
 //! - `media.rs`: images and figures
 //! - `refs.rs`: anchors, internal links, footnotes, outlines
 //! - `svg.rs`: the SVG fallback for math and drawings
@@ -17,6 +18,7 @@ mod biblio;
 mod block;
 mod inline;
 mod marks;
+mod mathml;
 mod media;
 mod refs;
 mod svg;
@@ -39,11 +41,12 @@ use typst_library::text::SmartQuoter;
 use crate::engine::WebDocument;
 
 /// Converts a whole document.
-pub(crate) fn document(
+pub(crate) fn document<const MATHML: bool>(
     engine: &mut Engine<'_>,
     content: &Content,
     styles: StyleChain<'_>,
-) -> SourceResult<WebDocument> {
+    mathml: bool,
+) -> SourceResult<WebDocument<MATHML>> {
     // Mark the external styles as "outside" so that document-level set rules
     // are valid, like `typst-html` does.
     let styles = styles.to_map().outside();
@@ -74,6 +77,7 @@ pub(crate) fn document(
         figures: 0,
         citations: 0,
         inline: false,
+        mathml,
     };
     let mut nodes = converter.pairs(&mut locator, &pairs)?;
     if let Some(section) = converter.footnote_section(&mut locator, styles)? {
@@ -120,6 +124,8 @@ struct Converter<'a, 'e> {
     /// Whether output currently goes into a line of text (a paragraph or a
     /// box) rather than between blocks.
     inline: bool,
+    /// Whether equations become MathML (else SVG).
+    mathml: bool,
 }
 
 impl Converter<'_, '_> {

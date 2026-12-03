@@ -11,7 +11,7 @@ tfw build                   # yayına hazır site: dist/
 
 ## Ne yapar?
 
-- **Typst'ten anlamlı HTML:** başlıklar, listeler, tablolar, şekiller, dipnotlar, alıntılar, kaynakça ve içindekiler HTML'in kendi öğelerine çevrilir. Matematik ve çizimler sayfaya SVG olarak gömülür.
+- **Typst'ten anlamlı HTML:** başlıklar, listeler, tablolar, şekiller, dipnotlar, alıntılar, kaynakça ve içindekiler HTML'in kendi öğelerine çevrilir. Matematik MathML olarak yazılır (Typst'in matematik fontuyla); çizimler sayfaya SVG olarak gömülür.
 - **Site düzeni klasörlerden gelir:** `content/yazilar/ilk.typ` → `/yazilar/ilk/`. Koleksiyonlar (blog, haberler) sıralanır ve sayfalanır; etiketler, kategoriler ve kendi taksonomileriniz kendi sayfalarını alır.
 - **Yayına hazır çıktı:**
   - Atom, RSS ve JSON beslemeleri; `sitemap.xml`, `robots.txt`.

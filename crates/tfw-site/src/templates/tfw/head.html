@@ -18,4 +18,6 @@
 {% if page.seo.twitter_site %}<meta name="twitter:site" content="{{ page.seo.twitter_site }}">
 {% endif %}{% if page.json_ld %}<script type="application/ld+json">{{ page.json_ld }}</script>
 {% endif %}{% for feed in feeds %}<link rel="alternate" type="{{ feed.type }}" title="{{ feed.title }}" href="{{ feed.url }}">
-{% endfor %}
+{% endfor %}{% if page.math %}<link rel="preload" href="{{ page.math.font }}" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="{{ page.math.css }}">
+{% endif %}

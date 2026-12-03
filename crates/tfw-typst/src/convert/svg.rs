@@ -107,7 +107,8 @@ impl Converter<'_, '_> {
     }
 
     /// An equation: `<span class="math">` (inline) or `<div class="math">`
-    /// (block) around the SVG. The number of a numbered block equation is
+    /// (block) around its MathML, or the SVG if MathML is off or cannot show
+    /// it. The number of a numbered block equation is
     /// HTML text after the SVG. The text alternative is the `alt` text or the
     /// equation's plain text.
     pub(super) fn equation(
@@ -121,18 +122,37 @@ impl Converter<'_, '_> {
             None => elem.body.plain_text().to_string(),
         };
         let block = elem.block.get(styles);
-        // Counting happens through introspection, so laying out a copy without
-        // numbering only leaves out the drawn number.
-        let mut unnumbered = elem.clone();
-        unnumbered.numbering.set(None);
-        let Some(svg) = self.svg(locator, &unnumbered.pack(), styles, Some(&label), !block)? else {
-            return Ok(None);
+        let mathml = match self.mathml {
+            true => self.mathml(elem, styles, block)?,
+            false => None,
+        };
+        let shown = match mathml {
+            // MathML is read aloud by itself; an `alt` text replaces that.
+            Some(mut math) => {
+                if let Some(alt) = elem.alt.get_ref(styles) {
+                    math = math.attr("aria-label", alt.to_string());
+                }
+                math
+            }
+            None => {
+                // Counting happens through introspection, so laying out a copy
+                // without numbering only leaves out the drawn number.
+                let mut unnumbered = elem.clone();
+                unnumbered.numbering.set(None);
+                let svg = self.svg(locator, &unnumbered.pack(), styles, Some(&label), !block)?;
+                let Some(svg) = svg else {
+                    return Ok(None);
+                };
+                svg
+            }
         };
         if !block {
-            return Ok(Some(Element::new("span").attr("class", "math").child(svg)));
+            return Ok(Some(
+                Element::new("span").attr("class", "math").child(shown),
+            ));
         }
 
-        let mut div = Element::new("div").attr("class", "math").child(svg);
+        let mut div = Element::new("div").attr("class", "math").child(shown);
         if let Some(numbering) = elem.numbering.get_ref(styles)
             && let Some(location) = elem.location()
         {

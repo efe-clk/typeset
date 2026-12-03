@@ -119,6 +119,7 @@ series = {}
 | `robots` | `true` | `robots.txt` üretilir (`static/robots.txt` yoksa; site alt yoldaysa üretilmez, çünkü tarayıcılar onu yalnızca alan adının kökünde okur) |
 | `not_found` | `true` | Bir dilin 404 sayfası yoksa (`content/404.typ`, `static/404.html`; diğer dillerde `content/en/404.typ`…) o dilde sade bir 404 sayfası üretilir |
 | `search` | `true` | Site içi arama: arama indeksi `/pagefind/` altına yazılır, şablonlar arama kutusunu gösterebilir ([Şablonlar](templates.md#site-içi-arama)) |
+| `math` | `"mathml"` | Denklemler nasıl yazılır: `"mathml"` tarayıcının kendi matematik dili MathML (metin seçilebilir, ekran okuyucular okur, yazı boyutuyla büyür; matematik içeren sayfalar `tfw`'nin matematik fontunu yükler), `"svg"` her denklem bir çizim ([İçerik](content.md#matematik)) |
 | `og_images` | `false` | Kendi `image`'ı olmayan her sayfanın paylaşım görseli bir Typst şablonundan (`og.typ`) çizilir ([Şablonlar](templates.md#paylaşım-görselleri-ogtyp)) |
 | `pdf` | | Faz 6'da gelecek PDF sürümlerinin ayarı; şimdilik etkisi yok |
 

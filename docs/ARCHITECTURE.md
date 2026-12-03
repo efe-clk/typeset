@@ -43,7 +43,7 @@
 **İçerik ve dönüşüm**
 
 - [FG-1] `.typ` dosyası; başlık, paragraf, vurgu, liste, tanım listesi, bağlantı, çapraz referans, kod (inline/blok), tablo, figür, görsel, alıntı, dipnot, içindekiler ve yatay çizgi için semantik HTML'e çevrilir (eşleme tablosu §10.5).
-- [FG-2] Matematik ve HTML karşılığı olmayan elemanlar inline SVG'ye çevrilir. İleride matematik için MathML üretilir, SVG yedek olarak kalır (KR-6).
+- [FG-2] Matematik MathML'e (Core), HTML karşılığı olmayan elemanlar inline SVG'ye çevrilir; MathML'e çevrilemeyen denklem SVG'ye düşer (KR-6).
 - [FG-3] Kod blokları CSS sınıflarıyla renklendirilir (inline renk yok). Typst'in desteklediği tüm diller desteklenir.
 - [FG-4] Frontmatter `#metadata((...))<frontmatter>` ile okunur. Alanlar: `title`, `date`, `updated`, `summary`, `draft`, `tags`, `categories`, `template`, `slug`, `aliases`, `weight`, `lang`, `translation_key`, `image`, `noindex` ve serbest alanlar.
 - [FG-5] Typst tarafından site verisine erişim: bir sayfa, `@tfw/web` sanal paketiyle koleksiyonları listeleyebilir, başka sayfaya güvenli bağlantı verebilir, site ayarlarını okuyabilir (KR-8).
@@ -906,7 +906,7 @@ count = "{n} yazı"                                      # {{ t("count", n=3) }}
 | `line` (yatay, tam genişlik, bloklar arasında) | `<hr>` | `line(length: 100%)`; diğer çizgiler → SVG |
 | `box`, `block`, `align`, `pad`, `h`, `v` | Sarmalayıcı yok; gövde işlenir (blok sarmalayıcıda satır içi içerik `<p>` olur); `h` → tek boşluk, `v` → hiçbir şey | Görsel düzen CSS'in işi (KR-5) |
 | `columns` | `<div class="columns" data-count="N">` + gövde | Sütunları tema CSS'i kurar; küçük ekranda tek sütun olabilir |
-| `math.equation` | `<span class="math">`/`<div class="math">` + SVG; numaralı denklemde numara HTML metni: `<span class="equation-number">`; ileride MathML | KR-6. Satır içi SVG `vertical-align` ile taban çizgisine oturur; `alt` yoksa `aria-label` denklemin düz metni |
+| `math.equation` | `<span class="math">`/`<div class="math">` + `<math>` (MathML Core; `[build] math = "svg"` ya da çevrilemeyen yapıda SVG); numaralı denklemde numara HTML metni: `<span class="equation-number">` | KR-6. MathML Typst'in matematik IR'ından (`resolve_equation`) yazılır; operatör sözlüğü `typst-assets`. `alt` MathML'de `aria-label` olur; SVG'de `alt` yoksa `aria-label` denklemin düz metni |
 | Çizim (`rect`, `square`, `circle`, `ellipse`, `line`, `curve`, `polygon`), `place`, `stack`, `rotate`, `scale`, `skew`, `move`, `repeat`, `layout` | inline SVG; bloklar arasında `<div class="frame">` içinde | Uyarı yok. Siyah (`#000000`) `currentColor` olur (koyu tema). Görünür bir şey yoksa (`hide`) çıktı yok. Yüzdeli boyutlar PDF'teki gibi sayfanın yazı alanı genişliğine göre çözülür (`set page` dikkate alınır) |
 | Bilinmeyen eleman | inline SVG + uyarı | `pagebreak`, `colbreak` sessizce atlanır |
 | `divider` / `title` | `<hr>` / `<h1>` | |
@@ -938,7 +938,7 @@ count = "{n} yazı"                                      # {{ t("count", n=3) }}
 | KR-3 | Typst sürümünü tam sabitleme ve tek crate'te izolasyon | Kabul edildi |
 | KR-4 | İki geçişli, paralel, artımlı derleme | Önerildi |
 | KR-5 | Semantik HTML; görsel stil CSS'ten | Önerildi |
-| KR-6 | Matematik: önce SVG, sonra MathML (+ SVG yedek) | Önerildi |
+| KR-6 | Matematik: MathML (+ SVG yedek), Typst'in matematik fontuyla | Kabul edildi (6.4) |
 | KR-7 | Şablon motoru: minijinja | Kabul edildi |
 | KR-8 | Typst tarafı API: sanal `@tfw/web` paketi, etiket tabanlı işaretleme | Kabul edildi |
 | KR-9 | Dev sunucu: axum + SSE | Kabul edildi |
@@ -1012,7 +1012,7 @@ count = "{n} yazı"                                      # {{ t("count", n=3) }}
 
 ### KR-6: Matematik gösterimi
 
-- **Durum:** Önerildi
+- **Durum:** Kabul edildi (A: 2. faz, B: 6.4)
 - **Bağlam:** FG-2, FOG-6, V-3.
 
 | Seçenek | Kararlılık | Uzun ömür | Esneklik | Karmaşıklık | Maliyet | Ekip yetkinliği |
@@ -1022,7 +1022,11 @@ count = "{n} yazı"                                      # {{ t("count", n=3) }}
 | C: KaTeX/MathJax (JS) | Yüksek | Orta | Düşük (Typst sözdizimi değil) | Orta | JS yükü | Kolay |
 
 - **Karar ve gerekçe:** Önce A (doğru ve Typst ile birebir aynı görünüm), sonra B (erişilebilirlik, metin seçimi, küçük boyut). MathML'e çevrilemeyen yapı A'ya düşer. C reddedildi: Typst matematiğini TeX'e çevirmek kayıplı.
-- **Sonuçlar:** İlk sürümlerde formüller seçilemez ama `aria-label` ile okunabilir.
+- **Sonuçlar:** İlk sürümlerde formüller seçilemez ama `aria-label` ile okunabilir. 6.4'ten beri varsayılan B'dir:
+  - MathML, Typst'in yerleşimden önceki matematik IR'ından (`typst_library::math::ir`) yazılır; böylece italik harfler, operatör aralıkları, `limits` ve matris boşlukları Typst'in kararlarıdır. Operatör biçimleri ve aralıkları için `typst-assets`'in MathML operatör sözlüğü kullanılır.
+  - Tarayıcıların çoğu sistemde iyi bir matematik fontu yoktur. `tfw`, Typst'in fontu New Computer Modern Math'i (GUST Font License, dağıtımı serbest) değiştirmeden WOFF2 olarak gömer ve küçük bir stil dosyasıyla `/assets/tfw/` altında yayımlar; yalnızca MathML içeren sayfalar yükler (`page.math`). Kurallar `:where()` ile sıfır özgüllüktedir; tema her kuralı ezebilir.
+  - Çevrilemeyen yapılar (`cancel`, `box`, eğik kesir, matematik içinde Typst öğeleri) denklemin tamamını SVG'ye düşürür; denklem içinde karışık çıktı yoktur.
+  - `[build] math = "svg"` eski davranışı (A) seçer.
 
 ### KR-7: Şablon motoru
 
@@ -1212,3 +1216,4 @@ Her faz kendi içinde küçük adımlara bölünür (ayrıntı: `PLAN.md`). Her 
 | 0.28 | 03.12.2026 | Site içi arama (6.2): Pagefind kütüphane olarak, `/pagefind/` altında dil başına indeks, `tfw/search.html` (Component UI), `data-pagefind-body`; CSP'de `'wasm-unsafe-eval'`, arama dosyaları için önbellek kuralı; `deny.toml`'da BlueOak-1.0.0 |
 | 0.29 | 03.12.2026 | Depo SHA-256'dan SHA-1'e çevrildi (Coolify yalnızca 40 haneli commit kimliği tanıyor); yayın notları güncellendi |
 | 0.30 | 03.12.2026 | Open Graph görselleri (6.3): `og.typ` (site, tema, gömülü), `@tfw/web` verisiyle sayfa düzeninde dizilip `typst-render` ile 1200 × 630 PNG; `/og/` altında özetli adlar, `.tfw/cache/og/` önbelleği; derleme döngüsü çıktı tipine göre genel |
+| 0.31 | 03.12.2026 | MathML (6.4): denklemler Typst'in matematik IR'ından MathML Core'a; çevrilemeyen denklem SVG'ye düşer; `[build] math`; New Computer Modern Math WOFF2 ve stil dosyası yalnızca matematik içeren sayfalarda (`page.math`); KR-6 kabul edildi |

@@ -40,6 +40,19 @@ pub struct EnvironmentOptions {
     /// Fixed current time as a Unix timestamp (e.g. from `SOURCE_DATE_EPOCH`)
     /// for reproducible builds. `None` uses the system clock.
     pub now: Option<i64>,
+    /// How equations are shown.
+    pub math: MathOutput,
+}
+
+/// How equations are shown on pages.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+pub enum MathOutput {
+    /// MathML: text that can be selected, read aloud and zoomed. Equations
+    /// MathML cannot show (a cancel line, a box inside math) become SVG.
+    #[default]
+    MathMl,
+    /// Always SVG, laid out exactly like in the PDF (for old browsers).
+    Svg,
 }
 
 impl EnvironmentOptions {
@@ -52,6 +65,7 @@ impl EnvironmentOptions {
             system_fonts: false,
             packages: PackageOptions::standard(&root),
             now: None,
+            math: MathOutput::default(),
             root,
         }
     }
@@ -84,6 +98,7 @@ pub struct Environment {
     fingerprint: String,
     font_summary: FontSummary,
     package_options: PackageOptions,
+    math: MathOutput,
 }
 
 /// Which fonts an [`Environment`] has, for `tfw doctor`.
@@ -146,6 +161,7 @@ impl Environment {
             fingerprint: fingerprint(options),
             font_summary: summary,
             package_options: options.packages.clone(),
+            math: options.math,
         })
     }
 
@@ -164,6 +180,11 @@ impl Environment {
     /// Which fonts pages can use.
     pub fn fonts(&self) -> &FontSummary {
         &self.font_summary
+    }
+
+    /// How equations are shown.
+    pub fn math(&self) -> MathOutput {
+        self.math
     }
 
     /// Where packages are looked up.
@@ -221,6 +242,7 @@ fn fingerprint(options: &EnvironmentOptions) -> String {
         add(&exe);
     }
     add(&format!("system fonts: {}", options.system_fonts));
+    add(&format!("math: {:?}", options.math));
     for dir in &options.font_dirs {
         let mut files = Vec::new();
         list_files(dir, &mut files);

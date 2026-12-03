@@ -27,7 +27,7 @@ use typst_syntax::{Span, VirtualPath};
 use typst_utils::Protected;
 
 use crate::diag::{self, Compiled, Diagnostic, Page};
-use crate::world::{Environment, PageWorld, SiteData};
+use crate::world::{Environment, MathOutput, PageWorld, SiteData};
 
 impl Environment {
     /// Compiles one page. `path` is relative to the project root (or absolute
@@ -51,20 +51,22 @@ impl Environment {
                 used_today: false,
             };
         };
-        let Warned { output, warnings } = compile(&world, data.lang.as_deref());
+        let lang = data.lang.as_deref();
+        let Warned { output, warnings } = match self.math() {
+            MathOutput::MathMl => {
+                compile::<true>(&world, lang).map(|r| r.map(WebDocument::into_page))
+            }
+            MathOutput::Svg => {
+                compile::<false>(&world, lang).map(|r| r.map(WebDocument::into_page))
+            }
+        };
         let dependencies = if output.is_ok() {
             world.dependencies()
         } else {
             Vec::new()
         };
         Compiled {
-            output: output
-                .map(|doc| Page {
-                    body: doc.nodes,
-                    assets: doc.assets,
-                    frontmatter: doc.frontmatter,
-                })
-                .map_err(|errors| diag::convert(&world, errors)),
+            output: output.map_err(|errors| diag::convert(&world, errors)),
             warnings: diag::convert(&world, warnings),
             read_index: world.read_index(),
             dependencies,
@@ -74,8 +76,10 @@ impl Environment {
     }
 }
 
-/// The result of converting a Typst document to HTML.
-pub(crate) struct WebDocument {
+/// The result of converting a Typst document to HTML. With `MATHML`,
+/// equations become MathML (SVG where MathML cannot show them); without it,
+/// always SVG.
+pub(crate) struct WebDocument<const MATHML: bool> {
     pub(crate) nodes: Vec<tfw_html::Node>,
     pub(crate) assets: Vec<diag::Asset>,
     pub(crate) frontmatter: serde_json::Map<String, serde_json::Value>,
@@ -84,7 +88,16 @@ pub(crate) struct WebDocument {
     introspector: ElementIntrospector<()>,
 }
 
-impl WebDocument {
+impl<const MATHML: bool> WebDocument<MATHML> {
+    /// The page: the HTML, its files and its frontmatter.
+    fn into_page(self) -> Page {
+        Page {
+            body: self.nodes,
+            assets: self.assets,
+            frontmatter: self.frontmatter,
+        }
+    }
+
     pub(crate) fn new(
         nodes: Vec<tfw_html::Node>,
         assets: Vec<diag::Asset>,
@@ -101,7 +114,7 @@ impl WebDocument {
     }
 }
 
-impl Output for WebDocument {
+impl<const MATHML: bool> Output for WebDocument<MATHML> {
     fn target() -> Target {
         Target::Html
     }
@@ -111,7 +124,7 @@ impl Output for WebDocument {
         content: &Content,
         styles: StyleChain<'_>,
     ) -> SourceResult<Self> {
-        crate::convert::document(engine, content, styles)
+        crate::convert::document(engine, content, styles, MATHML)
     }
 
     fn introspector(&self) -> &dyn Introspector {
@@ -122,9 +135,12 @@ impl Output for WebDocument {
 /// Compiles the world's main file. `lang`, a language code like `tr` or
 /// `en-US`, is the default of `text.lang` and `text.region`, so that quotes
 /// and other language rules follow the page's language.
-pub(crate) fn compile(world: &dyn World, lang: Option<&str>) -> Warned<SourceResult<WebDocument>> {
+pub(crate) fn compile<const MATHML: bool>(
+    world: &dyn World,
+    lang: Option<&str>,
+) -> Warned<SourceResult<WebDocument<MATHML>>> {
     let mut sink = Sink::new();
-    let output = compile_impl::<WebDocument>(
+    let output = compile_impl::<WebDocument<MATHML>>(
         world.track(),
         Traced::default().track(),
         &mut sink,
@@ -252,7 +268,7 @@ fn deduplicate(mut diags: EcoVec<SourceDiagnostic>) -> EcoVec<SourceDiagnostic> 
     diags
 }
 
-impl Introspector for WebDocument {
+impl<const MATHML: bool> Introspector for WebDocument<MATHML> {
     fn query(&self, selector: &Selector) -> EcoVec<Content> {
         self.introspector.query(selector)
     }

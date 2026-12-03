@@ -4597,6 +4597,7 @@ dependencies = [
  "thiserror 2.0.21",
  "tokio",
  "toml 1.2.3+spec-1.1.0",
+ "unicode-normalization",
  "ureq",
  "url",
 ]
@@ -4618,6 +4619,7 @@ dependencies = [
  "tfw-html",
  "thiserror 2.0.21",
  "two-face",
+ "typst-assets",
  "typst-eval",
  "typst-kit",
  "typst-layout",
@@ -4627,6 +4629,7 @@ dependencies = [
  "typst-svg",
  "typst-syntax",
  "typst-utils",
+ "unicode-math-class",
  "ureq",
 ]
 

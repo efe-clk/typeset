@@ -13,6 +13,7 @@ use std::collections::HashMap;
 
 use serde::Serialize;
 use tfw_html::{AttrName, Element, Node};
+use unicode_normalization::UnicodeNormalization;
 
 /// Where a file a page uses is published, relative to `base_url`: its path in
 /// the project, without `content/` for files in the content folder
@@ -248,7 +249,8 @@ fn insert(list: &mut Vec<TocEntry>, entry: TocEntry) {
 }
 
 /// The text of a heading; its `<span class="heading-number">` goes into
-/// `number`, and an SVG (math) counts with its text alternative.
+/// `number`. Math counts with its text alternative (`alt`); MathML without
+/// one with its text, styled letters made plain (`𝑥` → `x`).
 fn heading_text(nodes: &[Node], title: &mut String, number: &mut Option<String>) {
     for node in nodes {
         match node {
@@ -260,6 +262,15 @@ fn heading_text(nodes: &[Node], title: &mut String, number: &mut Option<String>)
             }
             Node::Element(element) if element.tag().as_str() == "svg" => {
                 title.push_str(element.get_attr("aria-label").unwrap_or_default());
+            }
+            Node::Element(element) if element.tag().as_str() == "math" => {
+                if let Some(label) = element.get_attr("aria-label") {
+                    title.push_str(label);
+                } else {
+                    let mut text = String::new();
+                    heading_text(element.child_nodes(), &mut text, &mut None);
+                    title.extend(text.nfkc());
+                }
             }
             Node::Element(element) => heading_text(element.child_nodes(), title, number),
             Node::Raw(_) => {}

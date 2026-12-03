@@ -31,10 +31,12 @@ designed or built in this repo; only a generic example site lives here.
 
 - Do **not** depend on or call `typst` (the facade) or `typst-html` (`typst-realize` pulls `typst-html`
   in transitively only to recognise `HtmlElem`; that path never runs for us). Use `typst-library`, `typst-syntax`,
-  `typst-eval`, `typst-realize`, `typst-layout`, `typst-svg`, `typst-render` (PNG), `typst-kit` directly.
+  `typst-eval`, `typst-realize`, `typst-layout`, `typst-svg`, `typst-render` (PNG), `typst-kit`,
+  `typst-assets` (MathML operator dictionary) directly.
 - HTML comes from our own converter, which walks realized content. Realization uses our own
   `Routines` table with no HTML native rules, so semantic elements survive realization.
-- Unsupported elements and math fall back to `layout_frame` + `typst-svg` (inline SVG).
+- Math becomes MathML Core, written from Typst's math IR (`convert/mathml.rs`). Unsupported elements,
+  and equations MathML cannot express, fall back to `layout_frame` + `typst-svg` (inline SVG).
 - All `typst-*` crates are pinned with `=x.y.z` (currently `=0.15.1`). Upgrades are deliberate,
   separate changes. Only `tfw-typst` may depend on `typst-*`; no Typst type leaks out of it.
 - **No plugin system.** `tfw` is one comprehensive program: every feature is built in and toggled
