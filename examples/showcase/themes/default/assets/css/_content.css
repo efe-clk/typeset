@@ -1,0 +1,210 @@
+/* What tfw writes for Typst elements (see the element table in the docs). */
+
+.lead {
+  font-size: 1.2rem;
+  color: var(--muted);
+}
+
+blockquote {
+  margin: 1.5rem 0;
+  padding: 0.25rem 1.25rem;
+  border-left: 4px solid var(--border);
+  color: var(--muted);
+}
+
+figure {
+  margin: 2rem 0;
+}
+
+figcaption {
+  color: var(--muted);
+  font-size: 0.95rem;
+  margin-top: 0.5rem;
+  text-align: center;
+}
+
+figure.quote figcaption {
+  text-align: right;
+}
+
+picture img,
+figure img {
+  display: block;
+  margin-inline: auto;
+  border-radius: var(--radius);
+}
+
+table {
+  width: 100%;
+  border-collapse: collapse;
+  margin: 1.5rem 0;
+  font-variant-numeric: tabular-nums;
+}
+
+th,
+td {
+  padding: 0.5rem 0.75rem;
+  border: 1px solid var(--border);
+  text-align: left;
+  vertical-align: top;
+}
+
+thead th,
+tfoot td,
+tfoot th {
+  background: var(--bg-soft);
+}
+
+li > p {
+  margin: 0.25rem 0;
+}
+
+dt {
+  font-weight: 600;
+}
+
+dd {
+  margin: 0 0 0.75rem 1.5rem;
+}
+
+.underline {
+  text-decoration: underline;
+}
+
+.overline {
+  text-decoration: overline;
+}
+
+.smallcaps {
+  font-variant-caps: small-caps;
+}
+
+.smallcaps.all {
+  font-variant-caps: all-small-caps;
+}
+
+.heading-number {
+  color: var(--muted);
+  margin-right: 0.4em;
+}
+
+/* Footnotes: Typst numbers them, so the list's own numbers are hidden. */
+.footnotes {
+  margin-top: 3rem;
+  padding-top: 1rem;
+  border-top: 1px solid var(--border);
+  font-size: 0.95rem;
+}
+
+.footnotes ol {
+  list-style: none;
+  padding-left: 0;
+}
+
+/* Table of contents, from Typst's `outline` and from templates. */
+nav.toc {
+  background: var(--bg-soft);
+  border-radius: var(--radius);
+  padding: 1rem 1.25rem;
+  margin: 1.5rem 0;
+}
+
+nav.toc ol {
+  list-style: none;
+  padding-left: 1rem;
+  margin: 0.25rem 0;
+}
+
+nav.toc > ol {
+  padding-left: 0;
+}
+
+nav.toc .prefix {
+  color: var(--muted);
+}
+
+.bibliography ul {
+  list-style: none;
+  padding-left: 0;
+}
+
+.bibliography li {
+  margin-bottom: 0.75rem;
+}
+
+/* Math and other content tfw draws as SVG. */
+.math svg {
+  vertical-align: middle;
+}
+
+div.math {
+  overflow-x: auto;
+  text-align: center;
+  margin: 1.5rem 0;
+}
+
+.equation-number {
+  float: right;
+  color: var(--muted);
+}
+
+.frame {
+  margin: 1.5rem 0;
+  text-align: center;
+  overflow-x: auto;
+}
+
+/* Typst's grid and columns: laid out here, never by inline styles. */
+.grid {
+  display: grid;
+  gap: 1rem;
+  margin: 1.5rem 0;
+}
+
+.grid[data-columns="2"] {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.grid[data-columns="3"] {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.grid[data-columns="4"] {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+
+.grid [data-colspan="2"] {
+  grid-column: span 2;
+}
+
+.grid [data-colspan="3"] {
+  grid-column: span 3;
+}
+
+.columns > :first-child {
+  margin-top: 0;
+}
+
+.columns[data-count="2"] {
+  columns: 2;
+  column-gap: 2rem;
+}
+
+.columns[data-count="3"] {
+  columns: 3;
+  column-gap: 2rem;
+}
+
+@media (max-width: 40rem) {
+  .grid[data-columns] {
+    grid-template-columns: 1fr;
+  }
+
+  .grid [data-colspan] {
+    grid-column: auto;
+  }
+
+  .columns[data-count] {
+    columns: 1;
+  }
+}

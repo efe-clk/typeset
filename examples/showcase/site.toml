@@ -1,0 +1,52 @@
+# The showcase site of tfw: every feature in one small site.
+# Settings are described in docs/ARCHITECTURE.md (§10.2).
+schema_version = 1
+title = "tfw Vitrin"
+author = "tfw Ekibi"
+base_url = "https://showcase.example.com/"
+default_lang = "tr"
+languages = ["tr", "en"]
+theme = "default"
+
+[menu]
+main = [
+  { title = "Yazılar", url = "/yazilar/" },
+  { title = "Notlar", url = "/notlar/" },
+  { title = "Etiketler", url = "/tags/" },
+  { title = "Hakkında", url = "/hakkinda/" },
+]
+main_en = [
+  { title = "Posts", url = "/en/posts/" },
+  { title = "About", url = "/en/about/" },
+]
+
+[taxonomies]
+tags = { feed = true, paginate = 5 }
+categories = {}
+series = { paginate = 10 }
+
+[build]
+minify = true
+sitemap = true
+robots = true
+not_found = true
+
+[images]
+widths = [480, 800, 1200]
+avif = true
+quality = 70
+
+[feeds]
+formats = ["atom", "rss", "json"]
+limit = 20
+
+[seo]
+image = "/images/card.png"
+# twitter = "@your_account"
+
+[extra]
+repository = "https://github.com/"
+
+[env.development]
+base_url = "http://localhost:1111"
+build = { drafts = true, future = true }

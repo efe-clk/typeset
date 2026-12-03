@@ -3,7 +3,9 @@
 //! A template is looked up in the site's `templates/` folder, then in the
 //! theme's (`themes/<theme>/templates/`), then among the templates built into
 //! tfw (`base.html`, `page.html`, `collection.html`, `taxonomy.html`,
-//! `term.html`, `404.html`). So a site works without any template, and a site can replace
+//! `term.html`, `404.html`, and `tfw/head.html`: the description, canonical
+//! URL, Open Graph, Twitter, JSON-LD and feed tags of the `<head>`, for
+//! themes with their own `base.html` to include). So a site works without any template, and a site can replace
 //! any single template of its theme.
 //!
 //! Every template is compiled when the site is loaded, so syntax errors show
@@ -43,6 +45,7 @@ const BUILT_IN: &[(&str, &str)] = &[
     ("taxonomy.html", include_str!("templates/taxonomy.html")),
     ("term.html", include_str!("templates/term.html")),
     ("404.html", include_str!("templates/404.html")),
+    ("tfw/head.html", include_str!("templates/tfw/head.html")),
 ];
 
 /// The loaded templates of a site.

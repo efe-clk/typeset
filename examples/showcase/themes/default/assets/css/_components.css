@@ -1,0 +1,147 @@
+code {
+  font-family: var(--font-mono);
+  font-size: 0.9em;
+}
+
+:not(pre) > code {
+  background: var(--bg-soft);
+  padding: 0.1em 0.35em;
+  border-radius: 0.25rem;
+}
+
+pre {
+  font-family: var(--font-mono);
+  font-size: 0.9rem;
+  line-height: 1.5;
+  padding: 1rem 1.25rem;
+  border-radius: var(--radius);
+  border: 1px solid var(--border);
+  overflow-x: auto;
+}
+
+/* Page lists: collections and terms. */
+.page-list {
+  list-style: none;
+  padding: 0;
+}
+
+.page-list > li {
+  padding: 1.25rem 0;
+  border-bottom: 1px solid var(--border);
+}
+
+.page-list h2 {
+  font-size: 1.3rem;
+  margin: 0 0 0.25rem;
+}
+
+.page-list h2 a {
+  text-decoration: none;
+}
+
+.page-list h2 a:hover {
+  text-decoration: underline;
+}
+
+.page-list p {
+  margin: 0.25rem 0 0;
+}
+
+.meta {
+  color: var(--muted);
+  font-size: 0.95rem;
+}
+
+.terms {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin: 1rem 0;
+  padding: 0;
+  list-style: none;
+}
+
+.terms a {
+  display: inline-block;
+  padding: 0.15rem 0.6rem;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  text-decoration: none;
+  font-size: 0.9rem;
+}
+
+.terms a:hover {
+  border-color: var(--accent);
+}
+
+.pagination ol {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  padding: 0;
+  list-style: none;
+  justify-content: center;
+}
+
+.pagination a {
+  display: inline-block;
+  min-width: 2.5rem;
+  padding: 0.4rem 0.75rem;
+  text-align: center;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  text-decoration: none;
+}
+
+.pagination a[aria-current="page"] {
+  background: var(--accent);
+  color: var(--accent-text);
+  border-color: var(--accent);
+}
+
+.translations {
+  font-size: 0.95rem;
+}
+
+/* Boxes pages make with `class()` of @tfw/web. */
+.note,
+.warning {
+  margin: 1.5rem 0;
+  padding: 1rem 1.25rem;
+  border-left: 4px solid;
+  border-radius: var(--radius);
+}
+
+.note > :first-child,
+.warning > :first-child {
+  margin-top: 0;
+}
+
+.note > :last-child,
+.warning > :last-child {
+  margin-bottom: 0;
+}
+
+.note {
+  background: var(--note-bg);
+  border-color: var(--note-border);
+}
+
+.warning {
+  background: var(--warning-bg);
+  border-color: var(--warning-border);
+}
+
+.badge {
+  display: inline-block;
+  padding: 0 0.5rem;
+  border-radius: 999px;
+  background: var(--accent);
+  color: var(--accent-text);
+  font-size: 0.8em;
+  font-weight: 600;
+}
+
+.not-found {
+  text-align: center;
+}

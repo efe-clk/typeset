@@ -1,0 +1,22 @@
+{% extends "base.html" %}
+{% import "partials/i18n.html" as i18n %}
+{% block main %}
+<article>
+<header>
+{% if page.title %}<h1>{{ page.title }}</h1>
+{% endif %}{% if page.date %}{% include "partials/page-meta.html" %}{% endif %}
+{% if page.summary %}<p class="lead">{{ page.summary }}</p>
+{% endif %}</header>
+{% if page.frontmatter.toc is defined and page.frontmatter.toc and page.toc %}<nav class="toc" aria-labelledby="toc-title">
+<p id="toc-title"><strong>{{ i18n.t("contents", lang) }}</strong></p>
+<ol>
+{% for entry in page.toc %}<li><a href="#{{ entry.id }}">{{ entry.title }}</a>{% if entry.children %}
+<ol>
+{% for child in entry.children %}<li><a href="#{{ child.id }}">{{ child.title }}</a></li>
+{% endfor %}</ol>
+{% endif %}</li>
+{% endfor %}</ol>
+</nav>
+{% endif %}{{ page.content }}
+{% include "partials/terms.html" %}{% include "partials/translations.html" %}</article>
+{% endblock %}

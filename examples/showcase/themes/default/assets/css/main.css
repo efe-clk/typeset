@@ -1,0 +1,9 @@
+/* The default theme of tfw. Each part can be replaced by a site: a file at
+   the same path in the site's `assets/` wins (e.g. `css/_variables.css`). */
+@import "_variables.css";
+@import "_base.css";
+@import "_layout.css";
+@import "_content.css";
+@import "_code.css";
+@import "_components.css";
+@import "_site.css";

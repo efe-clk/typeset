@@ -1,0 +1,11 @@
+{% import "partials/i18n.html" as i18n -%}
+<footer class="site-footer">
+<div class="inner">
+<p>© {{ site.author if site.author else site.title }} · {{ i18n.t("made_with", lang) }}</p>
+{% if feeds %}<nav aria-label="{{ i18n.t('feeds', lang) }}">
+<ul>
+{% for feed in feeds %}<li><a href="{{ feed.url }}" type="{{ feed.type }}">{{ feed.format | upper }}{% if feeds | length > 3 %} · {{ feed.title }}{% endif %}</a></li>
+{% endfor %}</ul>
+</nav>
+{% endif %}</div>
+</footer>

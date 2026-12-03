@@ -1,0 +1,9 @@
+{% extends "base.html" %}
+{% import "partials/i18n.html" as i18n %}
+{% block main %}
+<section class="not-found">
+<h1>{{ page.title }}</h1>
+<p>{{ i18n.t("not_found", lang) }}</p>
+<p><a href="{{ url('/') }}">{{ i18n.t("home", lang) }}</a></p>
+</section>
+{% endblock %}

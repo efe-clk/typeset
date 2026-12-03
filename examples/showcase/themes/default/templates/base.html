@@ -1,0 +1,21 @@
+{% import "partials/i18n.html" as i18n -%}
+<!doctype html>
+<html lang="{{ page.lang }}">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{% if page.title and page.url != url("/") %}{{ page.title }} · {% endif %}{{ site.title }}</title>
+<meta name="color-scheme" content="light dark">
+<link rel="icon" href="{{ asset('images/favicon.svg') }}" type="image/svg+xml">
+<link rel="stylesheet" href="{{ asset('css/main.css') }}">
+{% include "tfw/head.html" %}{% block head %}{% endblock %}
+</head>
+<body>
+<a class="skip-link" href="#main">{{ i18n.t("skip", lang) }}</a>
+{% include "partials/header.html" %}
+<main id="main">
+{% block main %}{% endblock %}
+</main>
+{% include "partials/footer.html" %}
+</body>
+</html>

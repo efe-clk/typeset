@@ -1,0 +1,7 @@
+[package]
+name = "showcase-kit"
+version = "0.1.0"
+entrypoint = "lib.typ"
+authors = ["tfw"]
+license = "MIT"
+description = "Small helpers for the tfw showcase: callout boxes and badges."

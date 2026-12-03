@@ -1,0 +1,9 @@
+{% extends "base.html" %}
+{% block main %}
+<section>
+<h1>{{ page.title }}</h1>
+<ul class="terms">
+{% for term in taxonomy.terms %}<li><a href="{{ term.url }}">{{ term.name }} <span class="visually-hidden">(</span>{{ term.count }}<span class="visually-hidden">)</span></a></li>
+{% endfor %}</ul>
+</section>
+{% endblock %}

@@ -100,6 +100,7 @@
 - [KS-7] Arama ve PDF kesin özelliklerdir; hangi fazda geleceği önemli değildir.
 - [KS-8] Çok dillilik `tfw`'nin genel bir özelliğidir; belirli bir sitenin dil kararından bağımsızdır.
 - [KS-9] Bu depoda gerçek bir site (ör. romlab.dev) tasarlanmaz veya üretilmez. Yalnızca aracın tüm özelliklerini gösteren genel bir örnek site (`examples/showcase/`) ve onun teması bulunur.
+  - 5.7: `examples/showcase/` iki dilli (tr, en) örnek sitedir; her özellik bir sayfadadır (hangi özelliğin nerede olduğu `examples/showcase/README.md`'de). `themes/default/` teması her siteye uyar: açık/koyu şema, WCAG AA karşıtlığı (kod renkleri dahil), Türkçe/İngilizce arayüz metinleri, değiştirilebilir CSS parçaları (`_site.css` boş kanca). `crates/tfw-cli/tests/showcase.rs` siteyi `--strict` ile (hatasız, uyarısız) ve geliştirme profiliyle derler.
 
 **Varsayımlar**
 
@@ -772,7 +773,8 @@ Kurallar:
 
 **Arama sırası:**
 - Bir şablon önce sitenin `templates/` klasöründe, sonra temanın `themes/<ad>/templates/` klasöründe, en son `tfw`'ye gömülü şablonlarda aranır.
-  - Gömülü şablonlar `base.html`, `page.html`, `collection.html`, `taxonomy.html` ve `term.html`'dir; sade, erişilebilir bir iskelet sunarlar.
+  - Gömülü şablonlar `base.html`, `page.html`, `collection.html`, `taxonomy.html`, `term.html` ve `404.html`'dir; sade, erişilebilir bir iskelet sunarlar.
+  - Gömülü `tfw/head.html` parçası `<head>`'in tfw'ye ait bölümünü yazar: açıklama, `noindex`, kanonik adres, yazar, Open Graph, Twitter, JSON-LD ve besleme bağlantıları. Kendi `base.html`'i olan tema bunu `{% include "tfw/head.html" %}` ile alır; böylece yeni SEO özellikleri temalara kendiliğinden gelir.
   - Böylece şablonsuz bir site de çalışır, site de temanın herhangi bir şablonunu tek başına ezebilir.
   - Şablon adları klasör yoluyla verilir (`partials/header.html`).
 - Bir sayfa frontmatter'daki `template` ile şablon seçer; seçmezse `page.html` kullanılır.
@@ -1128,3 +1130,4 @@ Her faz kendi içinde küçük adımlara bölünür (ayrıntı: `PLAN.md`). Her 
 | 0.15 | 03.12.2026 | JSON-LD (5.4c): ana sayfada `WebSite`, tarihli sayfada `Article`, diğerlerinde `BreadcrumbList`; şablonlarda `page.json_ld` |
 | 0.16 | 03.12.2026 | 404 sayfası ve `aliases` (5.5): `content/404.typ` → `/404.html`, gömülü `404.html`, `[build] not_found`; takma ad yönlendirme sayfaları ve `_redirects.caddy`; `tfw dev` 404 sayfasını gösterir |
 | 0.17 | 03.12.2026 | `tfw vendor` (5.6): kullanılan paketlerin (iç içe olanlar dahil) `vendor/packages/`'a güvenli kopyası, kullanılmayanların raporu |
+| 0.18 | 03.12.2026 | Örnek site ve `default` tema (5.7); gömülü `tfw/head.html` parçası |

@@ -1,0 +1,3 @@
+{#- Date, authors and terms of a dated page. -#}
+{% import "partials/i18n.html" as i18n -%}
+<p class="meta"><time datetime="{{ page.date }}">{{ i18n.date(page.date, lang) }}</time>{% if page.updated and page.updated != page.date %} ({{ i18n.t("updated", lang) }} <time datetime="{{ page.updated }}">{{ i18n.date(page.updated, lang) }}</time>){% endif %}{% if page.authors %} · {{ i18n.t("by", lang) }} {{ page.authors | join(", ") }}{% endif %}</p>

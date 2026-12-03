@@ -1,0 +1,7 @@
+/* The showcase's own styles: this file replaces the theme's empty
+   `_site.css`, so only these rules are added. */
+.feature-grid .grid > div {
+  padding: 1rem;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+}

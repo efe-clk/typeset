@@ -1,0 +1,4 @@
+{#- Links to the same page in other languages (same `translation_key`). -#}
+{% import "partials/i18n.html" as i18n -%}
+{% if page.translation_key %}{% set found = namespace(pages=[]) %}{% for other in pages %}{% if other.translation_key == page.translation_key and other.lang != page.lang %}{% set found.pages = found.pages + [other] %}{% endif %}{% endfor %}{% if found.pages %}<p class="translations">{{ i18n.t("also_in", lang) }}: {% for other in found.pages %}<a href="{{ other.url }}" hreflang="{{ other.lang }}" lang="{{ other.lang }}">{{ other.title if other.title else other.lang }}</a>{% if not loop.last %}, {% endif %}{% endfor %}</p>
+{% endif %}{% endif %}

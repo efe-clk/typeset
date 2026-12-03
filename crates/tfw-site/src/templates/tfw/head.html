@@ -1,0 +1,20 @@
+{% if page.summary %}<meta name="description" content="{{ page.summary }}">
+{% endif %}{% if page.noindex %}<meta name="robots" content="noindex">
+{% endif %}<link rel="canonical" href="{{ page.canonical }}">
+{% if page.authors %}<meta name="author" content="{{ page.authors | join(", ") }}">
+{% endif %}<meta property="og:type" content="{{ page.seo.type }}">
+<meta property="og:title" content="{{ page.seo.title }}">
+<meta property="og:url" content="{{ page.canonical }}">
+<meta property="og:site_name" content="{{ site.title }}">
+{% if page.seo.description %}<meta property="og:description" content="{{ page.seo.description }}">
+{% endif %}{% if page.seo.locale %}<meta property="og:locale" content="{{ page.seo.locale }}">
+{% endif %}{% if page.seo.image %}<meta property="og:image" content="{{ page.seo.image }}">
+{% endif %}{% if page.seo.type == "article" %}{% if page.seo.published %}<meta property="article:published_time" content="{{ page.seo.published }}">
+{% endif %}{% if page.seo.modified %}<meta property="article:modified_time" content="{{ page.seo.modified }}">
+{% endif %}{% for author in page.seo.authors %}<meta property="article:author" content="{{ author }}">
+{% endfor %}{% for tag in page.seo.tags %}<meta property="article:tag" content="{{ tag }}">
+{% endfor %}{% endif %}<meta name="twitter:card" content="{{ page.seo.twitter_card }}">
+{% if page.seo.twitter_site %}<meta name="twitter:site" content="{{ page.seo.twitter_site }}">
+{% endif %}{% if page.json_ld %}<script type="application/ld+json">{{ page.json_ld }}</script>
+{% endif %}{% for feed in feeds %}<link rel="alternate" type="{{ feed.type }}" title="{{ feed.title }}" href="{{ feed.url }}">
+{% endfor %}
