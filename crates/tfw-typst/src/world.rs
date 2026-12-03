@@ -392,6 +392,9 @@ pub struct SiteData {
     pub page: Arc<str>,
     /// All pages: `pages()` in Typst. Shared by all pages.
     pub index: Arc<str>,
+    /// The page's language (`tr`, `en-US`): the default of `text.lang` and
+    /// `text.region`. Typst's own default (`en`) if missing.
+    pub lang: Option<String>,
 }
 
 impl Default for SiteData {
@@ -400,6 +403,7 @@ impl Default for SiteData {
             site: "{}".into(),
             page: "{}".into(),
             index: "{\"pages\": [], \"collections\": {}, \"taxonomies\": {}}".into(),
+            lang: None,
         }
     }
 }

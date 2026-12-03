@@ -1,4 +1,5 @@
-//! Translations: `page.translations`, `hreflang` and the sitemap.
+//! Multilingual sites: translations (`page.translations`, `hreflang`, the
+//! sitemap) and the page's language in Typst.
 
 use std::fs;
 use std::path::Path;
@@ -248,4 +249,31 @@ fn a_site_with_one_language_has_no_translations() {
     let output = build(dir.path()).unwrap_or_else(|errors| panic!("{errors:#?}"));
     assert_eq!(text(&output, "en/index.html"), "");
     assert!(!text(&output, "sitemap.xml").contains("xhtml"));
+}
+
+#[test]
+fn typst_gets_the_language_of_the_page() {
+    let body = "#context [#text.lang/#repr(text.region)] \"quoted\"";
+    let dir = site(
+        "default_lang = \"tr\"\nlanguages = [\"tr\", \"de\", \"en-GB\"]\n",
+        &[
+            ("templates/page.html", "{{ page.content }}"),
+            ("content/index.typ", body),
+            ("content/de/index.typ", body),
+            ("content/en-GB/index.typ", body),
+            // The page's own setting wins.
+            (
+                "content/x.typ",
+                "#set text(lang: \"fr\")\n#context text.lang",
+            ),
+        ],
+    );
+    let output = build(dir.path()).unwrap_or_else(|errors| panic!("{errors:#?}"));
+    assert_eq!(text(&output, "index.html"), "<p>tr/none “quoted”</p>");
+    assert_eq!(text(&output, "de/index.html"), "<p>de/none „quoted“</p>");
+    assert_eq!(
+        text(&output, "en-GB/index.html"),
+        "<p>en/\"GB\" “quoted”</p>"
+    );
+    assert_eq!(text(&output, "x/index.html"), "<p>fr</p>");
 }

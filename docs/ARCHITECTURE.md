@@ -607,6 +607,7 @@ Kurallar (`crates/tfw-site/src/config.rs`):
 - `translation_key`'i olmayan sayfa, dil klasörü ve dil eki çıkarıldıktan sonra kaynak yolu aynı olan sayfalarla eşleşir: `content/x.typ`, `content/en/x.typ` ve `content/x.de.typ` aynı sayfadır.
 - Bir dilde aynı `translation_key`'i taşıyan iki sayfa hatadır.
 - `noindex`'li ya da kanonik adresi başka yeri gösteren çeviri `hreflang`'e girmez, ama `page.translations`'ta görünür (dil seçici için).
+- **Typst'te sayfanın dili** (6.1b): Sayfanın dili `text.lang` ve `text.region`'ın varsayılanıdır (`en-GB` → `lang: "en"`, `region: "GB"`; Typst'in tanımadığı parçalar, ör. yazı sistemi, atlanır). Böylece akıllı tırnaklar (`de`: „…“) ve dile bağlı öteki kurallar sayfanın diline uyar. Sayfadaki `#set text(lang: …)` bunu ezer. Siteden bağımsız `tfw render` Typst'in varsayılanını (`en`) kullanır.
 
 **İçerik klasörü ve URL'ler** (`discover.rs`, `route.rs`):
 
@@ -1157,3 +1158,4 @@ Her faz kendi içinde küçük adımlara bölünür (ayrıntı: `PLAN.md`). Her 
 | 0.21 | 03.12.2026 | Kullanım kılavuzu (5.10): `README.md` ve `docs/` altında altı Türkçe belge; çıkış kodları §7.6'da gerçek davranışa göre düzeltildi (kırık dış bağlantı uyarıdır) |
 | 0.22 | 03.12.2026 | Yayın (5.11): Coolify'da `sitedeneme.romlab.dev`, Lighthouse 97–100; `TFW_BASE_URL` derleme argümanı; CSP'de Cloudflare Web Analytics; SHA-256 depo için `actions/checkout@v7` ve Coolify notu; çıktı klasörü denetimi sembolik bağlantılarda da çalışır |
 | 0.23 | 03.12.2026 | Çeviriler (6.1a): `translation_key` ya da aynı kaynak yolu ile eşleşme, `page.translations`, `page.alternates`, `<head>`'de ve site haritasında `hreflang` |
+| 0.24 | 03.12.2026 | Sayfanın dili Typst'e `text.lang` ve `text.region` varsayılanı olarak verilir (6.1b) |

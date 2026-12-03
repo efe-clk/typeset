@@ -8,6 +8,7 @@
 use std::collections::HashMap;
 use std::num::NonZeroUsize;
 use std::path::Path;
+use std::str::FromStr;
 
 use comemo::{Track, Tracked};
 use ecow::{EcoString, EcoVec, eco_vec};
@@ -15,12 +16,13 @@ use typst_library::World;
 use typst_library::diag::{SourceDiagnostic, SourceResult, StrResult, Warned};
 use typst_library::engine::{Engine, Route, Sink, Traced};
 use typst_library::foundations::{
-    Content, Label, Output, Selector, StyleChain, Target, TargetElem,
+    Content, Label, Output, Selector, StyleChain, Styles, Target, TargetElem,
 };
 use typst_library::introspection::{
     DocumentPosition, ElementIntrospector, EmptyIntrospector, Introspector, Location, MAX_ITERS,
 };
 use typst_library::model::Numbering;
+use typst_library::text::{Lang, Region, TextElem};
 use typst_syntax::{Span, VirtualPath};
 use typst_utils::Protected;
 
@@ -49,7 +51,7 @@ impl Environment {
                 used_today: false,
             };
         };
-        let Warned { output, warnings } = compile(&world);
+        let Warned { output, warnings } = compile(&world, data.lang.as_deref());
         let dependencies = if output.is_ok() {
             world.dependencies()
         } else {
@@ -117,26 +119,52 @@ impl Output for WebDocument {
     }
 }
 
-/// Compiles the world's main file.
-pub(crate) fn compile(world: &dyn World) -> Warned<SourceResult<WebDocument>> {
+/// Compiles the world's main file. `lang`, a language code like `tr` or
+/// `en-US`, is the default of `text.lang` and `text.region`, so that quotes
+/// and other language rules follow the page's language.
+pub(crate) fn compile(world: &dyn World, lang: Option<&str>) -> Warned<SourceResult<WebDocument>> {
     let mut sink = Sink::new();
-    let output =
-        compile_impl(world.track(), Traced::default().track(), &mut sink).map_err(deduplicate);
+    let output = compile_impl(
+        world.track(),
+        Traced::default().track(),
+        &mut sink,
+        &language_styles(lang),
+    )
+    .map_err(deduplicate);
     Warned {
         output,
         warnings: deduplicate(sink.warnings()),
     }
 }
 
+/// `text.lang` and `text.region` for a language code; parts Typst does not
+/// know (a script like `Latn`) are left out.
+fn language_styles(lang: Option<&str>) -> Styles {
+    let mut styles = Vec::new();
+    let mut parts = lang.unwrap_or_default().split('-');
+    if let Some(Ok(lang)) = parts.next().map(Lang::from_str) {
+        styles.push(TextElem::lang.set(lang).wrap());
+        if let Some(region) = parts
+            .filter(|part| part.len() == 2 && part.chars().all(|c| c.is_ascii_alphabetic()))
+            .find_map(|part| Region::from_str(part).ok())
+        {
+            styles.push(TextElem::region.set(Some(region)).wrap());
+        }
+    }
+    styles.into_iter().collect()
+}
+
 fn compile_impl(
     world: Tracked<'_, dyn World + '_>,
     traced: Tracked<'_, Traced>,
     sink: &mut Sink,
+    lang: &Styles,
 ) -> SourceResult<WebDocument> {
     let library = world.library();
     let base = StyleChain::new(&library.styles);
     let target = TargetElem::target.set(Target::Html).wrap();
     let styles = base.chain(&target);
+    let styles = styles.chain(lang);
     let empty = EmptyIntrospector;
 
     let main = world.main();

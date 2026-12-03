@@ -320,6 +320,7 @@ impl Site {
                     site: site.clone(),
                     page,
                     index: index.clone(),
+                    lang: Some(source.lang.clone()),
                 };
                 self.compile_page(source, &data, cache)
             })
@@ -364,6 +365,7 @@ impl Site {
                     site: site.clone(),
                     page: data::entry(entry, config).to_string().into(),
                     index: index.clone(),
+                    lang: Some(source.lang.clone()),
                 };
                 (i, self.compile_page(source, &data, cache))
             })
