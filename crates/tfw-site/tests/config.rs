@@ -198,6 +198,16 @@ fn unknown_explicit_profile_is_an_error() {
 }
 
 #[test]
+fn built_in_profiles_need_no_table() {
+    for profile in ["production", "development"] {
+        let mut options = options("production");
+        options.profile = Some(profile.into());
+        let config = Config::parse(MINIMAL, &options).unwrap();
+        assert_eq!(config.profile, profile);
+    }
+}
+
+#[test]
 fn schema_version_is_required_and_checked() {
     let message = error("title = \"x\"\nbase_url = \"https://a.b\"\n", &options("p"));
     assert!(message.contains("`schema_version` is missing"), "{message}");

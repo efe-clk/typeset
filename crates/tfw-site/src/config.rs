@@ -32,6 +32,11 @@ const VAR_PREFIX: &str = "TFW_";
 /// Environment variables with the prefix that are not configuration keys.
 const RESERVED_VARS: &[&str] = &["TFW_ENV"];
 
+/// The profiles of tfw's own commands (`tfw build`, `tfw dev`): they can be
+/// chosen with `--env` or `TFW_ENV` even when `site.toml` does not define
+/// them.
+const BUILT_IN_PROFILES: &[&str] = &["production", "development"];
+
 /// A validated site configuration.
 #[derive(Debug, Clone, PartialEq)]
 pub struct Config {
@@ -356,7 +361,9 @@ impl Config {
         match profiles.remove(&profile) {
             Some(Value::Table(table)) => layered = merged(&layered, &table),
             _ => {
-                if let Some(origin) = explicit {
+                if let Some(origin) = explicit
+                    && !BUILT_IN_PROFILES.contains(&profile.as_str())
+                {
                     let known: Vec<&String> = profiles.keys().collect();
                     return Err(ConfigError::invalid(
                         origin,

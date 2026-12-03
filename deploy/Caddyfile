@@ -1,0 +1,63 @@
+# Serves a site built by tfw (the `dist/` folder, copied to /srv).
+#
+# Made for a container behind a proxy that terminates HTTPS (e.g. Coolify),
+# so it listens on plain HTTP, port 80. The Dockerfile at the repository's
+# root shows how it is used.
+{
+	admin off
+	servers {
+		# Client addresses in logs come from the proxy's X-Forwarded-For.
+		trusted_proxies static private_ranges
+	}
+}
+
+(security_headers) {
+	header {
+		-Server
+		X-Content-Type-Options nosniff
+		Referrer-Policy strict-origin-when-cross-origin
+		Permissions-Policy "camera=(), microphone=(), geolocation=()"
+		Strict-Transport-Security "max-age=31536000"
+		# tfw's pages need no inline scripts or <style> elements. Style
+		# attributes are allowed because SVGs of math are sized with them.
+		Content-Security-Policy "default-src 'self'; script-src 'self'; style-src 'self'; style-src-attr 'unsafe-inline'; img-src 'self' data:; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'; upgrade-insecure-requests"
+	}
+}
+
+:80 {
+	root * /srv
+	encode zstd gzip
+
+	# Real 301s for the `aliases` of pages: tfw writes them to
+	# `_redirects.caddy`, which the Dockerfile moves here (empty if none).
+	import /etc/caddy/redirects.caddy
+
+	import security_headers
+
+	# Files with a content hash in their name (`main.d784ff6b8f.css`) never
+	# change; pages, feeds and other text files are checked on every visit;
+	# everything else (images) is kept for a day.
+	@hashed path_regexp \.[0-9a-f]{10}\.[0-9a-z]+$
+	@text {
+		not path_regexp \.[0-9a-f]{10}\.[0-9a-z]+$
+		path */ *.html *.xml *.json *.txt
+	}
+	@other {
+		not path_regexp \.[0-9a-f]{10}\.[0-9a-z]+$
+		not path */ *.html *.xml *.json *.txt
+	}
+	header @hashed Cache-Control "public, max-age=31536000, immutable"
+	header @text Cache-Control "no-cache"
+	header @other Cache-Control "public, max-age=86400"
+
+	file_server
+
+	# The 404 page of the language folder (`/en/404.html`), else the root's.
+	handle_errors 404 {
+		root * /srv
+		import security_headers
+		header Cache-Control "no-cache"
+		try_files /{http.request.uri.path.0}/404.html /404.html
+		file_server
+	}
+}

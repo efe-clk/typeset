@@ -587,7 +587,7 @@ Kurallar (`crates/tfw-site/src/config.rs`):
 - **`[extra]`:** Serbest değerlerdir; şablonlara JSON olarak geçer.
 - **Profiller:**
   - Profil adı şu sırayla belirlenir: `--env` seçeneği, `TFW_ENV` ortam değişkeni, komutun varsayılanı (`tfw build` → `production`, `tfw dev` → `development`).
-  - Komutun varsayılan profilinin `site.toml`'da yazılı olması gerekmez. Açıkça seçilen bir profil yoksa hata verilir.
+  - `production` ve `development` `tfw`'nin kendi profilleridir: `site.toml`'da yazılı olmaları gerekmez, yazılı değillerse `--env`/`TFW_ENV` ile seçildiklerinde de hata vermez, üzerine bir şey yazmazlar (5.8; Dockerfile `--env production` kullanır). Açıkça seçilen başka bir profil yoksa hata verilir.
   - Profil, tabloları anahtar anahtar birleştirir: `[env.development] build = { drafts = true }` dosyadaki öteki `[build]` ayarlarını silmez.
   - Profil `schema_version` ve `env` alanlarını değiştiremez.
   - Seçilmemiş profiller de her derlemede denetlenir.
@@ -1042,7 +1042,7 @@ Kurallar:
   - Ağ erişimi yalnızca Typst Universe paket indirme (HTTPS); `--offline` ile tamamen kapatılır.
   - HTML kaçışlama IR serileştiricisinde zorunlu; ham HTML yalnızca `raw-html` ile, yazarın açık tercihiyle girer.
   - Çıktı yolları `dist/` dışına yazamaz (URL'den yol üretiminde doğrulama).
-  - Üretilen siteye uygun, sıkı bir `Content-Security-Policy` başlığı örnek Caddyfile'da (inline script/stil yok).
+  - Üretilen siteye uygun, sıkı bir `Content-Security-Policy` başlığı `deploy/Caddyfile`'da: inline script ve `<style>` yok; yalnızca `style` özniteliklerine izin var (`style-src-attr 'unsafe-inline'`), çünkü matematik SVG'leri boyutlarını ve taban çizgisi kaymalarını onlarla alır (`vertical-align`'ın SVG öznitelik karşılığı yok).
   - Bağımlılıklar: `cargo-deny` (lisans + RustSec), Dependabot.
 - **Gözlemlenebilirlik:** `tracing` span'leri (sayfa, aşama). `--verbose`, `--timings` (en yavaş 10 sayfa ve aşama süreleri; `Build::timings`), `--format json`, `tfw doctor`. Derleme raporu: sayfa sayısı, süre, önbellek isabet oranı, uyarılar.
 - **Yapılandırma:** §10.2. Öncelik: CLI > `TFW_*` ortam değişkeni > `[env.<ad>]` > `site.toml` > varsayılan. Bilinmeyen anahtar → hata (yazım hatası sessizce yutulmaz).
@@ -1061,6 +1061,9 @@ Kurallar:
   - CI (GitHub Actions): `fmt`, `clippy -D warnings`, `test`, `cargo-deny`, örnek site derlemesi; Linux/macOS/Windows matrisi.
   - Sürüm: etiket (`v0.x.y`) → `cargo-dist` ile hazır ikili dosyalar (private GitHub Releases) + private `ghcr.io/efe-clk/tfw` Docker imajı. Coolify private imajı kayıt defteri kimlik bilgisiyle çeker, ya da site Dockerfile'ı `tfw`'yi kaynaktan derler (varsayılan, ek ayar gerektirmez).
   - Site yayını: kökteki `Dockerfile` çok aşamalı: (1) `rust` imajında `tfw` derlenir (ya da hazır `tfw` imajı kullanılır), (2) `tfw build --env production`, (3) `caddy:2-alpine` imajına yalnızca `dist/` + `Caddyfile` kopyalanır. Coolify bu Dockerfile'ı doğrudan kullanır.
+  - Uygulama (5.8): kökteki `Dockerfile` örnek siteyi derler (`--build-arg SITE=...` ile depodaki başka bir siteyi). Aşamalar: (1) `rust:1.99.1-slim-trixie` (sürüm `rust-toolchain.toml` ile aynı; BuildKit önbellek bağlamalarıyla `cargo build --release --locked -j 4`, `JOBS` ile değişir; önbellekteki `target/` kopyalanan kaynaklardan yeni olabileceği için `crates/` altındaki `.rs` dosyalarına önce `touch` yapılır, yoksa Cargo eski ikiliyi kullanır), (2) `tfw build --env production --out /dist`; `_redirects.caddy` yayın klasöründen çıkarılır (yoksa boş dosya), (3) `caddy:2.10-alpine`'a `dist/` → `/srv`, `deploy/Caddyfile`, yönlendirmeler `/etc/caddy/redirects.caddy`. `HEALTHCHECK` ana sayfayı ister.
+  - `deploy/Caddyfile`: düz HTTP, port 80 (HTTPS'i Coolify'ın vekil sunucusu yapar); `admin off`; zstd/gzip; `import` ile takma adların gerçek 301'leri; güvenlik başlıkları (`nosniff`, `Referrer-Policy`, `Permissions-Policy`, HSTS, CSP, `Server` başlığı atılır); önbellek: adında 10 haneli içerik özeti olan dosyalar 1 yıl `immutable`, sayfalar/beslemeler/metin dosyaları (`/`, `.html`, `.xml`, `.json`, `.txt`) `no-cache`, diğerleri (görseller) 1 gün; 404'te önce ilk yol parçasının klasöründeki `404.html` (`/en/404.html`), yoksa kökteki, 404 durum koduyla.
+  - Dependabot Docker imajlarını da izler; `rust` imajı hariç (araç zinciriyle elle güncellenir).
 
 ## 14. Evrim ve genişleme yolu
 
@@ -1131,3 +1134,4 @@ Her faz kendi içinde küçük adımlara bölünür (ayrıntı: `PLAN.md`). Her 
 | 0.16 | 03.12.2026 | 404 sayfası ve `aliases` (5.5): `content/404.typ` → `/404.html`, gömülü `404.html`, `[build] not_found`; takma ad yönlendirme sayfaları ve `_redirects.caddy`; `tfw dev` 404 sayfasını gösterir |
 | 0.17 | 03.12.2026 | `tfw vendor` (5.6): kullanılan paketlerin (iç içe olanlar dahil) `vendor/packages/`'a güvenli kopyası, kullanılmayanların raporu |
 | 0.18 | 03.12.2026 | Örnek site ve `default` tema (5.7); gömülü `tfw/head.html` parçası |
+| 0.19 | 03.12.2026 | `Dockerfile` (çok aşamalı) ve `deploy/Caddyfile` (5.8): sıkıştırma, önbellek başlıkları, CSP ve güvenlik başlıkları, `_redirects.caddy` içe aktarımı, dil klasörüne göre 404; `production`/`development` profilleri tanımsızken de seçilebilir |

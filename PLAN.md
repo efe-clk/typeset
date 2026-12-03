@@ -76,7 +76,7 @@ Her adım bitince: `cargo build`, `cargo test`, `cargo clippy --all-targets -- -
 - [x] 5.5 404 sayfası (`content/404.typ` → `/404.html`, dil klasöründe `/en/404.html`; yoksa gömülü `404.html`, `[build] not_found`; `static/404.html` kazanır; `tfw dev` 404'te gösterir), `aliases` yönlendirmeleri (meta refresh + kanonik + `noindex` sayfası, `_redirects.caddy`)
 - [x] 5.6 `tfw vendor` (çevrimdışı paketler): bütün sayfalar önbelleksiz derlenir, açılan her paket (iç içe olanlar dahil) `vendor/packages/`'a geçici klasör + yeniden adlandırmayla kopyalanır; var olanlara dokunulmaz, kullanılmayanlar raporlanır; `--offline`
 - [x] 5.7 `examples/showcase/`: tüm özellikleri gösteren genel örnek site (tr + en) + `default` tema (açık/koyu, WCAG AA, CSS parçaları, tr/en arayüz metinleri); gömülü `tfw/head.html` parçası; `--strict` ile hatasız/uyarısız derlendiğini doğrulayan test
-- [ ] 5.8 `Dockerfile` (çok aşamalı) + `Caddyfile` (sıkıştırma, önbellek başlıkları, CSP)
+- [x] 5.8 `Dockerfile` (çok aşamalı; `tfw` kaynaktan, BuildKit önbelleğiyle) + `deploy/Caddyfile` (zstd/gzip, önbellek başlıkları, CSP ve güvenlik başlıkları, `_redirects.caddy` ile gerçek 301, dil klasörüne göre 404); imaj derlenip çalıştırılarak denendi (86 MB, `HEALTHCHECK`), Chromium'da CSP ihlali yok; `production`/`development` profilleri `site.toml`'da tanımsızken de `--env` ile seçilebilir
 - [ ] 5.9 CI: fmt, clippy, test (Linux ✓, `.github/workflows/ci.yml`; Dependabot ✓), cargo-deny, örnek site derlemesi, Linux/macOS/Windows matrisi (önce: hata mesajlarındaki yollar Windows'ta `\` ile çıkıyor, testler `/` bekliyor; yollar her sistemde `/` ile gösterilmeli)
 - [ ] 5.10 README + Türkçe kullanım kılavuzu (`docs/`)
 - [ ] 5.11 Örnek site Docker imajıyla Coolify'da çalışır, Lighthouse ≥ 95
