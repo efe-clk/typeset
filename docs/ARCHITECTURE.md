@@ -96,7 +96,7 @@
 - [KS-3] Proje sahibi programlama bilmiyor; geliştirme tamamen Claude ile yapılır. Belgeler Türkçe, kod İngilizce, dosya adları İngilizce.
 - [KS-4] Yayın ortamı Coolify (Docker). Sunucu: Caddy.
 - [KS-5] Geliştirme makinesinde 15 GB RAM var ve `/tmp` küçük; derleme çıktıları `/tmp`'ye yazılmaz.
-- [KS-6] Kod deposu private'tır ve öyle kalacak. Açık kaynak lisansı yok; dağıtım yalnızca sahibinin kendi ortamlarına.
+- [KS-6] ~~Kod deposu private'tır ve öyle kalacak.~~ Depo 03.12.2026'dan beri herkese açıktır (CI dakika sınırı yüzünden); hazır programlar ve `tfw` Docker imajı da herkese açık yayınlanır (6.6). `tfw`'nin kendi lisansı henüz seçilmedi (seçilene kadar "tüm hakları saklı"); seçim sahibinindir.
 - [KS-7] Arama ve PDF kesin özelliklerdir; hangi fazda geleceği önemli değildir.
 - [KS-8] Çok dillilik `tfw`'nin genel bir özelliğidir; belirli bir sitenin dil kararından bağımsızdır.
 - [KS-9] Bu depoda gerçek bir site (ör. romlab.dev) tasarlanmaz veya üretilmez. Yalnızca aracın tüm özelliklerini gösteren genel bir örnek site (`examples/showcase/`) ve onun teması bulunur.
@@ -109,8 +109,8 @@
 - [V-3] Ziyaretçiler son iki yılın tarayıcılarını kullanır (MathML Core, `loading=lazy`, AVIF desteği var). → Eski tarayıcı gerekirse MathML yerine yalnızca SVG kullanılır.
 - [V-4] Derleme ortamında paket indirmek için internet vardır; Docker derlemesi `tfw vendor` ile çevrimdışı da yapılabilir.
 - [V-5] Çok dillilik baştan URL tasarımına dahil edilir (KS-8), uygulaması Faz 6'da. → Erken gerekirse Faz 6'dan öne alınır; mimari değişmez.
-- [V-6] Bağımlılıkların lisansları (Typst: Apache-2.0) private kullanımla uyumludur; `cargo-deny` yine de lisansları denetler. → İleride dağıtım yapılırsa lisans bildirimleri eklenir.
-- [V-7] Kod GitHub'da private depoda (`efe-clk/typst-for-web`) barındırılır; CI GitHub Actions'tır (private depoda aylık ücretsiz dakika sınırı vardır, KS-6). Coolify depoya GitHub App veya deploy key ile erişir. → Dakika sınırı aşılırsa CI matrisi yalnızca Linux'a indirilir.
+- [V-6] Bağımlılıkların lisansları (Typst: Apache-2.0) izin verici türdendir; `cargo-deny` denetler. Dağıtılan her arşivde ve imajda lisans bildirimleri vardır: `licenses/THIRD-PARTY.md` (`cargo-about` ile Cargo.lock'tan; CI güncel olduğunu denetler) ve `licenses/FONTS.md` (gömülü fontlar, `typst-assets`'in NOTICE'i).
+- [V-7] Kod GitHub'da (`efe-clk/typst-for-web`, herkese açık) barındırılır; CI GitHub Actions'tır (public depoda dakika sınırı yok, KS-6). Siteler `tfw`'yi `ghcr.io/efe-clk/tfw` imajından alır; Coolify'da ek erişim ayarı gerekmez.
 
 ## 6. Mimariye genel bakış
 
@@ -925,6 +925,11 @@ count = "{n} yazı"                                      # {{ t("count", n=3) }}
 ### 10.7 Sürümleme politikası
 
 - `tfw`: SemVer. 1.0'a kadar küçük sürümler kırıcı olabilir, her biri `CHANGELOG.md`'de geçiş notuyla.
+- **Yayın (6.6):** `Cargo.toml`'daki sürüm yükseltilir, `CHANGELOG.md`'ye `## x.y.z - tarih` bölümü yazılır, `vx.y.z` etiketi push edilir. `release.yml` (`cargo-dist` 0.34, `dist-workspace.toml`'dan üretilir) şunları yapar:
+  - beş hedef için programları derler: Linux x86_64 ve ARM64 (Ubuntu 22.04: glibc ≥ 2.35), macOS Intel ve Apple Silicon, Windows x86_64;
+  - kurulum betiklerini (`sh`, PowerShell; `~/.tfw/bin`) üretir ve GitHub Release'i CHANGELOG notlarıyla oluşturur;
+  - `docker.yml` ile `ghcr.io/efe-clk/tfw` imajını yayınlar: aynı Linux programlarından, derleme yapmadan, iki mimari; önce x86_64 imajı örnek siteyi `--strict` derler. Etiketler `x.y.z`, `x.y`, `latest`.
+  - dist 0.34.0'ın şablon hatası (`uses: $/…`) her `dist generate`'ten sonra elle düzeltilir (`dist-workspace.toml`'da yazılı).
 - `site.toml`: `schema_version` + `tfw migrate`.
 - `@tfw/web`: SemVer; eski sürümler en az bir büyük `tfw` sürümü boyunca sunulur.
 - HTML çıktısı: Sınıf adları ve yapı, temaların sözleşmesidir; değişiklik CHANGELOG'da "çıktı değişikliği" olarak işaretlenir.
@@ -1180,7 +1185,7 @@ Her faz kendi içinde küçük adımlara bölünür (ayrıntı: `PLAN.md`). Her 
 3. **Faz 3 — Site motoru:** `site.toml`, keşif ve yönlendirme, iki geçişli paralel derleme, site indeksi + `@tfw/web` veri API'si, koleksiyonlar, taksonomiler, sayfalama, taslaklar, şablonlar ve tema, `static/`, bağlantı denetimi, atomik yazım. — Bitti kriteri: `tests/sites/blog` tam derleniyor, iki derleme bayt bayt aynı.
 4. **Faz 4 — Geliştirici deneyimi:** `tfw new`, `tfw new-page`, `tfw dev` (canlı yenileme, hata ekranı), artımlı derleme ve disk önbelleği, `--timings`, `tfw check`, `tfw doctor`. — Bitti kriteri: kaydet → yenile p95 < 300 ms; "önbellekli = temiz" testi yeşil.
 5. **Faz 5 — Yayına hazır:** Varlık hattı (CSS, görsel, fingerprint), feed'ler, sitemap, robots, SEO/OG/JSON-LD, 404, yönlendirmeler, `tfw vendor`, `examples/showcase` (her özelliği gösteren genel örnek site) + `default` tema, Dockerfile + Caddyfile, CI, README ve Türkçe kullanım kılavuzu (`docs/`). — Bitti kriteri: örnek site Docker imajıyla Coolify'da çalışıyor, Lighthouse ≥ 95.
-6. **Faz 6 — Gelişmiş özellikler:** Çok dillilik, arama (Pagefind), OG görsel üretimi, MathML, PDF sürümleri, hazır ikili sürümler (`cargo-dist`) ve private `tfw` Docker imajı. Arama ve PDF bu fazda kesin teslim edilir (KS-7). — Bitti kriteri: her özellik için entegrasyon testi ve kullanım belgesi.
+6. **Faz 6 — Gelişmiş özellikler:** Çok dillilik, arama (Pagefind), OG görsel üretimi, MathML, PDF sürümleri, hazır ikili sürümler (`cargo-dist`) ve `tfw` Docker imajı (herkese açık, KS-6). Arama ve PDF bu fazda kesin teslim edilir (KS-7). — Bitti kriteri: her özellik için entegrasyon testi ve kullanım belgesi.
 
 ## Revizyon geçmişi
 
@@ -1218,3 +1223,4 @@ Her faz kendi içinde küçük adımlara bölünür (ayrıntı: `PLAN.md`). Her 
 | 0.30 | 03.12.2026 | Open Graph görselleri (6.3): `og.typ` (site, tema, gömülü), `@tfw/web` verisiyle sayfa düzeninde dizilip `typst-render` ile 1200 × 630 PNG; `/og/` altında özetli adlar, `.tfw/cache/og/` önbelleği; derleme döngüsü çıktı tipine göre genel |
 | 0.31 | 03.12.2026 | MathML (6.4): denklemler Typst'in matematik IR'ından MathML Core'a; çevrilemeyen denklem SVG'ye düşer; `[build] math`; New Computer Modern Math WOFF2 ve stil dosyası yalnızca matematik içeren sayfalarda (`page.math`); KR-6 kabul edildi |
 | 0.32 | 04.12.2026 | PDF sürümleri (6.5): `typst-pdf`; sayfa tfw'nin yazdığı ana dosyaya `#include` edilir, `templates/pdf.typ` (`template(body)`) ya da `@tfw/web`'in `pdf-template`'i; `page-link`'ler tam adres; frontmatter `pdf`; `page.pdf`; `/yazilar/ilk/ilk.pdf`; Open Graph ve PDF önbelleği ortak kayıt biçimi |
+| 0.33 | 04.12.2026 | Hazır sürümler (6.6): `cargo-dist` 0.34 ile beş hedef, kurulum betikleri, GitHub Release; `ghcr.io/efe-clk/tfw` imajı (x86_64 + ARM64, herkese açık) sürüm programlarından; lisans bildirimleri (`licenses/`, `cargo-about`); `CHANGELOG.md`; KS-6, V-6, V-7 depo herkese açık olduğu için güncellendi |

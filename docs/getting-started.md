@@ -2,22 +2,41 @@
 
 ## Kurulum
 
-`tfw` şimdilik kaynaktan kurulur (hazır indirilebilir sürümler Faz 6'da gelecek).
+Hazır programlar Linux (x86_64, ARM64), macOS (Intel, Apple Silicon) ve Windows içindir. Kurmak için:
+
+- **Linux ve macOS:** terminalde
+
+  ```sh
+  curl --proto '=https' --tlsv1.2 -LsSf https://github.com/efe-clk/typst-for-web/releases/latest/download/tfw-cli-installer.sh | sh
+  ```
+
+- **Windows:** PowerShell'de
+
+  ```powershell
+  powershell -ExecutionPolicy Bypass -c "irm https://github.com/efe-clk/typst-for-web/releases/latest/download/tfw-cli-installer.ps1 | iex"
+  ```
+
+Betik işletim sisteminize uygun programı indirir, `~/.tfw/bin` klasörüne koyar ve bu klasörü yola ekler. Yeni bir terminal açıp `tfw --version` ile denetleyin.
+
+- **Güncellemek:** aynı komutu yeniden çalıştırın; en son sürüm kurulur.
+- **Elle kurmak:** [Sürümler](https://github.com/efe-clk/typst-for-web/releases) sayfasındaki arşivden `tfw` programını çıkarıp yoldaki bir klasöre koyun. Her arşivin yanında doğrulama için `.sha256` dosyası vardır.
+- **Lisanslar:** Arşivlerdeki `THIRD-PARTY.md` ve `FONTS.md`, `tfw`'nin içindeki kütüphanelerin ve fontların lisanslarıdır.
+- **Neyin değiştiği:** [CHANGELOG.md](../CHANGELOG.md).
+
+### Kaynaktan kurmak
+
+Henüz yayınlanmamış değişiklikleri denemek için:
 
 1. Rust'ı kurun: <https://rustup.rs>. Depodaki `rust-toolchain.toml` doğru sürümü kendisi indirir.
 2. Depoyu indirip `tfw`'yi kurun:
 
    ```sh
-   git clone <depo adresi> typst-for-web
+   git clone https://github.com/efe-clk/typst-for-web
    cd typst-for-web
    cargo install --path crates/tfw-cli --locked
    ```
 
-3. Denetleyin: `tfw --version`.
-
-İlk kurulum Typst'i de derlediği için birkaç dakika sürer ve çok bellek kullanır. Derleme bellek yetmediği için kesilirse `-j 2` ekleyerek yeniden deneyin.
-
-Güncellemek için depoda `git pull`, sonra aynı `cargo install` komutu.
+İlk kurulum Typst'i de derlediği için birkaç dakika sürer ve çok bellek kullanır. Derleme bellek yetmediği için kesilirse `-j 2` ekleyerek yeniden deneyin. Güncellemek için depoda `git pull`, sonra aynı `cargo install` komutu.
 
 ## İlk site
 

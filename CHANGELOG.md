@@ -1,0 +1,28 @@
+# Değişiklikler
+
+`tfw`'nin her sürümünde neyin değiştiği. Sürümler [SemVer](https://semver.org/lang/tr/) ile numaralanır; 1.0'a kadar küçük sürümler (0.2, 0.3…) kırıcı olabilir, öyleyse geçiş notu buradadır.
+
+## 0.1.0 - 2026-12-04
+
+İlk sürüm.
+
+### Kurulum
+
+- Linux (x86_64, ARM64), macOS (Intel, Apple Silicon) ve Windows için hazır programlar; tek komutla kurulum betikleri.
+- Docker imajı `ghcr.io/efe-clk/tfw` (x86_64 ve ARM64): siteler kendi Docker derlemelerinde `tfw`'yi derlemeden kullanır.
+
+### Özellikler
+
+- Typst dosyalarından anlamlı HTML: başlıklar, listeler, tablolar, şekiller, dipnotlar, alıntılar, kaynakça, içindekiler; HTML karşılığı olmayan öğeler erişilebilir SVG.
+- Matematik MathML olarak (Typst'in matematik fontuyla), MathML'e çevrilemeyen denklemler SVG.
+- Klasörlerden gelen site düzeni, koleksiyonlar, sayfalama, etiketler, kategoriler ve kendi taksonomileriniz; taslaklar ve ileri tarihli yazılar.
+- `@tfw/web` paketi: sayfadan site verisine erişim, sayfalar arası bağlantılar, HTML işaretleri.
+- Şablonlar (minijinja) ve `default` teması; arayüz sözcükleri `i18n/` ile.
+- Çok dilli siteler: `hreflang`, çeviri bağlantıları, dil bazında beslemeler ve menüler.
+- Atom, RSS ve JSON beslemeleri; site haritası, `robots.txt`, Open Graph, Twitter kartları, JSON-LD; 404 sayfaları ve eski adreslerden yönlendirmeler.
+- Görsellerin küçük sürümleri ve AVIF'i; CSS işleme ve içerik özetli dosya adları; HTML küçültme.
+- Site içi arama (Pagefind).
+- Bir Typst şablonundan çizilen paylaşım görselleri ve her sayfanın PDF sürümü.
+- `tfw dev`: canlı önizleme ve hata ekranı; disk önbelleği; kırık bağlantı ve erişilebilirlik denetimi; `tfw check`, `tfw doctor`, `tfw vendor`.
+- Tekrarlanabilir derleme: aynı girdi aynı `dist/`'i verir.
+- Docker ve Caddy ile yayın (Coolify).

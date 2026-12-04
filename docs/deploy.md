@@ -61,30 +61,19 @@ Sitenize `raw-html` ile başka sitelerden içerik (ör. YouTube videosu) gömüy
 
 ### Ayrı depodaki bir site
 
-Gerçek siteler kendi depolarında durur. `tfw` için hazır bir Docker imajı Faz 6'da gelecek. O zamana kadar `tfw` deposunu sitenin içine git alt modülü olarak ekleyin:
-
-```sh
-git submodule add <tfw deposunun adresi> tfw
-```
+Gerçek siteler kendi depolarında durur. Onlar `tfw`'yi derlemez, hazır imajı kullanır: `ghcr.io/efe-clk/tfw` (x86_64 ve ARM64, herkese açık). İmajda `tfw` programı ve sitelerin Caddy ayarı (`/usr/share/tfw/Caddyfile`) vardır.
 
 Sitenin kökündeki `Dockerfile`:
 
 ```dockerfile
 # syntax=docker/dockerfile:1
-FROM rust:1.99.1-slim-trixie AS tfw
-ARG JOBS=4
-WORKDIR /src
-COPY tfw/ .
-RUN --mount=type=cache,target=/usr/local/cargo/registry \
-    --mount=type=cache,target=/src/target \
-    find crates -name '*.rs' -exec touch {} + \
-    && cargo build --release --locked -j "$JOBS" -p tfw-cli \
-    && cp target/release/tfw /usr/local/bin/tfw
+FROM ghcr.io/efe-clk/tfw:0.1 AS tfw
 
 FROM tfw AS site
-WORKDIR /site
-COPY . .
-RUN tfw build --out /dist --env production \
+# Sitenin yayın adresi site.toml'dakinden farklıysa (ör. Coolify derleme değişkeni).
+ARG TFW_BASE_URL
+COPY . /site
+RUN tfw build --root /site --out /dist --env production \
     && if [ -f /dist/_redirects.caddy ]; then \
          mv /dist/_redirects.caddy /redirects.caddy; \
        else \
@@ -92,7 +81,7 @@ RUN tfw build --out /dist --env production \
        fi
 
 FROM caddy:2.10-alpine
-COPY tfw/deploy/Caddyfile /etc/caddy/Caddyfile
+COPY --from=tfw /usr/share/tfw/Caddyfile /etc/caddy/Caddyfile
 COPY --from=site /redirects.caddy /etc/caddy/redirects.caddy
 COPY --from=site /dist /srv
 EXPOSE 80
@@ -100,10 +89,12 @@ HEALTHCHECK --interval=30s --timeout=3s \
     CMD wget -q --spider http://127.0.0.1/ || exit 1
 ```
 
-- `rust:1.99.1` sürümü `tfw/rust-toolchain.toml`'daki sürümle aynı olmalıdır.
-- Sitenin `.dockerignore` dosyası: `.git`, `dist`, `.tfw`, `tfw/target`.
-- `tfw`'yi güncellemek: `git submodule update --remote tfw`, sonra commit.
-- Caddy ayarını değiştirmek isterseniz (ör. CSP'ye bir adres eklemek) `tfw/deploy/Caddyfile`'ı sitenize kopyalayıp Dockerfile'da onu gösterin.
+- **Sürüm:** `tfw:0.1`, 0.1 serisinin en son yamasını (`0.1.0`, `0.1.1`…) kullanır; yamalar siteyi bozmaz. Tam bir sürüme bağlamak için `tfw:0.1.0`; yeni bir küçük sürüme (`0.2`) geçerken önce [CHANGELOG](../CHANGELOG.md)'daki geçiş notlarını okuyun. `tfw:latest` her zaman son sürümdür, ama site beklenmedik anda değişebilir.
+- **Derleme süresi:** `tfw` derlenmediği için site birkaç saniyede derlenir; ilk seferde yalnızca imaj indirilir.
+- Sitenin `.dockerignore` dosyası: `.git`, `dist`, `.tfw`.
+- **Caddy ayarını değiştirmek** (ör. CSP'ye bir adres eklemek): [`deploy/Caddyfile`](../deploy/Caddyfile)'ı sitenize kopyalayın ve Dockerfile'da `COPY --from=tfw ...` yerine `COPY Caddyfile /etc/caddy/Caddyfile` yazın.
+- **Typst paketleri:** derleme sırasında Typst Universe'ten indirilir. Ağsız derlemek için önce `tfw vendor` çalıştırıp `vendor/packages/`'ı depoya ekleyin, sonra `tfw build`'e `--offline` verin.
+- `tfw`'nin henüz yayınlanmamış bir halini denemek gerekirse, bu depodaki `Dockerfile` gibi `tfw`'yi kaynaktan derleyen bir aşama kullanılabilir.
 
 ## Coolify
 
@@ -111,7 +102,7 @@ HEALTHCHECK --interval=30s --timeout=3s \
 2. **Build Pack:** `Dockerfile` (depo kökündeki).
 3. **Port:** `80`.
 4. Alan adını girin. HTTPS sertifikasını Coolify alır.
-5. Ayrı depodaki site `tfw`'yi alt modül olarak kullanıyorsa, Coolify'ın alt modülleri de çekmesi ve `tfw` deposuna erişebilmesi gerekir (aynı GitHub App'e o depoya da izin verin).
+5. Ayrı depodaki site hazır `tfw` imajını kullanır; imaj herkese açık olduğu için Coolify'da ek ayar gerekmez.
 
 Örnek sitenin kendisi böyle yayında: <https://sitedeneme.romlab.dev>.
 

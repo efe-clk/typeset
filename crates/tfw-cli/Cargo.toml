@@ -10,6 +10,11 @@ repository.workspace = true
 [lints]
 workspace = true
 
+# Released as prebuilt binaries by cargo-dist (dist-workspace.toml), although
+# it is not published on crates.io.
+[package.metadata.dist]
+dist = true
+
 [[bin]]
 name = "tfw"
 path = "src/main.rs"

@@ -99,6 +99,28 @@ jobs:
         with:
           command: check
 
+  # licenses/THIRD-PARTY.md ships with every release; it must list the
+  # crates in Cargo.lock now.
+  notices:
+    name: Third-party licenses file
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Install the Rust toolchain
+        run: rustup show active-toolchain || rustup toolchain install
+
+      - uses: taiki-e/install-action@v2
+        with:
+          tool: cargo-about@0.9.3
+
+      - name: Compare
+        run: |
+          cargo about generate --locked -c licenses/about.toml licenses/about.hbs -o "$RUNNER_TEMP/THIRD-PARTY.md"
+          diff -u licenses/THIRD-PARTY.md "$RUNNER_TEMP/THIRD-PARTY.md" \
+            || { echo "licenses/THIRD-PARTY.md is out of date; see licenses/about.toml"; exit 1; }
+
   docker:
     name: Docker image of the showcase
     runs-on: ubuntu-24.04

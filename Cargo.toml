@@ -109,3 +109,7 @@ codegen-units = 1
 # Typst is heavy; optimise dependencies even in debug builds so tests stay fast.
 [profile.dev.package."*"]
 opt-level = 2
+
+# The profile release binaries are built with (cargo-dist, dist-workspace.toml).
+[profile.dist]
+inherits = "release"

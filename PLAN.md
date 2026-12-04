@@ -88,4 +88,4 @@ Her adım bitince: `cargo build`, `cargo test`, `cargo clippy --all-targets -- -
 - [x] 6.3 Open Graph görsellerinin Typst şablonundan üretimi
 - [x] 6.4 Matematik için MathML (SVG yedekli)
 - [x] 6.5 Sayfaların PDF sürümleri — kesin özellik
-- [ ] 6.6 Hazır ikili sürümler (`cargo-dist`) ve `tfw` Docker imajı
+- [x] 6.6 Hazır ikili sürümler (`cargo-dist`) ve `tfw` Docker imajı: beş hedef, kurulum betikleri, GitHub Release; `ghcr.io/efe-clk/tfw` (x86_64 + ARM64) sürüm programlarından; lisans bildirimleri (`licenses/`); `CHANGELOG.md`; ayrı depodaki site için kısa Dockerfile (yerelde denendi)

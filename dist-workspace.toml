@@ -1,0 +1,46 @@
+# cargo-dist: prebuilt `tfw` binaries, installers and the GitHub release.
+#
+# Pushing a tag like `v0.1.0` runs .github/workflows/release.yml, generated
+# from this file by `dist generate`: it builds the binaries, creates the
+# GitHub release with CHANGELOG.md's notes, then publishes the `tfw` Docker
+# image (.github/workflows/docker.yml).
+#
+# dist 0.34.0 writes custom jobs as `uses: $/.github/workflows/...`, which
+# GitHub rejects. After every `dist generate`, fix it:
+#   sed -i 's|uses: \$/.github/|uses: ./.github/|' .github/workflows/release.yml
+# `allow-dirty = ["ci"]` lets dist accept the fixed file.
+
+[workspace]
+members = ["cargo:."]
+
+[dist]
+# The dist version CI uses; `dist generate` after changing it.
+cargo-dist-version = "0.34.0"
+ci = "github"
+installers = ["shell", "powershell"]
+targets = [
+  "aarch64-apple-darwin",
+  "aarch64-unknown-linux-gnu",
+  "x86_64-apple-darwin",
+  "x86_64-unknown-linux-gnu",
+  "x86_64-pc-windows-msvc",
+]
+# Installers put `tfw` here and add it to PATH: a folder of its own, so
+# users without Rust need nothing else.
+install-path = "~/.tfw/bin"
+install-updater = false
+# In every archive, next to README.md and CHANGELOG.md.
+include = ["licenses/THIRD-PARTY.md", "licenses/FONTS.md"]
+# The Docker image, from the release's Linux binaries.
+publish-jobs = ["./docker"]
+allow-dirty = ["ci"]
+# Pull requests only check the plan.
+pr-run-mode = "plan"
+
+[dist.github-custom-runners]
+# Native ARM runners: no cross-compiling Typst. Ubuntu 22.04, like the
+# x86_64 build, so the binaries need glibc 2.35 or newer only.
+aarch64-unknown-linux-gnu = "ubuntu-22.04-arm"
+
+[dist.github-custom-job-permissions]
+docker = { packages = "write" }

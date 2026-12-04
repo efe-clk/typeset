@@ -29,16 +29,19 @@ Her özelliği bir arada gösteren örnek site: [`examples/showcase/`](examples/
 
 ## Kurulum
 
-Şimdilik `tfw` kaynaktan kurulur. [Rust](https://rustup.rs) kurulu olmalıdır; doğru sürümü depo kendisi seçer.
+Linux ve macOS:
 
 ```sh
-git clone <depo adresi> typst-for-web
-cd typst-for-web
-cargo install --path crates/tfw-cli --locked
-tfw --version
+curl --proto '=https' --tlsv1.2 -LsSf https://github.com/efe-clk/typst-for-web/releases/latest/download/tfw-cli-installer.sh | sh
 ```
 
-İlk derleme Typst'i de derlediği için birkaç dakika sürer ve bol bellek ister. Bellek yetmezse `cargo install --path crates/tfw-cli --locked -j 2` ile deneyin.
+Windows (PowerShell):
+
+```powershell
+powershell -ExecutionPolicy Bypass -c "irm https://github.com/efe-clk/typst-for-web/releases/latest/download/tfw-cli-installer.ps1 | iex"
+```
+
+`tfw` `~/.tfw/bin` klasörüne kurulur ve yola eklenir; yeni bir terminalde `tfw --version` ile denetleyin. Programlar tek tek de indirilebilir: [Sürümler](https://github.com/efe-clk/typst-for-web/releases). Docker için hazır imaj `ghcr.io/efe-clk/tfw` ([Yayına almak](docs/deploy.md)). Kaynaktan kurmak: [Başlarken](docs/getting-started.md#kaynaktan-kurmak).
 
 ## Kullanım kılavuzu
 

@@ -68,6 +68,14 @@ cargo fmt --check
 - Every element mapping has an `insta` snapshot test: input `.typ` → expected HTML.
 - Make a small commit after each meaningful step.
 
+## Releases
+
+- A release is a version bump in `Cargo.toml`, a `## x.y.z - date` section in `CHANGELOG.md` (Turkish)
+  and a pushed `vx.y.z` tag; `release.yml` (cargo-dist) and `docker.yml` do the rest
+  (docs/ARCHITECTURE.md §10.7). Pushing a tag publishes: ask the owner first.
+- After `dist generate`, fix dist 0.34.0's template bug: `sed -i 's|uses: \$/.github/|uses: ./.github/|' .github/workflows/release.yml`.
+- After dependency changes, regenerate `licenses/THIRD-PARTY.md` (command in `licenses/about.toml`); CI checks it.
+
 ## Environment notes
 
 - Building Typst from scratch uses a lot of RAM; a full parallel build was OOM-killed once.
