@@ -118,6 +118,7 @@ jobs:
       - name: Compare
         run: |
           cargo about generate --locked -c licenses/about.toml licenses/about.hbs -o "$RUNNER_TEMP/THIRD-PARTY.md"
+          sed -i 's/\r$//' "$RUNNER_TEMP/THIRD-PARTY.md"
           diff -u licenses/THIRD-PARTY.md "$RUNNER_TEMP/THIRD-PARTY.md" \
             || { echo "licenses/THIRD-PARTY.md is out of date; see licenses/about.toml"; exit 1; }
 

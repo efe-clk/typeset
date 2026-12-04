@@ -1,6 +1,8 @@
 # cargo-about: the licenses of every crate compiled into `tfw`, for
-# licenses/THIRD-PARTY.md. Regenerate after dependency changes:
+# licenses/THIRD-PARTY.md. Regenerate after dependency changes (some license
+# texts have Windows line ends; the repository keeps LF):
 #   cargo about generate -c licenses/about.toml licenses/about.hbs -o licenses/THIRD-PARTY.md
+#   sed -i 's/\r$//' licenses/THIRD-PARTY.md
 # CI fails if the file is out of date.
 
 # The same licenses deny.toml allows.
