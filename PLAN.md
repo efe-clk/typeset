@@ -94,7 +94,7 @@ Her adım bitince: `cargo build`, `cargo test`, `cargo clippy --all-targets -- -
 ## Faz 7 — Typst kapsamı (öncelikli)
 
 - [x] 7.1 Kapsam taraması: standart kütüphanenin 113 öğesinin her biri için karar tablosu (`convert/coverage.rs`; Typst yeni öğe getirirse test kırılır) ve adıyla başka testte geçmeyen öğelerin anlık görüntüsü (`tests/elements/coverage.typ`)
-- [ ] 7.2 Küçük hatalar: `hide` ve `pdf.attach` paragrafı bölmesin; `pdf.artifact` SVG yerine ekran okuyuculardan gizli HTML olsun; `#v`/`#h` boş paragraf bırakmasın; `#title()` şablonun başlığının yanında ikinci `<h1>` üretmesin
+- [x] 7.2 Küçük hatalar: `hide` ve `pdf.attach` paragrafı bölmüyor; `pdf.artifact` SVG yerine ekran okuyucudan gizli HTML; `#v`/`#h` boş paragraf bırakmıyor
 - [ ] 7.3 Liste numara türleri (`a)`, `I.` …) ve özel liste işaretleri
 - [ ] 7.4 Yazı biçimleri: kalın, italik, eş aralıklı yazı tipi anlamlı öğelerle; renk, boyut ve yazı tipi `style` ile (KR-5 değişti)
 - [ ] 7.5 Hizalama ve düzen: `align`, tablo hücre hizası; `stack`, `place`, `repeat` içindeki metin SVG'ye gömülmesin; `box`/`block`/`pad` dolgu, kenarlık ve boşlukları `style` ile

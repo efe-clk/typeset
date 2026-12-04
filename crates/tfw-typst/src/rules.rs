@@ -14,12 +14,13 @@
 use typst_library::foundations::{
     Content, Label, NativeElement, NativeRuleMap, StyleChain, Target,
 };
-use typst_library::layout::{BlockBody, BlockElem, BoxElem};
+use typst_library::layout::{BlockBody, BlockElem, BoxElem, HideElem};
 use typst_library::math::EquationElem;
 use typst_library::model::{
     CiteGroup, CslLightElem, DirectLinkElem, EmphElem, FootnoteElem, LinkElem, QuoteElem, RefElem,
     StrongElem,
 };
+use typst_library::pdf::AttachElem;
 use typst_library::text::{
     HighlightElem, OverlineElem, RawElem, SmallcapsElem, StrikeElem, SubElem, SuperElem,
     UnderlineElem,
@@ -70,6 +71,12 @@ pub(crate) fn register(rules: &mut NativeRuleMap) {
     rules.register::<CiteGroup>(Html, |elem, _, _| Ok(inline(elem.clone().pack())));
     rules.register::<FootnoteElem>(Html, |elem, _, _| Ok(inline(elem.clone().pack())));
     rules.register::<CslLightElem>(Html, |elem, _, _| Ok(inline(elem.clone().pack())));
+
+    // Nothing on a web page: hidden content (Typst keeps only its space) and
+    // files attached to the PDF. As empty content they do not end the
+    // paragraph around them, like an element without a rule would.
+    rules.register::<HideElem>(Html, |_, _, _| Ok(Content::empty()));
+    rules.register::<AttachElem>(Html, |_, _, _| Ok(Content::empty()));
 
     // Elements that are inline or block depending on a field.
     rules.register::<RawElem>(Html, |elem, _, styles| {

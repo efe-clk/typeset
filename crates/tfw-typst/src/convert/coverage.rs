@@ -22,11 +22,9 @@ enum Handling {
     Svg,
     /// No output: configuration, introspection or print-only content.
     Nothing,
-    /// Not handled yet: SVG with a warning.
-    Unhandled,
 }
 
-use Handling::{Html, Nothing, Part, Svg, Unhandled};
+use Handling::{Html, Nothing, Part, Svg};
 
 /// Every element, by the path its constructor has in the library.
 const ELEMENTS: &[(&str, Handling)] = &[
@@ -62,7 +60,6 @@ const ELEMENTS: &[(&str, Handling)] = &[
     ("grid.vline", Nothing),
     ("h", Html),
     ("heading", Html),
-    // 7.2: dropped, but it also ends the paragraph around it.
     ("hide", Nothing),
     ("highlight", Html),
     ("image", Html),
@@ -112,9 +109,7 @@ const ELEMENTS: &[(&str, Handling)] = &[
     ("par", Html),
     ("par.line", Nothing),
     ("parbreak", Html),
-    // 7.2: should be hidden from assistive technology instead.
-    ("pdf.artifact", Unhandled),
-    // 7.2: dropped, but it also ends the paragraph around it.
+    ("pdf.artifact", Html),
     ("pdf.attach", Nothing),
     ("place", Svg),
     ("place.flush", Nothing),

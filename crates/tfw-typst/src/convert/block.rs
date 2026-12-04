@@ -13,6 +13,7 @@ use typst_library::model::{
     HeadingElem, LinkElem, LinkTarget, ListElem, OutlineElem, ParElem, ParbreakElem, QuoteElem,
     TableElem, TermsElem, TitleElem,
 };
+use typst_library::pdf::ArtifactElem;
 use typst_library::text::RawElem;
 use typst_library::visualize::{ImageElem, LineElem};
 
@@ -34,7 +35,13 @@ impl Converter<'_, '_> {
         if let Some(elem) = content.to_packed::<ParElem>() {
             let children =
                 self.block_children(locator.next(&elem.span()), &elem.body, styles, Mode::Par)?;
-            out.push(Element::new("p").children(children).into());
+            // Spacing alone (`#h(1em)`) has no paragraph on the web.
+            if !children
+                .iter()
+                .all(|child| matches!(child, Node::Text(text) if text.trim().is_empty()))
+            {
+                out.push(Element::new("p").children(children).into());
+            }
         } else if let Some(elem) = content.to_packed::<HeadingElem>() {
             out.push(self.heading(locator, elem, styles)?.into());
         } else if let Some(elem) = content.to_packed::<ListElem>() {
@@ -157,6 +164,17 @@ impl Converter<'_, '_> {
             self.block_wrapper(locator, &elem.body, styles, out)?;
         } else if let Some(elem) = content.to_packed::<PadElem>() {
             self.block_wrapper(locator, &elem.body, styles, out)?;
+        } else if let Some(elem) = content.to_packed::<ArtifactElem>() {
+            // Decoration (in a PDF: not part of the logical content): shown,
+            // but hidden from assistive technology.
+            let mut children = Vec::new();
+            self.block_wrapper(locator, &elem.body, styles, &mut children)?;
+            out.push(
+                Element::new("div")
+                    .attr("aria-hidden", "true")
+                    .children(children)
+                    .into(),
+            );
         } else {
             return Ok(false);
         }

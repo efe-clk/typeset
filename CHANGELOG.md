@@ -2,6 +2,14 @@
 
 `tfw`'nin her sürümünde neyin değiştiği. Sürümler [SemVer](https://semver.org/lang/tr/) ile numaralanır; 1.0'a kadar küçük sürümler (0.2, 0.3…) kırıcı olabilir, öyleyse geçiş notu buradadır.
 
+## Yayınlanmamış
+
+### Düzeltmeler
+
+- `#hide[...]` ve `#pdf.attach(...)` bulundukları paragrafı ikiye bölüyordu.
+- `#pdf.artifact[...]` uyarıyla resme (SVG) dönüşüyordu; artık normal metin, ekran okuyuculardan gizli.
+- Yalnızca boşluk içeren satırlar (`#h(1em)` gibi) boş bir paragraf bırakıyordu.
+
 ## 0.1.1 - 2026-12-04
 
 - `tfw` artık MIT veya Apache-2.0 lisanslı; lisans metinleri sürüm arşivlerinde de var.

@@ -911,6 +911,9 @@ count = "{n} yazı"                                      # {{ t("count", n=3) }}
 | Bilinmeyen eleman | inline SVG + uyarı | `pagebreak`, `colbreak` sessizce atlanır |
 | `divider` / `title` | `<hr>` / `<h1>` | |
 | `metadata`, `counter.update`, `state.update` | hiçbir şey | Yalnızca introspection |
+| `hide`, `pdf.attach` | hiçbir şey | Paragrafı bölmez; gizli içerik web'e taşınmaz |
+| `pdf.artifact` | `<div aria-hidden="true">` + gövde | Süs içerik: görünür, ekran okuyucudan gizli |
+| Yalnızca boşluktan oluşan paragraf (`#h(1em)`) | hiçbir şey | |
 | `pagebreak`, `colbreak`, `page` | `pagebreak`/`colbreak` sessizce atlanır; `page[...]` gövdesi işlenir | Web sayfasında sayfa yok |
 | `@tfw/web` işaretleri | `class` → `<div class>` / `<span class>`, `raw-html` → ham HTML, `as-svg` → `<div class="frame"><svg role="img" aria-label>` (satır içinde yalın `<svg>`) | Etiket tabanlı (§7.7); `as-svg` uyarı vermez |
 
@@ -1233,3 +1236,4 @@ Her faz kendi içinde küçük adımlara bölünür (ayrıntı: `PLAN.md`). Her 
 | 0.36 | 04.12.2026 | Plan tamamlandı (Blueprint onayı işaretlendi). Lisans: `MIT OR Apache-2.0` (`LICENSE-MIT`, `LICENSE-APACHE`); tema ve `@tfw/web` dahil |
 | 0.37 | 04.12.2026 | Faz 7–9 eklendi (sıra sahibinden: önce Typst kapsamı). KR-5 değişti: yazı biçimleri (renk, boyut, yazı tipi dahil) taşınacak |
 | 0.38 | 04.12.2026 | 7.1: standart kütüphanenin her öğesi için karar tablosu (`convert/coverage.rs`, Typst yükseltmesinde yeni öğeyi yakalar) ve `coverage.typ` anlık görüntüsü; bulunan eksikler 7.2 ve 7.5'e eklendi |
+| 0.39 | 04.12.2026 | 7.2: `hide` ve `pdf.attach` paragrafı bölmüyor, `pdf.artifact` ekran okuyucudan gizli HTML, boşluktan ibaret paragraf atılıyor. `#title()`'ın `<h1>`'i bilinçli; temanın başlığıyla çakışması tema konusu |

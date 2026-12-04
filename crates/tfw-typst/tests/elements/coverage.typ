@@ -21,6 +21,8 @@ Before #pdf.attach("note.txt", bytes("note")) after.
 
 #pdf.artifact[Decorative text]
 
+#v(1em) #h(1em)
+
 #divider()
 
 = Lists
