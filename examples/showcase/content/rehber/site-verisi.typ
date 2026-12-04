@@ -28,11 +28,9 @@ Bu sayfa kendisini ve siteyi `@tfw/web` paketinden okur; aşağıdaki her değer
 
 = Son haberler
 
-// In the build's first pass every date is still `none`: a page that fails
-// there is left out of the lists the other pages see, so check it.
 #let news = collection("haberler")
 #for item in news.slice(0, calc.min(3, news.len())) [
-  - #page-link(item.path)[#item.title]#if item.date != none [ (#item.date.display("[day].[month].[year]"))]
+  - #page-link(item.path)[#item.title] (#item.date.display("[day].[month].[year]"))
 ]
 
 = Etiketler

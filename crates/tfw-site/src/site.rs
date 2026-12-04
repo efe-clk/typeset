@@ -250,8 +250,9 @@ impl Site {
     /// lists all pages with their paths, languages and URLs before `slug`s,
     /// but no frontmatter. Pass 2 compiles the pages that used `page()` or
     /// `pages()` again, with the index built from pass 1. A page that failed
-    /// in pass 1 and used the site data gets its second chance in pass 2,
-    /// but it is missing from the index the other pages see.
+    /// in pass 1 and used the site data gets its second chance in pass 2;
+    /// if it compiles there, pass 3 compiles the pages that read the index
+    /// once more, with an index that has it too.
     pub fn compile(&self) -> Compilation {
         self.in_pool(|| self.compile_passes())
     }
@@ -371,50 +372,65 @@ impl Site {
                 .as_ref()
                 .is_ok_and(|page| self.exclusion(&page.meta).is_some())
         };
-        let first: Vec<CompiledPage> = results
-            .iter()
-            .filter(|result| !left_out(result))
-            .filter_map(|result| result.page.as_ref().ok().cloned())
-            .collect();
-        let entries = SiteIndex::new(&first, config).pages;
-        let groups = collections::build(&self.collection_defs, &entries, &by_path, config);
-        let terms = taxonomies::build(&entries, config);
-        let index = data::index(&entries, &groups, &terms, config);
-        let again: Vec<usize> = (0..results.len())
-            .filter(|&i| results[i].read_index && !left_out(&results[i]))
-            .collect();
-        let second: Vec<(usize, PageResult)> = again
-            .par_iter()
-            .map(|&i| {
-                let source = &sources[i];
-                let path = slash_path(&source.path);
-                let entry = entries
-                    .iter()
-                    .find(|entry| entry.path == path)
-                    .unwrap_or(&provisional[i]);
-                let data = SiteData {
-                    site: sites[source.lang.as_str()].clone(),
-                    page: data::entry(entry, config).to_string().into(),
-                    index: index.clone(),
-                    lang: Some(source.lang.clone()),
-                };
-                (i, self.compile_page(source, &data, cache))
-            })
-            .collect();
-        for (i, mut result) in second {
-            result.time += results[i].time;
-            // The frontmatter decides the URL and the index; if it depends on
-            // the index itself, there is no consistent result.
-            if let (Ok(before), Ok(after)) = (&results[i].page, &result.page)
-                && before.page.frontmatter != after.page.frontmatter
-            {
-                result.page = Err(vec![Diagnostic::error(format!(
-                    "{}: the frontmatter changes with the site data; it must not use \
-                     `page()` or `pages()`",
-                    slash_path(&sources[i].path)
-                ))]);
+        // Compiles the pages that read the index again, with the index of the
+        // pages compiled so far.
+        let index_pass = |results: &mut Vec<PageResult>| {
+            let compiled: Vec<CompiledPage> = results
+                .iter()
+                .filter(|result| !left_out(result))
+                .filter_map(|result| result.page.as_ref().ok().cloned())
+                .collect();
+            let entries = SiteIndex::new(&compiled, config).pages;
+            let groups = collections::build(&self.collection_defs, &entries, &by_path, config);
+            let terms = taxonomies::build(&entries, config);
+            let index = data::index(&entries, &groups, &terms, config);
+            let again: Vec<usize> = (0..results.len())
+                .filter(|&i| results[i].read_index && !left_out(&results[i]))
+                .collect();
+            let recompiled: Vec<(usize, PageResult)> = again
+                .par_iter()
+                .map(|&i| {
+                    let source = &sources[i];
+                    let path = slash_path(&source.path);
+                    let entry = entries
+                        .iter()
+                        .find(|entry| entry.path == path)
+                        .unwrap_or(&provisional[i]);
+                    let data = SiteData {
+                        site: sites[source.lang.as_str()].clone(),
+                        page: data::entry(entry, config).to_string().into(),
+                        index: index.clone(),
+                        lang: Some(source.lang.clone()),
+                    };
+                    (i, self.compile_page(source, &data, cache))
+                })
+                .collect();
+            for (i, mut result) in recompiled {
+                result.time += results[i].time;
+                // The frontmatter decides the URL and the index; if it depends
+                // on the index itself, there is no consistent result.
+                if let (Ok(before), Ok(after)) = (&results[i].page, &result.page)
+                    && before.page.frontmatter != after.page.frontmatter
+                {
+                    result.page = Err(vec![Diagnostic::error(format!(
+                        "{}: the frontmatter changes with the site data; it must not use \
+                         `page()` or `pages()`",
+                        slash_path(&sources[i].path)
+                    ))]);
+                }
+                results[i] = result;
             }
-            results[i] = result;
+        };
+        let failed: Vec<bool> = results.iter().map(|result| result.page.is_err()).collect();
+        index_pass(&mut results);
+        // Pass 3, only if a page failed in pass 1 (it read data that is not
+        // there yet, such as a date) and compiled in pass 2: the index of
+        // pass 2 lacked it. Frontmatter cannot depend on the site data, so
+        // the index of pass 3 has every page and is final.
+        let late = (0..results.len())
+            .any(|i| failed[i] && results[i].page.is_ok() && !left_out(&results[i]));
+        if late {
+            index_pass(&mut results);
         }
 
         phases.push(("compile: pass 2", started.elapsed()));

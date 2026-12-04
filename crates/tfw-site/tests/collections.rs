@@ -288,6 +288,41 @@ fn collections_in_typst() {
     );
 }
 
+/// A page that reads the site data in a way that fails in pass 1 (dates
+/// are still `none` there) is still listed, with its own data, on the
+/// pages that read the index.
+#[test]
+fn pages_failing_in_pass_one_are_in_the_index() {
+    let reader = "#import \"@tfw/web:0.1.0\": collection, page\n\
+                  #for p in collection(\"news\") [#p.title (#p.date.year()) ]\n\
+                  #page().url";
+    let dir = site(
+        "",
+        &[
+            ("content/news/_collection.toml", ""),
+            ("content/news/a.typ", &post("Old", Some((2025, 1, 1)), None)),
+            (
+                "content/news/b.typ",
+                &format!(
+                    "#metadata((title: \"Reader\", date: datetime(year: 2026, month: 1, day: 1), \
+                     slug: \"r\"))<frontmatter>\n{reader}"
+                ),
+            ),
+            ("content/index.typ", reader),
+        ],
+    );
+    let (compilation, _) = build(dir.path());
+    assert!(compilation.errors.is_empty(), "{:#?}", compilation.errors);
+    assert_eq!(titles(&compilation, "news", "en"), ["Reader", "Old"]);
+    let body = |url: &str| {
+        let page = compilation.pages.iter().find(|p| p.url == url).unwrap();
+        tfw_html::serialize(&page.page.body)
+    };
+    assert_eq!(body("/"), "<p>Reader (2026) Old (2025) /</p>");
+    // The page sees itself, with its final URL.
+    assert_eq!(body("/news/r/"), "<p>Reader (2026) Old (2025) /news/r/</p>");
+}
+
 #[test]
 fn collections_per_language() {
     let dir = site(

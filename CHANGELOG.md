@@ -2,6 +2,12 @@
 
 `tfw`'nin her sürümünde neyin değiştiği. Sürümler [SemVer](https://semver.org/lang/tr/) ile numaralanır; 1.0'a kadar küçük sürümler (0.2, 0.3…) kırıcı olabilir, öyleyse geçiş notu buradadır.
 
+## Yayınlanmamış
+
+### Düzeltmeler
+
+- Site verisini okurken derlemenin ilk aşamasında hata veren bir sayfa (ör. listedeki yazıların tarihini biçimleyen) koleksiyon listelerinden ve öteki sayfaların gördüğü site verisinden sessizce düşüyordu; artık yer alıyor.
+
 ## 0.1.0 - 2026-12-04
 
 İlk sürüm.
