@@ -90,3 +90,22 @@ Her adım bitince: `cargo build`, `cargo test`, `cargo clippy --all-targets -- -
 - [x] 6.5 Sayfaların PDF sürümleri — kesin özellik
 - [x] 6.6 Hazır ikili sürümler (`cargo-dist`) ve `tfw` Docker imajı: beş hedef, kurulum betikleri, GitHub Release; `ghcr.io/efe-clk/tfw` (x86_64 + ARM64) sürüm programlarından; lisans bildirimleri (`licenses/`); `CHANGELOG.md`; ayrı depodaki site için kısa Dockerfile (yerelde denendi)
 - [x] 6.7 Örnek site yeniden yazıldı: tfw'nin kendi rehberi (`examples/showcase`), bütün özellikleri kullanarak; ilk sürüm `v0.1.0` yayınlandı
+
+## Faz 7 — Typst kapsamı (öncelikli)
+
+- [ ] 7.1 Kapsam taraması: standart kütüphanenin her öğesi bir test belgesinde; HTML'e mi, SVG'ye mi gittiği raporlanır
+- [ ] 7.2 `hide` paragrafı bölmesin
+- [ ] 7.3 Liste numara türleri (`a)`, `I.` …) ve özel liste işaretleri
+- [ ] 7.4 Yazı biçimleri: kalın, italik, eş aralıklı yazı tipi anlamlı öğelerle; renk, boyut ve yazı tipi `style` ile (KR-5 değişti)
+- [ ] 7.5 Hizalama: `align` ve tablo hücre hizası
+- [ ] 7.6 Matematikte metin öğeleri (`strong`, `link`, renkli yazı, `box`) ve eğik kesir MathML'de kalsın
+- [ ] 7.7 Typst'in `html` modülü (`html.elem` …)
+- [ ] 7.8 PDF görseller
+
+## Faz 8 — Kararlılık
+
+- [ ] Rastgele girdi testleri, hız ölçümleri, Windows ve macOS'ta CI (adımlar faz başlarken yazılır)
+
+## Faz 9 — Gerçek site ve hız
+
+- [ ] Gerçek site ayrı depoda; yalnızca değişen sayfaları derlemek; yalnızca CSS'i yenilemek (adımlar faz başlarken yazılır)

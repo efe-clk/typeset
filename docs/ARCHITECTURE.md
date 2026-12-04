@@ -942,7 +942,7 @@ count = "{n} yazı"                                      # {{ t("count", n=3) }}
 | KR-2 | Typst'ten bağımsız HTML ara katmanı (DOM IR) ve geçiş hattı | Önerildi |
 | KR-3 | Typst sürümünü tam sabitleme ve tek crate'te izolasyon | Kabul edildi |
 | KR-4 | İki geçişli, paralel, artımlı derleme | Önerildi |
-| KR-5 | Semantik HTML; görsel stil CSS'ten | Önerildi |
+| KR-5 | Semantik HTML; görsel stil CSS'ten (yazı biçimleri 7.4'ten beri taşınır) | Değiştirildi |
 | KR-6 | Matematik: MathML (+ SVG yedek), Typst'in matematik fontuyla | Kabul edildi (6.4) |
 | KR-7 | Şablon motoru: minijinja | Kabul edildi |
 | KR-8 | Typst tarafı API: sanal `@tfw/web` paketi, etiket tabanlı işaretleme | Kabul edildi |
@@ -1009,7 +1009,7 @@ count = "{n} yazı"                                      # {{ t("count", n=3) }}
 
 ### KR-5: Semantik HTML, görsel stil CSS'ten
 
-- **Durum:** Önerildi
+- **Durum:** Değiştirildi (7.4): sahibinin kararıyla Typst'in yazı biçimleri taşınır. Anlamlı olanlar öğeyle (kalın, italik, eş aralıklı), renk, boyut ve yazı tipi satır içi `style` ile. Deploy'daki CSP `style` özniteliklerine zaten izin veriyor. Sayfa düzeni (kenar boşlukları, sayfa numaraları) yine taşınmaz.
 - **Bağlam:** H-1, FOG-5, FOG-7.
 - **Seçenekler:** A: Typst'in `text(fill, size)` gibi stillerini inline `style=` olarak taşı. B: Taşıma; görünüm tema CSS'inden, gerekirse `@tfw/web` `class` ile.
 - **Karar ve gerekçe:** B. Temiz, önbelleklenebilir, CSP uyumlu çıktı; tema değiştirmek içerik değiştirmeyi gerektirmez.
@@ -1187,6 +1187,10 @@ Her faz kendi içinde küçük adımlara bölünür (ayrıntı: `PLAN.md`). Her 
 5. **Faz 5 — Yayına hazır:** Varlık hattı (CSS, görsel, fingerprint), feed'ler, sitemap, robots, SEO/OG/JSON-LD, 404, yönlendirmeler, `tfw vendor`, `examples/showcase` (her özelliği gösteren genel örnek site) + `default` tema, Dockerfile + Caddyfile, CI, README ve Türkçe kullanım kılavuzu (`docs/`). — Bitti kriteri: örnek site Docker imajıyla Coolify'da çalışıyor, Lighthouse ≥ 95.
 6. **Faz 6 — Gelişmiş özellikler:** Çok dillilik, arama (Pagefind), OG görsel üretimi, MathML, PDF sürümleri, hazır ikili sürümler (`cargo-dist`) ve `tfw` Docker imajı (herkese açık, KS-6). Arama ve PDF bu fazda kesin teslim edilir (KS-7). — Bitti kriteri: her özellik için entegrasyon testi ve kullanım belgesi.
 
+7. **Faz 7 — Typst kapsamı (öncelikli):** Standart kütüphanenin sistematik kapsam taraması; `hide`, liste numaraları, yazı biçimleri (KR-5 değişikliği), hizalama, matematik içindeki metin öğeleri, Typst'in `html` modülü, PDF görseller. — Bitti kriteri: kapsam testindeki her öğe HTML'e ya da bilinçli bir SVG yedeğine gidiyor; her eşlemenin snapshot testi var.
+8. **Faz 8 — Kararlılık:** Rastgele girdi testleri, hız ölçümleri, Windows ve macOS'ta CI.
+9. **Faz 9 — Gerçek site ve hız:** Gerçek bir site ayrı depoda; yalnızca değişen sayfaların derlenmesi, yalnızca CSS'in yenilenmesi.
+
 ## Revizyon geçmişi
 
 | Sürüm | Tarih | Değişiklik |
@@ -1227,3 +1231,4 @@ Her faz kendi içinde küçük adımlara bölünür (ayrıntı: `PLAN.md`). Her 
 | 0.34 | 04.12.2026 | `v0.1.0` yayınlandı (yayın işinin Docker adımı `contents: read` izni de almalı). Örnek site tfw'nin rehberi olarak yeniden yazıldı (6.7): ağırlık ve tarih sıralı iki koleksiyon, `slug`, `_ortak.typ`, sayfanın kendi şablonu (`home.html`), sitenin i18n sözcükleri, `footer` menüsü, `staging` profili, SVG'ye düşen denklem |
 | 0.35 | 04.12.2026 | Geçiş 3: geçiş 1'de hata verip geçiş 2'de derlenen sayfa artık koleksiyonlarda ve öteki sayfaların site verisinde yer alıyor (eskiden sessizce düşüyordu) |
 | 0.36 | 04.12.2026 | Plan tamamlandı (Blueprint onayı işaretlendi). Lisans: `MIT OR Apache-2.0` (`LICENSE-MIT`, `LICENSE-APACHE`); tema ve `@tfw/web` dahil |
+| 0.37 | 04.12.2026 | Faz 7–9 eklendi (sıra sahibinden: önce Typst kapsamı). KR-5 değişti: yazı biçimleri (renk, boyut, yazı tipi dahil) taşınacak |
