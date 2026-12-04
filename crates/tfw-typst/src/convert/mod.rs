@@ -8,6 +8,7 @@
 //! - `inline.rs`: text and inline-level elements
 //! - `biblio.rs`: citations and bibliographies
 //! - `block.rs`: block-level elements
+//! - `coverage.rs`: how every standard library element is handled (a test)
 //! - `mathml.rs`: equations as MathML
 //! - `media.rs`: images and figures
 //! - `refs.rs`: anchors, internal links, footnotes, outlines
@@ -16,6 +17,8 @@
 
 mod biblio;
 mod block;
+#[cfg(test)]
+mod coverage;
 mod inline;
 mod marks;
 mod mathml;

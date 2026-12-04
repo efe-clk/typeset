@@ -1232,3 +1232,4 @@ Her faz kendi içinde küçük adımlara bölünür (ayrıntı: `PLAN.md`). Her 
 | 0.35 | 04.12.2026 | Geçiş 3: geçiş 1'de hata verip geçiş 2'de derlenen sayfa artık koleksiyonlarda ve öteki sayfaların site verisinde yer alıyor (eskiden sessizce düşüyordu) |
 | 0.36 | 04.12.2026 | Plan tamamlandı (Blueprint onayı işaretlendi). Lisans: `MIT OR Apache-2.0` (`LICENSE-MIT`, `LICENSE-APACHE`); tema ve `@tfw/web` dahil |
 | 0.37 | 04.12.2026 | Faz 7–9 eklendi (sıra sahibinden: önce Typst kapsamı). KR-5 değişti: yazı biçimleri (renk, boyut, yazı tipi dahil) taşınacak |
+| 0.38 | 04.12.2026 | 7.1: standart kütüphanenin her öğesi için karar tablosu (`convert/coverage.rs`, Typst yükseltmesinde yeni öğeyi yakalar) ve `coverage.typ` anlık görüntüsü; bulunan eksikler 7.2 ve 7.5'e eklendi |
