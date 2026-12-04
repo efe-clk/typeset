@@ -11,7 +11,7 @@ Her adım bitince: `cargo build`, `cargo test`, `cargo clippy --all-targets -- -
 - [x] Mimari belge (blueprint)
 - [x] Açık soruların yanıtlanması (S-1, S-2, S-3, S-5)
 - [x] S-4: bu depoda gerçek site üretilmez; genel örnek site yapılır
-- [ ] Blueprint onayı
+- [x] Blueprint onayı
 
 ## Faz 1 — Çekirdek dilim
 

@@ -60,4 +60,8 @@ Türkçe kılavuz [`docs/`](docs/README.md) klasöründedir:
 
 - Yol haritası ve ilerleme: [PLAN.md](PLAN.md)
 - Mimari ve kararlar: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md)
-- Durum: Faz 5 (yayına hazır) sürüyor; arama, PDF sürümleri ve diğer gelişmiş özellikler Faz 6'da.
+- Durum: planın altı fazı tamamlandı; değişiklikler [CHANGELOG.md](CHANGELOG.md)'de.
+
+## Lisans
+
+`tfw`, [MIT](LICENSE-MIT) veya [Apache-2.0](LICENSE-APACHE) lisanslarından birini seçerek kullanılabilir. `default` teması ve `@tfw/web` paketi de bu lisanslarla gelir; `tfw` ile üretilen siteler ise tamamen sahiplerinindir. Kullanılan üçüncü taraf yazılımların lisansları [`licenses/`](licenses/) klasöründedir.
