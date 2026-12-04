@@ -140,7 +140,7 @@ Başlıkların kendi `id`'leri vardır: `= Giriş Bölümü` → `#giris-bolumu`
 |---|---|
 | `= Başlık` | bölüm başlığı (`<h2>`; sayfa başlığı `<h1>`'dir) |
 | `*kalın*`, `_eğik_` | `<strong>`, `<em>` |
-| `- madde`, `+ numaralı`, `/ Terim: açıklama` | listeler |
+| `- madde`, `+ numaralı`, `/ Terim: açıklama` | listeler; `numbering` (`a)`, `I.`, `1.a.` …) ve `marker` (`→` …) Typst'teki gibi görünür, varsayılan `1.` ve `•` işaretlerini tema belirler |
 | `#table(...)` | tablo; `table.header` başlık satırı olur |
 | `#figure(...)` | şekil ve açıklaması; numarası Typst'ten |
 | `#footnote[...]` | dipnot; sayfanın sonunda toplanır, geri dönüş bağlantısıyla |

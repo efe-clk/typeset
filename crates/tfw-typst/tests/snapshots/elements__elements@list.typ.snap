@@ -21,3 +21,15 @@ input_file: crates/tfw-typst/tests/elements/list.typ
 <p>wide two</p>
 </li>
 </ul>
+<ul style="list-style-type: '→ '">
+<li>arrow</li>
+<li>arrow two</li>
+</ul>
+<ul style="list-style-type: '+ '">
+<li>
+<p>plus</p>
+<ul style="list-style-type: '- '">
+<li>minus</li>
+</ul>
+</li>
+</ul>

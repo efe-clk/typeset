@@ -95,7 +95,7 @@ Her adım bitince: `cargo build`, `cargo test`, `cargo clippy --all-targets -- -
 
 - [x] 7.1 Kapsam taraması: standart kütüphanenin 113 öğesinin her biri için karar tablosu (`convert/coverage.rs`; Typst yeni öğe getirirse test kırılır) ve adıyla başka testte geçmeyen öğelerin anlık görüntüsü (`tests/elements/coverage.typ`)
 - [x] 7.2 Küçük hatalar: `hide` ve `pdf.attach` paragrafı bölmüyor; `pdf.artifact` SVG yerine ekran okuyucudan gizli HTML; `#v`/`#h` boş paragraf bırakmıyor
-- [ ] 7.3 Liste numara türleri (`a)`, `I.` …) ve özel liste işaretleri
+- [x] 7.3 Liste numara türleri (`a.`/`I.` → `type`; `a)`, `(1)`, `1.a.`, işlev → Typst'in işaret metni) ve özel liste işaretleri; iç içe listelere derinlik aktarılıyor
 - [ ] 7.4 Yazı biçimleri: kalın, italik, eş aralıklı yazı tipi anlamlı öğelerle; renk, boyut ve yazı tipi `style` ile (KR-5 değişti)
 - [ ] 7.5 Hizalama ve düzen: `align`, tablo hücre hizası; `stack`, `place`, `repeat` içindeki metin SVG'ye gömülmesin; `box`/`block`/`pad` dolgu, kenarlık ve boşlukları `style` ile
 - [ ] 7.6 Matematikte metin öğeleri (`strong`, `link`, renkli yazı, `box`) ve eğik kesir MathML'de kalsın

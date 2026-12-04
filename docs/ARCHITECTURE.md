@@ -891,7 +891,7 @@ count = "{n} yazı"                                      # {{ t("count", n=3) }}
 | `sub`, `super` | `<sub>`, `<sup>` | |
 | `highlight` | `<mark>` | `fill` rengi aktarılmaz; renk temadan |
 | `smallcaps` | `<span class="smallcaps">` (`all: true` → `class="smallcaps all"`) | Görünüm tema CSS'inden; satır içi stil yazılmaz |
-| `list` / `enum` / `terms` | `<ul>` / `<ol start>` / `<dl>` | `enum` özel numaraları `value` ile |
+| `list` / `enum` / `terms` | `<ul>` / `<ol start reversed type>` / `<dl>` | `enum` özel numaraları `value` ile. Numara biçimi: varsayılan `1.` temaya kalır; `a.`, `A.`, `i.`, `I.` → `type`; diğerleri (`a)`, `(1)`, `full`, işlev) Typst'in hesapladığı metinle her `<li>`'de `style="list-style-type: 'a) '"`. `list.marker`: varsayılan madde işaretleri temaya kalır, başka metin işareti `<ul style>` ile. İç içe listelere `depth`/`parents` aktarılır (7.3) |
 | `link` | `<a href>` | `/` ile başlayan yollara `base_url`'in yolu eklenir; iç bağlantılar denetlenir (3.10) |
 | `ref` | `<a href="#id">` veya başka sayfaya | Metni Typst üretir ("Şekil 2") |
 | `cite` / `bibliography` | `<span class="citation" id="cite-N"><a href="#bib-N" role="doc-biblioref">` / `<section class="bibliography" role="doc-bibliography"><ul><li id="bib-N">` + ilk atıfa geri bağlantı | Metni Typst'in CSL motoru üretir; yan yana atıflar tek grupta; temanın `ul` işaretlerini gizlemesi gerekir |
@@ -1237,3 +1237,4 @@ Her faz kendi içinde küçük adımlara bölünür (ayrıntı: `PLAN.md`). Her 
 | 0.37 | 04.12.2026 | Faz 7–9 eklendi (sıra sahibinden: önce Typst kapsamı). KR-5 değişti: yazı biçimleri (renk, boyut, yazı tipi dahil) taşınacak |
 | 0.38 | 04.12.2026 | 7.1: standart kütüphanenin her öğesi için karar tablosu (`convert/coverage.rs`, Typst yükseltmesinde yeni öğeyi yakalar) ve `coverage.typ` anlık görüntüsü; bulunan eksikler 7.2 ve 7.5'e eklendi |
 | 0.39 | 04.12.2026 | 7.2: `hide` ve `pdf.attach` paragrafı bölmüyor, `pdf.artifact` ekran okuyucudan gizli HTML, boşluktan ibaret paragraf atılıyor. `#title()`'ın `<h1>`'i bilinçli; temanın başlığıyla çakışması tema konusu |
+| 0.40 | 04.12.2026 | 7.3: liste numara biçimleri (`type` ya da Typst'in hesapladığı işaret metni) ve özel liste işaretleri; iç içe listelere derinlik ve üst numaralar aktarılıyor |

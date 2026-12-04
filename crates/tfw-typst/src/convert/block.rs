@@ -1,8 +1,11 @@
 //! Block-level elements.
 
+use comemo::Track;
 use tfw_html::{Element, Node};
 use typst_library::diag::{At, SourceResult, warning};
-use typst_library::foundations::{Content, NativeElement, Packed, Smart, StyleChain};
+use typst_library::foundations::{
+    Content, Context, Depth, NativeElement, Packed, Smart, StyleChain,
+};
 use typst_library::introspection::{Counter, SplitLocator};
 use typst_library::layout::{
     AlignElem, Axes, BlockBody, BlockElem, ColumnsElem, GridElem, PadElem, Rel,
@@ -10,8 +13,8 @@ use typst_library::layout::{
 use typst_library::math::EquationElem;
 use typst_library::model::{
     Attribution, BibliographyElem, CslIndentElem, Destination, DividerElem, EnumElem, FigureElem,
-    HeadingElem, LinkElem, LinkTarget, ListElem, OutlineElem, ParElem, ParbreakElem, QuoteElem,
-    TableElem, TermsElem, TitleElem,
+    HeadingElem, LinkElem, LinkTarget, ListElem, Numbering, OutlineElem, ParElem, ParbreakElem,
+    QuoteElem, TableElem, TermsElem, TitleElem,
 };
 use typst_library::pdf::ArtifactElem;
 use typst_library::text::RawElem;
@@ -46,30 +49,27 @@ impl Converter<'_, '_> {
             out.push(self.heading(locator, elem, styles)?.into());
         } else if let Some(elem) = content.to_packed::<ListElem>() {
             let tight = elem.tight.get(styles);
+            let Depth(depth) = styles.get(ListElem::depth);
             let mut ul = Element::new("ul");
+            // Typst's default bullets are left to the theme; any other text
+            // marker is kept, like Typst shows it.
+            let marker = elem
+                .marker
+                .get_ref(styles)
+                .resolve(self.engine, styles, depth)?
+                .plain_text();
+            if !marker.is_empty() && marker != DEFAULT_BULLETS[depth % DEFAULT_BULLETS.len()] {
+                ul = ul.attr("style", marker_style(&marker));
+            }
             for item in &elem.children {
-                let children = self.list_item(locator, &item.body, tight, styles)?;
+                // Nested lists pick their marker by depth.
+                let body = item.body.clone().set(ListElem::depth, Depth(1));
+                let children = self.list_item(locator, &body, tight, styles)?;
                 ul = ul.child(Element::new("li").children(children));
             }
             out.push(ul.into());
         } else if let Some(elem) = content.to_packed::<EnumElem>() {
-            let tight = elem.tight.get(styles);
-            let mut ol = Element::new("ol");
-            if elem.reversed.get(styles) {
-                ol = ol.attr("reversed", "");
-            }
-            if let Some(start) = elem.start.get(styles).custom() {
-                ol = ol.attr("start", start.to_string());
-            }
-            for item in &elem.children {
-                let mut li = Element::new("li");
-                if let Smart::Custom(number) = item.number.get(styles) {
-                    li = li.attr("value", number.to_string());
-                }
-                let children = self.list_item(locator, &item.body, tight, styles)?;
-                ol = ol.child(li.children(children));
-            }
-            out.push(ol.into());
+            out.push(self.numbered_list(locator, elem, styles)?.into());
         } else if let Some(elem) = content.to_packed::<TermsElem>() {
             let tight = elem.tight.get(styles);
             let mut dl = Element::new("dl");
@@ -237,6 +237,93 @@ impl Converter<'_, '_> {
 
     /// Body of a list item, term description or similar. Items of wide
     /// (non-tight) lists always become paragraphs, like in `typst-html`.
+    /// `<ol>` with the numbering of the Typst list: the theme's numbers for
+    /// `1.`, the `type` attribute for `a.`, `A.`, `i.` and `I.`, and every
+    /// other numbering (`a)`, `(1)`, `1.a.` with `full`, a function) as the
+    /// text marker Typst computes for each item.
+    fn numbered_list(
+        &mut self,
+        locator: &mut SplitLocator<'_>,
+        elem: &Packed<EnumElem>,
+        styles: StyleChain<'_>,
+    ) -> SourceResult<Element> {
+        let tight = elem.tight.get(styles);
+        let reversed = elem.reversed.get(styles);
+        let full = elem.full.get(styles);
+        let numbering = elem.numbering.get_ref(styles);
+        let parents = styles.get_cloned(EnumElem::parents);
+
+        let mut ol = Element::new("ol");
+        if reversed {
+            ol = ol.attr("reversed", "");
+        }
+        if let Some(start) = elem.start.get(styles).custom() {
+            ol = ol.attr("start", start.to_string());
+        }
+        let pattern = |text: &str| Numbering::Pattern(text.parse().expect("valid pattern"));
+        let typed = OL_TYPES
+            .iter()
+            .find(|(text, _)| !full && *numbering == pattern(text));
+        let markers = match typed {
+            Some((_, kind)) => {
+                ol = ol.attr("type", *kind);
+                false
+            }
+            None => full || *numbering != pattern("1."),
+        };
+
+        let mut number = elem.start.get(styles).unwrap_or_else(|| {
+            if reversed {
+                elem.children.len() as u64
+            } else {
+                1
+            }
+        });
+        for item in &elem.children {
+            let mut li = Element::new("li");
+            if let Smart::Custom(custom) = item.number.get(styles) {
+                number = custom;
+                li = li.attr("value", number.to_string());
+            }
+            if markers {
+                let span = item.span();
+                let marker = match numbering {
+                    Numbering::Pattern(pattern) if !full => {
+                        pattern.apply_kth(self.engine, span, parents.len(), number)
+                    }
+                    _ => {
+                        let mut numbers = parents.clone();
+                        if !full {
+                            numbers.clear();
+                        }
+                        numbers.push(number);
+                        let context = Context::new(None, Some(styles));
+                        numbering
+                            .apply(self.engine, context.track(), span, &numbers)?
+                            .display()
+                            .plain_text()
+                    }
+                };
+                if !marker.is_empty() {
+                    li = li.attr("style", marker_style(&marker));
+                }
+            }
+            // Nested lists number from their parents (`full`).
+            let body = item
+                .body
+                .clone()
+                .set(EnumElem::parents, std::iter::once(number).collect());
+            let children = self.list_item(locator, &body, tight, styles)?;
+            ol = ol.child(li.children(children));
+            number = if reversed {
+                number.saturating_sub(1)
+            } else {
+                number.saturating_add(1)
+            };
+        }
+        Ok(ol)
+    }
+
     fn list_item(
         &mut self,
         locator: &mut SplitLocator<'_>,
@@ -326,4 +413,27 @@ fn is_rule(elem: &Packed<LineElem>, styles: StyleChain<'_>) -> bool {
         && elem.angle.get(styles).is_zero()
         && length.rel.is_one()
         && length.abs.is_zero()
+}
+
+/// Typst's bullets by depth (`list.marker`'s default).
+const DEFAULT_BULLETS: [&str; 3] = ["\u{2022}", "\u{2023}", "\u{2013}"];
+
+/// Numbering patterns with an HTML `type` for `<ol>`; the browser adds the dot.
+const OL_TYPES: [(&str, &str); 4] = [("a.", "a"), ("A.", "A"), ("i.", "i"), ("I.", "I")];
+
+/// A list marker shown as the given text, then a space.
+fn marker_style(marker: &str) -> String {
+    let mut css = String::from("list-style-type: '");
+    for c in marker.chars() {
+        match c {
+            '\'' | '\\' => {
+                css.push('\\');
+                css.push(c);
+            }
+            '\n' => css.push_str("\\a "),
+            _ => css.push(c),
+        }
+    }
+    css.push_str(" '");
+    css
 }

@@ -4,6 +4,10 @@
 
 ## Yayınlanmamış
 
+### Özellikler
+
+- Numaralı listelerin biçimi (`numbering: "a)"`, `"I."`, `"1.a."` ile `full`, işlevle numaralandırma) ve madde işaretleri (`marker: [→]`) artık web sayfasında da Typst'teki gibi.
+
 ### Düzeltmeler
 
 - `#hide[...]` ve `#pdf.attach(...)` bulundukları paragrafı ikiye bölüyordu.
