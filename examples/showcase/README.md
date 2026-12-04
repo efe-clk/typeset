@@ -14,7 +14,7 @@ tfw build --root examples/showcase   # dist/ klasörüne
 | Ağırlığa (`weight`) göre sıralı koleksiyon | `content/rehber/` |
 | Tarihe göre sıralı, sayfalanan (`paginate = 3`), beslemeli koleksiyon | `content/haberler/` |
 | Kendi metni olan liste sayfaları | `content/rehber/index.typ`, `content/haberler/index.typ` |
-| Metin öğeleri, dipnot, içindekiler (`toc: true`), başlık numarası, iki yazar, `updated`, eski adres (`aliases`) | `content/rehber/yazmak.typ` |
+| Metin öğeleri, yazı biçimleri (renk, boyut, yazı tipi, dil), liste numara biçimi ve işareti, dipnot, içindekiler (`toc: true`), başlık numarası, iki yazar, `updated`, eski adres (`aliases`) | `content/rehber/yazmak.typ` |
 | MathML, numaralı denklem, `alt` açıklaması, SVG'ye düşen denklem (`cancel`) | `content/rehber/matematik.typ` |
 | Kod renklendirme | `content/rehber/kod.typ` |
 | Tablo, şekil, görsel varyantları (AVIF), ızgara, sütunlar, sayfanın kendi paylaşım görseli (`image`) | `content/rehber/tablolar-ve-gorseller.typ` |

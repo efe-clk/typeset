@@ -27,6 +27,8 @@ Metin _eğik_, *kalın*, #underline[altı çizili], #strike[üstü çizili] ya d
 Tırnaklar sayfanın diline göredir: "Merhaba" ve 'dünya'. \
 Bu satır bir satır sonuyla bölündü.
 
+Typst'te verilen yazı biçimleri de web sayfasına taşınır: #text(fill: rgb("#b5179e"))[renkli], #text(size: 1.3em)[büyük], #text(weight: "bold")[kalın] ve #text(style: "italic")[eğik] yazı, #text(font: "DejaVu Sans Mono")[eş aralıklı yazı tipi]. Başka dildeki sözcükler o dille işaretlenir: #text(lang: "en")[typesetting], böylece ekran okuyucular doğru okur.
+
 = Listeler
 
 == Madde ve numara <listeler>
@@ -37,6 +39,10 @@ Bu satır bir satır sonuyla bölündü.
 - Üçüncü madde
 
 #enum(start: 5)[Beşten başlayan][numaralı liste]
+
+#enum(numbering: "a)")[Harfle][numaralanan liste]
+
+#list(marker: [→])[Kendi işaretiyle][madde listesi]
 
 == Tanımlar
 

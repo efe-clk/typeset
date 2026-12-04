@@ -35,11 +35,11 @@ impl Converter<'_, '_> {
     ) -> SourceResult<bool> {
         if let Some(elem) = content.to_packed::<TextElem>() {
             match styles.get(TextElem::case) {
-                Some(case) => self.text(out, &case.apply(&elem.text)),
-                None => self.text(out, &elem.text),
+                Some(case) => self.styled_text(out, &case.apply(&elem.text), styles),
+                None => self.styled_text(out, &elem.text, styles),
             }
         } else if content.is::<SpaceElem>() {
-            self.text(out, " ");
+            self.styled_text(out, " ", styles);
         } else if content.is::<LinebreakElem>() {
             out.push(Element::new("br").into());
             self.last_char = Some('\n');
@@ -53,9 +53,9 @@ impl Converter<'_, '_> {
                     elem.alternative.get(styles),
                 );
                 let quote = self.quoter.quote(self.last_char, &quotes, double);
-                self.text(out, quote);
+                self.styled_text(out, quote, styles);
             } else {
-                self.text(out, SmartQuotes::fallback(double));
+                self.styled_text(out, SmartQuotes::fallback(double), styles);
             }
         } else if let Some(elem) = content.to_packed::<HElem>() {
             // Spacing is the stylesheet's job (KR-5), but horizontal space

@@ -883,7 +883,7 @@ count = "{n} yazı"                                      # {{ t("count", n=3) }}
 |---|---|---|
 | `heading` | `<h2>`–`<h6>` + `id` | Sayfa başlığı şablondaki tek `<h1>`'dir; bu yüzden Typst 1. düzey → `<h2>` (typst-html ile aynı). 6. düzey ve sonrası → `<div role="heading" aria-level>` + uyarı. Numara varsa `<span class="heading-number">`. `id` etiketten ya da başlık metninden (Türkçe karakterler ASCII'ye çevrilir) |
 | `par` | `<p>` | |
-| `text`, `space` | metin | Her zaman kaçışlanır |
+| `text`, `space` | metin; sayfanın dış stilinden farkı: kalın `<b>`, eğik `<i>`, renk/boyut (`em`)/yazı tipi/diğer kalınlıklar `<span style>`, dil `<span lang>` | Her zaman kaçışlanır. Fark, sayfanın dış stillerine (Typst varsayılanları + tfw'nin verdiği dil) ve dönüştürülen öğelerin yerleşik show-set stillerine (başlık boyutu, `strong` kalınlığı) göre; bunlar temanın işi. Aynı görünüşteki ardışık metin tek sarmalayıcıda (`convert/style.rs`, 7.4) |
 | `linebreak` | `<br>` | |
 | `strong` / `emph` | `<strong>` / `<em>` | |
 | `smartquote` | `“ ” ‘ ’` | Dile göre |
@@ -1238,3 +1238,4 @@ Her faz kendi içinde küçük adımlara bölünür (ayrıntı: `PLAN.md`). Her 
 | 0.38 | 04.12.2026 | 7.1: standart kütüphanenin her öğesi için karar tablosu (`convert/coverage.rs`, Typst yükseltmesinde yeni öğeyi yakalar) ve `coverage.typ` anlık görüntüsü; bulunan eksikler 7.2 ve 7.5'e eklendi |
 | 0.39 | 04.12.2026 | 7.2: `hide` ve `pdf.attach` paragrafı bölmüyor, `pdf.artifact` ekran okuyucudan gizli HTML, boşluktan ibaret paragraf atılıyor. `#title()`'ın `<h1>`'i bilinçli; temanın başlığıyla çakışması tema konusu |
 | 0.40 | 04.12.2026 | 7.3: liste numara biçimleri (`type` ya da Typst'in hesapladığı işaret metni) ve özel liste işaretleri; iç içe listelere derinlik ve üst numaralar aktarılıyor |
+| 0.41 | 04.12.2026 | 7.4: yazı biçimleri taşınıyor (KR-5 değişikliği): `<b>`, `<i>`, `<span style lang>`; yerleşik show-set stilleri (başlık boyutu vb.) çıkarılıyor. Tek renk açık ve koyu şemada birden AA karşıtlığı veremez; belgelendi |

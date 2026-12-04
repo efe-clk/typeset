@@ -275,7 +275,11 @@ fn typst_gets_the_language_of_the_page() {
         text(&output, "en-GB/index.html"),
         "<p>en/\"GB\" “quoted”</p>"
     );
-    assert_eq!(text(&output, "x/index.html"), "<p>fr</p>");
+    // The page's `<html lang>` stays the site's; the text is marked French.
+    assert_eq!(
+        text(&output, "x/index.html"),
+        "<p><span lang=\"fr\">fr</span></p>"
+    );
 }
 
 #[test]

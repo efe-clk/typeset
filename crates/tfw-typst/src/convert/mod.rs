@@ -12,6 +12,7 @@
 //! - `mathml.rs`: equations as MathML
 //! - `media.rs`: images and figures
 //! - `refs.rs`: anchors, internal links, footnotes, outlines
+//! - `style.rs`: text styles (bold, italic, colour, size, font, language)
 //! - `svg.rs`: the SVG fallback for math and drawings
 //! - `table.rs`: tables
 
@@ -24,6 +25,7 @@ mod marks;
 mod mathml;
 mod media;
 mod refs;
+mod style;
 mod svg;
 mod table;
 
@@ -33,7 +35,7 @@ use ecow::EcoString;
 use tfw_html::Node;
 use typst_library::diag::SourceResult;
 use typst_library::engine::Engine;
-use typst_library::foundations::{Content, StyleChain};
+use typst_library::foundations::{Content, ShowSet, StyleChain, Styles};
 use typst_library::introspection::{
     ElementIntrospectorBuilder, Location, Locator, SplitLocator, TagElem,
 };
@@ -81,6 +83,9 @@ pub(crate) fn document<const MATHML: bool>(
         citations: 0,
         inline: false,
         mathml,
+        root: styles.to_map(),
+        builtins: Vec::new(),
+        bases: vec![style::TextBase::new(styles)],
     };
     let mut nodes = converter.pairs(&mut locator, &pairs)?;
     if let Some(section) = converter.footnote_section(&mut locator, styles)? {
@@ -129,6 +134,14 @@ struct Converter<'a, 'e> {
     inline: bool,
     /// Whether equations become MathML (else SVG).
     mathml: bool,
+    /// The page's outside styles: text in them needs no markup.
+    root: Styles,
+    /// Built-in show-set styles of the elements being converted (a heading's
+    /// size and weight): the theme's job, so they need no markup either.
+    builtins: Vec<Styles>,
+    /// The text style that needs no markup, for each entry of `builtins`
+    /// and the root.
+    bases: Vec<style::TextBase>,
 }
 
 impl Converter<'_, '_> {
@@ -199,6 +212,7 @@ impl Converter<'_, '_> {
             return Ok(());
         }
         let content = crate::rules::unwrap(content, styles).unwrap_or(content);
+        let entered = self.enter(content, styles);
         let start = out.len();
         let result = self
             .inline(locator, content, styles, out)
@@ -221,7 +235,34 @@ impl Converter<'_, '_> {
             // the end of compilation only if they persist.
             Err(errors) => self.engine.delay::<()>(Err(errors)),
         }
+        if entered {
+            self.builtins.pop();
+            self.bases.pop();
+        }
         Ok(())
+    }
+
+    /// Takes the built-in show-set styles of `content` into the text style
+    /// that needs no markup. Returns whether there were any (to undo).
+    fn enter(&mut self, content: &Content, styles: StyleChain<'_>) -> bool {
+        let Some(show_set) = content.with::<dyn ShowSet>() else {
+            return false;
+        };
+        let builtin = show_set.show_set(styles);
+        if builtin.is_empty() {
+            return false;
+        }
+        self.builtins.push(builtin);
+        // Each element's built-in styles apply inside the ones around it.
+        let mut map = self.root.clone();
+        for builtin in &self.builtins {
+            let mut inner = builtin.clone();
+            inner.apply(map);
+            map = inner;
+        }
+        let base = style::TextBase::new(StyleChain::new(&map));
+        self.bases.push(base);
+        true
     }
 
     /// Appends text, merging it with a preceding text node.

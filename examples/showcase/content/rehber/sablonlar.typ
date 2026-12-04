@@ -48,4 +48,4 @@ Temanın CSS'i `assets/css/main.css`'ten başlar ve parçaları içe aktarır. S
 
 #set text(font: "New Computer Modern")
 
-Bu paragraftan sonrası PDF'te New Computer Modern fontuyla dizilir; web sayfasında görünüş yine temanın CSS'indedir.
+Bu paragraftan sonrası PDF'te New Computer Modern fontuyla dizilir. Web sayfasında da bu font istenir; okuyucunun bilgisayarında yoksa tarayıcı kendi fontunu kullanır.
