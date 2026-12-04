@@ -89,3 +89,4 @@ Her adım bitince: `cargo build`, `cargo test`, `cargo clippy --all-targets -- -
 - [x] 6.4 Matematik için MathML (SVG yedekli)
 - [x] 6.5 Sayfaların PDF sürümleri — kesin özellik
 - [x] 6.6 Hazır ikili sürümler (`cargo-dist`) ve `tfw` Docker imajı: beş hedef, kurulum betikleri, GitHub Release; `ghcr.io/efe-clk/tfw` (x86_64 + ARM64) sürüm programlarından; lisans bildirimleri (`licenses/`); `CHANGELOG.md`; ayrı depodaki site için kısa Dockerfile (yerelde denendi)
+- [x] 6.7 Örnek site yeniden yazıldı: tfw'nin kendi rehberi (`examples/showcase`), bütün özellikleri kullanarak; ilk sürüm `v0.1.0` yayınlandı

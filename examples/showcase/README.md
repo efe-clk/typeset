@@ -1,40 +1,49 @@
-# tfw Vitrin
+# tfw Rehberi (örnek site)
 
-tfw'nin bütün özelliklerini bir arada gösteren genel örnek site ve `default` teması.
+tfw'nin kendi rehberi; aynı zamanda tfw'nin bütün özelliklerini kullanan örnek site ve `default` temasının evi. Testler bu siteyi `--strict` ile derler: burada uyarı veren hiçbir şey kalamaz.
 
 ```sh
-tfw dev --root examples/showcase     # taslaklar ve ileri tarihli yazılar da görünür
+tfw dev --root examples/showcase     # taslaklar ve ileri tarihli haberler de görünür
 tfw build --root examples/showcase   # dist/ klasörüne
 ```
 
-## Ne nerede gösteriliyor
+## Ne nerede kullanılıyor
 
 | Özellik | Nerede |
 |---|---|
-| Typst metin öğeleri, dipnot, içindekiler (`toc: true`), takma ad (`aliases`) | `content/yazilar/metin-ogeleri.typ` |
-| Tablo, şekil, görsel varyantları (AVIF), ızgara, sütunlar, paylaşım görseli | `content/yazilar/tablolar-ve-gorseller.typ` |
-| Matematik | `content/yazilar/matematik.typ` |
-| Kod renklendirme | `content/yazilar/kod.typ` |
-| Kaynakça | `content/yazilar/kaynakca.typ` |
-| Çizimler, `@tfw/web` işaretleri, sitenin kendi paketi | `content/yazilar/cizimler.typ`, `vendor/packages/` |
-| Site verisi (`page()`, `pages()`, `collection()`, `terms()`, `page-link`) | `content/yazilar/site-verisi.typ`, `content/index.typ` |
-| Başka adrese kanonik yazı, `noindex` | `content/yazilar/baska-yerde.typ`, `content/notlar/gizli.typ` |
-| Taslak ve ileri tarihli yazı | `content/yazilar/taslak.typ`, `content/yazilar/gelecek.typ` |
-| Ağırlığa göre sıralı koleksiyon | `content/notlar/` |
-| İkinci dil, çeviri bağlantıları | `content/en/` (`translation_key`) |
-| 404 sayfası | `content/404.typ` |
-| Sayfalama, beslemeler, etiket, kategori, özel taksonomi (`series`) | `site.toml`, `content/yazilar/_collection.toml` |
-| Temayı ezen şablon ve CSS | `templates/partials/footer.html`, `assets/css/_site.css` |
-| Paylaşım görselleri ve PDF sürümleri (Typst şablonlarıyla) | `site.toml` (`og_images`, `pdf`), `themes/default/templates/og.typ`, `themes/default/templates/pdf.typ` |
+| Ağırlığa (`weight`) göre sıralı koleksiyon | `content/rehber/` |
+| Tarihe göre sıralı, sayfalanan (`paginate = 3`), beslemeli koleksiyon | `content/haberler/` |
+| Kendi metni olan liste sayfaları | `content/rehber/index.typ`, `content/haberler/index.typ` |
+| Metin öğeleri, dipnot, içindekiler (`toc: true`), başlık numarası, iki yazar, `updated`, eski adres (`aliases`) | `content/rehber/yazmak.typ` |
+| MathML, numaralı denklem, `alt` açıklaması, SVG'ye düşen denklem (`cancel`) | `content/rehber/matematik.typ` |
+| Kod renklendirme | `content/rehber/kod.typ` |
+| Tablo, şekil, görsel varyantları (AVIF), ızgara, sütunlar, sayfanın kendi paylaşım görseli (`image`) | `content/rehber/tablolar-ve-gorseller.typ` |
+| Çizimler, `class`, `raw-html`, `as-svg`, sitenin kendi paketi | `content/rehber/cizimler.typ`, `vendor/packages/local/guide-kit/` |
+| Kaynakça | `content/rehber/kaynakca.typ` |
+| Site verisi (`site`, `page()`, `pages()`, `collection()`, `terms()`) | `content/rehber/site-verisi.typ`, `content/index.typ` |
+| `page-link` (sayfaya, üst klasöre, başlığa), etiketle aynı sayfaya bağlantı | `content/rehber/ilk-site.typ` |
+| Sayfa olmayan ortak Typst dosyası (`_` ile başlayan) | `content/_ortak.typ` |
+| Adresi dosya adından farklı sayfa (`slug`) | `content/haberler/ilk-surum.typ` → `/haberler/tfw-0-1-0/` |
+| Başka adrese kanonik yazı, `noindex` | `content/haberler/baska-yerde.typ`, `content/arsiv.typ` |
+| Taslak ve ileri tarihli haber | `content/haberler/taslak.typ`, `content/haberler/yol-haritasi.typ` |
+| PDF'i olmayan sayfa (`pdf: false`) | `content/iletisim.typ` |
+| İkinci dil: dil klasörü, dosya adıyla dil (`iletisim.en.typ`), `translation_key`, dile özel site adı ve menüler | `content/en/`, `content/iletisim.en.typ`, `site.toml` (`[lang.en]`) |
+| Etiket, kategori ve kendi taksonomisi (`series`), terim beslemeleri ve sayfalaması | `site.toml` (`[taxonomies]`) |
+| 404 sayfası (Türkçe kendi sayfası, İngilizce üretilen) | `content/404.typ` |
+| Sayfanın kendi şablonu (`template`), temayı ezen alt bilgi | `templates/home.html`, `templates/partials/footer.html` |
+| Temanın sözcüğünü değiştirmek, yeni sözcükler | `i18n/tr.toml`, `i18n/en.toml` |
+| Sitenin kendi CSS'i | `assets/css/_site.css` |
+| `[extra]` değeri, ikinci menü (`footer`) | `site.toml`, `templates/partials/footer.html` |
+| Profiller (`development`, `staging`) | `site.toml` (`[env.*]`) |
+| Paylaşım görselleri, PDF sürümleri, arama, site haritası, `robots.txt` | `site.toml` (`[build]`), `themes/default/templates/og.typ`, `themes/default/templates/pdf.typ` |
 | Olduğu gibi kopyalanan dosyalar | `static/` |
 
 ## Tema
 
 `themes/default/` her site tarafından kullanılabilir:
 
-- Şablonlar: `base.html`, `page.html` (tarihli sayfada tarih, yazarlar ve terimler), `collection.html`, `taxonomy.html`, `term.html`, `404.html` ve `partials/`.
-- `<head>`'deki SEO etiketleri tfw'nin gömülü `tfw/head.html` parçasından gelir.
+- Şablonlar: `base.html`, `page.html` (tarihli sayfada tarih, yazarlar ve terimler), `collection.html`, `taxonomy.html`, `term.html`, `404.html`, `og.typ`, `pdf.typ` ve `partials/`.
+- `<head>`'deki SEO etiketleri tfw'nin gömülü `tfw/head.html` parçasından, arama kutusu `tfw/search.html`'den gelir.
 - CSS: `assets/css/main.css` parçaları içe aktarır. Bir site herhangi bir parçayı aynı yoldaki kendi dosyasıyla değiştirebilir; boş `_site.css` sitenin kendi kuralları içindir.
 - Açık ve koyu renk şeması, bütün renk çiftleri WCAG AA (4,5:1) karşıtlığında; kod renkleri de buna göre ayarlandı.
-- Arayüz metinleri Türkçe ve İngilizce (`partials/i18n.html`); diğer diller İngilizce görür.
-- Varsayılan dil dışındaki dillerin menüsü `site.toml`'da `main_<dil>` adıyla verilir (ör. `main_en`).
+- Arayüz sözcükleri Türkçe ve İngilizce (`i18n/`); başka bir dil için o dilin dosyası yazılır.

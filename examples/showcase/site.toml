@@ -1,7 +1,7 @@
-# The showcase site of tfw: every feature in one small site.
-# Settings are described in docs/ARCHITECTURE.md (§10.2).
+# The example site of tfw: tfw's own guide, written with every feature
+# it describes. Settings are described in docs/configuration.md.
 schema_version = 1
-title = "tfw Vitrin"
+title = "tfw Rehberi"
 author = "tfw Ekibi"
 base_url = "https://showcase.example.com/"
 default_lang = "tr"
@@ -10,18 +10,29 @@ theme = "default"
 
 [menu]
 main = [
-  { title = "Yazılar", url = "/yazilar/" },
-  { title = "Notlar", url = "/notlar/" },
+  { title = "Rehber", url = "/rehber/" },
+  { title = "Haberler", url = "/haberler/" },
   { title = "Etiketler", url = "/tags/" },
   { title = "Hakkında", url = "/hakkinda/" },
 ]
+# Shown by the site's own footer (templates/partials/footer.html).
+footer = [
+  { title = "İletişim", url = "/iletisim/" },
+  { title = "Arşiv", url = "/arsiv/" },
+  { title = "Site haritası", url = "/sitemap.xml" },
+]
 
-# The English pages: their own site name and menu.
+# The English pages: their own site name and menus.
 [lang.en]
-title = "tfw Showcase"
+title = "tfw Guide"
 menu.main = [
-  { title = "Posts", url = "/en/posts/" },
+  { title = "Guide", url = "/en/guide/" },
+  { title = "News", url = "/en/news/" },
   { title = "About", url = "/en/about/" },
+]
+menu.footer = [
+  { title = "Contact", url = "/en/contact/" },
+  { title = "Sitemap", url = "/sitemap.xml" },
 ]
 
 [taxonomies]
@@ -34,6 +45,8 @@ minify = true
 sitemap = true
 robots = true
 not_found = true
+search = true
+math = "mathml"
 # Preview images of pages for link sharing, drawn from templates/og.typ.
 og_images = true
 # A PDF of every page, laid out by templates/pdf.typ.
@@ -50,11 +63,16 @@ limit = 20
 
 [seo]
 image = "/images/card.png"
-# twitter = "@your_account"
 
 [extra]
-repository = "https://github.com/"
+repository = "https://github.com/efe-clk/typst-for-web"
 
 [env.development]
 base_url = "http://localhost:1111"
 build = { drafts = true, future = true }
+
+# `tfw build --env staging`: a preview copy at another address, with drafts
+# and readable (not minified) HTML.
+[env.staging]
+base_url = "https://staging.showcase.example.com/"
+build = { drafts = true, minify = false }

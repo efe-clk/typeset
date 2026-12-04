@@ -58,30 +58,37 @@ fn the_showcase_builds_cleanly() {
     let exists = |path: &str| root.join("dist").join(path).is_file();
     for path in [
         "index.html",
+        "index.pdf",
         "404.html",
         "robots.txt",
         "humans.txt",
         "images/card.png",
         "_redirects.caddy",
-        "eski/metin-ogeleri/index.html",
-        "yazilar/page/2/index.html",
-        "yazilar/atom.xml",
-        "yazilar/rss.xml",
-        "yazilar/feed.json",
-        "yazilar/manzara-800w.avif",
-        "tags/typst/atom.xml",
-        "series/temeller/index.html",
-        "categories/rehber/index.html",
-        "notlar/index.html",
+        "pagefind/pagefind.js",
+        "belgeler/metin/index.html",
+        "rehber/kurulum/index.html",
+        "rehber/kurulum/kurulum.pdf",
+        "rehber/manzara-800w.avif",
+        "haberler/tfw-0-1-0/index.html",
+        "haberler/page/2/index.html",
+        "haberler/atom.xml",
+        "haberler/rss.xml",
+        "haberler/feed.json",
+        "tags/duyuru/atom.xml",
+        "tags/typst/page/2/index.html",
+        "series/ilk-adimlar/index.html",
+        "categories/icerik/index.html",
         "en/index.html",
-        "en/posts/atom.xml",
+        "en/contact/index.html",
+        "en/news/atom.xml",
         "en/404.html",
     ] {
         assert!(exists(path), "missing `{path}`");
     }
-    // Drafts and future posts stay out.
-    assert!(!exists("yazilar/taslak/index.html"));
-    assert!(!exists("yazilar/gelecek/index.html"));
+    // Drafts and future posts stay out; `pdf: false` has no PDF.
+    assert!(!exists("haberler/taslak/index.html"));
+    assert!(!exists("haberler/yol-haritasi/index.html"));
+    assert!(!exists("iletisim/iletisim.pdf"));
 
     // The theme's stylesheet, with the site's own part bundled in.
     let css: Vec<PathBuf> = fs::read_dir(root.join("dist/assets/css"))
@@ -94,46 +101,60 @@ fn the_showcase_builds_cleanly() {
 
     // The sitemap leaves out pages that are canonical elsewhere or noindex.
     let sitemap = read(root, "sitemap.xml");
-    assert!(sitemap.contains("/yazilar/metin-ogeleri/"));
-    assert!(!sitemap.contains("baska-yerde") && !sitemap.contains("gizli"));
+    assert!(sitemap.contains("/rehber/yazmak/"));
+    assert!(!sitemap.contains("baska-yerde") && !sitemap.contains("arsiv"));
 
-    // Pages from the vendored package, the data API and translations.
-    let drawings = read(root, "yazilar/cizimler/index.html");
-    assert!(drawings.contains("class=\"note\""), "{drawings}");
-    let data = read(root, "yazilar/site-verisi/index.html");
-    assert!(data.contains("Kurulum"), "{data}");
+    // The home page: the site's own template and words, every chapter of
+    // the guide (a page reading the site data is listed too) and the news.
     let home = read(root, "index.html");
+    assert!(home.contains("class=\"hero\""), "{home}");
+    assert!(home.contains(">Rehbere başla</a>"), "{home}");
+    assert!(home.contains("/rehber/site-verisi/"), "{home}");
+    assert!(home.contains("<a href=\"/haberler/tfw-0-1-0/\">"), "{home}");
     assert!(home.contains("hreflang=\"en\""), "{home}");
     assert!(home.contains("\"@type\":\"WebSite\""), "{home}");
+    // The site's footer, with its own menu.
+    assert!(home.contains("<a href=\"/arsiv/\">Arşiv</a>"), "{home}");
+
+    // Pages from the vendored package, the shared `_ortak.typ`, the data
+    // API, math and its SVG fallback.
+    let drawings = read(root, "rehber/cizimler/index.html");
+    assert!(drawings.contains("class=\"note\""), "{drawings}");
+    let install = read(root, "rehber/kurulum/index.html");
+    assert!(install.contains("class=\"key\""), "{install}");
+    assert!(install.contains("Bu sayfada kullanılanlar:"), "{install}");
+    assert!(install.contains("hreflang=\"en\" lang=\"en\">Installation</a>"));
+    let data = read(root, "rehber/site-verisi/index.html");
+    assert!(data.contains("tfw 0.1.0 yayında"), "{data}");
+    let math = read(root, "rehber/matematik/index.html");
+    assert!(math.contains("<math") && math.contains("<svg"), "{math}");
 
     // Each language: its own site name, menu, words and dates.
-    let posts = read(root, "en/posts/index.html");
-    assert!(posts.contains(">tfw Showcase</a>"), "{posts}");
-    assert!(
-        posts.contains("<a href=\"/en/about/\">About</a>"),
-        "{posts}"
-    );
-    assert!(posts.contains("Skip to content"), "{posts}");
-    assert!(posts.contains("hreflang=\"tr\" href=\"https://showcase.example.com/yazilar/\""));
-    let list = read(root, "yazilar/index.html");
+    let news = read(root, "en/news/index.html");
+    assert!(news.contains(">tfw Guide</a>"), "{news}");
+    assert!(news.contains("<a href=\"/en/about/\">About</a>"), "{news}");
+    assert!(news.contains("Skip to content"), "{news}");
+    assert!(news.contains("hreflang=\"tr\" href=\"https://showcase.example.com/haberler/\""));
+    let list = read(root, "haberler/index.html");
     assert!(list.contains("Kasım 2026</time>"), "{list}");
     assert!(read(root, "en/404.html").contains("Page not found"));
+    let contact = read(root, "en/contact/index.html");
+    assert!(contact.contains("hreflang=\"tr\""), "{contact}");
 
     // Open Graph images from the theme's `og.typ`, for pages without their
     // own image.
-    let math = read(root, "yazilar/matematik/index.html");
     let og = math
         .split("<meta property=\"og:image\" content=\"https://showcase.example.com/")
         .nth(1)
         .and_then(|rest| rest.split('"').next())
         .unwrap_or_else(|| panic!("{math}"));
     assert!(
-        og.starts_with("og/yazilar/matematik.") && og.ends_with(".png"),
+        og.starts_with("og/rehber/matematik.") && og.ends_with(".png"),
         "{og}"
     );
     assert!(exists(og), "missing `{og}`");
-    let photos = read(root, "yazilar/tablolar-ve-gorseller/index.html");
-    assert!(photos.contains("content=\"https://showcase.example.com/yazilar/manzara.jpg\""));
+    let photos = read(root, "rehber/tablolar-ve-gorseller/index.html");
+    assert!(photos.contains("content=\"https://showcase.example.com/rehber/manzara.jpg\""));
 }
 
 #[test]
@@ -146,6 +167,6 @@ fn the_development_profile_shows_drafts_and_future_posts() {
     let stderr = String::from_utf8(out.stderr).unwrap();
     assert_eq!(out.status.code(), Some(0), "{stderr}");
     let root = dir.path().join("dist");
-    assert!(root.join("yazilar/taslak/index.html").is_file());
-    assert!(root.join("yazilar/gelecek/index.html").is_file());
+    assert!(root.join("haberler/taslak/index.html").is_file());
+    assert!(root.join("haberler/yol-haritasi/index.html").is_file());
 }

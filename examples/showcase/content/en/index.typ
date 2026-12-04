@@ -1,15 +1,15 @@
 #import "@tfw/web:0.1.0": collection, page-link
 
 #metadata((
-  title: "tfw Showcase",
-  summary: "An example site showing every feature of tfw, which turns Typst files into a static website.",
-  translation_key: "home",
+  title: "tfw Guide",
+  summary: "The guide to tfw, which turns Typst files into a static website, written with every feature it describes.",
+  template: "home.html",
 ))<frontmatter>
 
-This is the English side of the showcase. Languages live in their own folders (`content/en/`), get their own collections, feeds and term pages, and link to their translations.
+*tfw* turns the files you write in Typst into a fast, accessible website. This is the English side of its guide: languages live in their own folders (`content/en/`), get their own collections, feeds and term pages, and link to their translations.
 
-= Posts
+= Guide
 
-#for post in collection("posts") [
-  - #page-link(post.path)[#post.title]
+#for chapter in collection("guide") [
+  - #page-link(chapter.path)[#chapter.title]
 ]

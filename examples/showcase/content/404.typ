@@ -1,7 +1,9 @@
+#import "@tfw/web:0.1.0": page-link
+
 #metadata((
   title: "Sayfa bulunamadı",
 ))<frontmatter>
 
-Aradığınız adreste bir sayfa yok. Belki taşındı ya da hiç olmadı.
+Aradığınız adreste bir sayfa yok; taşınmış olabilir. Üstteki arama kutusunu deneyin ya da #page-link("rehber/index.typ")[rehbere] dönün.
 
-#link("/")[Ana sayfaya dönün] ya da #link("/yazilar/")[yazılara göz atın].
+İngilizce sayfaların 404 sayfasını tfw kendisi üretir (`[build] not_found`).

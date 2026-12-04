@@ -1,7 +1,32 @@
-/* The showcase's own styles: this file replaces the theme's empty
-   `_site.css`, so only these rules are added. */
+/* The site's own styles: this file replaces the theme's empty `_site.css`,
+   so only these rules are added. */
+.hero {
+  padding: 2rem 0 1rem;
+  border-bottom: 1px solid var(--border);
+  margin-bottom: 1.5rem;
+}
+
+.button {
+  display: inline-block;
+  padding: 0.5rem 1rem;
+  border-radius: var(--radius);
+  background: var(--accent);
+  color: var(--accent-text);
+  font-weight: 600;
+  text-decoration: none;
+}
+
 .feature-grid .grid > div {
   padding: 1rem;
   border: 1px solid var(--border);
   border-radius: var(--radius);
+}
+
+.key {
+  padding: 0 0.35em;
+  border: 1px solid var(--border);
+  border-bottom-width: 2px;
+  border-radius: var(--radius);
+  font-family: var(--font-mono, monospace);
+  font-size: 0.9em;
 }

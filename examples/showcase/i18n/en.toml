@@ -1,0 +1,10 @@
+# The site's own words: they win over the theme's (`made_with`) and add the
+# ones its own templates use.
+made_with = "Made from Typst with tfw"
+source = "Source code"
+footer_menu = "Footer menu"
+
+[home]
+start = "Start the guide"
+start_url = "/en/guide/installation/"
+latest = "Latest news"

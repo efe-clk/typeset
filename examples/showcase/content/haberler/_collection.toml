@@ -1,0 +1,5 @@
+title = "Haberler"
+sort_by = "date"
+order = "desc"
+paginate = 3
+feed = true

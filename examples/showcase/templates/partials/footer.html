@@ -1,13 +1,18 @@
-{#- The showcase replaces the theme's footer: a file in the site's
-    `templates/` wins over the theme's. -#}
+{#- The site replaces the theme's footer: a file in the site's `templates/`
+    wins over the theme's. It adds the `footer` menu and the repository
+    link from `[extra]`. -#}
 <footer class="site-footer">
 <div class="inner">
-<p>© {{ site.author }} · {{ t("made_with") }}</p>
-<nav aria-label="{{ t('feeds') }}">
+<p>© {{ site.author }} · {{ t("made_with") }} · <a href="{{ site.extra.repository }}">{{ t("source") }}</a></p>
+{% if site.menus.footer is defined %}<nav aria-label="{{ t('footer_menu') }}">
 <ul>
-{% for feed in feeds %}{% if feed.format == "atom" %}<li><a href="{{ feed.url }}" type="{{ feed.type }}">{{ feed.title }}</a></li>
-{% endif %}{% endfor %}<li><a href="{{ url('/sitemap.xml') }}">sitemap.xml</a></li>
-</ul>
+{% for item in site.menus.footer %}<li><a href="{{ url(item.url) }}">{{ item.title }}</a></li>
+{% endfor %}</ul>
 </nav>
-</div>
+{% endif %}{% if feeds %}<nav aria-label="{{ t('feeds') }}">
+<ul>
+{% for feed in feeds %}<li><a href="{{ feed.url }}" type="{{ feed.type }}">{{ feed.format | upper }}{% if feeds | length > 3 %} · {{ feed.title }}{% endif %}</a></li>
+{% endfor %}</ul>
+</nav>
+{% endif %}</div>
 </footer>

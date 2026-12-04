@@ -1,0 +1,10 @@
+# The site's own words: they win over the theme's (`made_with`) and add the
+# ones its own templates use.
+made_with = "Typst'ten tfw ile üretildi"
+source = "Kaynak kodu"
+footer_menu = "Alt menü"
+
+[home]
+start = "Rehbere başla"
+start_url = "/rehber/kurulum/"
+latest = "Son haberler"

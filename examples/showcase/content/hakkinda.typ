@@ -2,27 +2,19 @@
 
 #metadata((
   title: "Hakkında",
-  summary: "Bu örnek sitenin amacı ve nasıl derlendiği.",
+  summary: "Bu rehber neden var ve nasıl yapıldı.",
   translation_key: "about",
 ))<frontmatter>
 
-*#site.title*, tfw'nin her özelliğini bir arada gösteren genel bir örnek sitedir. Yazarı: #site.author.
+#site.title, tfw'nin kullanım rehberi ve aynı zamanda örnek sitesidir. tfw'ye eklenen her özellik burada bir sayfada kullanılır; derleme testleri de bu siteyi `--strict` ile derler, yani burada uyarı veren bir şey yayına giremez.
 
-= Derlemek
+= Kim yazdı?
 
-```sh
-tfw build --root examples/showcase
-tfw dev --root examples/showcase
-```
+Siteyi #site.author yazdı. Kaynak kodu #link(site.extra.repository)[GitHub'da].
 
-`site.toml`'daki `[env.development]` profili taslakları ve ileri tarihli yazıları da gösterir.
+= Bu sitede ne nerede?
 
-= Neler nerede?
-
-/ `content/`: Sayfalar. Klasörler adresleri belirler.
-/ `themes/default/`: Varsayılan tema: şablonlar ve CSS.
-/ `templates/`, `assets/`: Sitenin temayı ezen dosyaları.
-/ `static/`: Olduğu gibi kopyalanan dosyalar.
-/ `vendor/packages/`: Sitenin kendi Typst paketleri (`tfw vendor`).
-
-Kullanılan site verisi örnekleri için #page-link("yazilar/site-verisi.typ")[site verisi] yazısına bakın.
+/ Rehber: Ağırlığa (`weight`) göre sıralı bir koleksiyon: #page-link("rehber/index.typ")[rehber].
+/ Haberler: Tarihe göre sıralı, sayfalanan ve beslemesi olan bir koleksiyon: #page-link("haberler/index.typ")[haberler].
+/ İngilizce: `content/en/` altındaki sayfalar, çevirileriyle bağlı.
+/ Tema: Depodaki `default` teması; site yalnızca alt bilgiyi ve birkaç CSS kuralını değiştirir.

@@ -1,0 +1,24 @@
+{#- The home page's own template, chosen by `template: "home.html"` in its
+    frontmatter. It shows the page and the latest news of its language. -#}
+{% extends "base.html" %}
+{% block main %}
+<article class="home">
+<header class="hero">
+<h1>{{ page.title }}</h1>
+{% if page.summary %}<p class="lead">{{ page.summary }}</p>
+{% endif %}<p class="hero-actions"><a class="button" href="{{ url(t('home.start_url')) }}">{{ t("home.start") }}</a></p>
+</header>
+{{ page.content }}
+{% set news = collections.haberler if collections.haberler is defined else collections.news %}
+{% if news %}<section class="latest" aria-labelledby="latest-title">
+<h2 id="latest-title">{{ t("home.latest") }}</h2>
+<ul class="page-list">
+{% for item in news[:3] %}<li>
+<h3><a href="{{ item.url }}">{{ item.title }}</a></h3>
+<p class="meta"><time datetime="{{ item.date }}">{{ item.date | date(t("date")) }}</time></p>
+{% if item.summary %}<p>{{ item.summary }}</p>
+{% endif %}</li>
+{% endfor %}</ul>
+</section>
+{% endif %}{% include "partials/translations.html" %}</article>
+{% endblock %}

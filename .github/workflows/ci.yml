@@ -154,7 +154,7 @@ jobs:
           headers() { curl -s -o /dev/null -D - "http://127.0.0.1:8080$1"; }
           test "$(status /)" = 200
           test "$(status /does-not-exist/)" = 404
-          test "$(status /eski/metin-ogeleri/)" = 301
+          test "$(status /belgeler/metin/)" = 301
           test "$(status /_redirects.caddy)" = 404
           # Read whole responses first: `grep -q` would cut pipes short.
           home=$(headers /)
