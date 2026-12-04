@@ -6,13 +6,17 @@
 //! Sizes are written in `em`, relative to the outside size, so the theme's
 //! base size still scales the text. Adjacent runs with the same look share
 //! one wrapper.
+//!
+//! Blocks (paragraphs, headings, table cells) get `text-align` the same way
+//! (7.5).
 
 use std::fmt::Write;
 
 use tfw_html::{Element, Node};
 use typst_library::World;
 use typst_library::foundations::StyleChain;
-use typst_library::layout::Abs;
+use typst_library::layout::{Abs, AlignElem, HAlignment};
+use typst_library::model::ParElem;
 use typst_library::text::{
     FontBook, FontFlags, FontList, FontStyle, Lang, Region, TextElem, variant,
 };
@@ -29,6 +33,8 @@ pub(super) struct TextBase {
     font: FontList,
     lang: Lang,
     region: Option<Region>,
+    align: HAlignment,
+    justify: bool,
 }
 
 impl TextBase {
@@ -42,6 +48,23 @@ impl TextBase {
             font: styles.get_cloned(TextElem::font),
             lang: styles.get(TextElem::lang),
             region: styles.get(TextElem::region),
+            align: styles
+                .get(AlignElem::alignment)
+                .x()
+                .unwrap_or(HAlignment::Start),
+            justify: styles.get(ParElem::justify),
+        }
+    }
+
+    /// `text-align` for a block in `styles`, if it differs.
+    pub(super) fn block_style(&self, styles: StyleChain<'_>) -> Option<String> {
+        let align = styles.get(AlignElem::alignment).x().unwrap_or(self.align);
+        if align != self.align {
+            Some(text_align(align))
+        } else if styles.get(ParElem::justify) && !self.justify {
+            Some("text-align: justify".into())
+        } else {
+            None
         }
     }
 
@@ -100,6 +123,14 @@ impl TextBase {
 }
 
 impl Converter<'_, '_> {
+    /// `text-align` for a block in `styles`, if it differs from the page's.
+    pub(super) fn block_style(&self, styles: StyleChain<'_>) -> Option<String> {
+        self.bases
+            .last()
+            .expect("the root base is never removed")
+            .block_style(styles)
+    }
+
     /// Appends text in its style, joining the run before it if that has the
     /// same look.
     pub(super) fn styled_text(&mut self, out: &mut Vec<Node>, text: &str, styles: StyleChain<'_>) {
@@ -118,6 +149,18 @@ impl Converter<'_, '_> {
             out.push(node);
         }
     }
+}
+
+/// `text-align` for a horizontal alignment.
+pub(super) fn text_align(align: HAlignment) -> String {
+    let value = match align {
+        HAlignment::Start => "start",
+        HAlignment::Left => "left",
+        HAlignment::Center => "center",
+        HAlignment::Right => "right",
+        HAlignment::End => "end",
+    };
+    format!("text-align: {value}")
 }
 
 /// The children of the last run in `out` if it has exactly these wrappers.

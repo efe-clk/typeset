@@ -97,7 +97,8 @@ Her adım bitince: `cargo build`, `cargo test`, `cargo clippy --all-targets -- -
 - [x] 7.2 Küçük hatalar: `hide` ve `pdf.attach` paragrafı bölmüyor; `pdf.artifact` SVG yerine ekran okuyucudan gizli HTML; `#v`/`#h` boş paragraf bırakmıyor
 - [x] 7.3 Liste numara türleri (`a.`/`I.` → `type`; `a)`, `(1)`, `1.a.`, işlev → Typst'in işaret metni) ve özel liste işaretleri; iç içe listelere derinlik aktarılıyor
 - [x] 7.4 Yazı biçimleri: kalın `<b>`, italik `<i>`; renk, boyut (`em`), yazı tipi (eş aralıklıya `monospace` yedeği) ve diğer kalınlıklar `style` ile; başka dil `lang` ile; Typst'in yerleşik görünümü (başlık boyutu vb.) temaya kalır (KR-5 değişti)
-- [ ] 7.5 Hizalama ve düzen: `align`, tablo hücre hizası; `stack`, `place`, `repeat` içindeki metin SVG'ye gömülmesin; `box`/`block`/`pad` dolgu, kenarlık ve boşlukları `style` ile
+- [x] 7.5a Hizalama: `align`, `set align`, iki yana yaslama, tablo ve ızgara hücre hizası → `text-align`
+- [ ] 7.5b Düzen: `box`/`block`/`pad` dolgu, kenarlık ve boşlukları `style` ile; `stack` ve `place` içindeki metin SVG'ye gömülmesin (`repeat` süs olarak SVG'de kalır)
 - [ ] 7.6 Matematikte metin öğeleri (`strong`, `link`, renkli yazı, `box`) ve eğik kesir MathML'de kalsın
 - [ ] 7.7 Typst'in `html` modülü (`html.elem` …)
 - [ ] 7.8 PDF görseller

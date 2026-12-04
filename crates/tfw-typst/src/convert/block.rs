@@ -43,10 +43,18 @@ impl Converter<'_, '_> {
                 .iter()
                 .all(|child| matches!(child, Node::Text(text) if text.trim().is_empty()))
             {
-                out.push(Element::new("p").children(children).into());
+                let mut p = Element::new("p");
+                if let Some(style) = self.block_style(styles) {
+                    p = p.attr("style", style);
+                }
+                out.push(p.children(children).into());
             }
         } else if let Some(elem) = content.to_packed::<HeadingElem>() {
-            out.push(self.heading(locator, elem, styles)?.into());
+            let mut heading = self.heading(locator, elem, styles)?;
+            if let Some(style) = self.block_style(styles) {
+                heading = heading.attr("style", style);
+            }
+            out.push(heading.into());
         } else if let Some(elem) = content.to_packed::<ListElem>() {
             let tight = elem.tight.get(styles);
             let Depth(depth) = styles.get(ListElem::depth);
@@ -161,7 +169,9 @@ impl Converter<'_, '_> {
                 self.block_wrapper(locator, body, styles, out)?;
             }
         } else if let Some(elem) = content.to_packed::<AlignElem>() {
-            self.block_wrapper(locator, &elem.body, styles, out)?;
+            // The alignment reaches the paragraphs inside (`text-align`).
+            let body = elem.body.clone().aligned(elem.alignment.get(styles));
+            self.block_wrapper(locator, &body, styles, out)?;
         } else if let Some(elem) = content.to_packed::<PadElem>() {
             self.block_wrapper(locator, &elem.body, styles, out)?;
         } else if let Some(elem) = content.to_packed::<ArtifactElem>() {

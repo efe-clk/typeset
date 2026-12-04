@@ -5,10 +5,10 @@ use std::ops::Range;
 
 use tfw_html::Element;
 use typst_library::diag::SourceResult;
-use typst_library::foundations::{Packed, StyleChain};
+use typst_library::foundations::{Packed, Smart, StyleChain};
 use typst_library::introspection::SplitLocator;
 use typst_library::layout::resolve::{Entry, Header};
-use typst_library::layout::{GridCell, GridElem};
+use typst_library::layout::{Alignment, GridCell, GridElem, HAlignment};
 use typst_library::model::{TableCell, TableElem};
 
 use super::{Converter, Mode};
@@ -129,6 +129,11 @@ impl Converter<'_, '_> {
             if cell.rowspan.get() > 1 {
                 td = td.attr("rowspan", cell.rowspan.to_string());
             }
+            if let Some(table_cell) = cell.body.to_packed::<TableCell>()
+                && let Some(style) = cell_align(table_cell.align.get(styles))
+            {
+                td = td.attr("style", style);
+            }
             tr = tr.child(td.children(children));
         }
         Ok(tr)
@@ -165,8 +170,21 @@ impl Converter<'_, '_> {
             if cell.rowspan.get() > 1 {
                 item = item.attr("data-rowspan", cell.rowspan.to_string());
             }
+            if let Some(grid_cell) = cell.body.to_packed::<GridCell>()
+                && let Some(style) = cell_align(grid_cell.align.get(styles))
+            {
+                item = item.attr("style", style);
+            }
             div = div.child(item.children(children));
         }
         Ok(div)
+    }
+}
+
+/// `text-align` for a cell's resolved alignment, unless it is the start.
+fn cell_align(align: Smart<Alignment>) -> Option<String> {
+    match align.custom()?.x()? {
+        HAlignment::Start => None,
+        align => Some(super::style::text_align(align)),
     }
 }

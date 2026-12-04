@@ -148,6 +148,7 @@ Başlıkların kendi `id`'leri vardır: `= Giriş Bölümü` → `#giris-bolumu`
 | `#quote(block: true, attribution: [...])[...]` | alıntı ve kaynağı |
 | `#outline()` | içindekiler |
 | `#bibliography("kaynaklar.bib")`, `@anahtar` | kaynakça ve atıflar (Typst'in stilleriyle) |
+| `#align(center)[...]`, `#set align(...)`, `#set par(justify: true)`, tablo `align` | yatay hizalama (`text-align`); dikey hizalama taşınmaz |
 | `#grid(...)`, `#columns(...)` | ızgara ve sütunlar (düzeni tema kurar; küçük ekranda tek sütun) |
 | `#line(length: 100%)` | yatay ayırıcı çizgi |
 | `$ ... $` (matematik) | MathML (ya da `[build] math = "svg"` ile SVG); MathML'e çevrilemeyen yapı içeren denklem SVG olur |
