@@ -6,6 +6,7 @@
 
 ### Özellikler
 
+- `block`, `box` ve `pad`'in zemin rengi, kenarlığı, köşe yuvarlaklığı, iç boşluğu ve boyutu taşınıyor. `stack` ve `place` içindeki metin artık resme (SVG) dönüşmüyor; seçilebilir ve aranabilir.
 - Yatay hizalama taşınıyor: `#align(center)`, `#set align(...)`, iki yana yaslı paragraflar ve tablo/ızgara hücrelerinin hizası.
 - Typst'te verilen yazı biçimleri web sayfasına taşınıyor: kalın ve eğik yazı, renk, boyut, yazı tipi ve başka dildeki metin (`lang`). Başlıkların boyutu gibi Typst'in kendi varsayılanları yine temaya kalır. Dikkat: sayfanın başındaki bir `#set text(...)` artık bütün metne uygulanır.
 - Numaralı listelerin biçimi (`numbering: "a)"`, `"I."`, `"1.a."` ile `full`, işlevle numaralandırma) ve madde işaretleri (`marker: [→]`) artık web sayfasında da Typst'teki gibi.

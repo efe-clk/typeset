@@ -7,7 +7,7 @@ use tfw_html::{Element, Node};
 use typst_library::diag::{SourceResult, warning};
 use typst_library::foundations::{Content, Packed, Smart, StyleChain};
 use typst_library::introspection::SplitLocator;
-use typst_library::layout::{BoxElem, HElem, VElem};
+use typst_library::layout::{BoxElem, HElem, Sizing, VElem};
 use typst_library::loading::Load;
 use typst_library::math::EquationElem;
 use typst_library::model::{
@@ -21,6 +21,7 @@ use typst_library::text::{
 
 use typst_syntax::Spanned;
 
+use super::style::BoxLook;
 use super::{Converter, Mode};
 use crate::highlight::{self, CODE_CLASS};
 
@@ -203,7 +204,31 @@ impl Converter<'_, '_> {
                 let children =
                     self.children(locator.next(&elem.span()), body, styles, Mode::Fragment);
                 self.inline = outer;
-                out.extend(children?);
+                // Its look (background, border, padding, size) on an
+                // inline-block `<span>`, like Typst's atomic box.
+                let css = BoxLook {
+                    fill: elem.fill.get_ref(styles),
+                    stroke: &elem.stroke.get_cloned(styles),
+                    radius: &elem.radius.get(styles),
+                    inset: &elem.inset.get(styles),
+                    width: match elem.width.get(styles) {
+                        Sizing::Rel(width) => Some(width),
+                        _ => None,
+                    },
+                    height: elem.height.get(styles).custom(),
+                }
+                .css();
+                if css.is_empty() {
+                    out.extend(children?);
+                } else {
+                    let style = format!("display: inline-block; {css}");
+                    out.push(
+                        Element::new("span")
+                            .attr("style", style)
+                            .children(children?)
+                            .into(),
+                    );
+                }
             }
         } else {
             return Ok(false);

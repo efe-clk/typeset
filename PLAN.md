@@ -98,7 +98,8 @@ Her adım bitince: `cargo build`, `cargo test`, `cargo clippy --all-targets -- -
 - [x] 7.3 Liste numara türleri (`a.`/`I.` → `type`; `a)`, `(1)`, `1.a.`, işlev → Typst'in işaret metni) ve özel liste işaretleri; iç içe listelere derinlik aktarılıyor
 - [x] 7.4 Yazı biçimleri: kalın `<b>`, italik `<i>`; renk, boyut (`em`), yazı tipi (eş aralıklıya `monospace` yedeği) ve diğer kalınlıklar `style` ile; başka dil `lang` ile; Typst'in yerleşik görünümü (başlık boyutu vb.) temaya kalır (KR-5 değişti)
 - [x] 7.5a Hizalama: `align`, `set align`, iki yana yaslama, tablo ve ızgara hücre hizası → `text-align`
-- [ ] 7.5b Düzen: `box`/`block`/`pad` dolgu, kenarlık ve boşlukları `style` ile; `stack` ve `place` içindeki metin SVG'ye gömülmesin (`repeat` süs olarak SVG'de kalır)
+- [x] 7.5b Düzen: `block`/`box`/`pad` zemin, kenarlık, köşe, iç boşluk ve boyutu `style` ile; `stack` flexbox (`class="stack"`), `place` akışta; `repeat` süs olarak SVG'de kalır
+- [ ] 7.5c Kenarlıklı şekillerin SVG'si çizginin yarısı kadar kırpılıyor (çerçevenin sınırları çizgiyi içermiyor)
 - [ ] 7.6 Matematikte metin öğeleri (`strong`, `link`, renkli yazı, `box`) ve eğik kesir MathML'de kalsın
 - [ ] 7.7 Typst'in `html` modülü (`html.elem` …)
 - [ ] 7.8 PDF görseller

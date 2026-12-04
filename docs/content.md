@@ -152,6 +152,8 @@ Başlıkların kendi `id`'leri vardır: `= Giriş Bölümü` → `#giris-bolumu`
 | `#grid(...)`, `#columns(...)` | ızgara ve sütunlar (düzeni tema kurar; küçük ekranda tek sütun) |
 | `#line(length: 100%)` | yatay ayırıcı çizgi |
 | `$ ... $` (matematik) | MathML (ya da `[build] math = "svg"` ile SVG); MathML'e çevrilemeyen yapı içeren denklem SVG olur |
+| `#block(fill: ..., inset: ..., stroke: ...)`, `#box(...)`, `#pad(...)` | zemin, kenarlık, köşe, iç boşluk ve boyut `style` ile |
+| `#stack(dir: ltr, ...)` | yan yana ya da alt alta öğeler (metin olarak kalır) |
 | çizimler (`rect`, `circle`, `curve`, CeTZ gibi paketler) | SVG |
 | `#pagebreak()` | yok sayılır (web sayfasında sayfa yok) |
 

@@ -14,13 +14,15 @@ use std::fmt::Write;
 
 use tfw_html::{Element, Node};
 use typst_library::World;
+use typst_library::foundations::Smart;
 use typst_library::foundations::StyleChain;
-use typst_library::layout::{Abs, AlignElem, HAlignment};
+use typst_library::layout::{Abs, AlignElem, Corners, HAlignment, Length, Rel, Sides};
 use typst_library::model::ParElem;
 use typst_library::text::{
     FontBook, FontFlags, FontList, FontStyle, Lang, Region, TextElem, variant,
 };
-use typst_library::visualize::Paint;
+use typst_library::visualize::{Paint, Stroke};
+use typst_utils::Numeric;
 
 use super::Converter;
 
@@ -218,5 +220,149 @@ fn number(value: f64) -> String {
         "0".into()
     } else {
         text.into()
+    }
+}
+
+/// The look of a `block` or `box` (7.5): background, border, corner radius,
+/// inner padding and size, as CSS declarations. Empty if it has none.
+pub(super) struct BoxLook<'a> {
+    pub fill: &'a Option<Paint>,
+    pub stroke: &'a Sides<Option<Option<Stroke>>>,
+    pub radius: &'a Corners<Option<Rel<Length>>>,
+    pub inset: &'a Sides<Option<Rel<Length>>>,
+    pub width: Option<Rel<Length>>,
+    pub height: Option<Rel<Length>>,
+}
+
+impl BoxLook<'_> {
+    pub(super) fn css(&self) -> String {
+        let mut css = Vec::new();
+        if let Some(Paint::Solid(color)) = self.fill {
+            css.push(format!("background-color: {}", color.to_hex()));
+        }
+        let sides = [
+            ("top", &self.stroke.top),
+            ("right", &self.stroke.right),
+            ("bottom", &self.stroke.bottom),
+            ("left", &self.stroke.left),
+        ];
+        let borders: Vec<_> = sides
+            .iter()
+            .map(|(side, stroke)| (side, stroke.as_ref().and_then(|s| s.as_ref()).map(border)))
+            .collect();
+        if borders.iter().all(|(_, border)| *border == borders[0].1) {
+            if let Some(border) = &borders[0].1 {
+                css.push(format!("border: {border}"));
+            }
+        } else {
+            for (side, border) in borders {
+                if let Some(border) = border {
+                    css.push(format!("border-{side}: {border}"));
+                }
+            }
+        }
+        let corners = [
+            &self.radius.top_left,
+            &self.radius.top_right,
+            &self.radius.bottom_right,
+            &self.radius.bottom_left,
+        ];
+        if corners
+            .iter()
+            .any(|corner| corner.is_some_and(|c| !c.is_zero()))
+        {
+            let values: Vec<_> = corners
+                .iter()
+                .map(|corner| rel(corner.unwrap_or_default()))
+                .collect();
+            css.push(format!("border-radius: {}", shorthand(&values)));
+        }
+        let insets = [
+            &self.inset.top,
+            &self.inset.right,
+            &self.inset.bottom,
+            &self.inset.left,
+        ];
+        if insets
+            .iter()
+            .any(|inset| inset.is_some_and(|i| !i.is_zero()))
+        {
+            let values: Vec<_> = insets
+                .iter()
+                .map(|inset| rel(inset.unwrap_or_default()))
+                .collect();
+            css.push(format!("padding: {}", shorthand(&values)));
+        }
+        if let Some(width) = self.width {
+            css.push(format!("width: {}", rel(width)));
+        }
+        if let Some(height) = self.height {
+            css.push(format!("height: {}", rel(height)));
+        }
+        css.join("; ")
+    }
+}
+
+/// `padding` for four sides (top, right, bottom, left), if any is set.
+pub(super) fn padding(sides: [Rel<Length>; 4]) -> Option<String> {
+    sides
+        .iter()
+        .any(|side| !side.is_zero())
+        .then(|| format!("padding: {}", shorthand(&sides.map(rel))))
+}
+
+/// A CSS border for a Typst stroke. Black becomes `currentColor`, like in
+/// drawings, so the border follows the theme's text colour (dark mode).
+fn border(stroke: &Stroke) -> String {
+    let thickness = stroke
+        .thickness
+        .custom()
+        .unwrap_or(Length::from(Abs::pt(1.0)));
+    let style = match stroke.dash {
+        Smart::Custom(Some(_)) => "dashed",
+        _ => "solid",
+    };
+    let color = match &stroke.paint {
+        Smart::Custom(Paint::Solid(color)) if color.to_hex() != "#000000" => color.to_hex().into(),
+        _ => "currentColor".to_owned(),
+    };
+    format!("{} {style} {color}", length(thickness))
+}
+
+/// The shortest CSS form of four side values (top, right, bottom, left).
+fn shorthand(values: &[String]) -> String {
+    match values {
+        [a, b, c, d] if a == b && b == c && c == d => a.clone(),
+        [a, b, c, d] if a == c && b == d => format!("{a} {b}"),
+        _ => values.join(" "),
+    }
+}
+
+/// A Typst length in CSS: points, `em` or both.
+pub(super) fn length(length: Length) -> String {
+    let pt = length.abs.to_pt();
+    let em = length.em.get();
+    match (pt != 0.0, em != 0.0) {
+        (false, false) => "0".into(),
+        (true, false) => format!("{}pt", number(pt)),
+        (false, true) => format!("{}em", number(em)),
+        (true, true) => format!("calc({}pt + {}em)", number(pt), number(em)),
+    }
+}
+
+/// A Typst relative length in CSS: a percentage, a length or both.
+pub(super) fn rel(rel: Rel<Length>) -> String {
+    let percent = rel.rel.get() * 100.0;
+    if rel.abs.is_zero() && percent != 0.0 {
+        format!("{}%", number(percent))
+    } else if percent == 0.0 {
+        length(rel.abs)
+    } else {
+        let abs = length(rel.abs);
+        let abs = abs
+            .strip_prefix("calc(")
+            .and_then(|a| a.strip_suffix(')'))
+            .unwrap_or(&abs);
+        format!("calc({}% + {abs})", number(percent))
     }
 }

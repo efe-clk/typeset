@@ -8,7 +8,8 @@ use typst_library::foundations::{
 };
 use typst_library::introspection::{Counter, SplitLocator};
 use typst_library::layout::{
-    AlignElem, Axes, BlockBody, BlockElem, ColumnsElem, GridElem, PadElem, Rel,
+    AlignElem, Axes, BlockBody, BlockElem, ColumnsElem, Dir, GridElem, PadElem, PlaceElem, Rel,
+    Sizing, Spacing, StackChild, StackElem,
 };
 use typst_library::math::EquationElem;
 use typst_library::model::{
@@ -23,6 +24,7 @@ use typst_library::visualize::{ImageElem, LineElem};
 use typst_utils::Numeric;
 
 use super::inline::raw_text;
+use super::style::{BoxLook, padding, rel};
 use super::{Converter, Mode};
 use crate::highlight::CODE_CLASS;
 
@@ -161,18 +163,44 @@ impl Converter<'_, '_> {
         {
             out.push(self.block_quote(locator, elem, styles)?.into());
         } else if let Some(elem) = content.to_packed::<BlockElem>() {
-            // Layout wrappers have no HTML meaning (KR-5): keep the content,
-            // unless the block is an `@tfw/web` mark.
+            // A layout wrapper (unless it is an `@tfw/web` mark): its look
+            // (background, border, padding, size) on a `<div>`; without one,
+            // only its content.
             if let Some(BlockBody::Content(body)) = elem.body.get_ref(styles)
                 && !self.mark(locator, content, body, false, styles, out)?
             {
-                self.block_wrapper(locator, body, styles, out)?;
+                let css = BoxLook {
+                    fill: elem.fill.get_ref(styles),
+                    stroke: &elem.stroke.get_cloned(styles),
+                    radius: &elem.radius.get(styles),
+                    inset: &elem.inset.get(styles),
+                    width: elem.width.get(styles).custom(),
+                    height: match elem.height.get(styles) {
+                        Sizing::Rel(height) => Some(height),
+                        _ => None,
+                    },
+                }
+                .css();
+                self.styled_wrapper(locator, body, &css, styles, out)?;
             }
         } else if let Some(elem) = content.to_packed::<AlignElem>() {
             // The alignment reaches the paragraphs inside (`text-align`).
             let body = elem.body.clone().aligned(elem.alignment.get(styles));
             self.block_wrapper(locator, &body, styles, out)?;
         } else if let Some(elem) = content.to_packed::<PadElem>() {
+            let css = padding([
+                elem.top.get(styles),
+                elem.right.get(styles),
+                elem.bottom.get(styles),
+                elem.left.get(styles),
+            ])
+            .unwrap_or_default();
+            self.styled_wrapper(locator, &elem.body, &css, styles, out)?;
+        } else if let Some(elem) = content.to_packed::<StackElem>() {
+            out.push(self.stack(locator, elem, styles)?.into());
+        } else if let Some(elem) = content.to_packed::<PlaceElem>() {
+            // A web page has no page to place on: the content stays in the
+            // flow, as text rather than a picture.
             self.block_wrapper(locator, &elem.body, styles, out)?;
         } else if let Some(elem) = content.to_packed::<ArtifactElem>() {
             // Decoration (in a PDF: not part of the logical content): shown,
@@ -206,6 +234,64 @@ impl Converter<'_, '_> {
             self.block_children(locator.next(&body.span()), &body, styles, Mode::Fragment)?;
         out.extend(children);
         Ok(())
+    }
+
+    /// [`Self::block_wrapper`] inside `<div style>` when `css` is not empty.
+    fn styled_wrapper(
+        &mut self,
+        locator: &mut SplitLocator<'_>,
+        body: &Content,
+        css: &str,
+        styles: StyleChain<'_>,
+        out: &mut Vec<Node>,
+    ) -> SourceResult<()> {
+        if css.is_empty() {
+            return self.block_wrapper(locator, body, styles, out);
+        }
+        let mut children = Vec::new();
+        self.block_wrapper(locator, body, styles, &mut children)?;
+        out.push(
+            Element::new("div")
+                .attr("style", css)
+                .children(children)
+                .into(),
+        );
+        Ok(())
+    }
+
+    /// A flexbox `<div class="stack">` with a `<div>` per child, in the stack's direction
+    /// and spacing; spacing children are left to the gap.
+    fn stack(
+        &mut self,
+        locator: &mut SplitLocator<'_>,
+        elem: &Packed<StackElem>,
+        styles: StyleChain<'_>,
+    ) -> SourceResult<Element> {
+        let direction = match elem.dir.get(styles) {
+            Dir::LTR => "row",
+            Dir::RTL => "row-reverse",
+            Dir::BTT => "column-reverse",
+            _ => "column",
+        };
+        let mut css = format!("display: flex; flex-direction: {direction}");
+        if let Some(Spacing::Rel(gap)) = elem.spacing.get(styles) {
+            css.push_str(&format!("; gap: {}", rel(gap)));
+        }
+        // The class lets the theme place it (e.g. centered in a figure).
+        let mut div = Element::new("div")
+            .attr("class", "stack")
+            .attr("style", css);
+        for child in &elem.children {
+            if let StackChild::Block(body) = child {
+                let mut children = Vec::new();
+                self.block_wrapper(locator, body, styles, &mut children)?;
+                // Spacing given as content (`v(1em)`) leaves nothing.
+                if !children.is_empty() {
+                    div = div.child(Element::new("div").children(children));
+                }
+            }
+        }
+        Ok(div)
     }
 
     /// `<blockquote>`; with an attribution, wrapped in `<figure>` with the

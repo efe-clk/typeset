@@ -154,6 +154,12 @@ div.math {
   overflow-x: auto;
 }
 
+/* Typst's stack: direction and gap come with it; a figure centers it. */
+figure > .stack {
+  justify-content: center;
+  align-items: center;
+}
+
 /* Typst's grid and columns: laid out here, never by inline styles. */
 .grid {
   display: grid;
