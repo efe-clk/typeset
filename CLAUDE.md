@@ -74,6 +74,8 @@ cargo fmt --check
   and a pushed `vx.y.z` tag; `release.yml` (cargo-dist) and `docker.yml` do the rest
   (docs/ARCHITECTURE.md §10.7). Pushing a tag publishes: ask the owner first.
 - After `dist generate`, fix dist 0.34.0's template bug: `sed -i 's|uses: \$/.github/|uses: ./.github/|' .github/workflows/release.yml`.
+- `allow-dirty = ["ci"]` stops `dist generate` from rewriting `release.yml` at all: to regenerate, drop that line from
+  `dist-workspace.toml`, run `dist generate`, put the line back, then apply the fix above. The `custom-docker` job must grant every permission `docker.yml` asks for.
 - After dependency changes, regenerate `licenses/THIRD-PARTY.md` (command in `licenses/about.toml`); CI checks it.
 
 ## Environment notes

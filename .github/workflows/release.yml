@@ -289,6 +289,7 @@ jobs:
     secrets: inherit
     # publish jobs get escalated permissions
     permissions:
+      "contents": "read"
       "packages": "write"
 
   announce:
