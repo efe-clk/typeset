@@ -16,6 +16,7 @@
 
 ### Düzeltmeler
 
+- Typst'te ya da tfw'de bir hata yüzünden bir sayfanın derlenmesi çökerse bütün derleme durmuyor; çökme o sayfanın hatası olarak, yeriyle birlikte gösteriliyor. `tfw dev` böyle bir çökmeden sonra da değişiklikleri derlemeye devam ediyor (önceden sessizce durabiliyordu).
 - `default` teması: yüksek blok denklemlerin (integral, matris) yanında gereksiz bir dikey kaydırma çubuğu çıkıyordu.
 - Kenarlıklı şekillerin (`rect`, `circle`, `polygon`…) çizgisi resmin kenarında yarı yarıya kırpılıyordu.
 - `#hide[...]` ve `#pdf.attach(...)` bulundukları paragrafı ikiye bölüyordu.

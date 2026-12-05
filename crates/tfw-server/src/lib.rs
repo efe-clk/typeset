@@ -67,7 +67,8 @@ pub enum Event<'a> {
         elapsed: Duration,
         served: bool,
     },
-    /// The site could not be loaded (`site.toml`, templates, ...).
+    /// The site could not be loaded (`site.toml`, templates, ...), or its
+    /// build crashed.
     LoadFailed(&'a str),
 }
 
@@ -233,7 +234,17 @@ fn rebuild(
             return;
         }
     };
-    let build = site.build();
+    // A crash outside the guarded Typst calls must not end the rebuild
+    // thread: `tfw dev` would keep serving but stop rebuilding.
+    let build = match tfw_typst::catch_panic("while building the site", || site.build()) {
+        Ok(build) => build,
+        Err(error) => {
+            let message = error.message.clone();
+            fail(state, &[*error]);
+            report(Event::LoadFailed(&message));
+            return;
+        }
+    };
     let served = build.succeeded();
     if served && let Some(output) = &build.output {
         let files: Files = output

@@ -140,6 +140,19 @@ fn images_are_returned_as_assets_once() {
 }
 
 #[test]
+fn a_crash_leaves_the_environment_usable() {
+    let dir = tempfile::tempdir().unwrap();
+    fs::write(dir.path().join("main.typ"), "= Hi").unwrap();
+    let env = Environment::new(&EnvironmentOptions::new(dir.path())).unwrap();
+    let crashed = tfw_typst::catch_panic("while testing", || {
+        assert!(env.compile_page(Path::new("main.typ")).output.is_ok());
+        panic!("after compiling")
+    });
+    assert!(crashed.unwrap_err().message.contains("after compiling"));
+    assert!(env.compile_page(Path::new("main.typ")).output.is_ok());
+}
+
+#[test]
 fn pdf_and_pixel_images_become_web_images() {
     let page = compile(
         "#image(bytes((0, 128, 128)), format: (encoding: \"rgb8\", width: 1, height: 1), alt: \"a\")",

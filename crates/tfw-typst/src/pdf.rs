@@ -26,6 +26,7 @@ use typst_pdf::PdfOptions;
 
 use crate::diag::{self, Diagnostic};
 use crate::engine::{compile_impl, language_styles};
+use crate::guard::catch_panic;
 use crate::image::Rendered;
 use crate::world::{Environment, GENERATED_MAIN, PageWorld, SiteData};
 
@@ -51,6 +52,12 @@ pub struct PdfRequest<'a> {
 impl Environment {
     /// Makes the PDF version of a page.
     pub fn render_pdf(&self, request: &PdfRequest<'_>) -> Rendered {
+        let what = format!("while making the PDF of `{}`", request.page.display());
+        catch_panic(&what, || self.render_pdf_unguarded(request))
+            .unwrap_or_else(|error| Rendered::crashed(*error))
+    }
+
+    fn render_pdf_unguarded(&self, request: &PdfRequest<'_>) -> Rendered {
         let failed = |message: String| Rendered {
             output: Err(vec![Diagnostic::error(message)]),
             warnings: Vec::new(),

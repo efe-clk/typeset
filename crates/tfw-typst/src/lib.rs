@@ -7,6 +7,7 @@ mod convert;
 mod diag;
 mod engine;
 mod frontmatter;
+mod guard;
 mod highlight;
 mod image;
 mod packages;
@@ -20,6 +21,7 @@ mod world;
 pub use diag::{
     Asset, Compiled, Dependency, Diagnostic, Page, Severity, SourceLocation, content_hash,
 };
+pub use guard::catch_panic;
 pub use highlight::{highlight_css, highlight_themes};
 pub use image::{OG_HEIGHT, OG_WIDTH, PIXELS_PER_POINT, Rendered};
 pub use packages::{PackageOptions, UsedPackage};

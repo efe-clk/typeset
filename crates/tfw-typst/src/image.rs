@@ -18,6 +18,7 @@ use typst_utils::Scalar;
 
 use crate::diag::{self, Dependency, Diagnostic};
 use crate::engine::{compile_impl, language_styles};
+use crate::guard::catch_panic;
 use crate::world::{Environment, PageWorld, SiteData};
 
 /// The default page width of an Open Graph template, in points.
@@ -46,10 +47,31 @@ pub struct Rendered {
     pub used_today: bool,
 }
 
+impl Rendered {
+    /// The outcome of a crash, turned into `error`.
+    pub(crate) fn crashed(error: Diagnostic) -> Self {
+        Self {
+            output: Err(vec![error]),
+            warnings: Vec::new(),
+            dependencies: Vec::new(),
+            read_site: false,
+            read_index: false,
+            used_today: false,
+        }
+    }
+}
+
 impl Environment {
     /// Renders the Open Graph image of a page from `template` (relative to
     /// the project root), or from the built-in template if `None`.
     pub fn render_og_image(&self, template: Option<&Path>, data: &SiteData) -> Rendered {
+        catch_panic("while making an Open Graph image", || {
+            self.render_og_image_unguarded(template, data)
+        })
+        .unwrap_or_else(|error| Rendered::crashed(*error))
+    }
+
+    fn render_og_image_unguarded(&self, template: Option<&Path>, data: &SiteData) -> Rendered {
         let world = match template {
             Some(path) => match PageWorld::new(self, path, data) {
                 Some(world) => world,

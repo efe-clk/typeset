@@ -27,6 +27,7 @@ use typst_syntax::{Span, VirtualPath};
 use typst_utils::Protected;
 
 use crate::diag::{self, Compiled, Diagnostic, Page};
+use crate::guard::catch_panic;
 use crate::world::{Environment, MathOutput, PageWorld, SiteData};
 
 impl Environment {
@@ -36,8 +37,23 @@ impl Environment {
         self.compile_page_with(path, &SiteData::default())
     }
 
-    /// Compiles one page with the data of its site, for `@tfw/web`.
+    /// Compiles one page with the data of its site, for `@tfw/web`. A crash
+    /// in Typst or tfw becomes an error of the page.
     pub fn compile_page_with(&self, path: &Path, data: &SiteData) -> Compiled {
+        let what = format!("while compiling `{}`", path.display());
+        catch_panic(&what, || self.compile_page_unguarded(path, data)).unwrap_or_else(|error| {
+            Compiled {
+                output: Err(vec![*error]),
+                warnings: Vec::new(),
+                read_index: false,
+                dependencies: Vec::new(),
+                read_site: false,
+                used_today: false,
+            }
+        })
+    }
+
+    fn compile_page_unguarded(&self, path: &Path, data: &SiteData) -> Compiled {
         let Some(world) = PageWorld::new(self, path, data) else {
             return Compiled {
                 output: Err(vec![Diagnostic::error(format!(
