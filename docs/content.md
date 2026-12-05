@@ -151,7 +151,7 @@ Başlıkların kendi `id`'leri vardır: `= Giriş Bölümü` → `#giris-bolumu`
 | `#align(center)[...]`, `#set align(...)`, `#set par(justify: true)`, tablo `align` | yatay hizalama (`text-align`); dikey hizalama taşınmaz |
 | `#grid(...)`, `#columns(...)` | ızgara ve sütunlar (düzeni tema kurar; küçük ekranda tek sütun) |
 | `#line(length: 100%)` | yatay ayırıcı çizgi |
-| `$ ... $` (matematik) | MathML (ya da `[build] math = "svg"` ile SVG); MathML'e çevrilemeyen yapı içeren denklem SVG olur |
+| `$ ... $` (matematik) | MathML (ya da `[build] math = "svg"` ile SVG); `cancel` içeren denklem SVG olur |
 | `#block(fill: ..., inset: ..., stroke: ...)`, `#box(...)`, `#pad(...)` | zemin, kenarlık, köşe, iç boşluk ve boyut `style` ile |
 | `#stack(dir: ltr, ...)` | yan yana ya da alt alta öğeler (metin olarak kalır) |
 | çizimler (`rect`, `circle`, `curve`, CeTZ gibi paketler) | SVG |
@@ -182,7 +182,8 @@ $ integral_0^1 x^2 dif x = 1/3 $ <integral>
 Satır içi denklemler metnin çizgisine oturur; blok denklemler ortalanır, numaraları aynı satırda sağdadır.
 
 - **MathML (varsayılan):** denklemler tarayıcının kendi matematik dilinde yazılır: metin seçilip kopyalanabilir, yazı boyutuyla büyür, ekran okuyucular denklemi yapısıyla okur. Görünüm Typst'inkine yakındır, çünkü matematik içeren sayfalar Typst'in matematik fontunu (New Computer Modern Math, `/assets/tfw/` altında, yaklaşık 660 KB, bir kez indirilir) yükler. Matematiksiz sayfalar bu fontu yüklemez.
-- **Yedek olarak SVG:** MathML'de karşılığı olmayan bir yapı (`cancel`, `box` gibi Typst öğeleri, `1 slash 2` gibi eğik kesir) içeren denklemin tamamı SVG çizimi olur; sayfanın geri kalanı MathML kalır.
+- **Denklemde metin:** denklem içindeki `#strong[...]`, `#emph[...]`, `#text(fill: ...)[...]`, `#underline`, `#strike`, `#highlight`, `#smallcaps` biçimleriyle; `#link(...)` bağlantı olarak; `#box[...]` görünüşüyle; şekiller satır içi çizim olarak MathML'de kalır. `frac(1, 2, style: "skewed")` 1⁄2 olarak yazılır. Matematikteki yazı boyutu ve yazı tipi değişiklikleri taşınmaz; denklem matematik fontuyla yazılır.
+- **Yedek olarak SVG:** MathML'de karşılığı olmayan bir yapı (`cancel`) içeren denklemin tamamı SVG çizimi olur; sayfanın geri kalanı MathML kalır.
 - **Hepsi SVG:** `site.toml`'da `[build] math = "svg"`. Her denklem bir çizimdir; font yüklenmez, ama metin seçilemez.
 - **Açıklama:** `#math.equation(alt: "...")` ile verilen metin, ekran okuyucuların denklem yerine okuyacağı açıklamadır. SVG'de `alt` yoksa denklemin düz metni okunur.
 - **Tema:** matematiğin fontunu değiştirmek için temanın CSS'inde `math { font-family: ... }` yazmanız yeter; `tfw`'nin kuralları her tema kuralına yenilir.

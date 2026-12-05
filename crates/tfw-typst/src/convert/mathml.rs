@@ -14,32 +14,44 @@
 //! - Alignment and the gaps in multiline equations and matrices are
 //!   `style` attributes. What is the same everywhere is in tfw's math
 //!   stylesheet (see `tfw-site`), which pages with math load.
-//! - Some things MathML Core cannot show: cancel lines, skewed fractions,
-//!   and boxes, images or other non-math content inside an equation. Such an
-//!   equation is shown as SVG, like before.
+//! - The equation is resolved for the paged target, so `strong`, `emph`,
+//!   `underline`, `highlight` and friends become text styles, like in the
+//!   PDF; they are CSS on the MathML elements (`style.rs`).
+//! - Non-math content inside an equation (boxes, links, shapes) is converted
+//!   like outside it and embedded in an `<mtext>`, which may hold HTML.
+//! - A skewed fraction is its parts with the slash between them.
+//! - MathML Core cannot draw cancel lines: such an equation is shown as SVG.
+//!   The equation is first written without converting embedded content, so
+//!   nothing is converted twice when it turns out to need SVG.
 
 use std::fmt::Write as _;
+
+use ecow::EcoVec;
 
 use tfw_html::{Element, Node};
 use typst_assets::mathml::{
     Form, OperatorInfo, Properties, is_fence, is_separator, is_stretch_axis_inline,
     will_auto_transform,
 };
+use typst_library::diag::SourceDiagnostic;
 use typst_library::diag::SourceResult;
-use typst_library::foundations::{Packed, StyleChain};
+use typst_library::foundations::{Content, NativeElement, Packed, StyleChain, Target, TargetElem};
 use typst_library::introspection::{Locator, Tag};
-use typst_library::layout::{Axis, Em, FixedAlignment, Length};
+use typst_library::layout::{Axis, BlockBody, BlockElem, Em, FixedAlignment, Length};
 use typst_library::math::ir::{
     AccentItem, FencedItem, FractionItem, GlyphItem, MathItem, MathKind, MathProperties,
     MultilineItem, PRIME_CHAR, Position, RadicalItem, ScriptsItem, Stretch, TableItem,
 };
 use typst_library::math::{EquationElem, LeftRightAlternator, MathSize, ir::resolve_equation};
+use typst_library::model::{Destination, LinkElem, LinkMarker, LinkTarget};
 use typst_library::routines::Arenas;
 use typst_library::text::TextElem;
+use typst_syntax::Span;
 use typst_utils::Numeric;
 use unicode_math_class::MathClass;
 
-use super::Converter;
+use super::style::TextBase;
+use super::{Converter, Mode};
 
 /// The width Typst gives a space in math.
 const SPACE_WIDTH: f64 = 4.0 / 18.0;
@@ -59,26 +71,51 @@ impl Converter<'_, '_> {
             return Ok(None);
         };
         let arenas = Arenas::default();
+        let paged = TargetElem::target.set(Target::Paged).wrap();
         let item = resolve_equation(
             elem,
             self.engine,
             Locator::synthesize(location),
             &arenas,
-            styles,
+            styles.chain(&paged),
         )?;
-        let mut writer = Writer::new(block);
-        let Ok(nodes) = writer.nodes(&item, None) else {
+        // A dry run first: embedded content is only converted once the
+        // whole equation is known to fit MathML.
+        if Writer::new(block, styles, None).nodes(&item, None).is_err() {
+            return Ok(None);
+        }
+        let mut writer = Writer::new(block, styles, Some(self));
+        let nodes = writer.nodes(&item, None);
+        if let Some(error) = writer.error {
+            return Err(error);
+        }
+        let Ok(nodes) = nodes else {
             return Ok(None);
         };
-        for tag in &writer.tags {
+        let tags = writer.tags;
+        for tag in &tags {
             self.introspector.discover_tag(tag, ());
         }
         let mut math = Element::new("math").children(nodes);
         if block {
             math = math.attr("display", "block");
         }
+        if let Some(css) = self.math_css(styles) {
+            math = math.attr("style", css);
+        }
         Ok(Some(math))
     }
+}
+
+/// Whether `content` is a block that lays itself out (what the paged rules
+/// make of shapes and images): it can only be drawn.
+fn is_drawn(content: &Content, styles: StyleChain<'_>) -> bool {
+    content.to_packed::<BlockElem>().is_some_and(|block| {
+        !matches!(
+            block.body.get_ref(styles),
+            None | Some(BlockBody::Content(_))
+        )
+    })
 }
 
 /// Something MathML Core cannot show.
@@ -174,15 +211,27 @@ impl Style {
     }
 }
 
-struct Writer {
+struct Writer<'c, 'a, 'e> {
     style: Style,
     embellishment: Option<Embellishment>,
     /// Introspection tags inside the equation.
     tags: Vec<Tag>,
+    /// The equation's text style: what its tokens need no CSS for.
+    base: TextBase,
+    /// The link the equation is in, if any.
+    link: Option<Destination>,
+    /// Converts embedded content; `None` in the dry run.
+    converter: Option<&'c mut Converter<'a, 'e>>,
+    /// The first error converting embedded content.
+    error: Option<EcoVec<SourceDiagnostic>>,
 }
 
-impl Writer {
-    fn new(block: bool) -> Self {
+impl<'c, 'a, 'e> Writer<'c, 'a, 'e> {
+    fn new(
+        block: bool,
+        styles: StyleChain<'_>,
+        converter: Option<&'c mut Converter<'a, 'e>>,
+    ) -> Self {
         Self {
             style: Style {
                 display: block,
@@ -191,6 +240,58 @@ impl Writer {
             },
             embellishment: None,
             tags: Vec::new(),
+            base: TextBase::new(styles),
+            link: styles.get_cloned(LinkElem::current),
+            converter,
+            error: None,
+        }
+    }
+
+    /// `token` with its text in a link to `dest` (tokens may hold HTML).
+    fn link(&mut self, mut token: Element, dest: Destination, span: Span) -> Element {
+        let Some(converter) = self.converter.as_deref_mut() else {
+            return token;
+        };
+        let a = match dest {
+            Destination::Url(url) => Element::new("a").attr("href", url.as_str()),
+            Destination::Location(location) => converter.internal_link(location, span),
+            Destination::Position(_) => return token,
+        };
+        let text = std::mem::take(token.child_nodes_mut());
+        token.child_nodes_mut().push(a.children(text).into());
+        token
+    }
+
+    /// Non-math content inside the equation, converted like outside it (for
+    /// the HTML target again) into an `<mtext>`.
+    fn embed(
+        &mut self,
+        content: &Content,
+        locator: Locator<'_>,
+        styles: StyleChain<'_>,
+    ) -> Written<Element> {
+        let mtext = Element::new("mtext");
+        let Some(converter) = self.converter.as_deref_mut() else {
+            return Ok(mtext);
+        };
+        let outer = std::mem::replace(&mut converter.inline, true);
+        let children = if is_drawn(content, styles) {
+            // Already shown by a paged rule (a shape): only drawing is left.
+            let label = content.plain_text();
+            converter
+                .svg(&mut locator.split(), content, styles, Some(&label), true)
+                .map(|svg| svg.into_iter().map(Node::from).collect())
+        } else {
+            let html = TargetElem::target.set(Target::Html).wrap();
+            converter.children(locator, content, styles.chain(&html), Mode::Fragment)
+        };
+        converter.inline = outer;
+        match children {
+            Ok(children) => Ok(mtext.children(children)),
+            Err(error) => {
+                self.error.get_or_insert(error);
+                Err(Unsupported)
+            }
         }
     }
 
@@ -337,13 +438,71 @@ impl Writer {
                         .child(mark)
                         .into()
                 }
-                MathKind::SkewedFraction(_)
-                | MathKind::Cancel(_)
-                | MathKind::Box(_)
-                | MathKind::Mathml(_)
-                | MathKind::External(_) => return Err(Unsupported),
+                MathKind::SkewedFraction(fraction) => {
+                    let numerator = writer.node(&fraction.numerator)?;
+                    // Typst grows the slash with the parts; text-sized parts
+                    // need none.
+                    let slash = match writer.lone(&fraction.slash)? {
+                        Node::Element(slash) => without(&slash, &["stretchy", "symmetric"]).into(),
+                        node => node,
+                    };
+                    let denominator = writer.node(&fraction.denominator)?;
+                    Element::new("mrow")
+                        .child(numerator)
+                        .child(slash)
+                        .child(denominator)
+                        .into()
+                }
+                MathKind::Box(item) => writer
+                    .embed(
+                        &item.elem.clone().pack(),
+                        item.locator.relayout(),
+                        component.styles,
+                    )?
+                    .into(),
+                MathKind::External(item) => {
+                    // The paged rule made a link a marker; a link again, it
+                    // becomes `<a>`.
+                    let content = match (
+                        item.content.to_packed::<LinkMarker>(),
+                        component.styles.get_cloned(LinkElem::current),
+                    ) {
+                        (Some(marker), Some(dest)) => {
+                            LinkElem::new(LinkTarget::Dest(dest), marker.body.clone())
+                                .pack()
+                                .spanned(marker.span())
+                        }
+                        _ => item.content.clone(),
+                    };
+                    writer
+                        .embed(&content, item.locator.relayout(), component.styles)?
+                        .into()
+                }
+                MathKind::Cancel(_) | MathKind::Mathml(_) => return Err(Unsupported),
             })
         })?;
+        // Text styles of a token (`strong`, `#text(fill: ..)`) as CSS.
+        let node = match (node, &component.kind) {
+            (
+                Node::Element(element),
+                MathKind::Glyph(_) | MathKind::Text(_) | MathKind::Number(_) | MathKind::Primes(_),
+            ) => {
+                let text = element.tag().as_str() == "mtext";
+                let mut element = match self.base.math_css(component.styles, text) {
+                    Some(css) => add_style(element, &css),
+                    None => element,
+                };
+                // A link inside the equation (`#link(..)[$x$]` or text in it).
+                let link = component.styles.get_cloned(LinkElem::current);
+                if let Some(dest) = link
+                    && Some(&dest) != self.link.as_ref()
+                {
+                    element = self.link(element, dest, props.span);
+                }
+                element.into()
+            }
+            (node, _) => node,
+        };
 
         let node = match node {
             Node::Element(mut element) => {

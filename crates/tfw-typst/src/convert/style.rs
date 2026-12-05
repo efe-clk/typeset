@@ -9,6 +9,9 @@
 //!
 //! Blocks (paragraphs, headings, table cells) get `text-align` the same way
 //! (7.5).
+//!
+//! MathML has no `<b>` or `<span>`: inside an equation the differences are
+//! CSS on the elements themselves (7.6).
 
 use std::fmt::Write;
 
@@ -19,7 +22,7 @@ use typst_library::foundations::StyleChain;
 use typst_library::layout::{Abs, AlignElem, Corners, HAlignment, Length, Rel, Sides};
 use typst_library::model::ParElem;
 use typst_library::text::{
-    FontBook, FontFlags, FontList, FontStyle, Lang, Region, TextElem, variant,
+    DecoLine, FontBook, FontFlags, FontList, FontStyle, Lang, Region, Smallcaps, TextElem, variant,
 };
 use typst_library::visualize::{Paint, Stroke};
 use typst_utils::Numeric;
@@ -37,6 +40,9 @@ pub(super) struct TextBase {
     region: Option<Region>,
     align: HAlignment,
     justify: bool,
+    /// Text decorations (underline, highlight …), as CSS.
+    deco: Vec<String>,
+    smallcaps: Option<Smallcaps>,
 }
 
 impl TextBase {
@@ -55,7 +61,55 @@ impl TextBase {
                 .x()
                 .unwrap_or(HAlignment::Start),
             justify: styles.get(ParElem::justify),
+            deco: decorations(styles),
+            smallcaps: styles.get(TextElem::smallcaps),
         }
+    }
+
+    /// CSS for math in `styles`: weight, colour, decorations and small
+    /// capitals that differ. Italic only for `text` (`mtext`), since math
+    /// letters are italic by their math variant. Sizes and fonts stay with
+    /// the math font and the browser's script sizes.
+    pub(super) fn math_css(&self, styles: StyleChain<'_>, text: bool) -> Option<String> {
+        let variant = variant(styles);
+        let mut css = Vec::new();
+        // Like `<b>` outside math: from 600 on, text is bold.
+        let weight = variant.weight.to_number();
+        let bold = weight >= 600;
+        if bold != (self.weight >= 600) {
+            css.push(format!(
+                "font-weight: {}",
+                if bold { "bold" } else { "normal" }
+            ));
+        } else if weight != self.weight && weight != 700 {
+            css.push(format!("font-weight: {weight}"));
+        }
+        let italic = variant.style != FontStyle::Normal;
+        if text && italic != self.italic {
+            css.push(format!(
+                "font-style: {}",
+                if italic { "italic" } else { "normal" }
+            ));
+        }
+        let fill = styles.get_ref(TextElem::fill);
+        if *fill != self.fill
+            && let Paint::Solid(color) = fill
+        {
+            css.push(format!("color: {}", color.to_hex()));
+        }
+        let deco = decorations(styles);
+        if deco != self.deco {
+            css.extend(deco.into_iter().filter(|d| !self.deco.contains(d)));
+        }
+        let smallcaps = styles.get(TextElem::smallcaps);
+        if smallcaps != self.smallcaps {
+            css.push(match smallcaps {
+                Some(Smallcaps::Minuscules) => "font-variant-caps: small-caps".to_owned(),
+                Some(Smallcaps::All) => "font-variant-caps: all-small-caps".to_owned(),
+                None => "font-variant-caps: normal".to_owned(),
+            });
+        }
+        (!css.is_empty()).then(|| css.join("; "))
     }
 
     /// `text-align` for a block in `styles`, if it differs.
@@ -124,7 +178,39 @@ impl TextBase {
     }
 }
 
+/// The decorations of text in `styles` as CSS declarations: lines are
+/// `text-decoration-line`, a highlight is a background.
+fn decorations(styles: StyleChain<'_>) -> Vec<String> {
+    let mut lines = Vec::new();
+    let mut css = Vec::new();
+    for deco in &styles.get_cloned(TextElem::deco) {
+        match &deco.line {
+            DecoLine::Underline { .. } => lines.push("underline"),
+            DecoLine::Overline { .. } => lines.push("overline"),
+            DecoLine::Strikethrough { .. } => lines.push("line-through"),
+            DecoLine::Highlight { fill, .. } => {
+                if let Some(Paint::Solid(color)) = fill {
+                    css.push(format!("background-color: {}", color.to_hex()));
+                }
+            }
+        }
+    }
+    if !lines.is_empty() {
+        css.insert(0, format!("text-decoration-line: {}", lines.join(" ")));
+    }
+    css
+}
+
 impl Converter<'_, '_> {
+    /// CSS for an equation's `<math>`: how its text style differs from the
+    /// text around it.
+    pub(super) fn math_css(&self, styles: StyleChain<'_>) -> Option<String> {
+        self.bases
+            .last()
+            .expect("the root base is never removed")
+            .math_css(styles, false)
+    }
+
     /// `text-align` for a block in `styles`, if it differs from the page's.
     pub(super) fn block_style(&self, styles: StyleChain<'_>) -> Option<String> {
         self.bases

@@ -908,7 +908,7 @@ count = "{n} yazı"                                      # {{ t("count", n=3) }}
 | `stack` | `<div class="stack" style="display: flex; flex-direction; gap">` + çocuk başına `<div>` | Şeklin içinde ortalamayı tema yapar (7.5b) |
 | `place` | gövde akışta kalır | Web sayfasında yerleştirilecek sayfa yok; metin SVG'ye gömülmez |
 | `columns` | `<div class="columns" data-count="N">` + gövde | Sütunları tema CSS'i kurar; küçük ekranda tek sütun olabilir |
-| `math.equation` | `<span class="math">`/`<div class="math">` + `<math>` (MathML Core; `[build] math = "svg"` ya da çevrilemeyen yapıda SVG); numaralı denklemde numara HTML metni: `<span class="equation-number">` | KR-6. MathML Typst'in matematik IR'ından (`resolve_equation`) yazılır; operatör sözlüğü `typst-assets`. `alt` MathML'de `aria-label` olur; SVG'de `alt` yoksa `aria-label` denklemin düz metni |
+| `math.equation` | `<span class="math">`/`<div class="math">` + `<math>` (MathML Core; `[build] math = "svg"` ya da çevrilemeyen yapıda SVG); numaralı denklemde numara HTML metni: `<span class="equation-number">` | KR-6. MathML Typst'in matematik IR'ından (`resolve_equation`) yazılır; operatör sözlüğü `typst-assets`. `alt` MathML'de `aria-label` olur; SVG'de `alt` yoksa `aria-label` denklemin düz metni. Denklem `paged` hedefiyle çözülür: `strong`, `emph`, `text`, `underline`, `highlight`, `smallcaps` öğelerdeki CSS'e (`font-weight`, `color`, `text-decoration-line`…) döner; bağlantı öğenin içinde `<a>`; `box` ve öteki içerik `<mtext>` içinde HTML (şekiller satır içi SVG); eğik kesir pay `⁄` payda. Yalnızca `cancel` (ve 7.7'ye kadar `html.*`) denklemi SVG'ye düşürür (7.6) |
 | Çizim (`rect`, `square`, `circle`, `ellipse`, `line`, `curve`, `polygon`), `place`, `stack`, `rotate`, `scale`, `skew`, `move`, `repeat`, `layout` | inline SVG; bloklar arasında `<div class="frame">` içinde | Uyarı yok. Siyah (`#000000`) `currentColor` olur (koyu tema). Görünür bir şey yoksa (`hide`) çıktı yok. Yüzdeli boyutlar PDF'teki gibi sayfanın yazı alanı genişliğine göre çözülür (`set page` dikkate alınır) |
 | Bilinmeyen eleman | inline SVG + uyarı | `pagebreak`, `colbreak` sessizce atlanır |
 | `divider` / `title` | `<hr>` / `<h1>` | |
@@ -1035,7 +1035,7 @@ count = "{n} yazı"                                      # {{ t("count", n=3) }}
 - **Sonuçlar:** İlk sürümlerde formüller seçilemez ama `aria-label` ile okunabilir. 6.4'ten beri varsayılan B'dir:
   - MathML, Typst'in yerleşimden önceki matematik IR'ından (`typst_library::math::ir`) yazılır; böylece italik harfler, operatör aralıkları, `limits` ve matris boşlukları Typst'in kararlarıdır. Operatör biçimleri ve aralıkları için `typst-assets`'in MathML operatör sözlüğü kullanılır.
   - Tarayıcıların çoğu sistemde iyi bir matematik fontu yoktur. `tfw`, Typst'in fontu New Computer Modern Math'i (GUST Font License, dağıtımı serbest) değiştirmeden WOFF2 olarak gömer ve küçük bir stil dosyasıyla `/assets/tfw/` altında yayımlar; yalnızca MathML içeren sayfalar yükler (`page.math`). Kurallar `:where()` ile sıfır özgüllüktedir; tema her kuralı ezebilir.
-  - Çevrilemeyen yapılar (`cancel`, `box`, eğik kesir, matematik içinde Typst öğeleri) denklemin tamamını SVG'ye düşürür; denklem içinde karışık çıktı yoktur.
+  - Çevrilemeyen yapılar (`cancel`) denklemin tamamını SVG'ye düşürür. Matematik içindeki Typst öğeleri (`box`, bağlantı, şekil) 7.6'dan beri `<mtext>` içinde HTML'dir; denklem önce gömülü içerik çevrilmeden bir kez yazılır, böylece SVG'ye düşen denklemin içeriği iki kez çevrilmez.
   - `[build] math = "svg"` eski davranışı (A) seçer.
 
 ### KR-7: Şablon motoru
@@ -1244,3 +1244,4 @@ Her faz kendi içinde küçük adımlara bölünür (ayrıntı: `PLAN.md`). Her 
 | 0.42 | 04.12.2026 | 7.5a: hizalama: paragraf, başlık ve hücrelerde `text-align` (dikey hizalama ve Typst'in yerleşik hizaları taşınmaz) |
 | 0.43 | 04.12.2026 | 7.5b: `block`/`box`/`pad` görünüşü `style` ile, `stack` flexbox, `place` akışta; ikisi de artık SVG değil |
 | 0.44 | 05.12.2026 | 7.5c: blok SVG'lerin çerçevesi şekillerin kenarlığını içine alacak kadar büyür; satır içi SVG'ler Typst gibi taşar |
+| 0.45 | 05.12.2026 | 7.6: matematikte metin öğeleri, bağlantılar, kutular, şekiller ve eğik kesir MathML'de; denklem `paged` hedefiyle çözülür, yazı biçimi MathML öğelerine CSS; denklemi çevreleyen yazı rengi `<math style>` |

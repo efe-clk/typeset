@@ -29,6 +29,12 @@ $ mat(1, 2; 3, 4) vec(x, y) = vec(5, 6) $ <matris>
 
 `alt` verilen denklemi ekran okuyucular bu açıklamayla okur.
 
+= Denklemde metin
+
+Denklem içindeki kalın, renkli ya da vurgulu yazı, bağlantılar, kutular ve eğik kesirler de MathML'de kalır:
+
+$ #text(fill: rgb("#1d6fa5"))[$F$] = #strong[m] dot a quad "burada" #link("https://tr.wikipedia.org/wiki/Kuvvet")[kuvvet] quad #box(fill: rgb("#fde68a"), inset: 2pt, radius: 2pt)[özet] quad frac(1, 2, style: "skewed") $
+
 = SVG'ye düşen denklem
 
 `cancel` gibi MathML'de karşılığı olmayan bir yapı içeren denklemin tamamı SVG çizimi olur; sayfanın geri kalanı MathML kalır:
