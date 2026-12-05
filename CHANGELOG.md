@@ -14,6 +14,7 @@
 
 ### Düzeltmeler
 
+- `default` teması: yüksek blok denklemlerin (integral, matris) yanında gereksiz bir dikey kaydırma çubuğu çıkıyordu.
 - Kenarlıklı şekillerin (`rect`, `circle`, `polygon`…) çizgisi resmin kenarında yarı yarıya kırpılıyordu.
 - `#hide[...]` ve `#pdf.attach(...)` bulundukları paragrafı ikiye bölüyordu.
 - `#pdf.artifact[...]` uyarıyla resme (SVG) dönüşüyordu; artık normal metin, ekran okuyuculardan gizli.

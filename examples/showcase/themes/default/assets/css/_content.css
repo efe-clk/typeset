@@ -137,10 +137,16 @@ nav.toc .prefix {
   vertical-align: middle;
 }
 
+/* Wide equations scroll sideways. The line box of a tall equation is a few
+   pixels taller than its content; without overflow-y: hidden that shows a
+   vertical scroll bar. The padding keeps glyph ink that reaches past its box
+   from being cut off. */
 div.math {
   overflow-x: auto;
+  overflow-y: hidden;
+  padding: 0.25rem 0;
   text-align: center;
-  margin: 1.5rem 0;
+  margin: 1.25rem 0;
 }
 
 .equation-number {

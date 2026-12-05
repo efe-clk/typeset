@@ -101,7 +101,7 @@ Her adım bitince: `cargo build`, `cargo test`, `cargo clippy --all-targets -- -
 - [x] 7.5b Düzen: `block`/`box`/`pad` zemin, kenarlık, köşe, iç boşluk ve boyutu `style` ile; `stack` flexbox (`class="stack"`), `place` akışta; `repeat` süs olarak SVG'de kalır
 - [x] 7.5c Kenarlıklı şekillerin SVG'si çizginin yarısı kadar kırpılıyor (çerçevenin sınırları çizgiyi içermiyor)
 - [x] 7.6 Matematikte metin öğeleri (`strong`, `link`, renkli yazı, `box`) ve eğik kesir MathML'de kalsın
-- [ ] 7.6a Tema: blok denklemlerde (`div.math`, `overflow-x: auto`) gereksiz dikey kaydırma çubuğu çıkıyor
+- [x] 7.6a Tema: blok denklemlerde (`div.math`, `overflow-x: auto`) gereksiz dikey kaydırma çubuğu çıkıyor
 - [ ] 7.7 Typst'in `html` modülü (`html.elem` …)
 - [ ] 7.8 PDF görseller
 

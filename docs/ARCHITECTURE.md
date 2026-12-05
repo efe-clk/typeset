@@ -1245,3 +1245,4 @@ Her faz kendi içinde küçük adımlara bölünür (ayrıntı: `PLAN.md`). Her 
 | 0.43 | 04.12.2026 | 7.5b: `block`/`box`/`pad` görünüşü `style` ile, `stack` flexbox, `place` akışta; ikisi de artık SVG değil |
 | 0.44 | 05.12.2026 | 7.5c: blok SVG'lerin çerçevesi şekillerin kenarlığını içine alacak kadar büyür; satır içi SVG'ler Typst gibi taşar |
 | 0.45 | 05.12.2026 | 7.6: matematikte metin öğeleri, bağlantılar, kutular, şekiller ve eğik kesir MathML'de; denklem `paged` hedefiyle çözülür, yazı biçimi MathML öğelerine CSS; denklemi çevreleyen yazı rengi `<math style>` |
+| 0.46 | 05.12.2026 | 7.6a: `default` teması: `div.math` dikeyde kaydırmaz (`overflow-y: hidden`, küçük iç boşluk); uzun denklemler yatayda kaydırılmaya devam eder |
