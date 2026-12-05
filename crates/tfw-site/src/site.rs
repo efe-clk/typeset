@@ -92,6 +92,8 @@ pub struct Site {
     collection_defs: Vec<CollectionDef>,
     jobs: Option<usize>,
     pub(crate) use_cache: bool,
+    /// Never download (packages, TypeScript).
+    offline: bool,
     /// The current time in UTC, `YYYY-MM-DDTHH:MM:SS`, for future pages.
     now: String,
 }
@@ -238,6 +240,7 @@ impl Site {
             templates,
             collection_defs,
             jobs: options.jobs,
+            offline: options.offline,
             use_cache: options.cache,
             now: utc_timestamp(options.now.unwrap_or_else(|| {
                 std::time::SystemTime::now()
@@ -875,6 +878,8 @@ impl Site {
         dirs.push(PathBuf::from(ASSETS_DIR));
         let options = tfw_assets::Options {
             minify: self.config.build.minify,
+            scripts_dir: PathBuf::from(crate::cache::SCRIPTS_DIR),
+            online: !self.offline,
         };
         let (assets, errors) = tfw_assets::process(&self.root, &dirs, &options);
         let errors = errors

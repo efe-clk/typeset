@@ -35,6 +35,9 @@ use crate::site::slash_path;
 /// The cache folder, relative to the site root.
 pub const CACHE_DIR: &str = ".tfw/cache";
 
+/// The working folder of TypeScript (`tfw_assets::Options::scripts_dir`).
+pub const SCRIPTS_DIR: &str = ".tfw/scripts";
+
 /// Changes whenever the record layout changes.
 const FORMAT: u32 = 1;
 

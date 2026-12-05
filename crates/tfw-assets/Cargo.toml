@@ -1,6 +1,6 @@
 [package]
 name = "tfw-assets"
-description = "Asset pipeline: CSS processing, image variants, fingerprinting."
+description = "Asset pipeline: CSS processing, TypeScript, image variants, fingerprinting."
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true
@@ -17,6 +17,14 @@ blake3.workspace = true
 image.workspace = true
 ravif.workspace = true
 rayon.workspace = true
+rolldown.workspace = true
+rolldown_common.workspace = true
+tokio.workspace = true
+ureq.workspace = true
+flate2.workspace = true
+tar.workspace = true
+sha2.workspace = true
+dirs.workspace = true
 
 [dev-dependencies]
 tempfile.workspace = true

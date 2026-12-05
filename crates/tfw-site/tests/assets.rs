@@ -122,3 +122,76 @@ fn problems_are_build_errors() {
         messages[1]
     );
 }
+
+#[test]
+fn typescript_is_compiled_and_linked() {
+    let dir = site(
+        "base_url = \"https://example.com/\"\n",
+        &[
+            ("content/index.typ", "Hello"),
+            (
+                "templates/page.html",
+                "{% extends \"base.html\" %}{% block head %}\
+                 <script type=\"module\" src=\"{{ asset('js/main.ts') }}\"></script>\
+                 {% endblock %}{% block main %}{{ page.content }}{% endblock %}",
+            ),
+            (
+                "assets/js/main.ts",
+                "import { greet } from \"./_greet\";\ndocument.title = greet(\"tfw\");\n",
+            ),
+            (
+                "assets/js/_greet.ts",
+                "export const greet = (name: string): string => `Hello, ${name}`;\n",
+            ),
+        ],
+    );
+    // TypeScript may have to be downloaded on the first run.
+    let options = SiteOptions {
+        config: LoadOptions {
+            default_profile: "production".into(),
+            ..LoadOptions::default()
+        },
+        now: Some(0),
+        ..SiteOptions::default()
+    };
+    let build = Site::load(dir.path(), &options).unwrap().build();
+    assert!(build.succeeded(), "{:#?}", build.errors);
+    let output = build.output.unwrap();
+    let script = output
+        .files
+        .keys()
+        .find(|path| path.starts_with("assets/js/main.") && path.ends_with(".js"))
+        .expect("the script is published");
+    assert!(!output.files.keys().any(|path| path.ends_with(".ts")));
+    let OutputFile::Page { html, .. } = &output.files["index.html"] else {
+        panic!()
+    };
+    assert!(
+        html.contains(&format!(
+            "<script type=\"module\" src=\"/{script}\"></script>"
+        )),
+        "{html}"
+    );
+    let OutputFile::Data(data) = &output.files[script.as_str()] else {
+        panic!()
+    };
+    let code = std::str::from_utf8(data).unwrap();
+    assert!(
+        code.contains("Hello, ") && !code.contains("import"),
+        "{code}"
+    );
+
+    // A type error fails the build, at its place.
+    fs::write(
+        dir.path().join("assets/js/main.ts"),
+        "import { greet } from \"./_greet\";\ndocument.title = greet(42);\n",
+    )
+    .unwrap();
+    let build = Site::load(dir.path(), &options).unwrap().build();
+    assert!(!build.succeeded());
+    let error = format!("{:?}", build.errors);
+    assert!(
+        error.contains("assets/js/main.ts") && error.contains("TS2345"),
+        "{error}"
+    );
+}

@@ -1,12 +1,15 @@
 [workspace]
 resolver = "3"
 members = ["crates/*"]
+# Patched copies of third-party crates: not ours to lint or test.
+exclude = ["third_party"]
 
 [workspace.package]
 version = "0.2.0"
 edition = "2024"
-# Must stay >= the MSRV of the pinned Typst crates (0.15.1 requires 1.92).
-rust-version = "1.92"
+# Must stay >= the MSRV of the pinned Typst crates (0.15.1 requires 1.92)
+# and of rolldown's dependencies (`oxc_resolver` 11.24.3 requires 1.95).
+rust-version = "1.95"
 publish = false
 repository = "https://github.com/efe-clk/typst-for-web"
 license = "MIT OR Apache-2.0"
@@ -86,6 +89,16 @@ serde_json = { version = "1", features = ["preserve_order"] }
 # rustls + bundled root certificates: no system OpenSSL needed (portability, FOG-10).
 ureq = "3.5"
 url = "2.5"
+# Scripts (tfw-assets only, KR-13): rolldown bundles and minifies what
+# TypeScript's own `tsc` writes. Pinned exactly; `oxc_resolver` is held at
+# rolldown's own locked version in Cargo.lock (11.25 does not build with it).
+rolldown = "=1.3.2"
+rolldown_common = "=1.3.2"
+# Downloading `tsc`: the npm package is a .tgz, checked against its sha512.
+flate2 = "1"
+tar = "0.4"
+sha2 = "0.10"
+dirs = "6"
 
 # Testing
 insta = { version = "1.49", features = ["glob"] }
@@ -105,6 +118,14 @@ todo = "warn"
 unimplemented = "warn"
 print_stdout = "warn"
 print_stderr = "warn"
+
+# rolldown_common turns on serde_json's `arbitrary_precision` for the whole
+# program, which breaks every other reader of JSON numbers (templates see
+# `{"$serde_json::private::Number": "1"}`, Typst's `json()` too). The copy in
+# third_party/ is 1.3.2 without that feature (see its PATCHED.md). Reapply on
+# every rolldown upgrade.
+[patch.crates-io]
+rolldown_common = { path = "third_party/rolldown_common" }
 
 [profile.release]
 lto = "thin"

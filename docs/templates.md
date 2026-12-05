@@ -216,6 +216,20 @@ Temanın `themes/<ad>/assets/` klasörü ve sitenin `assets/` klasörü işlener
 - CSS'teki `url(../images/logo.svg)` gibi bağlantılar varlığın yeni adına çevrilir; olmayan dosya hatadır.
 - **Site kazanır:** Sitenin `assets/css/_variables.css` dosyası temanın aynı yoldaki dosyasının yerine geçer. Böylece temanın yalnızca renklerini ya da tek bir parçasını değiştirebilirsiniz. `default` temasındaki boş `_site.css` sitenin kendi kuralları içindir.
 
+### TypeScript
+
+`assets/` içindeki `.ts` dosyaları TypeScript'in kendi derleyicisiyle (`tsc` 7) denetlenir ve JavaScript'e çevrilir; içe aktardıkları (`import`) tek dosyada birleştirilir, kullanılmayan kod atılır, `minify` açıksa küçültülür. Şablonda `.ts` adıyla bağlanır, adres `.js` olur:
+
+```jinja
+<script type="module" src="{{ asset('js/main.ts') }}"></script>
+```
+
+- `js/main.ts` → `/assets/js/main.4f1c2a9b7d.js`. Adı `_` ile başlayan (`_yardimci.ts`) ve `.d.ts` dosyaları yalnızca içe aktarılır, ayrıca yayınlanmaz. Sitenin dosyası temanın aynı yoldaki dosyasının yerine geçer.
+- **Tür hataları derlemeyi durdurur**, dosya ve satırla: `assets/js/main.ts:2:24: Argument of type 'number' is not assignable to parameter of type 'string'. (TS2345)`.
+- Ayarlar şimdilik tfw'nindir: `strict` açık, hedef ES2022, tarayıcı türleri (`dom`). Sitenin kendi `tsconfig.json`'u, npm paketleri ve sayfaya özel betikler sonraki adımlarda geliyor.
+- **Bilinçli olarak yalnızca TypeScript:** `.js` dosyaları derlenmez, diğer dosyalar gibi olduğu gibi yayınlanır.
+- Node.js gerekmez. TypeScript ilk gerektiğinde Microsoft'un npm'deki resmi paketinden bir kez indirilir (yaklaşık 28 MB, özeti denetlenir) ve `~/.cache/tfw/typescript/`'e konur; `--offline` derlemede indirilmez. `.ts` dosyası olmayan sitede hiçbir şey indirilmez.
+
 `static/` klasörü ise hiç işlenmez, olduğu gibi kopyalanır: `static/favicon.ico` → `/favicon.ico`.
 
 ## Kod renkleri

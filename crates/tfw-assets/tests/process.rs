@@ -17,7 +17,10 @@ fn run(root: &Path, minify: bool) -> (Assets, Vec<String>) {
     let (assets, errors) = process(
         root,
         &[PathBuf::from("themes/t/assets"), PathBuf::from("assets")],
-        &Options { minify },
+        &Options {
+            minify,
+            ..Options::default()
+        },
     );
     (assets, errors.iter().map(ToString::to_string).collect())
 }

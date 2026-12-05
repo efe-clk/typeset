@@ -48,6 +48,13 @@ jobs:
 
       - uses: Swatinem/rust-cache@v2
 
+      # TypeScript's own compiler, which the TypeScript tests download once
+      # (KR-13). The key is the pinned version in the code.
+      - uses: actions/cache@v6
+        with:
+          path: ~/.cache/tfw/typescript
+          key: typescript-${{ hashFiles('crates/tfw-assets/src/typescript.rs') }}
+
       - name: Format
         run: cargo fmt --check
 

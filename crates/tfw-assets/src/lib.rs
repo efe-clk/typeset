@@ -9,6 +9,11 @@
 //!   must point to other assets and are rewritten to their published names,
 //!   relative to the stylesheet, so the CSS does not depend on where the
 //!   site is published.
+//! - TypeScript is compiled (`scripts`, KR-13): `js/main.ts` is checked
+//!   and compiled by TypeScript's own `tsc`, bundled with what it imports
+//!   and published as `assets/js/main.<hash>.js`, still found by its
+//!   logical path (`js/main.ts`). Only TypeScript, on purpose: a `.js`
+//!   file is published as it is.
 //! - Files whose name starts with `_` are only for importing
 //!   (`_variables.css`); they are not published. Hidden files are ignored.
 //! - Several folders can be given (a theme's, then the site's); a file in a
@@ -23,6 +28,8 @@ use std::path::{Component, Path, PathBuf};
 use std::sync::Arc;
 
 mod images;
+mod scripts;
+pub mod typescript;
 
 pub use images::{ImageOptions, ImageSet, Variant, VariantFormat, has_variants, variants};
 
@@ -38,8 +45,13 @@ pub const ASSETS_DIR: &str = "assets";
 /// How to process assets.
 #[derive(Debug, Clone, Default)]
 pub struct Options {
-    /// Minify stylesheets.
+    /// Minify stylesheets and scripts.
     pub minify: bool,
+    /// The working folder for TypeScript, relative to the site root
+    /// (`.tfw/scripts`); emptied on each run.
+    pub scripts_dir: PathBuf,
+    /// Whether TypeScript may be downloaded if it is not installed.
+    pub online: bool,
 }
 
 /// A published asset.
@@ -107,7 +119,7 @@ pub fn process(root: &Path, dirs: &[PathBuf], options: &Options) -> (Assets, Vec
     let mut assets = Assets::default();
     // Everything but stylesheets first: stylesheets refer to them.
     for (logical, source) in &sources {
-        if !is_css(logical) && is_published(logical) {
+        if !is_css(logical) && !is_typescript(logical) && is_published(logical) {
             let data: Arc<[u8]> = source.data.clone().into();
             assets.files.insert(
                 logical.clone(),
@@ -156,6 +168,40 @@ pub fn process(root: &Path, dirs: &[PathBuf], options: &Options) -> (Assets, Vec
                 );
             }
             Err(mut problems) => errors.append(&mut problems),
+        }
+    }
+
+    let typescript: Vec<scripts::Script<'_>> = sources
+        .iter()
+        .filter(|(logical, _)| is_typescript(logical))
+        .map(|(logical, source)| scripts::Script {
+            logical,
+            shown: &source.shown,
+            data: &source.data,
+        })
+        .collect();
+    // Nothing to do (and nothing to download) without an entry.
+    if typescript
+        .iter()
+        .any(|script| scripts::is_entry(script.logical))
+    {
+        let (bundled, mut problems) = scripts::compile(
+            &root.join(&options.scripts_dir),
+            &typescript,
+            options.minify,
+            || typescript::tsc(options.online),
+        );
+        errors.append(&mut problems);
+        for (logical, code) in bundled {
+            let data: Arc<[u8]> = code.into_bytes().into();
+            let published = logical.strip_suffix(".ts").unwrap_or(&logical).to_owned() + ".js";
+            assets.files.insert(
+                logical,
+                Published {
+                    path: fingerprinted(&published, &data),
+                    data,
+                },
+            );
         }
     }
     (assets, errors)
@@ -405,6 +451,12 @@ fn collect(
 
 fn is_css(logical: &str) -> bool {
     logical.to_ascii_lowercase().ends_with(".css")
+}
+
+/// TypeScript files (`.d.ts` included) are compiled, never published as
+/// they are.
+fn is_typescript(logical: &str) -> bool {
+    logical.to_ascii_lowercase().ends_with(".ts")
 }
 
 /// Files whose name starts with `_` are only imported.

@@ -237,6 +237,11 @@ flowchart TD
   - CSS içindeki göreli `url()` başka bir varlığa varmalıdır, yoksa konumlu hata; yayınlanan adına, CSS dosyasına göre **göreli** olarak yeniden yazılır (`?sorgu` ve `#parça` korunur). Böylece CSS `base_url`'den bağımsızdır. `data:`, `http(s):`, `/` ile başlayan ve `#` adresleri dokunulmaz.
   - Şablonda `{{ asset("css/style.css") }}` yayın URL'sini (`base_url` yolu dahil) verir; olmayan varlık şablon hatasıdır.
   - Derleme aşaması olarak `--timings`'te "assets" görünür; hatalar derleme hatasıdır, `tfw dev` tarayıcı panelinde gösterir.
+- **TypeScript (9.2, KR-13):**
+  - `.ts` dosyaları (`.d.ts` dahil) olduğu gibi yayınlanmaz. Bir giriş dosyası (adı `_` ile başlamayan, `.d.ts` olmayan `.ts`) varsa: bütün `.ts`'ler mantıksal yollarıyla `.tfw/scripts/src/`'e, tfw'nin `tsconfig.json`'u (`strict`, ES2022, `dom`, `moduleResolution: bundler`) yanına yazılır; TypeScript'in kendi `tsc`'si `--pretty false` ile denetleyip `out/`'a derler. Herhangi bir hata varsa betik yayınlanmaz; mesajlar sitenin dosyalarına (`assets/…` ya da `themes/…/assets/…`) satır ve sütunla çevrilir.
+  - Her giriş dosyası `rolldown` ile ayrı ayrı tek bir ES modülüne birleştirilir (tree-shaking açık, parçalara bölme şimdilik kapalı: PLAN 9.3), `build.minify` ile küçültülür ve `js/main.ts` mantıksal yoluyla, `assets/js/main.<özet>.js` adıyla yayınlanır. `rolldown` asenkron olduğu için kendi iş parçacığında kendi Tokio çalışma zamanıyla çalışır (`tfw dev`'in çalışma zamanının içinden de çağrılabilsin diye).
+  - `tsc`'nin bulunması ve indirilmesi `typescript.rs`'te (KR-13); aynı süreçte aynı anda tek indirme. Giriş dosyası olmayan site için `tsc` aranmaz, indirilmez.
+  - `.js` dosyaları derlenmez (bilinçli, sahibinin kararı), diğer dosyalar gibi yayınlanır.
 - **Görsel varyantları (5.1b, KR-12):**
   - Sayfaların Typst `image()` ile kullandığı JPEG ve PNG'ler için: `[images].widths`'ten görselin kendi genişliğinden küçük her genişlikte orijinal biçimde bir kopya, `avif = true` ise her birinin ve tam genişliğin AVIF'i. SVG, GIF ve WebP olduğu gibi kalır.
   - Adlar: `/haberler/manzara.jpg` → `manzara-480w.jpg`, `manzara-480w.avif`, `manzara-900w.avif`; başka bir dosyayla çakışırsa hata.
@@ -245,7 +250,7 @@ flowchart TD
   - JPEG kalitesi 82, AVIF hızı 6; her AVIF tek iş parçacığıyla kodlanır (tekrarlanabilirlik). Varyantlar `.tfw/cache/images/`'te girdi + ayar özetiyle saklanır (`--no-cache` kullanmaz); `--timings`'te "images" aşaması.
   - Okunamayan görsel uyarıdır; varyantsız yayınlanır.
 - **İç yapı:** Görsel işleme pahalı olduğu için sonuçlar `blake3(girdi + ayarlar)` anahtarıyla önbelleğe alınır.
-- **Bağımlılıklar:** `lightningcss`, `image`, `ravif` (özellik bayrağı), `blake3`.
+- **Bağımlılıklar:** `lightningcss`, `image`, `ravif` (özellik bayrağı), `blake3`; TypeScript için `rolldown`, `rolldown_common`, `tokio`, `ureq`, `flate2`, `tar`, `sha2`, `dirs`.
 - **Değiştirilebilirlik:** Ağır bağımlılıklar bu crate'te izole; CSS motoru değişirse yalnızca burası etkilenir.
 
 ### 7.5 tfw-server (geliştirme sunucusu)
@@ -1117,6 +1122,7 @@ count = "{n} yazı"                                      # {{ t("count", n=3) }}
 - **KR-11 ile ilişkisi:** `tsc` bir eklenti değildir: tfw'nin seçip sabitlediği, sitenin değiştiremediği bir araçtır; siteden kod yüklenmez. `rolldown`'un kendi iç eklentileri Rust kodudur ve tfw'nin içinde derlenir.
 - **Sonuçlar:**
   - `tfw-assets`'e `rolldown` ve `rolldown_common` gelir (yaklaşık 800 bağımlılık satırı; temiz derleme ~1 dakika uzar). `rolldown_resolver` yeni `oxc_resolver` 11.25 ile derlenmiyor: `Cargo.lock`'ta `oxc_resolver` `rolldown`'un kendi kilit dosyasındaki `11.24.3`'te tutulur; `cargo update` bunu bozmamalı.
+  - `rolldown_common`, serde_json'ın `arbitrary_precision` özelliğini açıyor; Cargo özellikleri bütün programda birleştirdiği için şablonlar sayıları `{"$serde_json::private::Number": "1"}` olarak görüyor, Typst'in `json()`'ı da etkilenebiliyordu (9.2'de `collections` testleri yakaladı). Çözüm: `third_party/rolldown_common/` bu özellik olmadan 1.3.2'nin kopyası, kök `Cargo.toml`'da `[patch.crates-io]` ile; ayrıntı ve yükseltme adımları `third_party/rolldown_common/PATCHED.md`'de. JSON içe aktarmalarındaki sayılar f64 olarak okunur (JavaScript'in `JSON.parse`'ı gibi).
   - `tsc` sitenin `tsconfig.json`'unu (yoksa tfw'nin varsayılanını) uzatan, tfw'nin yazdığı bir `tsconfig` ile `.tfw/cache/scripts/`'e derler; `rolldown` oradan birleştirir. npm paketlerini (`node_modules`) ikisi de sitenin kökünden bulur.
   - `tsc`'nin hataları `dosya(satır,sütun): error TSxxxx: ...` biçimindedir; tfw bunları kendi hata biçimine çevirir.
   - Lisans: TypeScript Apache-2.0 (Docker imajında `LICENSE` ve `NOTICE.txt` ile), `rolldown` ve `oxc` MIT.
@@ -1293,3 +1299,4 @@ Her faz kendi içinde küçük adımlara bölünür (ayrıntı: `PLAN.md`). Her 
 | 0.53 | 05.12.2026 | macOS ve Windows bırakıldı (sahibinin kararı: tfw kendi kullanımı için, Linux'ta): CI'daki `platforms` işi, sürüm hedefleri ve PowerShell kurulum betiği kaldırıldı; PLAN 8.5 çıkarıldı. Koddaki Windows uyumluluk ayrıntıları (yollarda `/`) zararsız olduğu için kaldı |
 | 0.54 | 06.12.2026 | Faz 9 TypeScript oldu (sahibinin isteği: tam özellikli TypeScript); "gerçek site ve hız" Faz 10'a kaydı. CMS / yönetim paneli fikri sahibinin kararıyla bırakıldı |
 | 0.55 | 06.12.2026 | 9.1: KR-13 (betikler: TypeScript 7'nin kendi `tsc`'si derler ve denetler, `rolldown` birleştirir ve küçültür; `tsc` npm'den sabit sürüm ve sha512 ile indirilir) |
+| 0.56 | 06.12.2026 | 9.2: TypeScript'in temel derlemesi (§7.4): `tsc` denetler ve derler, `rolldown` her giriş dosyasını birleştirip küçültür; `asset('js/main.ts')` → `assets/js/main.<özet>.js`. `rust-version` 1.95 (`oxc_resolver` 11.24.3); CI indirilen TypeScript'i önbellekte tutar; `arbitrary_precision`'sız `rolldown_common` yaması (`third_party/`, KR-13) |
