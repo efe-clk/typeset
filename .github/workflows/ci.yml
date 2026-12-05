@@ -1,8 +1,5 @@
-# Quality gates on every push and pull request (see CLAUDE.md).
-#
-# The repository is private, where macOS minutes count ten times and
-# Windows minutes twice (docs/ARCHITECTURE.md, V-7). If the monthly minutes
-# run out, the `platforms` job is the one to drop.
+# Quality gates on every push and pull request (see CLAUDE.md). Linux only:
+# tfw is used on Linux.
 
 name: CI
 
@@ -64,28 +61,6 @@ jobs:
 
       - name: Clippy
         run: cargo clippy --all-targets --locked -- -D warnings
-
-  platforms:
-    name: Build and test (${{ matrix.os }})
-    strategy:
-      fail-fast: false
-      matrix:
-        os: [macos-15, windows-2025]
-    runs-on: ${{ matrix.os }}
-    timeout-minutes: 60
-    steps:
-      - uses: actions/checkout@v7
-
-      - name: Install the Rust toolchain
-        run: rustup show active-toolchain || rustup toolchain install
-
-      - uses: Swatinem/rust-cache@v2
-
-      - name: Build
-        run: cargo build --all-targets --locked
-
-      - name: Test
-        run: cargo test --locked --no-fail-fast
 
   deny:
     name: Licenses and advisories

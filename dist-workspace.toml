@@ -17,13 +17,11 @@ members = ["cargo:."]
 # The dist version CI uses; `dist generate` after changing it.
 cargo-dist-version = "0.34.0"
 ci = "github"
-installers = ["shell", "powershell"]
+installers = ["shell"]
+# Linux only: tfw is used on Linux (PLAN 8.5 was dropped).
 targets = [
-  "aarch64-apple-darwin",
   "aarch64-unknown-linux-gnu",
-  "x86_64-apple-darwin",
   "x86_64-unknown-linux-gnu",
-  "x86_64-pc-windows-msvc",
 ]
 # Installers put `tfw` here and add it to PATH: a folder of its own, so
 # users without Rust need nothing else.

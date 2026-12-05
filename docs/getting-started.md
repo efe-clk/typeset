@@ -2,21 +2,13 @@
 
 ## Kurulum
 
-Hazır programlar Linux (x86_64, ARM64), macOS (Intel, Apple Silicon) ve Windows içindir. Kurmak için:
+Hazır programlar Linux (x86_64, ARM64) içindir. Kurmak için terminalde:
 
-- **Linux ve macOS:** terminalde
+```sh
+curl --proto '=https' --tlsv1.2 -LsSf https://github.com/efe-clk/typst-for-web/releases/latest/download/tfw-cli-installer.sh | sh
+```
 
-  ```sh
-  curl --proto '=https' --tlsv1.2 -LsSf https://github.com/efe-clk/typst-for-web/releases/latest/download/tfw-cli-installer.sh | sh
-  ```
-
-- **Windows:** PowerShell'de
-
-  ```powershell
-  powershell -ExecutionPolicy Bypass -c "irm https://github.com/efe-clk/typst-for-web/releases/latest/download/tfw-cli-installer.ps1 | iex"
-  ```
-
-Betik işletim sisteminize uygun programı indirir, `~/.tfw/bin` klasörüne koyar ve bu klasörü yola ekler. Yeni bir terminal açıp `tfw --version` ile denetleyin.
+Betik makinenize uygun programı indirir, `~/.tfw/bin` klasörüne koyar ve bu klasörü yola ekler. Yeni bir terminal açıp `tfw --version` ile denetleyin.
 
 - **Güncellemek:** aynı komutu yeniden çalıştırın; en son sürüm kurulur.
 - **Elle kurmak:** [Sürümler](https://github.com/efe-clk/typst-for-web/releases) sayfasındaki arşivden `tfw` programını çıkarıp yoldaki bir klasöre koyun. Her arşivin yanında doğrulama için `.sha256` dosyası vardır.

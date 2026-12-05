@@ -29,16 +29,10 @@ Her özelliği bir arada gösteren örnek site: [`examples/showcase/`](examples/
 
 ## Kurulum
 
-Linux ve macOS:
+Linux (x86_64, ARM64):
 
 ```sh
 curl --proto '=https' --tlsv1.2 -LsSf https://github.com/efe-clk/typst-for-web/releases/latest/download/tfw-cli-installer.sh | sh
-```
-
-Windows (PowerShell):
-
-```powershell
-powershell -ExecutionPolicy Bypass -c "irm https://github.com/efe-clk/typst-for-web/releases/latest/download/tfw-cli-installer.ps1 | iex"
 ```
 
 `tfw` `~/.tfw/bin` klasörüne kurulur ve yola eklenir; yeni bir terminalde `tfw --version` ile denetleyin. Programlar tek tek de indirilebilir: [Sürümler](https://github.com/efe-clk/typst-for-web/releases). Docker için hazır imaj `ghcr.io/efe-clk/tfw` ([Yayına almak](docs/deploy.md)). Kaynaktan kurmak: [Başlarken](docs/getting-started.md#kaynaktan-kurmak).

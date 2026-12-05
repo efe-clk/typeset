@@ -4,6 +4,10 @@
 
 ## Yayınlanmamış
 
+### Kırıcı değişiklikler
+
+- Hazır programlar ve kurulum betiği artık yalnızca Linux (x86_64, ARM64) için; macOS ve Windows programları ile PowerShell kurulum betiği kaldırıldı.
+
 ### Özellikler
 
 - PDF dosyaları görsel olarak kullanılabiliyor: `image("diyagram.pdf")` SVG'ye çevrilip gösteriliyor. Ham piksel verisiyle verilen görseller de PNG olarak gösteriliyor. Önceden ikisi de uyarıyla atlanıyordu.

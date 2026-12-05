@@ -16,16 +16,10 @@
 
 = Hazır program
 
-Linux ve macOS'ta:
+Linux'ta:
 
 ```sh
 curl --proto '=https' --tlsv1.2 -LsSf https://github.com/efe-clk/typst-for-web/releases/latest/download/tfw-cli-installer.sh | sh
-```
-
-Windows'ta (PowerShell):
-
-```powershell
-powershell -ExecutionPolicy Bypass -c "irm https://github.com/efe-clk/typst-for-web/releases/latest/download/tfw-cli-installer.ps1 | iex"
 ```
 
 Program `~/.tfw/bin` klasörüne kurulur. Docker kullanıyorsanız kurmanız gerekmez: `ghcr.io/efe-clk/tfw` imajı hazırdır (#link("/rehber/yayin/")[Yayına almak]).

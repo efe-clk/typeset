@@ -84,7 +84,7 @@
 | FOG-7 | Performans (ziyaretçi) | Örnek sitede Lighthouse performans ≥ 95, JS'siz çalışır |
 | FOG-8 | Güvenlik | Typst kodu proje kökü ve paket önbelleği dışına erişemez; ağ erişimi yalnızca paket indirme |
 | FOG-9 | Kararlılık | Typst güncellemesi, snapshot farkları incelenmeden birleştirilemez |
-| FOG-10 | Taşınabilirlik | Linux (birincil), macOS, Windows için hazır ikili dosya |
+| FOG-10 | Taşınabilirlik | Linux (x86_64, ARM64) için hazır ikili dosya; macOS ve Windows hedef değil (0.53) |
 | FOG-11 | Kod kalitesi | `cargo clippy -D warnings` temiz; çekirdek crate'lerde test kapsamı ≥ %80 satır |
 
 ## 5. Kısıtlar ve varsayımlar
@@ -933,8 +933,8 @@ count = "{n} yazı"                                      # {{ t("count", n=3) }}
 
 - `tfw`: SemVer. 1.0'a kadar küçük sürümler kırıcı olabilir, her biri `CHANGELOG.md`'de geçiş notuyla.
 - **Yayın (6.6):** `Cargo.toml`'daki sürüm yükseltilir, `CHANGELOG.md`'ye `## x.y.z - tarih` bölümü yazılır, `vx.y.z` etiketi push edilir. `release.yml` (`cargo-dist` 0.34, `dist-workspace.toml`'dan üretilir) şunları yapar:
-  - beş hedef için programları derler: Linux x86_64 ve ARM64 (Ubuntu 22.04: glibc ≥ 2.35), macOS Intel ve Apple Silicon, Windows x86_64;
-  - kurulum betiklerini (`sh`, PowerShell; `~/.tfw/bin`) üretir ve GitHub Release'i CHANGELOG notlarıyla oluşturur;
+  - Linux x86_64 ve ARM64 için programları derler (Ubuntu 22.04: glibc ≥ 2.35);
+  - kurulum betiğini (`sh`; `~/.tfw/bin`) üretir ve GitHub Release'i CHANGELOG notlarıyla oluşturur;
   - `docker.yml` ile `ghcr.io/efe-clk/tfw` imajını yayınlar: aynı Linux programlarından, derleme yapmadan, iki mimari; önce x86_64 imajı örnek siteyi `--strict` derler. Etiketler `x.y.z`, `x.y`, `latest`.
   - dist 0.34.0'ın şablon hatası (`uses: $/…`) her `dist generate`'ten sonra elle düzeltilir (`dist-workspace.toml`'da yazılı).
 - `site.toml`: `schema_version` + `tfw migrate`.
@@ -1146,10 +1146,9 @@ count = "{n} yazı"                                      # {{ t("count", n=3) }}
 
     Bulgu: önbellek sayfa derlemesini kurtarıyor ama sürenin çoğu her derlemede baştan yapılan işlerde: geliştirme makinesinde 1,0 s'lik önbellekli derlemenin 0,59 s'si arama dizini (Pagefind; sayfa ekleme kilit altında sırayla 0,45 s, dizin 0,22 s), 0,13 s'si şablonlar, 0,14 s'si önbellekten okuma. Bu yüzden FOG-2 (p95 < 300 ms) küçük sitede karşılanıyor, 1.000 sayfada karşılanmıyor; düzeltmesi Faz 9'un hız işi.
 - **Dağıtım ve operasyon:**
-  - CI (GitHub Actions): `fmt`, `clippy -D warnings`, `test`, `cargo-deny`, örnek site derlemesi; Linux/macOS/Windows matrisi.
+  - CI (GitHub Actions): `fmt`, `clippy -D warnings`, `test`, `cargo-deny`, örnek site derlemesi; yalnızca Linux.
   - Uygulama (5.9, `.github/workflows/ci.yml`), dört iş:
     - `gates` (Linux): `fmt`, derleme, test (örnek sitenin `--strict` derlemesi dahil), `clippy -D warnings`.
-    - `platforms` (macOS 15, Windows 2025): derleme ve test; biri düşerse öteki sürer (`fail-fast: false`). Dakika sınırı aşılırsa kaldırılacak iş budur.
     - `deny`: `cargo deny check` (`deny.toml`): yalnızca izin verilen açık lisanslar, RustSec güvenlik bildirimleri ve geri çekilmiş sürümler hata, yalnızca crates.io. Bilinçli istisnalar gerekçesiyle `deny.toml`'da: `quick-xml` 0.38 (Typst'in kaynakça stilleri; yalnızca sitenin kendi dosyalarını okur, Typst yükseltmesiyle düzelir) ve `rkyv` 0.7 (lightningcss'in kaynak haritası bağımlılığı; tfw rkyv arşivi okumaz).
     - `docker`: imaj derlenir (GitHub Actions katman önbelleği), çalıştırılır ve denenir: 200, 404, takma ad 301'i, `_redirects.caddy`'nin yayımlanmadığı, CSP ve önbellek başlıkları.
   - Yollar: hata ve uyarılarda sitenin içindeki yollar her sistemde `/` ile gösterilir (`tfw_site::site::slash_path`); sitenin dışındaki mutlak yollar sistemin biçimiyle kalır. `.gitattributes` metin dosyalarını her sistemde LF tutar; böylece Windows'ta da aynı baytlar derlenir ve karşılaştırılır.
@@ -1208,7 +1207,7 @@ Her faz kendi içinde küçük adımlara bölünür (ayrıntı: `PLAN.md`). Her 
 6. **Faz 6 — Gelişmiş özellikler:** Çok dillilik, arama (Pagefind), OG görsel üretimi, MathML, PDF sürümleri, hazır ikili sürümler (`cargo-dist`) ve `tfw` Docker imajı (herkese açık, KS-6). Arama ve PDF bu fazda kesin teslim edilir (KS-7). — Bitti kriteri: her özellik için entegrasyon testi ve kullanım belgesi.
 
 7. **Faz 7 — Typst kapsamı (öncelikli):** Standart kütüphanenin sistematik kapsam taraması; `hide`, liste numaraları, yazı biçimleri (KR-5 değişikliği), hizalama, matematik içindeki metin öğeleri, Typst'in `html` modülü, PDF görseller. — Bitti kriteri: kapsam testindeki her öğe HTML'e ya da bilinçli bir SVG yedeğine gidiyor; her eşlemenin snapshot testi var.
-8. **Faz 8 — Kararlılık:** Rastgele girdi testleri, hız ölçümleri, Windows ve macOS'ta CI.
+8. **Faz 8 — Kararlılık:** Çökme yalıtımı, rastgele girdi testleri, Typst test takımı taraması, hız ölçümleri.
 9. **Faz 9 — Gerçek site ve hız:** Gerçek bir site ayrı depoda; yalnızca değişen sayfaların derlenmesi, yalnızca CSS'in yenilenmesi.
 
 ## Revizyon geçmişi
@@ -1267,3 +1266,4 @@ Her faz kendi içinde küçük adımlara bölünür (ayrıntı: `PLAN.md`). Her 
 | 0.50 | 05.12.2026 | 8.2: rastgele girdi testleri (`proptest`): `tfw-typst/tests/random.rs` rastgele ve bozulmuş sayfalar (çökme yok, HTML tarayıcıda aynı ağaç, her seferinde aynı çıktı); `tfw-site/tests/random.rs` bozulmuş/rastgele `site.toml` ve frontmatter (çökme yok, çıktı klasörü dışına yazma yok). Bulunanlar: `tfw_html::repair_nesting` geçişi (yazı içindeki blok öğeler yazıyı keser, iç içe bağlantı ve denklem metnindeki bloklar yalnız içerikleriyle kalır); çeviricide 72 derinlik sınırı, aşılınca sayfanın dönüşümü durur; motorun `Route`'u kökün altında (`Route::extend(..).unnested()`), böylece Typst'in show kuralı sınırı çalışır; başlıktaki `outline` hata; tekrarlanan `id` numaraları doğrusal; `\r` `\n` olarak yazılır; sayfa iş parçacıklarına 8 MiB yığın |
 | 0.51 | 05.12.2026 | 8.3: Typst'in test takımı taraması (`scripts/typst-suite.sh`, `tests/typst_suite.rs`) ve haftalık `stability.yml` (takım + 5000 rastgele deneme); ilk taramada çökme yok. §Test'e rastgele girdi ve takım maddeleri eklendi |
 | 0.52 | 05.12.2026 | 8.4: 1.000 sayfalık hız ölçümü (`tfw-cli/tests/speed.rs`, haftalık `stability.yml` işi, sınırlar ve iş özeti); planlanan `criterion` benchmark'ı yerine bu test. İlk ölçüm ve bulgu §Test'te: FOG-2 1.000 sayfada karşılanmıyor, darboğaz her derlemede baştan kurulan arama dizini. Testin ayarları `TFW_` ile başlamaz (tfw bunları `site.toml` ayarı sayar) |
+| 0.53 | 05.12.2026 | macOS ve Windows bırakıldı (sahibinin kararı: tfw kendi kullanımı için, Linux'ta): CI'daki `platforms` işi, sürüm hedefleri ve PowerShell kurulum betiği kaldırıldı; PLAN 8.5 çıkarıldı. Koddaki Windows uyumluluk ayrıntıları (yollarda `/`) zararsız olduğu için kaldı |
