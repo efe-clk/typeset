@@ -113,6 +113,21 @@ Her adım bitince: `cargo build`, `cargo test`, `cargo clippy --all-targets -- -
 - [x] 8.4 Hız ölçümleri: üretilmiş büyük bir site (ör. 1000 sayfa) ile ilk derleme, önbellekli derleme, tek sayfa değişince `tfw dev`; sonuçlar belgede, yavaşlama CI'da görülsün
 - ~~8.5 Platformlar: Windows ve macOS'ta boşluklu/Türkçe karakterli yollar, `tfw dev` dosya izleme~~ — çıkarıldı (05.12.2026): tfw sahibinin kendi kullanımı için, yalnızca Linux'ta kullanılıyor
 
-## Faz 9 — Gerçek site ve hız
+## Faz 9 — TypeScript ve JavaScript
 
-- [ ] Gerçek site ayrı depoda; yalnızca değişen sayfaları derlemek; yalnızca CSS'i yenilemek (adımlar faz başlarken yazılır)
+Temalar ve siteler `assets/` içine `.ts`/`.js` koyar; tfw bunları CSS gibi kendisi işler: Node.js gerekmeden derler, birleştirir, küçültür, adına içerik özeti ekler. Tür denetimi TypeScript'in kendi denetleyicisiyle yapılır. Aracın seçimi ve sürümü 9.1'de kararlaştırılır; şimdiki aday Rust'ta yazılmış `rolldown` paketleyicisi (oxc üstünde).
+
+- [ ] 9.1 Araştırma ve karar: `rolldown` ile doğrudan `oxc` karşılaştırması (özellikler, API'nin kararlılığı, derleme süresine ve `tfw` dosyasının boyutuna etkisi, lisans); tür denetimi için TypeScript 7'nin `tsgo`'su nasıl bulunur ve çalıştırılır; npm paketleri nasıl kurulur (sitenin `node_modules`'u mu, tfw'nin kendisi mi indirir). Kararlar ARCHITECTURE'da, sürümler `=x.y.z` ile sabit
+- [ ] 9.2 Temel derleme: `assets/`'teki `.ts`, `.tsx`, `.js`, `.mjs`, `.jsx` dosyaları giriş dosyasıdır; `import` ettikleri tek dosyada birleşir; türler silinir; CSS'le aynı tarayıcı hedefine çevrilir; üretimde küçültülür; `asset('js/main.ts')` → `/assets/js/main.<özet>.js`. CSS'teki kurallar aynen: `_` ile başlayan dosyalar yalnızca içe aktarılır, sitenin dosyası temanın aynı yoldaki dosyasının yerine geçer. Söz dizimi ve `import` hataları dosya ve satırla, tfw'nin hata biçiminde
+- [ ] 9.3 Gelişmiş paketleme: kullanılmayan kodun atılması (tree-shaking); birden çok giriş dosyasının ortak kodu ayrı parçada (code splitting); `import()` ile sonradan yükleme; parçalar için `<link rel="modulepreload">`; JSON, metin ve WASM içe aktarma; Web Worker'lar (`new Worker(new URL("./is.ts", import.meta.url))`)
+- [ ] 9.4 Ayarlar: sitenin `tsconfig.json`'u okunur (`paths` kısayolları, `jsx` ayarları, `target`); JSX/TSX (Preact, React, Solid… `jsxImportSource` ile); `import.meta.env` ile ortam (`TFW_ENV`, `development`/`production`) ve `site.toml`'dan seçilen değerler; `site.toml`'da `[scripts]` bölümü (küçültme, hedef, kaynak haritaları)
+- [ ] 9.5 npm paketleri: `import confetti from "canvas-confetti"` çalışır; `package.json`'un `exports`/`browser` alanları; lisans yorumları `LICENSES.txt`'ye toplanır. Kurulum yolu 9.1'in kararına göre (Node.js'siz kurulum hedeflenir)
+- [ ] 9.6 Tür denetimi: `tfw check` TypeScript'in kendi denetleyicisini sitenin `tsconfig.json`'uyla çalıştırır; hatalar tfw'nin biçiminde, `--strict`'te derlemeyi durdurur; `[scripts] typecheck = "auto" | "always" | "off"`. tfw'nin sağladıkları için tür tanımları (`import.meta.env`, sayfa verisi); `tfw new` başlangıç `tsconfig.json`'u yazar; Docker imajında denetleyici hazır
+- [ ] 9.7 `tfw dev`: yalnızca değişen betikler yeniden derlenir; geliştirmede kaynak haritaları (tarayıcıda hata `.ts` dosyasının satırını gösterir); betik değişince sayfa yenilenir; derleme hatası tarayıcıdaki hata ekranında
+- [ ] 9.8 Sayfaya özel betikler: `@tfw/web`'de `script("js/grafik.ts")` yalnızca o sayfaya ekler (frontmatter'da `scripts` da olur); Typst'ten betiğe veri: `data(...)` sayfaya `<script type="application/json">` olarak yazar, betik onu okur (CSP'ye uygun, çalıştırılan satır içi betik yok)
+- [ ] 9.9 Güvenlik ve tekrarlanabilirlik: CSP ile uyum (yalnızca `'self'`, satır içi betik yok); isteğe bağlı `integrity` (SRI) öznitelikleri; aynı girdi her derlemede aynı dosyayı verir; derlenen betikler `.tfw/cache/`'te saklanır
+- [ ] 9.10 Belgeler (`docs/scripts.md`), showcase'te örnekler, anlık görüntü ve uçtan uca testler (betiğin gerçek tarayıcıda çalıştığı da denenir), `licenses/THIRD-PARTY.md`; deneme sitesine TypeScript ile koyu/açık tema düğmesi ve kod kopyalama düğmesi; yeni sürüm (yayınlamadan önce sorulur)
+
+## Faz 10 — Gerçek site ve hız
+
+- [ ] Gerçek site ayrı depoda; yalnızca değişen sayfaları derlemek; yalnızca CSS'i yenilemek; taksonomilere başlık ayarı (`/tags/` sayfası şimdi "tags" yazıyor); arama indeksini her derlemede baştan kurmamak (adımlar faz başlarken yazılır)

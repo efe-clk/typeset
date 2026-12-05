@@ -1144,7 +1144,7 @@ count = "{n} yazı"                                      # {{ t("count", n=3) }}
     | Ortak dosya değişti | 2,12 s | 1,32 s |
     | `tfw dev` kaydet→yenile p95 | 1,73 s | 0,97 s |
 
-    Bulgu: önbellek sayfa derlemesini kurtarıyor ama sürenin çoğu her derlemede baştan yapılan işlerde: geliştirme makinesinde 1,0 s'lik önbellekli derlemenin 0,59 s'si arama dizini (Pagefind; sayfa ekleme kilit altında sırayla 0,45 s, dizin 0,22 s), 0,13 s'si şablonlar, 0,14 s'si önbellekten okuma. Bu yüzden FOG-2 (p95 < 300 ms) küçük sitede karşılanıyor, 1.000 sayfada karşılanmıyor; düzeltmesi Faz 9'un hız işi.
+    Bulgu: önbellek sayfa derlemesini kurtarıyor ama sürenin çoğu her derlemede baştan yapılan işlerde: geliştirme makinesinde 1,0 s'lik önbellekli derlemenin 0,59 s'si arama dizini (Pagefind; sayfa ekleme kilit altında sırayla 0,45 s, dizin 0,22 s), 0,13 s'si şablonlar, 0,14 s'si önbellekten okuma. Bu yüzden FOG-2 (p95 < 300 ms) küçük sitede karşılanıyor, 1.000 sayfada karşılanmıyor; düzeltmesi Faz 10'un hız işi.
 - **Dağıtım ve operasyon:**
   - CI (GitHub Actions): `fmt`, `clippy -D warnings`, `test`, `cargo-deny`, örnek site derlemesi; yalnızca Linux.
   - Uygulama (5.9, `.github/workflows/ci.yml`), dört iş:
@@ -1208,7 +1208,8 @@ Her faz kendi içinde küçük adımlara bölünür (ayrıntı: `PLAN.md`). Her 
 
 7. **Faz 7 — Typst kapsamı (öncelikli):** Standart kütüphanenin sistematik kapsam taraması; `hide`, liste numaraları, yazı biçimleri (KR-5 değişikliği), hizalama, matematik içindeki metin öğeleri, Typst'in `html` modülü, PDF görseller. — Bitti kriteri: kapsam testindeki her öğe HTML'e ya da bilinçli bir SVG yedeğine gidiyor; her eşlemenin snapshot testi var.
 8. **Faz 8 — Kararlılık:** Çökme yalıtımı, rastgele girdi testleri, Typst test takımı taraması, hız ölçümleri.
-9. **Faz 9 — Gerçek site ve hız:** Gerçek bir site ayrı depoda; yalnızca değişen sayfaların derlenmesi, yalnızca CSS'in yenilenmesi.
+9. **Faz 9 — TypeScript ve JavaScript:** `assets/`'teki `.ts`/`.js` dosyalarının Node.js'siz derlenmesi, birleştirilmesi ve küçültülmesi; tree-shaking, code splitting, JSX/TSX, `tsconfig.json`, npm paketleri, TypeScript'in kendi denetleyicisiyle tür denetimi, `tfw dev`'de kaynak haritaları, sayfaya özel betikler ve Typst'ten betiğe veri. Araç kararı 9.1'de. — Bitti kriteri: deneme sitesinde TypeScript ile yazılmış betikler gerçek tarayıcıda çalışıyor; CSP değişmeden geçiyor; her özelliğin testi ve belgesi var.
+10. **Faz 10 — Gerçek site ve hız:** Gerçek bir site ayrı depoda; yalnızca değişen sayfaların derlenmesi, yalnızca CSS'in yenilenmesi, arama dizininin her derlemede baştan kurulmaması.
 
 ## Revizyon geçmişi
 
@@ -1267,3 +1268,4 @@ Her faz kendi içinde küçük adımlara bölünür (ayrıntı: `PLAN.md`). Her 
 | 0.51 | 05.12.2026 | 8.3: Typst'in test takımı taraması (`scripts/typst-suite.sh`, `tests/typst_suite.rs`) ve haftalık `stability.yml` (takım + 5000 rastgele deneme); ilk taramada çökme yok. §Test'e rastgele girdi ve takım maddeleri eklendi |
 | 0.52 | 05.12.2026 | 8.4: 1.000 sayfalık hız ölçümü (`tfw-cli/tests/speed.rs`, haftalık `stability.yml` işi, sınırlar ve iş özeti); planlanan `criterion` benchmark'ı yerine bu test. İlk ölçüm ve bulgu §Test'te: FOG-2 1.000 sayfada karşılanmıyor, darboğaz her derlemede baştan kurulan arama dizini. Testin ayarları `TFW_` ile başlamaz (tfw bunları `site.toml` ayarı sayar) |
 | 0.53 | 05.12.2026 | macOS ve Windows bırakıldı (sahibinin kararı: tfw kendi kullanımı için, Linux'ta): CI'daki `platforms` işi, sürüm hedefleri ve PowerShell kurulum betiği kaldırıldı; PLAN 8.5 çıkarıldı. Koddaki Windows uyumluluk ayrıntıları (yollarda `/`) zararsız olduğu için kaldı |
+| 0.54 | 06.12.2026 | Faz 9 TypeScript ve JavaScript oldu (sahibinin isteği: tam özellikli TypeScript); "gerçek site ve hız" Faz 10'a kaydı. CMS / yönetim paneli fikri sahibinin kararıyla bırakıldı |
