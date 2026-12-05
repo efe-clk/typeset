@@ -140,6 +140,37 @@ fn images_are_returned_as_assets_once() {
 }
 
 #[test]
+fn pdf_and_pixel_images_become_web_images() {
+    let page = compile(
+        "#image(bytes((0, 128, 128)), format: (encoding: \"rgb8\", width: 1, height: 1), alt: \"a\")",
+    )
+    .output
+    .unwrap();
+    assert!(
+        page.assets[0].src.ends_with(".png"),
+        "{}",
+        page.assets[0].src
+    );
+    assert!(page.assets[0].data.starts_with(b"\x89PNG"));
+
+    let dir = Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/elements");
+    let pdf = fs::read(dir.join("assets/shape.pdf")).unwrap();
+    let page = compile(&format!(
+        "#image(bytes(({})), alt: \"a\")",
+        pdf.iter().map(u8::to_string).collect::<Vec<_>>().join(", ")
+    ))
+    .output
+    .unwrap();
+    assert!(
+        page.assets[0].src.ends_with(".svg"),
+        "{}",
+        page.assets[0].src
+    );
+    let svg = std::str::from_utf8(&page.assets[0].data).unwrap();
+    assert!(svg.starts_with("<svg") && svg.contains("<path"), "{svg}");
+}
+
+#[test]
 fn class_name_must_not_be_empty() {
     let compiled = compile("#import \"@tfw/web:0.1.0\": class\n#class(\" \")[x]");
     let errors = compiled.output.unwrap_err();

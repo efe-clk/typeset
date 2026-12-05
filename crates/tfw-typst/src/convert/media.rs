@@ -12,61 +12,58 @@ use typst_library::model::{FigureElem, ParbreakElem};
 use typst_library::visualize::{
     ExchangeFormat, ImageElem, ImageFormat, RasterFormat, VectorFormat,
 };
+use typst_svg::WebImage;
 use typst_syntax::VirtualRoot;
 
 use super::{Converter, Mode};
 use crate::diag::Asset;
 
 impl Converter<'_, '_> {
-    /// `<img>` referring to the image as an asset. Returns `None` for formats
-    /// browsers cannot show.
+    /// `<img>` referring to the image as an asset.
     pub(super) fn image(
         &mut self,
         elem: &Packed<ImageElem>,
         styles: StyleChain<'_>,
-    ) -> SourceResult<Option<Element>> {
+    ) -> SourceResult<Element> {
         let span = elem.span();
         let image = elem.decode(self.engine, styles)?;
-        let extension = match image.format() {
-            ImageFormat::Raster(RasterFormat::Exchange(format)) => match format {
-                ExchangeFormat::Png => "png",
-                ExchangeFormat::Jpg => "jpg",
-                ExchangeFormat::Gif => "gif",
-                ExchangeFormat::Webp => "webp",
-            },
-            ImageFormat::Vector(VectorFormat::Svg) => "svg",
+        // Browsers show these formats as they are; PDF pages become SVG and
+        // raw pixel data PNG, both as generated files.
+        let converted = match image.format() {
+            ImageFormat::Raster(RasterFormat::Exchange(_))
+            | ImageFormat::Vector(VectorFormat::Svg) => None,
             ImageFormat::Raster(RasterFormat::Pixel(_))
-            | ImageFormat::Vector(VectorFormat::Pdf) => {
-                self.engine.sink.warn(warning!(
-                    span,
-                    "this image format cannot be shown in a browser and was left out";
-                    hint: "use PNG, JPEG, GIF, WebP or SVG"
-                ));
-                return Ok(None);
-            }
+            | ImageFormat::Vector(VectorFormat::Pdf) => Some(WebImage::new(&image)),
         };
 
         let loaded = &elem.source.derived;
-        let src = match loaded.source.v {
-            LoadSource::Path(id) => match id.root() {
-                VirtualRoot::Project => id.vpath().get_with_slash().to_owned(),
-                VirtualRoot::Package(spec) => format!(
-                    "/_tfw/packages/{}/{}/{}{}",
-                    spec.namespace,
-                    spec.name,
-                    spec.version,
-                    id.vpath().get_with_slash()
-                ),
-            },
-            LoadSource::Bytes => {
-                let hash = typst_utils::hash128(loaded.data.as_slice());
-                format!("/_tfw/generated/{:016x}.{extension}", hash as u64)
-            }
+        let (src, data) = match (&converted, loaded.source.v) {
+            (Some(web), _) => (
+                generated(&web.data, web.format.extension()),
+                web.data.as_slice(),
+            ),
+            (None, LoadSource::Path(id)) => (
+                match id.root() {
+                    VirtualRoot::Project => id.vpath().get_with_slash().to_owned(),
+                    VirtualRoot::Package(spec) => format!(
+                        "/_tfw/packages/{}/{}/{}{}",
+                        spec.namespace,
+                        spec.name,
+                        spec.version,
+                        id.vpath().get_with_slash()
+                    ),
+                },
+                loaded.data.as_slice(),
+            ),
+            (None, LoadSource::Bytes) => (
+                generated(&loaded.data, extension(image.format())),
+                loaded.data.as_slice(),
+            ),
         };
         if !self.assets.iter().any(|asset| asset.src == src) {
             self.assets.push(Asset {
                 src: src.clone(),
-                data: Arc::from(loaded.data.as_slice()),
+                data: Arc::from(data),
             });
         }
 
@@ -81,12 +78,11 @@ impl Converter<'_, '_> {
         }
         // Intrinsic size, so browsers reserve space before loading (no layout shift).
         let round = |v: f64| (v.round() as i64).to_string();
-        Ok(Some(
-            img.attr("width", round(image.width()))
-                .attr("height", round(image.height()))
-                .attr("loading", "lazy")
-                .attr("decoding", "async"),
-        ))
+        Ok(img
+            .attr("width", round(image.width()))
+            .attr("height", round(image.height()))
+            .attr("loading", "lazy")
+            .attr("decoding", "async"))
     }
 
     pub(super) fn figure(
@@ -120,5 +116,26 @@ impl Converter<'_, '_> {
             figure = figure.attr("id", self.anchor(location, &base));
         }
         Ok(figure.children(children))
+    }
+}
+
+/// The path of a file made from data in the document.
+fn generated(data: &[u8], extension: &str) -> String {
+    format!(
+        "/_tfw/generated/{:016x}.{extension}",
+        typst_utils::hash128(data) as u64
+    )
+}
+
+/// The file extension of a format browsers show as it is.
+fn extension(format: ImageFormat) -> &'static str {
+    match format {
+        ImageFormat::Raster(RasterFormat::Exchange(format)) => match format {
+            ExchangeFormat::Png => "png",
+            ExchangeFormat::Jpg => "jpg",
+            ExchangeFormat::Gif => "gif",
+            ExchangeFormat::Webp => "webp",
+        },
+        _ => "svg",
     }
 }

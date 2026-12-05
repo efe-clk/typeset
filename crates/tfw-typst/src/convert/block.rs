@@ -155,9 +155,7 @@ impl Converter<'_, '_> {
         } else if let Some(elem) = content.to_packed::<FigureElem>() {
             out.push(self.figure(locator, elem, styles)?.into());
         } else if let Some(elem) = content.to_packed::<ImageElem>() {
-            if let Some(img) = self.image(elem, styles)? {
-                out.push(img.into());
-            }
+            out.push(self.image(elem, styles)?.into());
         } else if let Some(elem) = content.to_packed::<QuoteElem>()
             && elem.block.get(styles)
         {

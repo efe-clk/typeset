@@ -35,6 +35,10 @@
 
 @manzara aynı zamanda bu sayfanın paylaşım görselidir (frontmatter `image`).
 
+Bir PDF dosyası da görsel olarak kullanılabilir: ilk sayfası (ya da `page` ile seçilen sayfa) SVG'ye çevrilip yayınlanır.
+
+#image("diyagram.pdf", alt: "Typst'ten PDF'e, PDF'ten SVG'ye giden üç kutulu bir akış")
+
 = Izgara ve sütunlar
 
 #grid(

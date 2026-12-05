@@ -133,6 +133,7 @@ Başlıkların kendi `id`'leri vardır: `= Giriş Bölümü` → `#giris-bolumu`
 - JPEG ve PNG'lerin küçük sürümleri (`[images] widths`) ve AVIF biçimi kendiliğinden üretilir. Tarayıcı ekrana uygun olanı seçer; orijinal dosya da yayınlanır.
 - Görsellerin konum bilgisi (GPS) ve kamera bilgileri küçük sürümlerden silinir. Orijinal dosya olduğu gibi yayınlanır; gizlilik için yüklemeden önce temizleyin.
 - `width: 50%` gibi Typst boyutları web'e taşınmaz; görsel sayfanın genişliğine uyar.
+- **PDF görseller:** `image("diyagram.pdf")` PDF'in ilk sayfasını (ya da `page: 2` ile seçilen sayfayı) SVG'ye çevirip `<img>` olarak yayınlar; PDF dosyasının kendisi yayınlanmaz. Sayfanın PDF sürümünde PDF olduğu gibi gömülür. Ham piksel verisi (`format: (encoding: "rgb8", ...)`) PNG olarak yayınlanır.
 
 ## Typst öğeleri HTML'de
 
