@@ -102,7 +102,7 @@ Her adım bitince: `cargo build`, `cargo test`, `cargo clippy --all-targets -- -
 - [x] 7.5c Kenarlıklı şekillerin SVG'si çizginin yarısı kadar kırpılıyor (çerçevenin sınırları çizgiyi içermiyor)
 - [x] 7.6 Matematikte metin öğeleri (`strong`, `link`, renkli yazı, `box`) ve eğik kesir MathML'de kalsın
 - [x] 7.6a Tema: blok denklemlerde (`div.math`, `overflow-x: auto`) gereksiz dikey kaydırma çubuğu çıkıyor
-- [ ] 7.7 Typst'in `html` modülü (`html.elem` …)
+- [x] 7.7 Typst'in `html` modülü (`html.elem` …)
 - [ ] 7.8 PDF görseller
 
 ## Faz 8 — Kararlılık

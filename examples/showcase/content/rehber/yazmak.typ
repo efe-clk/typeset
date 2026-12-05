@@ -68,3 +68,12 @@ Bağlantılar dış adreslere (#link("https://typst.app")[Typst]) ve site içine
 #line(length: 100%)
 
 Tam genişlikte bir `line` yatay çizgi (`<hr>`) olur.
+
+= HTML öğeleri
+
+Typst'in `html` modülüyle bir HTML öğesi doğrudan yazılabilir; içi yine Typst içeriğidir:
+
+#html.details[
+  #html.summary[Ayrıntıları göster]
+  Bu metin `html.details` ile açılır kapanır bir kutunun içinde. Kısayol: #html.elem("kbd")[Ctrl] + #html.elem("kbd")[K].
+]

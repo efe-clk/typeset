@@ -6,6 +6,7 @@
 
 ### Özellikler
 
+- Typst'in `html` modülü çalışıyor: `html.elem`, `html.div` gibi öğeler, `html.frame`. Önceden "unknown variable: html" hatası veriyordu.
 - Denklem içindeki kalın, eğik, renkli, altı çizili ya da vurgulu yazı, bağlantılar, kutular, şekiller ve eğik kesirler artık bütün denklemi resme (SVG) çevirmiyor; denklem MathML kalıyor. Denklemi çevreleyen yazının rengi denkleme de geçiyor.
 - `block`, `box` ve `pad`'in zemin rengi, kenarlığı, köşe yuvarlaklığı, iç boşluğu ve boyutu taşınıyor. `stack` ve `place` içindeki metin artık resme (SVG) dönüşmüyor; seçilebilir ve aranabilir.
 - Yatay hizalama taşınıyor: `#align(center)`, `#set align(...)`, iki yana yaslı paragraflar ve tablo/ızgara hücrelerinin hizası.

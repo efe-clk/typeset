@@ -7,7 +7,7 @@
 
 ## 1. Özet
 
-`tfw`, Typst (`.typ`) ile yazılmış içerikten semantik, erişilebilir ve hızlı statik web siteleri üreten, Rust ile yazılmış tek dosyalık bir komut satırı aracıdır. Sahibinin bütün sitelerinin ortak altyapısıdır; siteler bu depoda değil, kendi depolarında üretilir (KS-9). Typst'in kararlı çekirdeği (`typst-library`, `typst-eval`, `typst-realize`, `typst-layout`, `typst-svg`) doğrudan kullanılır. Deneysel `typst-html` hiç kullanılmaz: show/set kuralları uygulanmış içerik, kendi **HTML ara katmanımıza (DOM IR)** çevrilir, bir dönüşüm hattından (pass pipeline) geçer ve minijinja şablonlarıyla sayfaya dönüşür. HTML'de ifade edilemeyen içerik (matematik, çizim) Typst'in kendi layout'uyla SVG'ye çevrilir. Derleme iki geçişli, paralel ve artımlıdır. Geliştirme sunucusu (axum) canlı yenileme ve tarayıcı içi hata ekranı sunar. Çıktı, Caddy ile sunulan sade bir `dist/` klasörüdür.
+`tfw`, Typst (`.typ`) ile yazılmış içerikten semantik, erişilebilir ve hızlı statik web siteleri üreten, Rust ile yazılmış tek dosyalık bir komut satırı aracıdır. Sahibinin bütün sitelerinin ortak altyapısıdır; siteler bu depoda değil, kendi depolarında üretilir (KS-9). Typst'in kararlı çekirdeği (`typst-library`, `typst-eval`, `typst-realize`, `typst-layout`, `typst-svg`) doğrudan kullanılır. Deneysel `typst-html`'in HTML üretimi kullanılmaz (yalnızca `html` modülünün öğe tanımları, KR-1): show/set kuralları uygulanmış içerik, kendi **HTML ara katmanımıza (DOM IR)** çevrilir, bir dönüşüm hattından (pass pipeline) geçer ve minijinja şablonlarıyla sayfaya dönüşür. HTML'de ifade edilemeyen içerik (matematik, çizim) Typst'in kendi layout'uyla SVG'ye çevrilir. Derleme iki geçişli, paralel ve artımlıdır. Geliştirme sunucusu (axum) canlı yenileme ve tarayıcı içi hata ekranı sunar. Çıktı, Caddy ile sunulan sade bir `dist/` klasörüdür.
 
 ## 2. Bağlam ve problem
 
@@ -91,7 +91,7 @@
 
 **Kısıtlar**
 
-- [KS-1] Dil Rust. Typst çekirdeği kullanılır, `typst-html` kullanılmaz.
+- [KS-1] Dil Rust. Typst çekirdeği kullanılır; `typst-html`'den yalnızca `html` modülü ve öğe tanımları (7.7).
 - [KS-2] Typst sürümü tam sabitlenir (`=x.y.z`); güncelleme bilinçli ve ayrı bir iştir.
 - [KS-3] Proje sahibi programlama bilmiyor; geliştirme tamamen Claude ile yapılır. Belgeler Türkçe, kod İngilizce, dosya adları İngilizce.
 - [KS-4] Yayın ortamı Coolify (Docker). Sunucu: Caddy.
@@ -142,7 +142,7 @@ flowchart TD
 | Katman | Teknoloji ve sürüm | Neden |
 |---|---|---|
 | Dil | Rust stable (MSRV: Typst'in MSRV'si, şu an 1.89+) | Typst ile aynı dil, tek ikili dosya, bellek güvenliği |
-| Typst çekirdeği | `typst-library`, `-syntax`, `-eval`, `-realize`, `-layout`, `-svg`, `-render`, `-pdf`, `-kit` `=0.15.1` | Kararlı çekirdek; `typst-html` doğrudan kullanılmaz (KR-1) |
+| Typst çekirdeği | `typst-library`, `-syntax`, `-eval`, `-realize`, `-layout`, `-svg`, `-render`, `-pdf`, `-kit` `=0.15.1` | Kararlı çekirdek; `typst-html`'den yalnızca `html` modülü ve öğe tanımları (KR-1, 7.7) |
 | Paket indirme | `ureq` 3.x (rustls + gömülü kök sertifikalar) | Sistem OpenSSL'i gerekmez: Docker, macOS, Windows'ta taşınabilir (FOG-10). typst-kit'in OpenSSL'li indiricisi yerine `Downloader` trait'i bununla uygulanır |
 | Şablon | `minijinja` 3.x | Jinja2 sözdizimi (yaygın bilgi), saf Rust, Armin Ronacher bakımında, kararlı API |
 | Paralellik | `rayon` 1.x | Sayfa başına veri paralelliği, olgun |
@@ -908,6 +908,8 @@ count = "{n} yazı"                                      # {{ t("count", n=3) }}
 | `stack` | `<div class="stack" style="display: flex; flex-direction; gap">` + çocuk başına `<div>` | Şeklin içinde ortalamayı tema yapar (7.5b) |
 | `place` | gövde akışta kalır | Web sayfasında yerleştirilecek sayfa yok; metin SVG'ye gömülmez |
 | `columns` | `<div class="columns" data-count="N">` + gövde | Sütunları tema CSS'i kurar; küçük ekranda tek sütun olabilir |
+| `html.elem` (ve `html.div` gibi tipli işlevler) | o öğe, öznitelikleriyle | 7.7. Gövde Typst içeriğidir: paragraf içinde satır içi, yoksa tek başına satır içi içerik paragrafsız (Typst'in HTML dışa aktarımı gibi). `<script>`/`<style>`: metin kaçışlanmadan, `</script` içeremez; boş öğe (`br`) gövde alamaz; `html`/`head`/`body` hata (şablonların işi). PDF'te, paylaşım görselinde, SVG'de ve denklem içinde (hepsi `paged` hedefi) içeriği gösterilir: `rules.rs`'teki `paged` kuralı (Typst'te bu hedefte kural yok, öğe uyarıyla düşerdi) |
+| `html.frame` | satır içi SVG ya da `<div class="frame">` | 7.7. `as-svg` gibi |
 | `math.equation` | `<span class="math">`/`<div class="math">` + `<math>` (MathML Core; `[build] math = "svg"` ya da çevrilemeyen yapıda SVG); numaralı denklemde numara HTML metni: `<span class="equation-number">` | KR-6. MathML Typst'in matematik IR'ından (`resolve_equation`) yazılır; operatör sözlüğü `typst-assets`. `alt` MathML'de `aria-label` olur; SVG'de `alt` yoksa `aria-label` denklemin düz metni. Denklem `paged` hedefiyle çözülür: `strong`, `emph`, `text`, `underline`, `highlight`, `smallcaps` öğelerdeki CSS'e (`font-weight`, `color`, `text-decoration-line`…) döner; bağlantı öğenin içinde `<a>`; `box` ve öteki içerik `<mtext>` içinde HTML (şekiller satır içi SVG); eğik kesir pay `⁄` payda. Yalnızca `cancel` (ve 7.7'ye kadar `html.*`) denklemi SVG'ye düşürür (7.6) |
 | Çizim (`rect`, `square`, `circle`, `ellipse`, `line`, `curve`, `polygon`), `place`, `stack`, `rotate`, `scale`, `skew`, `move`, `repeat`, `layout` | inline SVG; bloklar arasında `<div class="frame">` içinde | Uyarı yok. Siyah (`#000000`) `currentColor` olur (koyu tema). Görünür bir şey yoksa (`hide`) çıktı yok. Yüzdeli boyutlar PDF'teki gibi sayfanın yazı alanı genişliğine göre çözülür (`set page` dikkate alınır) |
 | Bilinmeyen eleman | inline SVG + uyarı | `pagebreak`, `colbreak` sessizce atlanır |
@@ -943,7 +945,7 @@ count = "{n} yazı"                                      # {{ t("count", n=3) }}
 
 | ID | Karar | Durum |
 |---|---|---|
-| KR-1 | typst-html yerine kendi Routines + Output + dönüştürücümüz | Kabul edildi |
+| KR-1 | typst-html yerine kendi Routines + Output + dönüştürücümüz | Kabul edildi (7.7'de daraltıldı: `html` modülünün öğe tanımları typst-html'den) |
 | KR-2 | Typst'ten bağımsız HTML ara katmanı (DOM IR) ve geçiş hattı | Önerildi |
 | KR-3 | Typst sürümünü tam sabitleme ve tek crate'te izolasyon | Kabul edildi |
 | KR-4 | İki geçişli, paralel, artımlı derleme | Önerildi |
@@ -973,6 +975,7 @@ count = "{n} yazı"                                      # {{ t("count", n=3) }}
   **Satır içi elemanlar (Faz 1.4'te bulundu):** Paragraf gruplaması yalnızca metin, boşluk, `box` gibi birkaç tipi paragrafta tutar; `strong`, `emph`, `link`, satır içi `raw` vb. paragrafı böler. typst-html bunu kendi HTML elemanına çevirerek çözer. Biz Html hedefi için kendi native kurallarımızı kaydederiz: satır içi semantik eleman, ayrılmış `tfw-inline` etiketli bir `box`'a, blok varyantı (`raw`/`equation`/`quote` blok) `tfw-block` etiketli bir `block`'a sarılır. `realize` kutunun içine girmediği için eleman dönüştürücüye kullanıcı kuralları uygulanmış haliyle ulaşır; dönüştürücü işareti açıp `<strong>` vb. üretir. (Elemanı kendi native kuralından aynen döndürmek `realize`'ı sonsuz döngüye sokar; sarmalama bunu da önler.) `tfw-` önekli etiketler tfw'ye ayrılmıştır. D, Typst'in show kurallarını, paketlerini ve `context`'i değerlendiremez (H-2'yi karşılamaz).
 - **Sonuçlar:** HTML çıktısı tamamen bizde. Bedel: dönüştürücünün yazımı ve bakımı. Typst'in `html.*` modülü kullanılamaz; yerine `@tfw/web` (KR-8) sunulur.
 - **Not (Faz 1.3'te doğrulandı):** `typst-realize`, `typst-html`'e derleme zamanında bağımlıdır; yalnızca `HtmlElem` tipini tanımak için. Bu tip yalnızca `html` modülüyle oluşturulabilir ve biz o modülü tanımlamadığımız için bu kod yolu hiç çalışmaz. Yani `typst-html` ikili dosyaya girer ama HTML üretiminde kullanılmaz. Bizim kodumuzun `typst-html`'i veya `typst` ön yüz crate'ini doğrudan kullanmadığını bir test denetler (`crates/tfw-typst/tests/architecture.rs`).
+- **Değişiklik (7.7, sahibin kararı):** Typst'in `html` modülü (`html.elem`, `html.frame`, `html.div` …) desteklenir. Modül ve öğe tanımları (`HtmlElem`, `FrameElem`) ile bir öğenin MathML olup olmadığını söyleyen `html_mathml_body` `typst-html`'den alınır: `typst-realize` paragraf gruplaması için zaten `HtmlElem`'i tanır, davranış Typst belgeleriyle birebir aynı olur. `typst-html`'in HTML üretimi ve show kuralları yine kullanılmaz; `HtmlElem`'i dönüştürücümüz yazar (`convert/html.rs`). Kütüphane `Feature::Html` ile kurulur (bu özellik yalnızca `html` modülünü ekler). İzin verilen adların listesini `tests/architecture.rs` denetler; yalnızca `tfw-typst` kullanabilir.
 
 ### KR-2: HTML ara katmanı (DOM IR) ve geçiş hattı
 
@@ -1246,3 +1249,4 @@ Her faz kendi içinde küçük adımlara bölünür (ayrıntı: `PLAN.md`). Her 
 | 0.44 | 05.12.2026 | 7.5c: blok SVG'lerin çerçevesi şekillerin kenarlığını içine alacak kadar büyür; satır içi SVG'ler Typst gibi taşar |
 | 0.45 | 05.12.2026 | 7.6: matematikte metin öğeleri, bağlantılar, kutular, şekiller ve eğik kesir MathML'de; denklem `paged` hedefiyle çözülür, yazı biçimi MathML öğelerine CSS; denklemi çevreleyen yazı rengi `<math style>` |
 | 0.46 | 05.12.2026 | 7.6a: `default` teması: `div.math` dikeyde kaydırmaz (`overflow-y: hidden`, küçük iç boşluk); uzun denklemler yatayda kaydırılmaya devam eder |
+| 0.47 | 05.12.2026 | 7.7: Typst'in `html` modülü (`html.elem`, `html.frame`, `html.div` …); KR-1 daraltıldı: öğe tanımları `typst-html`'den, HTML'i yine tfw yazar; `<script>`/`<style>` metni kaçışlanmaz ama öğeyi kapatamaz; `<html>`/`<head>`/`<body>` şablonların; PDF'te ve denklemde öğenin içeriği gösterilir |

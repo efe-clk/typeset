@@ -20,6 +20,7 @@ mod biblio;
 mod block;
 #[cfg(test)]
 mod coverage;
+mod html;
 mod inline;
 mod marks;
 mod mathml;
@@ -217,7 +218,7 @@ impl Converter<'_, '_> {
         let result = self
             .inline(locator, content, styles, out)
             .and_then(|handled| {
-                if handled {
+                if handled || self.html(locator, content, styles, out)? {
                     Ok(true)
                 } else {
                     self.block(locator, content, styles, out)

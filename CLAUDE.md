@@ -27,12 +27,13 @@ designed or built in this repo; only a generic example site lives here.
 | User docs (`README.md`, `docs/`, `PLAN.md`) | Turkish |
 | File and folder names | **English**, always |
 
-## Core decision: no `typst-html`
+## Core decision: our own HTML, not `typst-html`'s
 
-- Do **not** depend on or call `typst` (the facade) or `typst-html` (`typst-realize` pulls `typst-html`
-  in transitively only to recognise `HtmlElem`; that path never runs for us). Use `typst-library`, `typst-syntax`,
-  `typst-eval`, `typst-realize`, `typst-layout`, `typst-svg`, `typst-render` (PNG), `typst-pdf`, `typst-kit`,
-  `typst-assets` (MathML operator dictionary) directly.
+- Do **not** depend on or call `typst` (the facade). From `typst-html` use **only** the `html` module and its
+  element definitions (`module`, `HtmlElem`, `FrameElem`) and `html_mathml_body` (7.7, owner's decision);
+  never its HTML export or show rules. `tests/architecture.rs` enforces the list. Use `typst-library`,
+  `typst-syntax`, `typst-eval`, `typst-realize`, `typst-layout`, `typst-svg`, `typst-render` (PNG), `typst-pdf`,
+  `typst-kit`, `typst-assets` (MathML operator dictionary) directly.
 - HTML comes from our own converter, which walks realized content. Realization uses our own
   `Routines` table with no HTML native rules, so semantic elements survive realization.
 - Math becomes MathML Core, written from Typst's math IR (`convert/mathml.rs`). Unsupported elements,

@@ -29,6 +29,9 @@ typst-layout = "=0.15.1"
 typst-svg = "=0.15.1"
 typst-render = "=0.15.1"
 typst-pdf = "=0.15.1"
+# Only for the `html` module and its element definitions (`html.elem`,
+# `html.frame`); tfw writes the HTML itself (CLAUDE.md, KR-1).
+typst-html = "=0.15.1"
 # The MathML operator dictionary (the data Typst's own MathML export uses).
 typst-assets = "=0.15.1"
 typst-utils = "=0.15.1"

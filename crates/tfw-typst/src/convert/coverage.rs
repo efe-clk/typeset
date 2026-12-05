@@ -62,6 +62,9 @@ const ELEMENTS: &[(&str, Handling)] = &[
     ("heading", Html),
     ("hide", Nothing),
     ("highlight", Html),
+    // `html.div` and the other typed constructors make `html.elem`.
+    ("html.elem", Html),
+    ("html.frame", Svg),
     ("image", Html),
     ("line", Html),
     ("linebreak", Html),

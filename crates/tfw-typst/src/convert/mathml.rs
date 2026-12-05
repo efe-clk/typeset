@@ -20,6 +20,8 @@
 //! - Non-math content inside an equation (boxes, links, shapes) is converted
 //!   like outside it and embedded in an `<mtext>`, which may hold HTML.
 //! - A skewed fraction is its parts with the slash between them.
+//! - An `html.elem` inside an equation shows its content, as in the PDF
+//!   (`rules.rs`).
 //! - MathML Core cannot draw cancel lines: such an equation is shown as SVG.
 //!   The equation is first written without converting embedded content, so
 //!   nothing is converted twice when it turns out to need SVG.
@@ -270,9 +272,19 @@ impl<'c, 'a, 'e> Writer<'c, 'a, 'e> {
         locator: Locator<'_>,
         styles: StyleChain<'_>,
     ) -> Written<Element> {
-        let mtext = Element::new("mtext");
+        Ok(Element::new("mtext").children(self.converted(content, locator, styles)?))
+    }
+
+    /// `content` converted like outside the equation: the content of an
+    /// `<mtext>` or other token, which may hold HTML. Nothing in the dry run.
+    fn converted(
+        &mut self,
+        content: &Content,
+        locator: Locator<'_>,
+        styles: StyleChain<'_>,
+    ) -> Written<Vec<Node>> {
         let Some(converter) = self.converter.as_deref_mut() else {
-            return Ok(mtext);
+            return Ok(Vec::new());
         };
         let outer = std::mem::replace(&mut converter.inline, true);
         let children = if is_drawn(content, styles) {
@@ -287,7 +299,7 @@ impl<'c, 'a, 'e> Writer<'c, 'a, 'e> {
         };
         converter.inline = outer;
         match children {
-            Ok(children) => Ok(mtext.children(children)),
+            Ok(children) => Ok(children),
             Err(error) => {
                 self.error.get_or_insert(error);
                 Err(Unsupported)
@@ -478,6 +490,8 @@ impl<'c, 'a, 'e> Writer<'c, 'a, 'e> {
                         .embed(&content, item.locator.relayout(), component.styles)?
                         .into()
                 }
+                // `html.elem` MathML elements: the equation is resolved
+                // for the paged target, where they show their content.
                 MathKind::Cancel(_) | MathKind::Mathml(_) => return Err(Unsupported),
             })
         })?;

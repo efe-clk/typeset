@@ -8,9 +8,9 @@
 
 use std::sync::LazyLock;
 
-use typst_library::foundations::{Module, NativeRuleMap, Scope};
+use typst_library::foundations::NativeRuleMap;
 use typst_library::routines::Routines;
-use typst_library::{Library, LibraryBuilder};
+use typst_library::{Feature, Library, LibraryBuilder};
 
 static ROUTINES: LazyLock<Routines> = LazyLock::new(|| Routines {
     rules: || {
@@ -23,14 +23,20 @@ static ROUTINES: LazyLock<Routines> = LazyLock::new(|| Routines {
     eval_closure: typst_eval::eval_closure,
     realize: typst_realize::realize,
     layout_frame: typst_layout::layout_frame,
-    // The `html` module is only defined when the HTML feature is enabled,
-    // which we never do. These exist only to satisfy the routine table.
-    html_module: || Module::new("html", Scope::new()),
-    html_mathml_body: |_, _| None,
+    // The `html` module (`html.elem`, `html.frame`, `html.div` …) and which
+    // of its elements are MathML come from `typst-html`; its export and its
+    // show rules are never used (the converter writes `HtmlElem` itself).
+    html_module: typst_html::module,
+    html_mathml_body: typst_html::html_mathml_body,
+    // Typst colours highlighted raw text with this; tfw highlights code
+    // itself (`highlight.rs`).
     html_span_filled: |content, _| content,
 });
 
-/// Builds the standard library backed by our routine table.
+/// Builds the standard library backed by our routine table. The `html`
+/// feature only adds the `html` module to the library.
 pub(crate) fn library() -> Library {
-    LibraryBuilder::from_routines(&ROUTINES).build()
+    LibraryBuilder::from_routines(&ROUTINES)
+        .with_features([Feature::Html].into_iter().collect())
+        .build()
 }

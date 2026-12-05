@@ -257,6 +257,23 @@ Bağlantı dosyaya verilir; `tfw` sayfanın son adresini (`slug` dahil) kendisi 
 
 PDF'e derlendiğinde bu işaretlerin içerik dışında bir etkisi yoktur.
 
+### Typst'in `html` modülü
+
+Typst'in kendi `html` modülü de çalışır; HTML öğesini doğrudan yazmanın Typst'teki yoludur:
+
+```typst
+#html.elem("article", attrs: (class: "kart"))[Kartın *metni*.]
+#html.details[#html.summary[Devamı] Gizli metin.]
+Kısayol: #html.elem("kbd")[Ctrl] + #html.elem("kbd")[C]
+#html.frame[#diyagram]                              // as-svg gibi
+```
+
+- Gövde normal Typst içeriğidir; başlıklar, listeler, bağlantılar içinde de çalışır.
+- `raw-html` gibi denetlenmez, ama düzgün olmalıdır: `<br>` gibi boş öğeler gövde alamaz; `<script>` ve `<style>` gövdesi yalnızca metin (dize ya da `raw` kod) olabilir.
+- `<html>`, `<head>` ve `<body>` şablonların işidir; `<head>` için şablona ekleyin ([templates.md](templates.md)).
+- Sayfa içi `<script>` ve `<style>`, hazır yayın ayarlarındaki `Content-Security-Policy` yüzünden çalışmaz ([deploy.md](deploy.md)); betiği ve stili temanın dosyalarına koyun.
+- Sayfanın PDF'inde ve denklem içinde bu öğelerin yalnızca içeriği görünür (`<details>` açık hâliyle).
+
 ## Çok dilli siteler
 
 `site.toml`:

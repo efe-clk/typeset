@@ -1,4 +1,5 @@
-//! Native show rules for the HTML target.
+//! Native show rules for the HTML target, and for the paged target where
+//! Typst has none (the `html` module).
 //!
 //! Realization groups inline content into paragraphs, but only a few element
 //! types keep a paragraph going (text, spaces, boxes, ...). Every other element
@@ -11,6 +12,7 @@
 //! `block` with another reserved label for the same reason: returning the
 //! element itself from its own native rule would make realization loop.
 
+use typst_html::{FrameElem, HtmlElem};
 use typst_library::foundations::{
     Content, Label, NativeElement, NativeRuleMap, StyleChain, Target,
 };
@@ -52,7 +54,7 @@ fn block(content: Content) -> Content {
 
 /// Registers our native rules for the HTML target.
 pub(crate) fn register(rules: &mut NativeRuleMap) {
-    use Target::Html;
+    use Target::{Html, Paged};
 
     rules.register::<StrongElem>(Html, |elem, _, _| Ok(inline(elem.clone().pack())));
     rules.register::<EmphElem>(Html, |elem, _, _| Ok(inline(elem.clone().pack())));
@@ -77,6 +79,19 @@ pub(crate) fn register(rules: &mut NativeRuleMap) {
     // paragraph around them, like an element without a rule would.
     rules.register::<HideElem>(Html, |_, _, _| Ok(Content::empty()));
     rules.register::<AttachElem>(Html, |_, _, _| Ok(Content::empty()));
+
+    // Elements of the `html` module, laid out for the PDF, the Open Graph
+    // image, SVG and equations: their content, like the page shows it,
+    // instead of nothing and a warning. Script and style text and void
+    // elements show nothing.
+    rules.register::<HtmlElem>(Paged, |elem, _, styles| {
+        let tag = elem.tag.resolve();
+        Ok(match elem.body.get_cloned(styles) {
+            Some(body) if !matches!(tag.as_str(), "script" | "style") => body,
+            _ => Content::empty(),
+        })
+    });
+    rules.register::<FrameElem>(Paged, |elem, _, _| Ok(elem.body.clone()));
 
     // Elements that are inline or block depending on a field.
     rules.register::<RawElem>(Html, |elem, _, styles| {

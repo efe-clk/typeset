@@ -242,3 +242,29 @@ fn dependencies_are_recorded() {
     // The built-in package is part of tfw, not a dependency.
     assert_eq!(compiled.dependencies.len(), 1);
 }
+
+/// The message of the only error compiling `source`.
+fn error(source: &str) -> String {
+    let errors = compile(source).output.unwrap_err();
+    assert_eq!(errors.len(), 1, "{errors:#?}");
+    errors[0].message.clone()
+}
+
+#[test]
+fn html_elements_must_be_well_formed() {
+    assert!(error(r#"#html.elem("body")[x]"#).contains("page templates"));
+    assert!(error(r#"#html.elem("br")[x]"#).contains("cannot have a body"));
+    assert!(
+        error(r#"#html.elem("script")[#"x </script> y"]"#).contains("cannot contain `</script`")
+    );
+    assert!(error(r#"#html.elem("style")[*bold*]"#).contains("must be text"));
+}
+
+#[test]
+fn html_elements_are_written_as_given() {
+    assert_eq!(
+        html(r#"#html.elem("div", attrs: (id: "x"))[Text]"#),
+        r#"<div id="x">Text</div>"#
+    );
+    assert_eq!(html("a #html.span[b] c"), "<p>a <span>b</span> c</p>");
+}
