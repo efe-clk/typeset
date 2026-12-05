@@ -957,6 +957,7 @@ count = "{n} yazı"                                      # {{ t("count", n=3) }}
 | KR-10 | Kod renklendirme: syntect + two-face, CSS sınıfları | Kabul edildi |
 | KR-11 | Eklenti sistemi yok; kapsamlı tek parça program | Kabul edildi |
 | KR-12 | Görsel varyantları: AVIF + orijinal biçim, WebP yok | Kabul edildi |
+| KR-13 | Betikler: TypeScript'in kendi derleyicisi (`tsc` 7) + `rolldown` ile paketleme | Kabul edildi (9.1) |
 
 ### KR-1: typst-html yerine kendi HTML katmanımız
 
@@ -1100,6 +1101,28 @@ count = "{n} yazı"                                      # {{ t("count", n=3) }}
 - **Karar ve gerekçe:** A. AVIF, WebP'den daha iyi sıkıştırır ve V-3'teki tarayıcıların hepsi destekler; desteklemeyen tarayıcıya `<img>` orijinal biçimi verir. Böylece üçüncü biçim yalnızca dosya sayısını artırırdı. C kütüphanesi gerektirmemek taşınabilirliği korur (Docker, Windows/macOS ikilileri).
 - **Sonuçlar:** AVIF kodlama görsel başına saniyeler sürebilir; her varyant `.tfw/cache/images/`'te girdi + ayar özetiyle saklanır. rav1e'nin çıktısı iş parçacığı sayısına bağlı olduğundan her görsel tek iş parçacığıyla kodlanır (paralellik görseller arasıdır); tekrarlanabilirlik testi bunu yakaladı. Yeniden değerlendirme: tarayıcı desteği ya da saf Rust kayıplı WebP kodlayıcısı değişirse.
 
+### KR-13: Betikler — TypeScript'in kendi derleyicisi ve `rolldown`
+
+- **Durum:** Kabul edildi (9.1, 06.12.2026; sahibinin isteği: "TypeScript'in kendisi, tam özellikli")
+- **Bağlam:** Faz 9. Temalar ve siteler `assets/`'e `.ts`/`.js` koyar; tfw bunları Node.js gerektirmeden işlemeli. TypeScript 7.0 (Kasım 2026'da 7.0.2) Microsoft'un Go'ya taşıdığı derleyicidir: npm'deki `@typescript/typescript-linux-x64` ve `-arm64` paketlerinde tek başına çalışan, statik bağlı bir `tsc` dosyası (24 MB) ve `lib.*.d.ts` dosyaları vardır; Node.js gerekmez. `tsc` tür denetler ve JavaScript yazar, ama dosyaları birleştirmez ve küçültmez.
+
+| Seçenek | Kararlılık | Uzun ömür | Esneklik | Karmaşıklık | Maliyet | Ekip yetkinliği |
+|---|---|---|---|---|---|---|
+| A: Yalnızca `oxc`/`rolldown` (türleri siler, denetlemez) | Yüksek | Yüksek | Orta (`const enum`, dosyalar arası `namespace` gibi tek dosyada çözülemeyenler yok; tür denetimi yok) | Düşük | Az | Claude yazar |
+| B: `tsc` 7 derler ve denetler, `rolldown` birleştirir ve küçültür | Yüksek (ikisi de sabit sürüm) | Yüksek (TypeScript'in resmi derleyicisi) | Yüksek (dilin tamamı, tür denetimi, `tsconfig.json`'un tamamı) | Orta (dışarıdan bir program çalıştırılır) | `tsc` bir kez indirilir | Claude yazar |
+| C: `tsc` + Node.js ile `esbuild`/`vite` | Orta | Orta | Yüksek | Yüksek (Node.js gerekir) | Docker imajı büyür | Orta |
+
+- **Karar ve gerekçe:** B. TypeScript dilinin her özelliği ve tür denetimi ancak TypeScript'in kendi derleyicisiyle tam olur; 7.0 ile bu derleyici Node.js'siz tek bir dosyadır. Birleştirme, kullanılmayan kodu atma, parçalara bölme ve küçültme için `rolldown` (Rust, MIT, `=1.3.2`) kullanılır; `tsc`'nin yazdığı JavaScript'i işler. 9.1'deki deneme: enum, `namespace`, dekoratör, özel alanlar ve bir tür hatası olan küçük bir proje `tsc` ile 0,03 s'de denetlenip derlendi, `rolldown` sonucu 3 ms'de birleştirip küçülttü.
+- **`tsc` nereden gelir:** tfw, sabitlenmiş sürümün (`7.0.2`) Linux paketini npm'in resmi deposundan ilk gerektiğinde indirir, koddaki sha512 özetiyle doğrular ve `~/.cache/tfw/typescript/<sürüm>/`'e açar (Typst paketlerinin indirilmesi gibi). tfw'nin Docker imajında hazır gelir; `--offline` derlemede yoksa hata, nasıl indirileceğini söyler. Sürüm yükseltmesi, Typst'inki gibi ayrı ve bilinçli bir değişikliktir.
+- **KR-11 ile ilişkisi:** `tsc` bir eklenti değildir: tfw'nin seçip sabitlediği, sitenin değiştiremediği bir araçtır; siteden kod yüklenmez. `rolldown`'un kendi iç eklentileri Rust kodudur ve tfw'nin içinde derlenir.
+- **Sonuçlar:**
+  - `tfw-assets`'e `rolldown` ve `rolldown_common` gelir (yaklaşık 800 bağımlılık satırı; temiz derleme ~1 dakika uzar). `rolldown_resolver` yeni `oxc_resolver` 11.25 ile derlenmiyor: `Cargo.lock`'ta `oxc_resolver` `rolldown`'un kendi kilit dosyasındaki `11.24.3`'te tutulur; `cargo update` bunu bozmamalı.
+  - `tsc` sitenin `tsconfig.json`'unu (yoksa tfw'nin varsayılanını) uzatan, tfw'nin yazdığı bir `tsconfig` ile `.tfw/cache/scripts/`'e derler; `rolldown` oradan birleştirir. npm paketlerini (`node_modules`) ikisi de sitenin kökünden bulur.
+  - `tsc`'nin hataları `dosya(satır,sütun): error TSxxxx: ...` biçimindedir; tfw bunları kendi hata biçimine çevirir.
+  - Lisans: TypeScript Apache-2.0 (Docker imajında `LICENSE` ve `NOTICE.txt` ile), `rolldown` ve `oxc` MIT.
+  - npm paketlerinin Node.js'siz kurulumu 9.5'te kararlaştırılır; şimdiki yön: tfw'nin kendi kurucusu (npm deposundan, sha512 denetimli, kurulum betikleri hiç çalıştırılmaz), npm/pnpm/bun'un kurduğu `node_modules` da çalışır.
+  - Yeniden değerlendirme: TypeScript bir gün kendi birleştiricisini getirirse ya da `rolldown`'un Rust API'si bozulursa.
+
 ## 12. Ölçeklenebilirlik ve güvenilirlik
 
 - **Yük tahmini (tahmin):** Prototipte küçük bir sayfa, debug derlemede birkaç yüz ms içinde derlendi. Release derlemede sayfa başına ~20–60 ms (eval + realize + dönüştürme), SVG'li sayfalarda +20–100 ms varsayılırsa: 200 sayfa × 60 ms = 12 s sıralı → 4 çekirdekte ~3–4 s + görsel işleme. Görsel işleme ilk derlemede baskın olabilir (görsel başına ~100–300 ms × varyant sayısı); önbellek sonrası ~0. FOG-1 hedefi buna göre güvenli; kesin değerler 1. faz sonunda `criterion` benchmark'larıyla ölçülür.
@@ -1208,7 +1231,7 @@ Her faz kendi içinde küçük adımlara bölünür (ayrıntı: `PLAN.md`). Her 
 
 7. **Faz 7 — Typst kapsamı (öncelikli):** Standart kütüphanenin sistematik kapsam taraması; `hide`, liste numaraları, yazı biçimleri (KR-5 değişikliği), hizalama, matematik içindeki metin öğeleri, Typst'in `html` modülü, PDF görseller. — Bitti kriteri: kapsam testindeki her öğe HTML'e ya da bilinçli bir SVG yedeğine gidiyor; her eşlemenin snapshot testi var.
 8. **Faz 8 — Kararlılık:** Çökme yalıtımı, rastgele girdi testleri, Typst test takımı taraması, hız ölçümleri.
-9. **Faz 9 — TypeScript ve JavaScript:** `assets/`'teki `.ts`/`.js` dosyalarının Node.js'siz derlenmesi, birleştirilmesi ve küçültülmesi; tree-shaking, code splitting, JSX/TSX, `tsconfig.json`, npm paketleri, TypeScript'in kendi denetleyicisiyle tür denetimi, `tfw dev`'de kaynak haritaları, sayfaya özel betikler ve Typst'ten betiğe veri. Araç kararı 9.1'de. — Bitti kriteri: deneme sitesinde TypeScript ile yazılmış betikler gerçek tarayıcıda çalışıyor; CSP değişmeden geçiyor; her özelliğin testi ve belgesi var.
+9. **Faz 9 — TypeScript ve JavaScript:** `assets/`'teki `.ts`/`.js` dosyalarının Node.js'siz derlenmesi, birleştirilmesi ve küçültülmesi; tree-shaking, code splitting, JSX/TSX, `tsconfig.json`, npm paketleri, TypeScript'in kendi denetleyicisiyle tür denetimi, `tfw dev`'de kaynak haritaları, sayfaya özel betikler ve Typst'ten betiğe veri. Araç kararı: KR-13. — Bitti kriteri: deneme sitesinde TypeScript ile yazılmış betikler gerçek tarayıcıda çalışıyor; CSP değişmeden geçiyor; her özelliğin testi ve belgesi var.
 10. **Faz 10 — Gerçek site ve hız:** Gerçek bir site ayrı depoda; yalnızca değişen sayfaların derlenmesi, yalnızca CSS'in yenilenmesi, arama dizininin her derlemede baştan kurulmaması.
 
 ## Revizyon geçmişi
@@ -1269,3 +1292,4 @@ Her faz kendi içinde küçük adımlara bölünür (ayrıntı: `PLAN.md`). Her 
 | 0.52 | 05.12.2026 | 8.4: 1.000 sayfalık hız ölçümü (`tfw-cli/tests/speed.rs`, haftalık `stability.yml` işi, sınırlar ve iş özeti); planlanan `criterion` benchmark'ı yerine bu test. İlk ölçüm ve bulgu §Test'te: FOG-2 1.000 sayfada karşılanmıyor, darboğaz her derlemede baştan kurulan arama dizini. Testin ayarları `TFW_` ile başlamaz (tfw bunları `site.toml` ayarı sayar) |
 | 0.53 | 05.12.2026 | macOS ve Windows bırakıldı (sahibinin kararı: tfw kendi kullanımı için, Linux'ta): CI'daki `platforms` işi, sürüm hedefleri ve PowerShell kurulum betiği kaldırıldı; PLAN 8.5 çıkarıldı. Koddaki Windows uyumluluk ayrıntıları (yollarda `/`) zararsız olduğu için kaldı |
 | 0.54 | 06.12.2026 | Faz 9 TypeScript ve JavaScript oldu (sahibinin isteği: tam özellikli TypeScript); "gerçek site ve hız" Faz 10'a kaydı. CMS / yönetim paneli fikri sahibinin kararıyla bırakıldı |
+| 0.55 | 06.12.2026 | 9.1: KR-13 (betikler: TypeScript 7'nin kendi `tsc`'si derler ve denetler, `rolldown` birleştirir ve küçültür; `tsc` npm'den sabit sürüm ve sha512 ile indirilir) |
