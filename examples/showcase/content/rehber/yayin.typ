@@ -24,7 +24,7 @@ Sitenin kendi deposuna bir `Dockerfile`; hazır `tfw` imajı derler, Caddy sunar
 
 ```dockerfile
 # syntax=docker/dockerfile:1
-FROM ghcr.io/efe-clk/tfw:0.1 AS tfw
+FROM ghcr.io/efe-clk/tfw:0.2 AS tfw
 
 FROM tfw AS site
 # Sitenin yayın adresi site.toml'dakinden farklıysa (ör. Coolify derleme değişkeni).

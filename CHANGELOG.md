@@ -2,11 +2,14 @@
 
 `tfw`'nin her sürümünde neyin değiştiği. Sürümler [SemVer](https://semver.org/lang/tr/) ile numaralanır; 1.0'a kadar küçük sürümler (0.2, 0.3…) kırıcı olabilir, öyleyse geçiş notu buradadır.
 
-## Yayınlanmamış
+## 0.2.0 - 2026-12-05
 
 ### Kırıcı değişiklikler
 
 - Hazır programlar ve kurulum betiği artık yalnızca Linux (x86_64, ARM64) için; macOS ve Windows programları ile PowerShell kurulum betiği kaldırıldı.
+- Sayfanın başındaki bir `#set text(...)` artık bütün metne uygulanıyor (aşağıda, Özellikler).
+
+**Geçiş:** Docker ile derlenen sitelerde `Dockerfile`'daki `ghcr.io/efe-clk/tfw:0.1` satırını `ghcr.io/efe-clk/tfw:0.2` yapın.
 
 ### Özellikler
 

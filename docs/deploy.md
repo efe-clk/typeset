@@ -67,7 +67,7 @@ Sitenin kökündeki `Dockerfile`:
 
 ```dockerfile
 # syntax=docker/dockerfile:1
-FROM ghcr.io/efe-clk/tfw:0.1 AS tfw
+FROM ghcr.io/efe-clk/tfw:0.2 AS tfw
 
 FROM tfw AS site
 # Sitenin yayın adresi site.toml'dakinden farklıysa (ör. Coolify derleme değişkeni).
@@ -89,7 +89,7 @@ HEALTHCHECK --interval=30s --timeout=3s \
     CMD wget -q --spider http://127.0.0.1/ || exit 1
 ```
 
-- **Sürüm:** `tfw:0.1`, 0.1 serisinin en son yamasını (`0.1.0`, `0.1.1`…) kullanır; yamalar siteyi bozmaz. Tam bir sürüme bağlamak için `tfw:0.1.0`; yeni bir küçük sürüme (`0.2`) geçerken önce [CHANGELOG](../CHANGELOG.md)'daki geçiş notlarını okuyun. `tfw:latest` her zaman son sürümdür, ama site beklenmedik anda değişebilir.
+- **Sürüm:** `tfw:0.2`, 0.2 serisinin en son yamasını (`0.2.0`, `0.2.1`…) kullanır; yamalar siteyi bozmaz. Tam bir sürüme bağlamak için `tfw:0.2.0`; yeni bir küçük sürüme (`0.3`) geçerken önce [CHANGELOG](../CHANGELOG.md)'daki geçiş notlarını okuyun. `tfw:latest` her zaman son sürümdür, ama site beklenmedik anda değişebilir.
 - **Derleme süresi:** `tfw` derlenmediği için site birkaç saniyede derlenir; ilk seferde yalnızca imaj indirilir.
 - Sitenin `.dockerignore` dosyası: `.git`, `dist`, `.tfw`.
 - **Caddy ayarını değiştirmek** (ör. CSP'ye bir adres eklemek): [`deploy/Caddyfile`](../deploy/Caddyfile)'ı sitenize kopyalayın ve Dockerfile'da `COPY --from=tfw ...` yerine `COPY Caddyfile /etc/caddy/Caddyfile` yazın.

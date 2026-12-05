@@ -4617,7 +4617,7 @@ dependencies = [
 
 [[package]]
 name = "tfw-assets"
-version = "0.1.1"
+version = "0.2.0"
 dependencies = [
  "blake3",
  "image",
@@ -4629,7 +4629,7 @@ dependencies = [
 
 [[package]]
 name = "tfw-cli"
-version = "0.1.1"
+version = "0.2.0"
 dependencies = [
  "anstream",
  "anstyle",
@@ -4644,7 +4644,7 @@ dependencies = [
 
 [[package]]
 name = "tfw-html"
-version = "0.1.1"
+version = "0.2.0"
 dependencies = [
  "proptest",
  "serde",
@@ -4652,7 +4652,7 @@ dependencies = [
 
 [[package]]
 name = "tfw-server"
-version = "0.1.1"
+version = "0.2.0"
 dependencies = [
  "axum",
  "comemo",
@@ -4667,7 +4667,7 @@ dependencies = [
 
 [[package]]
 name = "tfw-site"
-version = "0.1.1"
+version = "0.2.0"
 dependencies = [
  "flate2",
  "image",
@@ -4696,7 +4696,7 @@ dependencies = [
 
 [[package]]
 name = "tfw-typst"
-version = "0.1.1"
+version = "0.2.0"
 dependencies = [
  "blake3",
  "comemo",
