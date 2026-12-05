@@ -156,7 +156,7 @@ flowchart TD
 | Hash | `blake3` 1.x | Hızlı, önbellek anahtarları ve fingerprint için |
 | Log | `tracing` 0.1 + `tracing-subscriber` | Yapılandırılmış log, span bazlı süre ölçümü |
 | Tanılama | `codespan-reporting` (typst-kit `emit-diagnostics`) | Typst CLI ile aynı hata görünümü |
-| Test | `insta` 1.x, `html5ever` (doğrulama), `proptest`, `criterion` | Snapshot, HTML geçerliliği, özellik testleri, benchmark |
+| Test | `insta` 1.x, `html5ever` (doğrulama), `proptest` | Snapshot, HTML geçerliliği, özellik testleri; hız ölçümü kendi testimizle (`tests/speed.rs`) |
 | Yayın | Docker (çok aşamalı) + Caddy 2 | Coolify uyumlu, otomatik HTTPS, sıkıştırma |
 | CI/Dağıtım | GitHub Actions + `cargo-dist` + `cargo-deny` | Hazır ikili dosyalar, lisans/güvenlik denetimi |
 
@@ -1134,7 +1134,17 @@ count = "{n} yazı"                                      # {{ t("count", n=3) }}
   - Kabul testi: `tests/sites/blog` (Faz 3) hatasız/uyarısız derlenir, farklı iş parçacığı sayılarıyla bayt bayt aynı çıktı verir (`crates/tfw-cli/tests/reproducible.rs`).
   - Rastgele girdi (Faz 8.2, `proptest`): `crates/tfw-typst/tests/random.rs` rastgele ve bozulmuş sayfaları derler (çökme yok, HTML'i tarayıcı aynı ağaç olarak kurar, iki derleme aynı); `crates/tfw-site/tests/random.rs` bozulmuş ve rastgele `site.toml`'lar ile rastgele frontmatter'la siteler kurar (çökme yok, çıktı klasörü dışına yazma yok). Her CI'da 256 deneme, haftalık `stability.yml`'de 5000.
   - Typst'in kendi testleri (Faz 8.3): `scripts/typst-suite.sh` sabitlenmiş Typst sürümünün test klasörünü ve `typst-dev-assets`'i `target/typst-suite`'e indirir, 3684 testin her birini tfw ile derler (`crates/tfw-typst/tests/typst_suite.rs`, normalde atlanır). Çökme ya da 120 saniyeyi aşan test başarısızlıktır; hatalar ve Typst'in beklenen çıktısı karşılaştırılmaz. Testlerin yardımcıları (`test`, `conifer`…) önlerine eklenen bir giriş bölümüyle tanımlanır. Haftalık `stability.yml`'de çalışır; ilk tarama (05.12.2026): 3684 test, çökme yok.
-  - Benchmark: `criterion` ile 1.000 sayfalık sentetik site; gerilemeler PR'da görünür.
+  - Hız ölçümü (Faz 8.4): `crates/tfw-cli/tests/speed.rs` 1.000 yazılık bir site üretir (matematik, kod, tablo, etiketler, sayfalar arası bağlantı, her sayfanın içe aktardığı bir yardımcı dosya) ve `tfw build` ile temiz derlemeyi, değişiklik yokken önbellekli derlemeyi, tek sayfa ve ortak dosya değişince derlemeyi, `tfw dev`'de kaydet→yenile süresini ölçer. Yalnızca istenince çalışır: `cargo test --release -p tfw-cli --test speed -- --ignored --nocapture` (`SPEED_TEST_PAGES` sayfa sayısı). Haftalık `stability.yml`'de sonuçlar işin özetine yazılır; ölçülenin yaklaşık iki katı olan sınırları (`LIMITS`) aşan ölçüm işi başarısız kılar. İlk ölçüm (05.12.2026, release):
+
+    | 1.000 yazı | GitHub (ubuntu-24.04) | 20 çekirdekli geliştirme makinesi |
+    |---|---:|---:|
+    | Temiz derleme | 2,15 s | 1,17 s |
+    | Önbellekli, değişiklik yok | 1,72 s | 0,98 s |
+    | Tek sayfa değişti | 1,70 s | 1,05 s |
+    | Ortak dosya değişti | 2,12 s | 1,32 s |
+    | `tfw dev` kaydet→yenile p95 | 1,73 s | 0,97 s |
+
+    Bulgu: önbellek sayfa derlemesini kurtarıyor ama sürenin çoğu her derlemede baştan yapılan işlerde: geliştirme makinesinde 1,0 s'lik önbellekli derlemenin 0,59 s'si arama dizini (Pagefind; sayfa ekleme kilit altında sırayla 0,45 s, dizin 0,22 s), 0,13 s'si şablonlar, 0,14 s'si önbellekten okuma. Bu yüzden FOG-2 (p95 < 300 ms) küçük sitede karşılanıyor, 1.000 sayfada karşılanmıyor; düzeltmesi Faz 9'un hız işi.
 - **Dağıtım ve operasyon:**
   - CI (GitHub Actions): `fmt`, `clippy -D warnings`, `test`, `cargo-deny`, örnek site derlemesi; Linux/macOS/Windows matrisi.
   - Uygulama (5.9, `.github/workflows/ci.yml`), dört iş:
@@ -1256,3 +1266,4 @@ Her faz kendi içinde küçük adımlara bölünür (ayrıntı: `PLAN.md`). Her 
 | 0.49 | 05.12.2026 | Faz 8 adımları yazıldı. 8.1: `tfw_typst::catch_panic` (`guard.rs`): sayfa derleme, PDF ve Open Graph görseli Typst'te ya da çeviricide çökerse (panik) o işin hatası olur (yeri ve "bildirin" ipucuyla); yakalanan panik ekrana basılmaz. `tfw dev`'in yeniden derlemesi de korunur |
 | 0.50 | 05.12.2026 | 8.2: rastgele girdi testleri (`proptest`): `tfw-typst/tests/random.rs` rastgele ve bozulmuş sayfalar (çökme yok, HTML tarayıcıda aynı ağaç, her seferinde aynı çıktı); `tfw-site/tests/random.rs` bozulmuş/rastgele `site.toml` ve frontmatter (çökme yok, çıktı klasörü dışına yazma yok). Bulunanlar: `tfw_html::repair_nesting` geçişi (yazı içindeki blok öğeler yazıyı keser, iç içe bağlantı ve denklem metnindeki bloklar yalnız içerikleriyle kalır); çeviricide 72 derinlik sınırı, aşılınca sayfanın dönüşümü durur; motorun `Route`'u kökün altında (`Route::extend(..).unnested()`), böylece Typst'in show kuralı sınırı çalışır; başlıktaki `outline` hata; tekrarlanan `id` numaraları doğrusal; `\r` `\n` olarak yazılır; sayfa iş parçacıklarına 8 MiB yığın |
 | 0.51 | 05.12.2026 | 8.3: Typst'in test takımı taraması (`scripts/typst-suite.sh`, `tests/typst_suite.rs`) ve haftalık `stability.yml` (takım + 5000 rastgele deneme); ilk taramada çökme yok. §Test'e rastgele girdi ve takım maddeleri eklendi |
+| 0.52 | 05.12.2026 | 8.4: 1.000 sayfalık hız ölçümü (`tfw-cli/tests/speed.rs`, haftalık `stability.yml` işi, sınırlar ve iş özeti); planlanan `criterion` benchmark'ı yerine bu test. İlk ölçüm ve bulgu §Test'te: FOG-2 1.000 sayfada karşılanmıyor, darboğaz her derlemede baştan kurulan arama dizini. Testin ayarları `TFW_` ile başlamaz (tfw bunları `site.toml` ayarı sayar) |
