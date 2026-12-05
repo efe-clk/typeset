@@ -5,9 +5,11 @@
 //!
 //! Timing depends on the machine, so it runs only when asked:
 //! `cargo test --release -p tfw-cli --test speed -- --ignored --nocapture`.
-//! `TFW_SPEED_PAGES` sets the number of pages (1000). With `TFW_SPEED_CHECK`
-//! set (CI), a measurement over its limit fails the test; with
-//! `GITHUB_STEP_SUMMARY` set, the results are added to the CI job's summary.
+//! `SPEED_TEST_PAGES` sets the number of pages (1000); the names do not
+//! start with `TFW_`, which tfw reads as settings of `site.toml`. With
+//! `SPEED_TEST_CHECK` set (CI), a measurement over its limit fails the test;
+//! with `GITHUB_STEP_SUMMARY` set, the results are added to the CI job's
+//! summary.
 
 // The measurements are the point.
 #![allow(clippy::print_stderr)]
@@ -136,7 +138,7 @@ fn append(file: &Path, line: &str) {
 #[test]
 #[ignore = "measures speed; run with --release -- --ignored"]
 fn speed_of_a_large_site() {
-    let count: usize = std::env::var("TFW_SPEED_PAGES")
+    let count: usize = std::env::var("SPEED_TEST_PAGES")
         .ok()
         .and_then(|n| n.parse().ok())
         .unwrap_or(1000);
@@ -211,7 +213,7 @@ fn speed_of_a_large_site() {
     if let Ok(summary) = std::env::var("GITHUB_STEP_SUMMARY") {
         append(Path::new(&summary), &format!("## Speed\n\n{table}\n"));
     }
-    if std::env::var_os("TFW_SPEED_CHECK").is_some() {
+    if std::env::var_os("SPEED_TEST_CHECK").is_some() {
         for (name, took, _) in &results {
             let (_, limit) = LIMITS.iter().find(|(n, _)| n == name).unwrap();
             assert!(

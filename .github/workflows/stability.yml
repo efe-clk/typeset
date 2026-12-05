@@ -71,4 +71,4 @@ jobs:
       - name: Measure
         run: cargo test --release --locked -p tfw-cli --test speed -- --ignored --nocapture
         env:
-          TFW_SPEED_CHECK: 1
+          SPEED_TEST_CHECK: 1
