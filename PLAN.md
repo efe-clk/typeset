@@ -108,7 +108,7 @@ Her adım bitince: `cargo build`, `cargo test`, `cargo clippy --all-targets -- -
 ## Faz 8 — Kararlılık
 
 - [x] 8.1 Çökme yalıtımı: bir sayfayı derlerken Typst'te ya da tfw'de oluşan bir çökme (panik) bütün derlemeyi ve `tfw dev`'i durdurmasın; o sayfanın hatası olsun ("lütfen bildirin" notuyla)
-- [ ] 8.2 Rastgele girdi testleri (`proptest`): rastgele Typst kaynakları (biçim, matematik, öğeler, show kuralları) ve bozulmuş örnek sayfalar; tfw çökmemeli, HTML geçerli ve her seferinde aynı olmalı. Frontmatter ve `site.toml` için de
+- [x] 8.2 Rastgele girdi testleri (`proptest`): rastgele Typst kaynakları (biçim, matematik, öğeler, show kuralları) ve bozulmuş örnek sayfalar; tfw çökmemeli, HTML geçerli ve her seferinde aynı olmalı. Frontmatter ve `site.toml` için de
 - [ ] 8.3 Typst'in kendi test dosyalarıyla tarama (0.15.1, binlerce `.typ`): hepsi tfw'den çökmeden geçmeli; isteğe bağlı test, CI'da haftada bir
 - [ ] 8.4 Hız ölçümleri: üretilmiş büyük bir site (ör. 1000 sayfa) ile ilk derleme, önbellekli derleme, tek sayfa değişince `tfw dev`; sonuçlar belgede, yavaşlama CI'da görülsün
 - [ ] 8.5 Platformlar: Windows ve macOS'ta boşluklu/Türkçe karakterli yollar, `tfw dev` dosya izleme; CI'da eksik kalan denemeler

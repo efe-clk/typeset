@@ -8,11 +8,13 @@
 mod dom;
 mod minify;
 mod name;
+mod nesting;
 mod serialize;
 mod slug;
 
 pub use dom::{Element, Node};
 pub use minify::minify;
 pub use name::{AttrName, NameError, TagName};
+pub use nesting::repair_nesting;
 pub use serialize::{escape_attr, escape_text, serialize};
 pub use slug::slug;

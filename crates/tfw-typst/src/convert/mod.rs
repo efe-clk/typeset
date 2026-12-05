@@ -34,7 +34,7 @@ use std::collections::{HashMap, HashSet};
 
 use ecow::EcoString;
 use tfw_html::Node;
-use typst_library::diag::SourceResult;
+use typst_library::diag::{SourceResult, bail};
 use typst_library::engine::Engine;
 use typst_library::foundations::{Content, ShowSet, StyleChain, Styles};
 use typst_library::introspection::{
@@ -78,12 +78,15 @@ pub(crate) fn document<const MATHML: bool>(
         last_char: None,
         assets: Vec::new(),
         anchors: HashMap::new(),
-        used_ids: HashSet::new(),
+        used_ids: HashMap::new(),
         footnotes: HashMap::new(),
         figures: 0,
         citations: 0,
         inline: false,
         mathml,
+        depth: 0,
+        too_deep: false,
+        in_outline: false,
         root: styles.to_map(),
         builtins: Vec::new(),
         bases: vec![style::TextBase::new(styles)],
@@ -110,6 +113,9 @@ enum Mode {
     Fragment,
 }
 
+/// The most bodies converted inside each other, like Typst's HTML export.
+const MAX_DEPTH: usize = 72;
+
 struct Converter<'a, 'e> {
     engine: &'a mut Engine<'e>,
     introspector: ElementIntrospectorBuilder<()>,
@@ -122,8 +128,9 @@ struct Converter<'a, 'e> {
     assets: Vec<crate::diag::Asset>,
     /// The `id` assigned to each linkable location.
     anchors: HashMap<Location, EcoString>,
-    /// All ids on the page, to keep them unique.
-    used_ids: HashSet<String>,
+    /// All ids on the page, to keep them unique, each with the next number
+    /// to try when it is wanted again.
+    used_ids: HashMap<String, usize>,
     /// Footnote numbers (by order of appearance), for their ids.
     footnotes: HashMap<Location, usize>,
     /// Figures seen so far, for ids of unlabelled figures.
@@ -135,6 +142,13 @@ struct Converter<'a, 'e> {
     inline: bool,
     /// Whether equations become MathML (else SVG).
     mathml: bool,
+    /// How many bodies are being converted inside each other.
+    depth: usize,
+    /// Whether [`MAX_DEPTH`] was reached. That error ends the conversion:
+    /// going on would hit it again and again.
+    too_deep: bool,
+    /// Whether an outline is being converted.
+    in_outline: bool,
     /// The page's outside styles: text in them needs no markup.
     root: Styles,
     /// Built-in show-set styles of the elements being converted (a heading's
@@ -160,6 +174,30 @@ impl Converter<'_, '_> {
 
     /// Realizes `body` one level deep and converts the result.
     fn children(
+        &mut self,
+        locator: Locator<'_>,
+        body: &Content,
+        styles: StyleChain<'_>,
+        mode: Mode,
+    ) -> SourceResult<Vec<Node>> {
+        // Content that contains itself (an outline in a heading lists the
+        // heading, with the outline in it, ...) must end in an error, not
+        // in a stack overflow. Typst's HTML export has the same limit.
+        if self.depth >= MAX_DEPTH {
+            self.too_deep = true;
+            bail!(
+                body.span(), "maximum HTML depth exceeded";
+                hint: "try to reduce the amount of nesting of your HTML";
+                hint: "maybe content contains itself, like an outline in a heading"
+            );
+        }
+        self.depth += 1;
+        let result = self.children_unchecked(locator, body, styles, mode);
+        self.depth -= 1;
+        result
+    }
+
+    fn children_unchecked(
         &mut self,
         locator: Locator<'_>,
         body: &Content,
@@ -225,6 +263,7 @@ impl Converter<'_, '_> {
                 }
             });
         match result {
+            Err(errors) if self.too_deep => return Err(errors),
             Ok(true) => self.label_anchor(content, out, start),
             Ok(false) => {
                 if let Err(errors) = self.fallback(locator, content, styles, out) {

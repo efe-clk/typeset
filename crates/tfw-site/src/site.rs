@@ -31,6 +31,9 @@ use crate::taxonomies::{self, Taxonomy};
 use crate::templates::{THEMES_DIR, Templates};
 use crate::{data, links, route, sitemap};
 
+/// The stack size of the threads that compile pages.
+const STACK_SIZE: usize = 8 * 1024 * 1024;
+
 /// How to load a site.
 #[derive(Debug, Clone, Default)]
 pub struct SiteOptions {
@@ -292,14 +295,16 @@ impl Site {
         rendering
     }
 
-    /// Runs `f` on a thread pool of `--jobs` threads, if limited.
+    /// Runs `f` on a thread pool of `--jobs` threads (by default one per
+    /// core). Its threads have the stack of a program's main thread: deeply
+    /// nested pages need more than a thread's usual 2 MiB.
     fn in_pool<T: Send>(&self, f: impl FnOnce() -> T + Send) -> T {
-        match self.jobs.and_then(|jobs| {
-            rayon::ThreadPoolBuilder::new()
-                .num_threads(jobs)
-                .build()
-                .ok()
-        }) {
+        match rayon::ThreadPoolBuilder::new()
+            .num_threads(self.jobs.unwrap_or(0))
+            .stack_size(STACK_SIZE)
+            .build()
+            .ok()
+        {
             Some(pool) => pool.install(f),
             None => f(),
         }

@@ -16,6 +16,10 @@
 
 ### Düzeltmeler
 
+- Kalın, eğik ya da renkli yazının içindeki liste, tablo, kod bloğu gibi bloklar geçersiz HTML üretiyordu (tarayıcı sayfayı farklı kuruyordu); artık blok yazıyı kesip araya giriyor. Başlıkta bağlantı varken içindekiler tablosu iç içe bağlantı üretiyordu.
+- Kendini içeren içerik (başlığın içinde `#outline()`, ya da başlıkları başlığın içinde listeleyen bir `query`) tfw'yi çökertiyor ya da sonsuza dek bekletiyordu; artık açık bir hata veriyor.
+- Aynı adlı çok sayıda başlığı olan sayfalar yavaş derleniyordu.
+- Metindeki satır başı karakteri (`\r`) tarayıcıda farklı okunuyordu.
 - Typst'te ya da tfw'de bir hata yüzünden bir sayfanın derlenmesi çökerse bütün derleme durmuyor; çökme o sayfanın hatası olarak, yeriyle birlikte gösteriliyor. `tfw dev` böyle bir çökmeden sonra da değişiklikleri derlemeye devam ediyor (önceden sessizce durabiliyordu).
 - `default` teması: yüksek blok denklemlerin (integral, matris) yanında gereksiz bir dikey kaydırma çubuğu çıkıyordu.
 - Kenarlıklı şekillerin (`rect`, `circle`, `polygon`…) çizgisi resmin kenarında yarı yarıya kırpılıyordu.

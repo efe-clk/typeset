@@ -312,3 +312,20 @@ fn html_elements_are_written_as_given() {
     );
     assert_eq!(html("a #html.span[b] c"), "<p>a <span>b</span> c</p>");
 }
+
+#[test]
+fn content_that_contains_itself_is_an_error() {
+    // An outline in a heading would list itself, over and over.
+    let errors = compile("= A #outline()\n\n= B #outline()")
+        .output
+        .unwrap_err();
+    assert!(
+        errors
+            .iter()
+            .all(|e| e.message == "an outline cannot contain an outline"),
+        "{errors:#?}"
+    );
+    // The same through a query: Typst's own limit ends it.
+    let source = "= A #context query(heading).map(h => h.body).join()";
+    assert_eq!(error(source), "maximum show rule depth exceeded");
+}

@@ -7,7 +7,7 @@
 
 use comemo::Track;
 use tfw_html::{AttrName, Element, Node};
-use typst_library::diag::{At, SourceResult, warning};
+use typst_library::diag::{At, SourceResult, bail, warning};
 use typst_library::foundations::{Content, Context, NativeElement, Packed, StyleChain};
 use typst_library::introspection::{Introspector, Location, QueryIntrospection, SplitLocator};
 use typst_library::model::{FigureElem, FootnoteElem, FootnoteEntry, OutlineElem, OutlineNode};
@@ -24,10 +24,15 @@ impl Converter<'_, '_> {
         }
         let base = if base.is_empty() { "section" } else { base };
         let mut id = base.to_owned();
-        let mut n = 2;
-        while !self.used_ids.insert(id.clone()) {
+        // Many ids from one base: start after the last number given.
+        let mut n = self.used_ids.get(base).copied().unwrap_or(2);
+        while self.used_ids.contains_key(&id) {
             id = format!("{base}-{n}");
             n += 1;
+        }
+        self.used_ids.insert(id.clone(), 2);
+        if id != base {
+            self.used_ids.insert(base.to_owned(), n);
         }
         self.anchors.insert(location, id.clone().into());
         id
@@ -156,6 +161,14 @@ impl Converter<'_, '_> {
         elem: &Packed<OutlineElem>,
         styles: StyleChain<'_>,
     ) -> SourceResult<Element> {
+        // An outline lists headings; one in a heading would list itself,
+        // over and over.
+        if self.in_outline {
+            bail!(
+                elem.span(), "an outline cannot contain an outline";
+                hint: "a heading or caption listed in the outline has an outline in it; move the outline out"
+            );
+        }
         let mut nav = Element::new("nav")
             .attr("class", "toc")
             .attr("role", "doc-toc");
@@ -165,7 +178,10 @@ impl Converter<'_, '_> {
             nav = nav.children(children);
         }
         let tree = elem.realize_tree(self.engine, styles)?;
-        Ok(nav.child(self.outline_list(locator, tree, styles)?))
+        self.in_outline = true;
+        let list = self.outline_list(locator, tree, styles);
+        self.in_outline = false;
+        Ok(nav.child(list?))
     }
 
     fn outline_list(

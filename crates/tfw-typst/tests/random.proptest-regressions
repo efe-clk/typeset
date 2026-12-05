@@ -1,0 +1,9 @@
+# Seeds for failure cases proptest has generated in the past. It is
+# automatically read and these particular cases re-run before any
+# novel cases are generated.
+#
+# It is recommended to check this file in to source control so that
+# everyone who runs the test benefits from these saved cases.
+cc 34f5871ef54b8f33f8c15c4225e87172461600043fb6d6a9377e22c695db9d51 # shrinks to source = "=== *$#link(\"https://example.com\")[$a$] + #box[b]$*\n#outline()\n"
+cc 281a0a757d4aeb179c80297be61507b7729076b0c4dc44813a2ab1ecbe5fefe2 # shrinks to source = "#import \"@tfw/web:0.1.0\": class, raw-html, as-svg\n\n#class(\"note\")[A *block* with a class.]\n\nText with #class(\"badge new\", inline: true)[an inline class] inside.\n\n#class(\"box\")[\n  = Heading inside\n\n  Two paragraphs.\n]\n\n#raw-html(\"iframe src=\\\"https://example.com/\\\"></iframe>\")\n\nInline #raw-html(\"<kbd>Ctrl</kbd>\", inline: true) HTML.\n\n#as-svg[Laid out *exactly*.]\n\n#as-svg(alt: \"A square\", inline: true)[#rect(width: 1em, height: 1em)] in text.\n"
+cc 5724fc6a2f3ab8a89cb4d2d03738f9ca7c11156d29d6757d8538650f56a088ac # shrinks to source = "#import \"@tfw/web:0.1.0\": page-link\n\n#metadata((\n  title: \"Sayfa bulunamadı\",\n))<frontmatter>\n\nAradığınız adreste bir sayfa yok; taşınmış olabilir. Üstteki arama kutusunu deneyin ya da #page-link(\"\\rerehber/index.typ\")[rehbere] dönün.\n\nİngilizce sayfaların 404 sayfasını tfw kendisi üretir (`[build] not_found`).\n"

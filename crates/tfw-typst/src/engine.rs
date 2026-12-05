@@ -108,7 +108,8 @@ impl<const MATHML: bool> WebDocument<MATHML> {
     /// The page: the HTML, its files and its frontmatter.
     fn into_page(self) -> Page {
         Page {
-            body: self.nodes,
+            // Block content Typst allowed inside a line of text.
+            body: tfw_html::repair_nesting(self.nodes),
             assets: self.assets,
             frontmatter: self.frontmatter,
         }
@@ -224,6 +225,10 @@ pub(crate) fn compile_impl<D: Output>(
     )?
     .content();
 
+    // A route below the root, as in Typst's HTML export: a root route never
+    // reaches a depth limit, so content that contains itself through a show
+    // rule would overflow the stack instead of ending in an error.
+    let root = Route::default();
     let mut history: Vec<D> = Vec::with_capacity(MAX_ITERS - 1);
     let document = loop {
         let introspector: &dyn Introspector =
@@ -236,7 +241,7 @@ pub(crate) fn compile_impl<D: Output>(
             introspector: Protected::new(introspector.track_with(&constraint)),
             traced,
             sink: subsink.track_mut(),
-            route: Route::default(),
+            route: Route::extend(root.track()).unnested(),
         };
 
         let document = D::create(&mut engine, &content, styles)?;

@@ -15,14 +15,16 @@ pub fn serialize(nodes: &[Node]) -> String {
     out
 }
 
-/// Escapes text content: `&`, `<` and `>`.
+/// Escapes text content: `&`, `<` and `>`. Line breaks become `\n`, as a
+/// browser would read them.
 pub fn escape_text(text: &str) -> String {
     let mut out = String::with_capacity(text.len());
     push_escaped(&mut out, text, false);
     out
 }
 
-/// Escapes a double-quoted attribute value: `&`, `<`, `>` and `"`.
+/// Escapes a double-quoted attribute value: `&`, `<`, `>` and `"`. Line
+/// breaks become `\n`.
 pub fn escape_attr(value: &str) -> String {
     let mut out = String::with_capacity(value.len());
     push_escaped(&mut out, value, true);
@@ -30,12 +32,19 @@ pub fn escape_attr(value: &str) -> String {
 }
 
 fn push_escaped(out: &mut String, text: &str, attr: bool) {
-    for c in text.chars() {
+    let mut chars = text.chars().peekable();
+    while let Some(c) = chars.next() {
         match c {
             '&' => out.push_str("&amp;"),
             '<' => out.push_str("&lt;"),
             '>' => out.push_str("&gt;"),
             '"' if attr => out.push_str("&quot;"),
+            // HTML has no way to keep a carriage return: browsers turn
+            // `\r\n` and `\r` into `\n` while reading.
+            '\r' => {
+                chars.next_if_eq(&'\n');
+                out.push('\n');
+            }
             _ => out.push(c),
         }
     }
@@ -166,6 +175,12 @@ mod tests {
     fn escapes_attribute_values() {
         let el = Element::new("a").attr("href", "/x?a=1&b=\"2\"").text("x");
         assert_eq!(ser(el), "<a href=\"/x?a=1&amp;b=&quot;2&quot;\">x</a>");
+    }
+
+    #[test]
+    fn line_breaks_are_written_as_browsers_read_them() {
+        let el = Element::new("a").attr("href", "a\rb").text("c\r\nd\n\re");
+        assert_eq!(ser(el), "<a href=\"a\nb\">c\nd\n\ne</a>");
     }
 
     #[test]
