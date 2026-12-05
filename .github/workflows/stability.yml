@@ -1,0 +1,50 @@
+# Long stability checks, once a week and on demand (PLAN 8.2, 8.3): Typst's
+# own test suite through tfw, and many more random input cases than the
+# normal test run.
+
+name: Stability
+
+on:
+  schedule:
+    # Mondays, 04:00 UTC.
+    - cron: "0 4 * * 1"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  CARGO_TERM_COLOR: always
+  # The same settings as CI, so its cache fits.
+  CARGO_BUILD_JOBS: 2
+  RUST_TEST_THREADS: 2
+  RUSTFLAGS: -D warnings
+  CARGO_PROFILE_DEV_DEBUG: 0
+  CARGO_INCREMENTAL: 0
+
+jobs:
+  stability:
+    name: Typst test suite and random inputs
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Free disk space
+        run: |
+          sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /opt/hostedtoolcache/CodeQL
+          df -h /
+
+      - name: Install the Rust toolchain
+        run: rustup show active-toolchain || rustup toolchain install
+
+      - uses: Swatinem/rust-cache@v2
+
+      # Fetches the suite of the pinned Typst version, then runs it.
+      - name: Typst test suite
+        run: scripts/typst-suite.sh
+
+      - name: Random inputs
+        run: cargo test --locked --test random
+        env:
+          PROPTEST_CASES: 5000
