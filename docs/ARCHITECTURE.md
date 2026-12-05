@@ -1243,3 +1243,4 @@ Her faz kendi içinde küçük adımlara bölünür (ayrıntı: `PLAN.md`). Her 
 | 0.41 | 04.12.2026 | 7.4: yazı biçimleri taşınıyor (KR-5 değişikliği): `<b>`, `<i>`, `<span style lang>`; yerleşik show-set stilleri (başlık boyutu vb.) çıkarılıyor. Tek renk açık ve koyu şemada birden AA karşıtlığı veremez; belgelendi |
 | 0.42 | 04.12.2026 | 7.5a: hizalama: paragraf, başlık ve hücrelerde `text-align` (dikey hizalama ve Typst'in yerleşik hizaları taşınmaz) |
 | 0.43 | 04.12.2026 | 7.5b: `block`/`box`/`pad` görünüşü `style` ile, `stack` flexbox, `place` akışta; ikisi de artık SVG değil |
+| 0.44 | 05.12.2026 | 7.5c: blok SVG'lerin çerçevesi şekillerin kenarlığını içine alacak kadar büyür; satır içi SVG'ler Typst gibi taşar |

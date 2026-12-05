@@ -13,6 +13,7 @@
 
 ### Düzeltmeler
 
+- Kenarlıklı şekillerin (`rect`, `circle`, `polygon`…) çizgisi resmin kenarında yarı yarıya kırpılıyordu.
 - `#hide[...]` ve `#pdf.attach(...)` bulundukları paragrafı ikiye bölüyordu.
 - `#pdf.artifact[...]` uyarıyla resme (SVG) dönüşüyordu; artık normal metin, ekran okuyuculardan gizli.
 - Yalnızca boşluk içeren satırlar (`#h(1em)` gibi) boş bir paragraf bırakıyordu.

@@ -1,12 +1,13 @@
 ---
 source: crates/tfw-typst/tests/elements.rs
+assertion_line: 17
 expression: render(path)
 input_file: crates/tfw-typst/tests/elements/reference.typ
 ---
 <h2 id="intro"><span class="heading-number">1.</span> Introduction</h2>
 <p>See <a href="#intro">Section 1</a> and <a href="#fig">Figure 1</a> and the <a href="#fig">figure link</a>.</p>
 <figure id="fig">
-<div class="frame"><svg style="overflow: visible; width: 4.090909091em; height: 2.727272727em;" viewBox="0 0 45 30" width="45pt" height="30pt" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="1" stroke-linecap="butt" stroke-linejoin="miter" stroke-miterlimit="4" d="M 0 0v 30h 45v -30Z "></path></svg></div>
+<div class="frame"><svg style="overflow: visible; width: 4.181818182em; height: 2.818181818em;" viewBox="0 0 46 31" width="46pt" height="31pt" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="1" stroke-linecap="butt" stroke-linejoin="miter" stroke-miterlimit="4" transform="translate(0.5 0.5)" d="M 0 0v 30h 45v -30Z "></path></svg></div>
 <figcaption>Figure 1: A shape</figcaption>
 </figure>
 <h2 id="duplicate"><span class="heading-number">2.</span> Duplicate</h2>

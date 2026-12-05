@@ -15,8 +15,8 @@ use typst_library::introspection::{
 };
 use typst_library::layout::{
     Abs, Axes, ColbreakElem, Frame, FrameItem, LayoutElem, Length, MoveElem, PageElem,
-    PagebreakElem, Paper, PlaceElem, Region, Rel, RepeatElem, RotateElem, ScaleElem, Size,
-    SkewElem, StackElem,
+    PagebreakElem, Paper, PlaceElem, Point, Rect, Region, Rel, RepeatElem, RotateElem, ScaleElem,
+    Size, SkewElem, StackElem, Transform,
 };
 use typst_library::math::EquationElem;
 use typst_library::model::LateLinkResolver;
@@ -48,7 +48,7 @@ impl Converter<'_, '_> {
     ) -> SourceResult<Option<Element>> {
         let span = content.span();
         let paged = TargetElem::target.set(Target::Paged).wrap();
-        let frame = (self.engine.library.routines.layout_frame)(
+        let mut frame = (self.engine.library.routines.layout_frame)(
             self.engine,
             content,
             locator.next(&span),
@@ -67,6 +67,11 @@ impl Converter<'_, '_> {
         self.discover_frame(&frame);
         if !is_visible(&frame) {
             return Ok(None);
+        }
+        // Inline SVGs let strokes overflow like Typst does; a block SVG sits
+        // in a scrolling box (`.frame`, `div.math`) that would cut them off.
+        if !inline {
+            include_strokes(&mut frame);
         }
 
         let text_size = styles.resolve(TextElem::size);
@@ -253,6 +258,53 @@ fn text_width(styles: StyleChain<'_>) -> Abs {
         .resolve(styles)
         .relative_to(size);
     (size.x - margin.left - margin.right).max(Abs::zero())
+}
+
+/// Grows `frame` to hold the strokes of its shapes. Typst sizes a shape's
+/// frame to its outline, so half of a border lies outside the SVG. The
+/// content keeps its place relative to the baseline.
+fn include_strokes(frame: &mut Frame) {
+    let mut bounds = Rect::from_pos_size(Point::zero(), frame.size());
+    stroke_bounds(frame, Transform::identity(), &mut bounds);
+    let offset = Point::zero() - bounds.min;
+    let size = bounds.size();
+    if offset.is_zero() && size == frame.size() {
+        return;
+    }
+    let baseline = frame.baseline();
+    frame.set_baseline(baseline);
+    frame.translate(offset);
+    frame.set_size(size);
+}
+
+/// Widens `bounds` by the stroke-inclusive bounding box of every shape in
+/// `frame`, placed by `ts`.
+fn stroke_bounds(frame: &Frame, ts: Transform, bounds: &mut Rect) {
+    for (pos, item) in frame.items() {
+        let ts = ts.pre_concat(Transform::translate(pos.x, pos.y));
+        match item {
+            FrameItem::Group(group) => {
+                stroke_bounds(&group.frame, ts.pre_concat(group.transform), bounds)
+            }
+            FrameItem::Shape(shape, _) if shape.stroke.is_some() => {
+                let bbox = shape.bbox(true);
+                let corners = [
+                    bbox.min,
+                    Point::new(bbox.max.x, bbox.min.y),
+                    Point::new(bbox.min.x, bbox.max.y),
+                    bbox.max,
+                ];
+                for corner in corners {
+                    let point = corner.transform(ts);
+                    if point.x.is_finite() && point.y.is_finite() {
+                        bounds.min = bounds.min.min(point);
+                        bounds.max = bounds.max.max(point);
+                    }
+                }
+            }
+            _ => {}
+        }
+    }
 }
 
 /// Whether a frame contains anything visible, as opposed to only

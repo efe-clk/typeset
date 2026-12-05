@@ -1,5 +1,6 @@
 ---
 source: crates/tfw-typst/tests/elements.rs
+assertion_line: 17
 expression: render(path)
 input_file: crates/tfw-typst/tests/elements/align.typ
 ---
@@ -8,7 +9,7 @@ input_file: crates/tfw-typst/tests/elements/align.typ
 <p style="text-align: center">Centered paragraph.</p>
 <p>Vertical alignment only: no style.</p>
 <figure id="figure-1">
-<div class="frame"><svg style="overflow: visible; width: 1em; height: 2.727272727em;" viewBox="0 0 11 30" width="11pt" height="30pt" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="1" stroke-linecap="butt" stroke-linejoin="miter" stroke-miterlimit="4" d="M 0 0v 30h 11v -30Z "></path></svg></div>
+<div class="frame"><svg style="overflow: visible; width: 1.090909091em; height: 2.818181818em;" viewBox="0 0 12 31" width="12pt" height="31pt" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="1" stroke-linecap="butt" stroke-linejoin="miter" stroke-miterlimit="4" transform="translate(0.5 0.5)" d="M 0 0v 30h 11v -30Z "></path></svg></div>
 <figcaption>Figure 1: Figures are centered by Typst: the theme’s job.</figcaption>
 </figure>
 <table>
