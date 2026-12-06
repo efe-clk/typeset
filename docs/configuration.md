@@ -104,13 +104,14 @@ Sayfaları gruplayan sınıflandırmalar. Bu bölüm hiç yazılmazsa `tags` ve 
 
 ```toml
 [taxonomies]
-tags = { feed = true, paginate = 20 }
-series = {}
+tags = { feed = true, paginate = 20, title = "Etiketler" }
+series = { title = { tr = "Seriler", en = "Series" } }
 ```
 
 - Her taksonominin adı frontmatter'daki alanın adıdır: `series = {}` → `series: "Temeller"`.
 - `feed = true`: her terimin kendi beslemesi olur (`/tags/typst/atom.xml`).
 - `paginate = N`: terim sayfaları N'er yazıyla bölünür.
+- `title`: sayfalarda görünen adı (`/tags/` sayfasının başlığı, gezinti yolu, dil bağlantıları). Tek bir metin her dilde geçerlidir; `{ tr = "…", en = "…" }` her dile ayrı ad verir, yazılmayan dilde taksonominin adı (`tags`) kalır. Yazılmazsa taksonominin adı görünür.
 - Sayfalar: `/<taksonomi>/` (bütün terimler), `/<taksonomi>/<terim>/`.
 
 ## `[build]`

@@ -2,6 +2,12 @@
 
 `tfw`'nin her sürümünde neyin değiştiği. Sürümler [SemVer](https://semver.org/lang/tr/) ile numaralanır; 1.0'a kadar küçük sürümler (0.2, 0.3…) kırıcı olabilir, öyleyse geçiş notu buradadır.
 
+## Yayınlanmadı
+
+### Özellikler
+
+- Taksonomilere başlık: `site.toml`'da `tags = { title = "Etiketler" }` ya da dil başına `title = { tr = "Etiketler", en = "Tags" }`. `/tags/` sayfasının başlığı, gezinti yolu ve dil bağlantıları bunu gösterir (önceden hep `tags` yazıyordu); şablonlarda `taxonomy.title`.
+
 ## 0.3.1 - 2026-12-06
 
 ### Düzeltmeler

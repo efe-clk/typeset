@@ -90,7 +90,7 @@ Böylece `tfw`'ye eklenen yeni SEO özellikleri temanıza kendiliğinden gelir.
 | `lang` | Sayfanın dili |
 | `home` | Sayfanın dilindeki ana sayfanın adresi (`/en/`); o dilin ana sayfası yoksa `/` |
 | `collections` | Sayfanın dilindeki koleksiyonların sıralı sayfaları: `{% for p in collections.yazilar %}` |
-| `taxonomies` | Taksonomiler: `taxonomies.tags.terms` (`name`, `slug`, `url`, `count`) |
+| `taxonomies` | Taksonomiler: `taxonomies.tags.title` (sayfanın dilinde, `site.toml`'daki `title`, yoksa `tags`), `taxonomies.tags.terms` (`name`, `slug`, `url`, `count`) |
 | `feeds` | Bu sayfayla ilgili beslemeler: `title`, `type`, `format`, `url` |
 | `collection` | Liste sayfasında: `name`, `title`, `url`, `pages` |
 | `paginator` | Sayfalanmış listede: `number`, `total`, `pages` (bu sayfadakiler), `previous`, `next`, `urls` |

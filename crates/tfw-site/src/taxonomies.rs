@@ -40,6 +40,14 @@ pub struct Term {
     pub pages: Vec<usize>,
 }
 
+impl Taxonomy {
+    /// Its name for people: `title` from `site.toml` in its language, else
+    /// its name.
+    pub fn title(&self) -> &str {
+        self.config.title(&self.name, &self.lang)
+    }
+}
+
 impl Term {
     /// How many term pages there are (at least one).
     pub fn page_count(&self, taxonomy: &Taxonomy) -> usize {

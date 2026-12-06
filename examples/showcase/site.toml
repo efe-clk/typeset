@@ -36,9 +36,9 @@ menu.footer = [
 ]
 
 [taxonomies]
-tags = { feed = true, paginate = 5 }
-categories = {}
-series = { paginate = 10 }
+tags = { feed = true, paginate = 5, title = { tr = "Etiketler", en = "Tags" } }
+categories = { title = { tr = "Kategoriler", en = "Categories" } }
+series = { paginate = 10, title = { tr = "Seriler", en = "Series" } }
 
 [build]
 minify = true

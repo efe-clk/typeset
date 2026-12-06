@@ -127,6 +127,28 @@ pub struct Taxonomy {
     pub feed: bool,
     /// Pages per term page; no pagination if missing.
     pub paginate: Option<usize>,
+    /// The name shown for it; its name (`tags`) if missing.
+    pub title: Option<TaxonomyTitle>,
+}
+
+/// A taxonomy's `title`: one for every language, or one per language.
+#[derive(Debug, Clone, PartialEq, Eq, Deserialize)]
+#[serde(untagged)]
+pub enum TaxonomyTitle {
+    All(String),
+    ByLang(BTreeMap<String, String>),
+}
+
+impl Taxonomy {
+    /// The title of taxonomy `name` in `lang`: its `title` for that
+    /// language, else `name`.
+    pub fn title<'a>(&'a self, name: &'a str, lang: &str) -> &'a str {
+        match &self.title {
+            Some(TaxonomyTitle::All(title)) => title,
+            Some(TaxonomyTitle::ByLang(titles)) => titles.get(lang).map_or(name, String::as_str),
+            None => name,
+        }
+    }
 }
 
 /// Build switches, `[build]`.
@@ -624,6 +646,27 @@ fn validate(raw: Raw, profile: String) -> Result<Config, String> {
         }
         if taxonomy.paginate == Some(0) {
             return Err(format!("taxonomy `{name}`: `paginate` must be at least 1"));
+        }
+        let titles: Vec<(Option<&String>, &String)> = match &taxonomy.title {
+            Some(TaxonomyTitle::All(title)) => vec![(None, title)],
+            Some(TaxonomyTitle::ByLang(titles)) => {
+                titles.iter().map(|(l, t)| (Some(l), t)).collect()
+            }
+            None => Vec::new(),
+        };
+        for (lang, title) in titles {
+            if let Some(lang) = lang
+                && !languages.contains(lang)
+            {
+                return Err(format!(
+                    "taxonomy `{name}`: `title` has `{lang}`, which is not in `languages`"
+                ));
+            }
+            if title.trim().is_empty() {
+                return Err(format!(
+                    "taxonomy `{name}`: `title` must not be empty; leave it out instead"
+                ));
+            }
         }
     }
 

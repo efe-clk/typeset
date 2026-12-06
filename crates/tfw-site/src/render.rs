@@ -204,7 +204,7 @@ pub(crate) fn render(
         names.entry(collection.url.clone()).or_insert(name);
     }
     for taxonomy in &compilation.taxonomies {
-        names.insert(taxonomy.url.clone(), taxonomy.name.clone());
+        names.insert(taxonomy.url.clone(), taxonomy.title().to_owned());
         for term in &taxonomy.terms {
             names.insert(term.url.clone(), term.name.clone());
         }
@@ -429,7 +429,7 @@ fn render_job(
             t.lang.clone(),
             t.url.clone(),
             TAXONOMY_TEMPLATE,
-            Some(t.name.clone()),
+            Some(t.title().to_owned()),
         ),
         Kind::Term(t, term) => (
             taxonomy_path(t),
@@ -769,7 +769,7 @@ fn generated_translations(
         add(format!("collection:{}", c.name), &c.lang, &c.url, title);
     }
     for t in &compilation.taxonomies {
-        add(format!("taxonomy:{}", t.name), &t.lang, &t.url, &t.name);
+        add(format!("taxonomy:{}", t.name), &t.lang, &t.url, t.title());
         for term in &t.terms {
             let key = format!("term:{}/{}", t.name, term.slug);
             add(key, &t.lang, &term.url, &term.name);
@@ -869,6 +869,7 @@ fn taxonomy_json(taxonomy: &Taxonomy, config: &Config) -> Json {
     let base = data::base_path(config);
     json!({
         "name": taxonomy.name,
+        "title": taxonomy.title(),
         "lang": taxonomy.lang,
         "url": format!("{base}{}", taxonomy.url),
         "terms": taxonomy.terms.iter().map(|term| json!({

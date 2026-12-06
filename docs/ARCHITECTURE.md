@@ -1327,3 +1327,4 @@ Her faz kendi içinde küçük adımlara bölünür (ayrıntı: `PLAN.md`). Her 
 | 0.62 | 06.12.2026 | 9.8: Sayfaya özel betikler (§7.4): `@tfw/web`'de `script()` ve `data()`, frontmatter'da `scripts`, betiklerde `import { data } from "tfw"` |
 | 0.63 | 06.12.2026 | 9.9: Betiklerde SRI (`[scripts] integrity`), yoldan bağımsız aynı çıktı, derlenen betikler `.tfw/cache/scripts/`'te (§7.4) |
 | 0.64 | 06.12.2026 | 9.10: `docs/scripts.md`, showcase betikleri, tekrarlanan betik/parça etiketlerinin atılması, gerçek tarayıcıda CSP ile test (§7.4) |
+| 0.65 | 06.12.2026 | 10.1: Taksonomi başlığı (`[taxonomies] <ad> = { title = … }`, tek metin ya da dil başına); liste sayfası, gezinti yolu, dil bağlantıları ve şablonlardaki `taxonomy.title` bunu kullanır |

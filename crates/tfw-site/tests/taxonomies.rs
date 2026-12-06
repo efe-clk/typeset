@@ -275,3 +275,52 @@ fn problems() {
         ]
     );
 }
+
+#[test]
+fn taxonomies_have_titles() {
+    let dir = site(
+        "default_lang = \"tr\"\nlanguages = [\"tr\", \"en\"]\n\
+         [taxonomies]\ntags = { title = { tr = \"Etiketler\", en = \"Tags\" } }\n\
+         categories = { title = \"Kategoriler\" }\nseries = {}",
+        &[
+            (
+                "content/a.typ",
+                "#metadata((title: \"A\", tags: \"x\", categories: \"y\", series: \"z\"))<frontmatter>",
+            ),
+            ("content/en/a.typ", &post("A-en", 1, "\"News\"")),
+            (
+                "templates/taxonomy.html",
+                "{{ page.title }}|{{ taxonomy.title }}|{{ taxonomies.tags.title }}",
+            ),
+        ],
+    );
+    let (_, rendering) = build(dir.path());
+    assert!(rendering.errors.is_empty(), "{:#?}", rendering.errors);
+    assert_eq!(html(&rendering, "/tags/"), "Etiketler|Etiketler|Etiketler");
+    assert_eq!(html(&rendering, "/en/tags/"), "Tags|Tags|Tags");
+    assert_eq!(
+        html(&rendering, "/categories/"),
+        "Kategoriler|Kategoriler|Etiketler"
+    );
+    // No title: its name.
+    assert_eq!(html(&rendering, "/series/"), "series|series|Etiketler");
+}
+
+#[test]
+fn wrong_taxonomy_titles_are_errors() {
+    for (config, message) in [
+        (
+            "[taxonomies]\ntags = { title = { de = \"Schlagwörter\" } }",
+            "taxonomy `tags`: `title` has `de`, which is not in `languages`",
+        ),
+        (
+            "[taxonomies]\ntags = { title = \" \" }",
+            "taxonomy `tags`: `title` must not be empty; leave it out instead",
+        ),
+    ] {
+        let dir = site(config, &[]);
+        let options = SiteOptions::default();
+        let err = Site::load(dir.path(), &options).err().expect("an error");
+        assert!(err.to_string().contains(message), "{err}");
+    }
+}
