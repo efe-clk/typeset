@@ -66,6 +66,11 @@ pub struct Options {
     /// Put source maps into the scripts (for `tfw dev`): browsers show the
     /// TypeScript line.
     pub scripts_source_maps: bool,
+    /// Compute [`Assets::integrity`] for the scripts (SRI).
+    pub scripts_integrity: bool,
+    /// Where compiled scripts are kept between runs, relative to the site
+    /// root (`.tfw/cache/scripts`); none keeps them only in memory.
+    pub scripts_cache: Option<PathBuf>,
 }
 
 /// What TypeScript's type errors are. Mistakes it cannot compile past
@@ -103,6 +108,10 @@ pub struct Assets {
     /// Problems that did not stop anything: type errors in
     /// [`TypeCheck::Warnings`].
     pub warnings: Vec<AssetError>,
+    /// With [`Options::scripts_integrity`], the `integrity` attribute
+    /// (`sha384-…`) of each published script and part, by its path in the
+    /// output (`assets/js/main.3f9a1c2b7d.js`).
+    pub integrity: BTreeMap<String, String>,
 }
 
 impl Assets {
@@ -250,6 +259,10 @@ pub fn process(root: &Path, dirs: &[PathBuf], options: &Options) -> (Assets, Vec
             env: &options.scripts_env,
             type_check: options.type_check,
             source_maps: options.scripts_source_maps,
+            cache: options
+                .scripts_cache
+                .as_ref()
+                .map(|dir| std::path::absolute(root.join(dir)).unwrap_or_else(|_| root.join(dir))),
         };
         let (compiled, mut problems) =
             scripts::compile(&settings, &typescript, || typescript::tsc(options.online));
@@ -277,8 +290,35 @@ pub fn process(root: &Path, dirs: &[PathBuf], options: &Options) -> (Assets, Vec
                 data: data.into(),
             });
         }
+        if options.scripts_integrity {
+            let scripts = assets
+                .files
+                .iter()
+                .filter(|(logical, _)| scripts::is_entry(logical))
+                .map(|(_, file)| file)
+                .chain(
+                    assets
+                        .parts
+                        .iter()
+                        .filter(|part| part.path.ends_with(".js")),
+                );
+            assets.integrity = scripts
+                .map(|file| (file.path.clone(), integrity(&file.data)))
+                .collect();
+        }
     }
     (assets, errors)
+}
+
+/// The value of an `integrity` attribute for `data`: its SHA-384, as
+/// browsers check it (Subresource Integrity).
+fn integrity(data: &[u8]) -> String {
+    use base64::Engine;
+    use sha2::{Digest, Sha384};
+    format!(
+        "sha384-{}",
+        base64::engine::general_purpose::STANDARD.encode(Sha384::digest(data))
+    )
 }
 
 /// The browsers the CSS is made for: those of the last two years (V-3).

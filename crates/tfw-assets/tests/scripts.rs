@@ -736,3 +736,213 @@ fn unchanged_scripts_are_not_compiled_again() {
     assert!(again(true).1);
     assert!(!again(true).1);
 }
+
+/// `scripts_integrity`: the SRI value of every published script and part.
+#[test]
+fn integrity_of_scripts_and_parts() {
+    use base64::Engine;
+    use sha2::{Digest, Sha384};
+    let dir = tempfile::tempdir_in(env!("CARGO_TARGET_TMPDIR")).unwrap();
+    let root = dir.path();
+    write(
+        root,
+        &[
+            (
+                "assets/js/a.ts",
+                "import { s } from \"./_s.ts\";\nconsole.log(\"a\", s);\n",
+            ),
+            (
+                "assets/js/b.ts",
+                "import { s } from \"./_s.ts\";\nconsole.log(\"b\", s);\n",
+            ),
+            ("assets/js/_s.ts", "export const s: string = \"shared\";\n"),
+            ("assets/css/style.css", "p { color: red }"),
+        ],
+    );
+    let (assets, errors) = run_with(
+        root,
+        Options {
+            scripts_integrity: true,
+            ..Options::default()
+        },
+    );
+    assert!(errors.is_empty(), "{errors:#?}");
+    let expected = |data: &[u8]| {
+        format!(
+            "sha384-{}",
+            base64::engine::general_purpose::STANDARD.encode(Sha384::digest(data))
+        )
+    };
+    let scripts: Vec<&tfw_assets::Published> = ["js/a.ts", "js/b.ts"]
+        .iter()
+        .map(|logical| &assets.files[*logical])
+        .chain(&assets.parts)
+        .collect();
+    assert_eq!(scripts.len(), 3, "two entries and their shared part");
+    for file in scripts {
+        assert_eq!(
+            assets.integrity[&file.path],
+            expected(&file.data),
+            "{}",
+            file.path
+        );
+    }
+    // Only scripts.
+    assert_eq!(assets.integrity.len(), 3);
+
+    let (assets, _) = run(root, false);
+    assert!(assets.integrity.is_empty());
+}
+
+/// The same sources give the same files, byte for byte, wherever the site
+/// is and however often it is built: parts, workers, JSON, WebAssembly,
+/// npm packages and their licenses.
+#[test]
+fn the_same_sources_give_the_same_files() {
+    let files: &[(&str, &str)] = &[
+        (
+            "assets/js/main.ts",
+            "import { shared } from \"./_shared.ts\";\n\
+             import settings from \"./_settings.json\";\n\
+             import { id } from \"pkg\";\n\
+             const worker = new Worker(new URL(\"./_worker.ts\", import.meta.url), { type: \"module\" });\n\
+             const wasm = new URL(\"../wasm/add.wasm\", import.meta.url);\n\
+             document.title = shared() + settings.name + worker + wasm + id;\n\
+             document.onclick = async () => (await import(\"./_heavy.ts\")).heavy();\n",
+        ),
+        (
+            "assets/js/other.ts",
+            "import { shared } from \"./_shared\";\nconsole.log(shared());\n",
+        ),
+        (
+            "assets/js/_shared.ts",
+            "export function shared(): string { return \"used by both\"; }\n",
+        ),
+        (
+            "assets/js/_heavy.ts",
+            "export function heavy(): string { return \"loaded on click\"; }\n",
+        ),
+        (
+            "assets/js/_worker.ts",
+            "postMessage(\"from the worker\");\n",
+        ),
+        ("assets/js/_settings.json", "{ \"name\": \"from json\" }\n"),
+        ("assets/wasm/add.wasm", "\0asm\u{1}\0\0\0"),
+        (
+            "node_modules/pkg/package.json",
+            "{ \"name\": \"pkg\", \"version\": \"1.0.0\", \"license\": \"MIT\", \"main\": \"index.js\", \"types\": \"index.d.ts\" }",
+        ),
+        (
+            "node_modules/pkg/index.js",
+            "export const id = \"pkg@1.0.0\";\n",
+        ),
+        (
+            "node_modules/pkg/index.d.ts",
+            "export declare const id: string;\n",
+        ),
+        ("node_modules/pkg/LICENSE", "MIT License, pkg\n"),
+    ];
+    let build = |root: &Path| {
+        write(root, files);
+        let (assets, errors) = run(root, true);
+        assert!(errors.is_empty(), "{errors:#?}");
+        let mut out: Vec<(String, Vec<u8>)> = assets
+            .files
+            .values()
+            .chain(&assets.parts)
+            .map(|file| (file.path.clone(), file.data.to_vec()))
+            .collect();
+        out.sort();
+        out
+    };
+    let one = tempfile::tempdir_in(env!("CARGO_TARGET_TMPDIR")).unwrap();
+    let two = tempfile::tempdir_in(env!("CARGO_TARGET_TMPDIR")).unwrap();
+    let first = build(one.path());
+    assert!(
+        first
+            .iter()
+            .any(|(path, _)| path == "scripts-licenses.txt"
+                || path.ends_with("scripts-licenses.txt"))
+    );
+    assert_eq!(first, build(&two.path().join("elsewhere")));
+    // Again in the same place, from scratch.
+    fs::remove_dir_all(one.path().join(".tfw")).unwrap();
+    assert_eq!(first, build(one.path()));
+}
+
+/// Compiled scripts are kept in `scripts_cache` between runs: another run
+/// (here: another working folder, as after a restart) takes them from
+/// there; only the latest result is kept.
+#[test]
+fn compiled_scripts_are_kept_on_disk() {
+    let dir = tempfile::tempdir_in(env!("CARGO_TARGET_TMPDIR")).unwrap();
+    let root = dir.path();
+    write(
+        root,
+        &[
+            (
+                "assets/js/main.ts",
+                "import { s } from \"./_s.ts\";\nconsole.log(s);\n",
+            ),
+            (
+                "assets/js/other.ts",
+                "import { s } from \"./_s.ts\";\nconsole.log(s, 2);\n",
+            ),
+            ("assets/js/_s.ts", "export const s: string = \"kept\";\n"),
+        ],
+    );
+    let run_in = |work: &str| {
+        let (assets, errors) = process(
+            root,
+            &[PathBuf::from("assets")],
+            &Options {
+                scripts_dir: PathBuf::from(work),
+                scripts_cache: Some(PathBuf::from(".tfw/cache/scripts")),
+                online: true,
+                ..Options::default()
+            },
+        );
+        assert!(errors.is_empty(), "{errors:#?}");
+        let mut files: Vec<(String, Vec<u8>)> = assets
+            .files
+            .values()
+            .chain(&assets.parts)
+            .map(|file| (file.path.clone(), file.data.to_vec()))
+            .collect();
+        files.sort();
+        (files, assets.preload)
+    };
+    let first = run_in(".tfw/one");
+    assert!(root.join(".tfw/one/out").is_dir());
+    let cached = || {
+        fs::read_dir(root.join(".tfw/cache/scripts"))
+            .unwrap()
+            .count()
+    };
+    assert_eq!(cached(), 1);
+
+    // From the disk: nothing compiled, the same result; editors still get
+    // the types.
+    assert_eq!(run_in(".tfw/two"), first);
+    assert!(!root.join(".tfw/two/out").exists());
+    assert!(root.join(".tfw/two/env.d.ts").is_file());
+
+    // A damaged file is compiled again.
+    let file = fs::read_dir(root.join(".tfw/cache/scripts"))
+        .unwrap()
+        .next()
+        .unwrap()
+        .unwrap()
+        .path();
+    fs::write(&file, "{").unwrap();
+    assert_eq!(run_in(".tfw/three"), first);
+    assert!(root.join(".tfw/three/out").is_dir());
+
+    // Other inputs replace the kept result.
+    write(
+        root,
+        &[("assets/js/_s.ts", "export const s: string = \"new\";\n")],
+    );
+    assert_ne!(run_in(".tfw/four"), first);
+    assert_eq!(cached(), 1);
+}

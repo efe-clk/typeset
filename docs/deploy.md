@@ -51,7 +51,7 @@ Depodaki başka bir site: `docker build --build-arg SITE=yol/site -t sitem .`. B
   - sayfalar, beslemeler ve metin dosyaları her ziyarette denetlenir (yeni yazı hemen görünür);
   - görseller bir gün saklanır.
 - **Güvenlik başlıkları:**
-  - `Content-Security-Policy`: yalnızca sitenin kendi dosyaları yüklenir; satır içi betik çalışmaz. Matematik SVG'leri için yalnızca `style` özniteliklerine izin verilir. Tek istisna Cloudflare Web Analytics'tir: alan adında açıksa Cloudflare sayfalara onun betiğini ekler.
+  - `Content-Security-Policy`: yalnızca sitenin kendi dosyaları yüklenir; satır içi betik çalışmaz. tfw'nin derlediği TypeScript betikleri, worker'ları ve WebAssembly'leri bununla çalışır. Matematik SVG'leri için yalnızca `style` özniteliklerine izin verilir. Tek istisna Cloudflare Web Analytics'tir: alan adında açıksa Cloudflare sayfalara onun betiğini ekler.
   - `X-Content-Type-Options`, `Referrer-Policy`, `Permissions-Policy` ve `Strict-Transport-Security`.
 - **Arama:** Arama WebAssembly ile çalıştığı için CSP'de `'wasm-unsafe-eval'` vardır. Arama indeksinin parçaları (`/pagefind/…pf_fragment`) adlarında içerik özeti taşıdığı için bir yıl saklanır; Pagefind'ın kendi dosyaları her ziyarette denetlenir.
 - **Yönlendirmeler:** `_redirects.caddy`'deki eski adresleri gerçek 301 yönlendirmesiyle yeni adrese gönderir. Dockerfile bu dosyayı yayın klasöründen çıkarır.

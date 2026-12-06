@@ -19,7 +19,7 @@ use crate::feeds::{self, FeedSource};
 use crate::seo::{self, LinkedData, PageSeo};
 use crate::site::{self, Compilation, CompiledPage, SiteAsset, slash_path};
 use crate::taxonomies::{Taxonomy, Term};
-use crate::templates::{self, ASSETS_VAR, PRELOAD_VAR, Templates};
+use crate::templates::{self, ASSETS_VAR, INTEGRITY_VAR, PRELOAD_VAR, Templates};
 use crate::translations::Translation;
 use crate::{aliases, data, route};
 
@@ -117,6 +117,8 @@ struct Shared {
     assets: Value,
     /// Logical script path → URLs of the parts it imports, for `script()`.
     preload: Value,
+    /// Script URL → `integrity` value, for `script()`.
+    integrity: Value,
     /// `feeds`: per language the collections' feeds, per term URL the
     /// term's.
     collection_feeds: HashMap<String, Vec<Json>>,
@@ -273,6 +275,14 @@ pub(crate) fn render(
                     )
                 })
                 .collect::<BTreeMap<String, Vec<String>>>(),
+        ),
+        integrity: Value::from(
+            compilation
+                .processed_assets
+                .integrity
+                .iter()
+                .map(|(path, value)| (format!("{}/{path}", data::base_path(config)), value.clone()))
+                .collect::<BTreeMap<String, String>>(),
         ),
         collection_feeds,
         term_feeds,
@@ -665,6 +675,7 @@ fn render_job(
         ("lang", Value::from(lang)),
         (ASSETS_VAR, shared.assets.clone()),
         (PRELOAD_VAR, shared.preload.clone()),
+        (INTEGRITY_VAR, shared.integrity.clone()),
     ]);
 
     // A paginated list: (URL of its first page, all items, per page).

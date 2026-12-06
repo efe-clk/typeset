@@ -125,7 +125,7 @@ Temalar ve siteler `assets/` içine `.ts` koyar; tfw bunları CSS gibi kendisi i
 - [x] 9.6 Tür denetimi: `tfw check` TypeScript'in kendi denetleyicisini sitenin `tsconfig.json`'uyla çalıştırır; hatalar tfw'nin biçiminde, `--strict`'te derlemeyi durdurur; `[scripts] typecheck = "auto" | "always" | "off"`. tfw'nin sağladıkları için tür tanımları (`import.meta.env`, sayfa verisi); `tfw new` başlangıç `tsconfig.json`'u yazar; Docker imajında denetleyici hazır
 - [x] 9.7 `tfw dev`: yalnızca değişen betikler yeniden derlenir; geliştirmede kaynak haritaları (tarayıcıda hata `.ts` dosyasının satırını gösterir); betik değişince sayfa yenilenir; derleme hatası tarayıcıdaki hata ekranında
 - [x] 9.8 Sayfaya özel betikler: `@tfw/web`'de `script("js/grafik.ts")` yalnızca o sayfaya ekler (frontmatter'da `scripts` da olur); Typst'ten betiğe veri: `data(...)` sayfaya `<script type="application/json">` olarak yazar, betik onu okur (CSP'ye uygun, çalıştırılan satır içi betik yok)
-- [ ] 9.9 Güvenlik ve tekrarlanabilirlik: CSP ile uyum (yalnızca `'self'`, satır içi betik yok); isteğe bağlı `integrity` (SRI) öznitelikleri; aynı girdi her derlemede aynı dosyayı verir; derlenen betikler `.tfw/cache/`'te saklanır
+- [x] 9.9 Güvenlik ve tekrarlanabilirlik: CSP ile uyum (yalnızca `'self'`, satır içi betik yok); isteğe bağlı `integrity` (SRI) öznitelikleri; aynı girdi her derlemede aynı dosyayı verir; derlenen betikler `.tfw/cache/`'te saklanır
 - [ ] 9.10 Belgeler (`docs/scripts.md`), showcase'te örnekler, anlık görüntü ve uçtan uca testler (betiğin gerçek tarayıcıda çalıştığı da denenir), `licenses/THIRD-PARTY.md`; deneme sitesine TypeScript ile koyu/açık tema düğmesi ve kod kopyalama düğmesi; yeni sürüm (yayınlamadan önce sorulur)
 
 ## Faz 10 — Gerçek site ve hız

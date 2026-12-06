@@ -252,6 +252,9 @@ pub struct Scripts {
     /// When TypeScript's type errors stop the build.
     #[serde(default)]
     pub typecheck: Typecheck,
+    /// `integrity` attributes on the scripts (Subresource Integrity).
+    #[serde(default)]
+    pub integrity: bool,
 }
 
 /// `[scripts] typecheck`: when TypeScript's type errors stop the build.

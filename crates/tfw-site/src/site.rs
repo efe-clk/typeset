@@ -918,6 +918,10 @@ impl Site {
                 _ => tfw_assets::TypeCheck::Errors,
             },
             scripts_source_maps: self.dev,
+            scripts_integrity: scripts.integrity,
+            scripts_cache: self
+                .use_cache
+                .then(|| Path::new(crate::cache::CACHE_DIR).join("scripts")),
         };
         let (mut assets, errors) = tfw_assets::process(&self.root, &dirs, &options);
         let diagnostic = |error: tfw_assets::AssetError, warning: bool| {

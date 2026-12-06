@@ -45,6 +45,9 @@ pub(crate) const ASSETS_VAR: &str = "__tfw_assets";
 
 /// The context variable with the parts each script imports, for `script()`.
 pub(crate) const PRELOAD_VAR: &str = "__tfw_preload";
+/// The hidden variable `script()` finds `integrity` values in: URL →
+/// `sha384-…` (`[scripts] integrity`).
+pub(crate) const INTEGRITY_VAR: &str = "__tfw_integrity";
 
 /// Templates built into tfw.
 const BUILT_IN: &[(&str, &str)] = &[
@@ -207,6 +210,16 @@ fn script(state: &State<'_, '_>, path: &str) -> Result<Value, Error> {
         ));
     }
     let url = asset(state, path)?;
+    // ` integrity="…"` for a URL, with `[scripts] integrity`.
+    let integrity = |url: &str| {
+        state
+            .lookup(INTEGRITY_VAR)
+            .and_then(|map| map.get_item(&Value::from(url)).ok())
+            .filter(|value| !value.is_undefined())
+            .map_or_else(String::new, |value| {
+                format!(" integrity=\"{}\"", escape_attribute(&value.to_string()))
+            })
+    };
     let mut html = String::new();
     if let Some(parts) = state
         .lookup(PRELOAD_VAR)
@@ -214,15 +227,19 @@ fn script(state: &State<'_, '_>, path: &str) -> Result<Value, Error> {
         .filter(|parts| !parts.is_undefined())
     {
         for part in parts.try_iter()? {
+            let part = part.to_string();
             html += &format!(
-                "<link rel=\"modulepreload\" href=\"{}\">\n",
-                escape_attribute(&part.to_string())
+                "<link rel=\"modulepreload\" href=\"{}\"{}>\n",
+                escape_attribute(&part),
+                integrity(&part)
             );
         }
     }
+    let url = url.to_string();
     html += &format!(
-        "<script type=\"module\" src=\"{}\"></script>",
-        escape_attribute(&url.to_string())
+        "<script type=\"module\" src=\"{}\"{}></script>",
+        escape_attribute(&url),
+        integrity(&url)
     );
     Ok(Value::from_safe_string(html))
 }

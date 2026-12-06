@@ -472,3 +472,44 @@ fn build_online(root: &Path) -> Build {
     };
     Site::load(root, &options).unwrap().build()
 }
+
+/// `[scripts] integrity`: the template's `script()` and a page's scripts
+/// carry the SRI value of the script and of each part they preload.
+#[test]
+fn scripts_carry_their_integrity() {
+    let dir = site(
+        "base_url = \"https://example.com/\"\n[scripts]\nintegrity = true\n",
+        &[
+            (
+                "content/index.typ",
+                "#import \"@tfw/web:0.1.0\": script\nHello\n#script(\"js/b.ts\")",
+            ),
+            (
+                "templates/page.html",
+                "{{ script('js/a.ts') }}{{ page.content }}",
+            ),
+            (
+                "assets/js/a.ts",
+                "import { s } from \"./_s.ts\";\nconsole.log(\"a\", s);\n",
+            ),
+            (
+                "assets/js/b.ts",
+                "import { s } from \"./_s.ts\";\nconsole.log(\"b\", s);\n",
+            ),
+            ("assets/js/_s.ts", "export const s: string = \"shared\";\n"),
+        ],
+    );
+    let build = build_online(dir.path());
+    assert!(build.succeeded(), "{:#?}", build.errors);
+    let output = build.output.unwrap();
+    let OutputFile::Page { html, .. } = &output.files["index.html"] else {
+        panic!()
+    };
+    // Two scripts and the shared part, preloaded for each.
+    assert_eq!(html.matches(" integrity=\"sha384-").count(), 4, "{html}");
+    assert!(
+        html.contains("<script type=\"module\" src=\"/assets/js/a.")
+            && html.contains("<script type=\"module\" src=\"/assets/js/b."),
+        "{html}"
+    );
+}

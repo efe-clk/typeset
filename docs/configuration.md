@@ -168,6 +168,7 @@ Sayfa başlığı, açıklama (`summary`), yazarlar, tarihler ve etiketler kendi
 |---|---|---|
 | `minify` | `[build] minify` | Betikler küçültülsün mü; yazılmazsa `[build] minify` geçerlidir |
 | `env` | `{}` | Betiklere verilen değerler: `import.meta.env.API_URL`. Yalnızca metin, sayı ve `true`/`false`; ad harf, rakam ve `_`'dir |
+| `integrity` | `false` | `true` ise `script()` ve sayfa betikleri `integrity="sha384-…"` (Subresource Integrity) taşır: tarayıcı, dosya yolda değiştirilmişse çalıştırmaz. Betiğin ve önceden yüklenen parçalarının etiketlerine yazılır; `import()` ile sonradan yüklenen parçalar ve worker'lar için tarayıcıların böyle bir yolu yoktur |
 | `typecheck` | `"auto"` | Tür hataları ne zaman derlemeyi durdurur. `"auto"`: `tfw check` ve `tfw build`'de durdurur, `tfw dev`'de uyarıdır ve betik yine çalışır. `"always"`: `tfw dev`'de de durdurur. `"off"`: türler hiç denetlenmez (yalnızca sözdizimi), derleme biraz hızlanır |
 
 tfw her betiğe kendisi de üç değer verir: `import.meta.env.TFW_ENV` (profilin adı: `production`, `development`…), `import.meta.env.DEV` (`tfw dev`'deki `development` profilinde `true`) ve `import.meta.env.BASE_URL` (sitenin yolu: `/` ya da `/belgeler/`). Bu adlar `env`'de kullanılamaz. Değerler derlemede betiğe yazılır; `if (import.meta.env.DEV) { … }` gibi bir dal yayında hiç yer almaz.

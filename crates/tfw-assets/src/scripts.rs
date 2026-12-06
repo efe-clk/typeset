@@ -87,6 +87,9 @@ pub(crate) struct Settings<'a> {
     /// Source maps in the scripts, inline: the browser shows the line of
     /// the `.ts` file (`tfw dev`).
     pub source_maps: bool,
+    /// The folder results are kept in between runs (`.tfw/cache/scripts`,
+    /// absolute); none keeps them only in memory.
+    pub cache: Option<PathBuf>,
 }
 
 /// The site's own TypeScript settings, at its root, as editors read them.
@@ -193,20 +196,32 @@ pub(crate) fn compile(
         ("env.d.ts", env_types(settings.env)),
     ];
     // The same inputs give the same scripts: `tfw dev` does not compile
-    // them again when only pages changed.
+    // them again when only pages changed, nor `tfw build` when only pages
+    // changed since the last build.
     let key = cache_key(settings, scripts, &files);
     let cache = || {
         CACHE
             .lock()
             .unwrap_or_else(std::sync::PoisonError::into_inner)
     };
-    let hit = cache()
+    // The lock is let go before the disk is read.
+    let in_memory = cache()
         .get(work)
         .filter(|(cached, _)| *cached == key)
         .map(|(_, result)| result.clone());
-    if let Some(result) = hit
-        && work.join("env.d.ts").is_file()
-    {
+    let hit = in_memory.or_else(|| {
+        let result = read_cached(settings.cache.as_deref()?, &key)?;
+        cache().insert(work.to_owned(), (key, result.clone()));
+        Some(result)
+    });
+    if let Some(result) = hit {
+        // Editors read the types of `import.meta.env` there.
+        let types = work.join("env.d.ts");
+        if !types.is_file()
+            && let Some((_, text)) = files.iter().find(|(name, _)| *name == "env.d.ts")
+        {
+            let _ = fs::create_dir_all(work).and_then(|()| fs::write(types, text));
+        }
         return result;
     }
     // Running `tsc` failed, not the scripts: try again next time.
@@ -287,9 +302,129 @@ pub(crate) fn compile(
         }
     })();
     if !transient.get() {
+        if let Some(dir) = &settings.cache {
+            write_cached(dir, &key, &result);
+        }
         cache().insert(work.to_owned(), (key, result.clone()));
     }
     result
+}
+
+/// The result kept in the folder `dir` for `key`, if it is there and
+/// readable. A damaged file is a miss.
+fn read_cached(dir: &Path, key: &blake3::Hash) -> Option<(Compiled, Vec<AssetError>)> {
+    use base64::Engine;
+    use serde_json::Value;
+    let text = fs::read_to_string(dir.join(format!("{}.json", key.to_hex()))).ok()?;
+    let json: Value = serde_json::from_str(&text).ok()?;
+    let bytes = |value: &Value| {
+        base64::engine::general_purpose::STANDARD
+            .decode(value.as_str()?)
+            .ok()
+    };
+    let text = |value: &Value| value.as_str().map(str::to_owned);
+    let problems = |value: &Value| -> Option<Vec<AssetError>> {
+        value
+            .as_array()?
+            .iter()
+            .map(|problem| {
+                let position = match &problem["position"] {
+                    Value::Null => None,
+                    position => Some((
+                        u32::try_from(position[0].as_u64()?).ok()?,
+                        u32::try_from(position[1].as_u64()?).ok()?,
+                    )),
+                };
+                Some(AssetError {
+                    file: text(&problem["file"])?,
+                    position,
+                    message: text(&problem["message"])?,
+                })
+            })
+            .collect()
+    };
+    let entries = json["entries"]
+        .as_array()?
+        .iter()
+        .map(|entry| {
+            Some(Entry {
+                logical: text(&entry["logical"])?,
+                path: text(&entry["path"])?,
+                code: bytes(&entry["code"])?,
+                imports: entry["imports"]
+                    .as_array()?
+                    .iter()
+                    .map(text)
+                    .collect::<Option<_>>()?,
+            })
+        })
+        .collect::<Option<_>>()?;
+    let parts = json["parts"]
+        .as_array()?
+        .iter()
+        .map(|part| Some((text(&part["path"])?, bytes(&part["data"])?)))
+        .collect::<Option<_>>()?;
+    Some((
+        Compiled {
+            entries,
+            parts,
+            warnings: problems(&json["warnings"])?,
+        },
+        problems(&json["errors"])?,
+    ))
+}
+
+/// Keeps `result` in the folder `dir` for `key`, in place of the results of
+/// earlier inputs. Failing to write only means compiling next time.
+fn write_cached(dir: &Path, key: &blake3::Hash, (compiled, errors): &(Compiled, Vec<AssetError>)) {
+    use base64::Engine;
+    use serde_json::json;
+    let encode = |data: &[u8]| base64::engine::general_purpose::STANDARD.encode(data);
+    let problems = |list: &[AssetError]| {
+        list.iter()
+            .map(|problem| {
+                json!({
+                    "file": problem.file,
+                    "position": problem.position.map(|(line, column)| [line, column]),
+                    "message": problem.message,
+                })
+            })
+            .collect::<Vec<_>>()
+    };
+    let json = json!({
+        "entries": compiled.entries.iter().map(|entry| json!({
+            "logical": entry.logical,
+            "path": entry.path,
+            "code": encode(&entry.code),
+            "imports": entry.imports,
+        })).collect::<Vec<_>>(),
+        "parts": compiled.parts.iter().map(|(path, data)| json!({
+            "path": path,
+            "data": encode(data),
+        })).collect::<Vec<_>>(),
+        "warnings": problems(&compiled.warnings),
+        "errors": problems(errors),
+    });
+    let name = format!("{}.json", key.to_hex());
+    if fs::create_dir_all(dir).is_err() {
+        return;
+    }
+    // Written beside and renamed: a build that stops halfway leaves no
+    // half-written file.
+    let temporary = dir.join(format!(".{name}.{}", std::process::id()));
+    if fs::write(&temporary, json.to_string()).is_err()
+        || fs::rename(&temporary, dir.join(&name)).is_err()
+    {
+        let _ = fs::remove_file(&temporary);
+        return;
+    }
+    if let Ok(old) = fs::read_dir(dir) {
+        for file in old.flatten() {
+            if file.file_name() != *name.as_str() {
+                let _ = fs::remove_file(file.path());
+            }
+        }
+    }
 }
 
 /// The last result for each working folder, by the hash of its inputs.

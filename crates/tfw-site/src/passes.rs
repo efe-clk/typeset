@@ -98,20 +98,20 @@ fn scripts_in(
             missing.push(logical);
             continue;
         };
+        let with_integrity = |element: Element, path: &str| match assets.integrity.get(path) {
+            Some(value) => element.attr("integrity", value.as_str()),
+            None => element,
+        };
         for part in assets.preload.get(&logical).into_iter().flatten() {
-            out.push(
-                Element::new("link")
-                    .attr("rel", "modulepreload")
-                    .attr("href", format!("/{part}"))
-                    .into(),
-            );
+            let link = Element::new("link")
+                .attr("rel", "modulepreload")
+                .attr("href", format!("/{part}"));
+            out.push(with_integrity(link, part).into());
         }
-        out.push(
-            Element::new("script")
-                .attr("type", "module")
-                .attr("src", format!("/{path}"))
-                .into(),
-        );
+        let script = Element::new("script")
+            .attr("type", "module")
+            .attr("src", format!("/{path}"));
+        out.push(with_integrity(script, path).into());
     }
     *nodes = out;
 }
