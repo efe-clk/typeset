@@ -9,6 +9,10 @@
 //! - HTML pages get a small script that listens to `/__tfw/events`
 //!   (Server-Sent Events) and reloads the page. It exists only here, never in
 //!   `tfw build`.
+//! - The search index is not waited for: a rebuild is served with the last
+//!   index, and the new one replaces it once Pagefind is done
+//!   ([`tfw_site::site::SearchIndex::Later`]). Searching meanwhile finds
+//!   the pages as they were.
 //!
 //! Tokio lives only in this crate; building stays synchronous, on its own
 //! thread.
@@ -34,6 +38,8 @@ use percent_encoding::percent_decode_str;
 use tfw_site::build::Build;
 use tfw_site::config::Override;
 use tfw_site::output::{DEFAULT_OUT_DIR, OutputFile};
+use tfw_site::search::{PendingSearch, is_search_file};
+use tfw_site::site::{SearchIndex, SiteAsset};
 use tfw_site::{Site, SiteOptions};
 use tokio::sync::broadcast;
 use tokio_stream::StreamExt;
@@ -70,6 +76,8 @@ pub enum Event<'a> {
     /// The site could not be loaded (`site.toml`, templates, ...), or its
     /// build crashed.
     LoadFailed(&'a str),
+    /// The search index of the served site could not be made.
+    SearchFailed(&'a str),
 }
 
 /// Shows events to the user.
@@ -236,7 +244,11 @@ fn rebuild(
     };
     // A crash outside the guarded Typst calls must not end the rebuild
     // thread: `tfw dev` would keep serving but stop rebuilding.
-    let build = match tfw_typst::catch_panic("while building the site", || site.build()) {
+    let previous = search_files(state);
+    let build = tfw_typst::catch_panic("while building the site", || {
+        site.build_with(SearchIndex::Later(previous))
+    });
+    let mut build = match build {
         Ok(build) => build,
         Err(error) => {
             let message = error.message.clone();
@@ -252,9 +264,13 @@ fn rebuild(
             .iter()
             .map(|(path, file)| (path.clone(), file.clone()))
             .collect();
-        *state.files.write().expect("not poisoned") = Some(Arc::new(files));
+        let files = Arc::new(files);
+        *state.files.write().expect("not poisoned") = Some(files.clone());
         *state.errors.write().expect("not poisoned") = None;
         let _ = state.messages.send(Message::Reload);
+        if let Some(pending) = build.pending_search.take() {
+            index_later(pending, files, state.clone(), report.clone());
+        }
     } else {
         fail(state, &build.errors);
     }
@@ -266,6 +282,57 @@ fn rebuild(
     });
     // Keep the memory of Typst's caches in check between builds.
     comemo::evict(10);
+}
+
+/// The search files being served, to serve again until a rebuild's index
+/// is made.
+fn search_files(state: &AppState) -> Vec<SiteAsset> {
+    let files = state.files.read().expect("not poisoned").clone();
+    let Some(files) = files else {
+        return Vec::new();
+    };
+    let mut found: Vec<SiteAsset> = files
+        .iter()
+        .filter(|(path, _)| is_search_file(path))
+        .filter_map(|(path, file)| match file {
+            OutputFile::Data(data) => Some(SiteAsset {
+                url: format!("/{path}"),
+                data: data.clone(),
+            }),
+            _ => None,
+        })
+        .collect();
+    found.sort_by(|a, b| a.url.cmp(&b.url));
+    found
+}
+
+/// Makes the search index on its own thread and swaps it into `served`,
+/// unless a newer build is served by then (it makes its own).
+fn index_later(pending: PendingSearch, served: Arc<Files>, state: AppState, report: Reporter) {
+    std::thread::spawn(move || match pending.run() {
+        Ok(index) => {
+            let mut current = state.files.write().expect("not poisoned");
+            if !current
+                .as_ref()
+                .is_some_and(|now| Arc::ptr_eq(now, &served))
+            {
+                return;
+            }
+            let mut files: Files = served
+                .iter()
+                .filter(|(path, _)| !is_search_file(path))
+                .map(|(path, file)| (path.clone(), file.clone()))
+                .collect();
+            for asset in index {
+                files.insert(
+                    asset.url.trim_start_matches('/').to_owned(),
+                    OutputFile::Data(asset.data),
+                );
+            }
+            *current = Some(Arc::new(files));
+        }
+        Err(message) => report(Event::SearchFailed(&message)),
+    });
 }
 
 /// Remembers the errors of a failed build and shows them in browsers.

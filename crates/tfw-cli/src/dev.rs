@@ -65,6 +65,10 @@ fn show(event: Event<'_>, open: bool) {
             report::diagnostics(&[tfw_typst::Diagnostic::error(message)]);
             "the site could not be loaded; still serving the last good version\n".into()
         }
+        Event::SearchFailed(message) => {
+            report::diagnostics(&[tfw_typst::Diagnostic::error(message)]);
+            "the search index could not be made; search shows the last one\n".into()
+        }
         Event::Built {
             build,
             changed,

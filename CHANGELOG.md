@@ -6,6 +6,7 @@
 
 ### Özellikler
 
+- Arama dizini artık her derlemede baştan kurulmuyor: aranabilir sayfalar değişmediyse `.tfw/cache/`'ten geliyor. `tfw dev`'de sayfa dizini beklemeden yenileniyor; yeni dizin hemen ardından arkada kurulup yerine konuyor. Büyük sitelerde kaydetme→yenileme çok daha hızlı.
 - Taksonomilere başlık: `site.toml`'da `tags = { title = "Etiketler" }` ya da dil başına `title = { tr = "Etiketler", en = "Tags" }`. `/tags/` sayfasının başlığı, gezinti yolu ve dil bağlantıları bunu gösterir (önceden hep `tags` yazıyordu); şablonlarda `taxonomy.title`.
 
 ## 0.3.1 - 2026-12-06

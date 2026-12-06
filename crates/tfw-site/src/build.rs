@@ -7,7 +7,8 @@ use std::time::{Duration, Instant};
 use tfw_typst::Diagnostic;
 
 use crate::output::Output;
-use crate::site::{ExcludedPage, Site};
+use crate::search::PendingSearch;
+use crate::site::{ExcludedPage, SearchIndex, Site};
 
 /// The result of building a site in memory.
 #[derive(Debug)]
@@ -25,6 +26,9 @@ pub struct Build {
     /// [`Site::check_external`].
     pub external_links: BTreeMap<String, Vec<String>>,
     pub timings: Timings,
+    /// The search index still to be made, with [`SearchIndex::Later`]: the
+    /// output has the last index's files meanwhile.
+    pub pending_search: Option<PendingSearch>,
 }
 
 /// How long a build took, for `--timings`.
@@ -47,10 +51,16 @@ impl Site {
     /// Compiles and renders every page, plans the output and checks its
     /// links. Nothing is written.
     pub fn build(&self) -> Build {
+        self.build_with(SearchIndex::Now)
+    }
+
+    /// [`Site::build`], with the search index made as `search` says.
+    pub fn build_with(&self, search: SearchIndex) -> Build {
         let compilation = self.compile();
         let mut timings = compilation.timings.clone();
         let started = Instant::now();
-        let rendering = self.render(&compilation);
+        let mut rendering = self.render_with(&compilation, search);
+        let pending_search = rendering.pending_search.take();
         let search = rendering.search_time;
         timings
             .phases
@@ -87,6 +97,7 @@ impl Site {
             excluded: compilation.excluded,
             cached: compilation.cached,
             timings,
+            pending_search,
         }
     }
 }

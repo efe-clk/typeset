@@ -133,7 +133,7 @@ Temalar ve siteler `assets/` içine `.ts` koyar; tfw bunları CSS gibi kendisi i
 Hedef FOG-2: 1.000 sayfalık sitede tek sayfa değişince tarayıcı 300 ms içinde yenilensin (8.4'teki ölçümde 0,97 s; sürenin yarısından çoğu her derlemede baştan kurulan arama dizini).
 
 - [x] 10.1 Taksonomilere başlık: `tags = { title = "Etiketler" }` ya da dil başına `title = { tr = "Etiketler", en = "Tags" }`; `/tags/` sayfası, gezinti yolu ve dil bağlantıları artık "tags" yazmıyor
-- [ ] 10.2 Arama dizini her derlemede baştan kurulmasın: aranabilir sayfalar değişmediyse dizin `.tfw/cache/search/`'ten gelir; `tfw dev`'de sayfa hemen yenilenir, dizin arkada kurulup sonra yerine konur
+- [x] 10.2 Arama dizini her derlemede baştan kurulmasın: aranabilir sayfalar değişmediyse dizin `.tfw/cache/search/`'ten gelir; `tfw dev`'de sayfa hemen yenilenir, dizin arkada kurulup sonra yerine konur
 - [ ] 10.3 `tfw dev` derlemeyi bellekte tutsun: siteyi her değişiklikte diskten baştan yüklemek ve önbelleği diskten okumak yerine yalnızca değişen dosyaya bağlı sayfalar derlenir; site dizini (başlıklar, tarihler, etiketler) değişmediyse yalnızca o sayfaların şablonu yeniden çalışır
 - [ ] 10.4 Yalnızca CSS değişince: sayfalar derlenmez, tarayıcı sayfayı yenilemeden yeni stil dosyasını yükler (kaydırma yeri korunur)
 - [ ] 10.5 Hız ölçümü yeniden (`speed.rs`), sınırlar ve belgeler güncellenir; FOG-2'nin karşılandığı 1.000 sayfada gösterilir; yeni sürüm (yayınlamadan önce sorulur)

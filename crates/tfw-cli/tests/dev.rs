@@ -70,6 +70,40 @@ fn serves_reloads_and_keeps_the_last_good_version() {
     assert!(server.get("/").1.contains("<p>Third version</p>"));
 }
 
+#[test]
+fn the_search_index_follows_without_holding_the_reload() {
+    let dir = tempfile::tempdir().unwrap();
+    fs::write(
+        dir.path().join("site.toml"),
+        "schema_version = 1\ntitle = \"T\"\nbase_url = \"https://example.com/\"\n",
+    )
+    .unwrap();
+    fs::create_dir_all(dir.path().join("content")).unwrap();
+    fs::write(dir.path().join("content/index.typ"), "Home").unwrap();
+    fs::write(dir.path().join("content/a.typ"), "First words").unwrap();
+
+    let server = Server::start(dir.path());
+    let entry = "/pagefind/pagefind-entry.json";
+    let (status, before) = server.get(entry);
+    assert_eq!(status, 200, "{before}");
+
+    let mut events = server.events();
+    std::thread::sleep(Duration::from_millis(200));
+    fs::write(dir.path().join("content/a.typ"), "Other words").unwrap();
+    wait_for_event(&mut events, "reload");
+    assert!(server.get("/a/").1.contains("<p>Other words</p>"));
+    // The new index replaces the last one soon after.
+    let started = Instant::now();
+    while server.get(entry).1 == before {
+        assert!(
+            started.elapsed() < Duration::from_secs(30),
+            "the search index was not replaced"
+        );
+        std::thread::sleep(Duration::from_millis(50));
+    }
+    assert_eq!(server.get("/pagefind/pagefind-component-ui.js").0, 200);
+}
+
 fn copy(from: &Path, to: &Path) {
     fs::create_dir_all(to).unwrap();
     for entry in fs::read_dir(from).unwrap() {

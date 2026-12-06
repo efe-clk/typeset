@@ -6158,6 +6158,7 @@ dependencies = [
 name = "tfw-site"
 version = "0.3.1"
 dependencies = [
+ "blake3",
  "flate2",
  "image",
  "insta",

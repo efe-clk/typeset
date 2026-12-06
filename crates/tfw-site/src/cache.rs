@@ -300,7 +300,7 @@ impl Cache {
 
 /// Writes a record next to `path` and renames it, so a reader never sees
 /// half a record. Failing only means the work is done again next time.
-fn write_atomically(dir: &Path, path: &Path, bytes: &[u8]) {
+pub(crate) fn write_atomically(dir: &Path, path: &Path, bytes: &[u8]) {
     let temp = path.with_extension(format!("tmp{}", std::process::id()));
     let written = fs::create_dir_all(dir)
         .and_then(|()| fs::write(&temp, bytes))

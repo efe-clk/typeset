@@ -73,6 +73,9 @@ pub struct Rendering {
     pub assets: Vec<SiteAsset>,
     /// How long building the search index took.
     pub search_time: std::time::Duration,
+    /// The search index still to be made, with
+    /// [`crate::site::SearchIndex::Later`].
+    pub pending_search: Option<crate::search::PendingSearch>,
     pub errors: Vec<Diagnostic>,
 }
 
@@ -365,6 +368,7 @@ pub(crate) fn render(
         files,
         assets: Vec::new(),
         search_time: std::time::Duration::ZERO,
+        pending_search: None,
         errors,
     }
 }

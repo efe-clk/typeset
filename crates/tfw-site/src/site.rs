@@ -26,6 +26,7 @@ use crate::discover::{Content, DiscoverError, Source, discover};
 use crate::meta::PageMeta;
 use crate::passes::{self, TocEntry};
 use crate::render::{self, Rendering};
+use crate::search::PendingSearch;
 use crate::seo::{self, ImageRef};
 use crate::taxonomies::{self, Taxonomy};
 use crate::templates::{THEMES_DIR, Templates};
@@ -145,6 +146,18 @@ pub struct CompiledPage {
     /// Where its PDF version is published, relative to `base_url`, if it
     /// has one ([`crate::pdf`]).
     pub pdf: Option<String>,
+}
+
+/// How [`Site::render_with`] makes the search index.
+#[derive(Debug, Clone)]
+pub enum SearchIndex {
+    /// Before rendering returns.
+    Now,
+    /// Later, by whoever runs [`Rendering::pending_search`]: the site is
+    /// published with these files of the last index meanwhile. Without
+    /// them (the first build) it is made now. A stored index of the same
+    /// pages is used right away.
+    Later(Vec<SiteAsset>),
 }
 
 /// A file pages use (an image), as it is published.
@@ -273,6 +286,11 @@ impl Site {
     /// `template`, or `page.html`) and makes the feeds, the sitemap and
     /// `robots.txt`.
     pub fn render(&self, compilation: &Compilation) -> Rendering {
+        self.render_with(compilation, SearchIndex::Now)
+    }
+
+    /// [`Site::render`], with the search index made as `search` says.
+    pub fn render_with(&self, compilation: &Compilation, search: SearchIndex) -> Rendering {
         let static_dir = self.root.join(crate::output::STATIC_DIR);
         let in_static = |url: &str| static_dir.join(url.trim_start_matches('/')).is_file();
         let mut rendering = self.in_pool(|| {
@@ -286,9 +304,25 @@ impl Site {
         });
         if self.config.build.search {
             let started = Instant::now();
-            match crate::search::index(&self.config, &rendering.pages) {
-                Ok(files) => rendering.assets.extend(files),
-                Err(message) => rendering.errors.push(Diagnostic::error(message)),
+            let pending = PendingSearch::new(
+                data::base_path(&self.config).to_owned(),
+                &rendering.pages,
+                self.use_cache
+                    .then(|| self.root.join(crate::cache::CACHE_DIR)),
+                self.env.fingerprint(),
+            );
+            match search {
+                SearchIndex::Later(previous) if !previous.is_empty() => match pending.stored() {
+                    Some(files) => rendering.assets.extend(files),
+                    None => {
+                        rendering.assets.extend(previous);
+                        rendering.pending_search = Some(pending);
+                    }
+                },
+                _ => match pending.run() {
+                    Ok(files) => rendering.assets.extend(files),
+                    Err(message) => rendering.errors.push(Diagnostic::error(message)),
+                },
             }
             rendering.search_time = started.elapsed();
         }
