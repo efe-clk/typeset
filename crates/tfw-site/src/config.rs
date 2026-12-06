@@ -249,6 +249,23 @@ pub struct Scripts {
     /// booleans.
     #[serde(default)]
     pub env: BTreeMap<String, serde_json::Value>,
+    /// When TypeScript's type errors stop the build.
+    #[serde(default)]
+    pub typecheck: Typecheck,
+}
+
+/// `[scripts] typecheck`: when TypeScript's type errors stop the build.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum Typecheck {
+    /// `tfw check` and `tfw build` stop; `tfw dev` warns and still serves
+    /// the scripts.
+    #[default]
+    Auto,
+    /// Every command stops, `tfw dev` too.
+    Always,
+    /// Types are not checked.
+    Off,
 }
 
 /// Names `import.meta.env` always has; `[scripts.env]` cannot set them.

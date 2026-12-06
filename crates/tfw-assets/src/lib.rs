@@ -61,6 +61,21 @@ pub struct Options {
     pub scripts_env: BTreeMap<String, serde_json::Value>,
     /// Where downloaded npm packages are kept; `~/.cache/tfw/npm` if unset.
     pub npm_cache: Option<PathBuf>,
+    /// What TypeScript's type errors are.
+    pub type_check: TypeCheck,
+}
+
+/// What TypeScript's type errors are. Mistakes it cannot compile past
+/// (syntax, a missing file) are always errors.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+pub enum TypeCheck {
+    /// Errors: nothing is published.
+    #[default]
+    Errors,
+    /// Warnings: the scripts are still published (for `tfw dev`).
+    Warnings,
+    /// Types are not checked.
+    Off,
 }
 
 /// A published asset.
@@ -82,6 +97,9 @@ pub struct Assets {
     /// For each script (by logical path), the parts it imports before it
     /// runs, to preload (`<link rel="modulepreload">`).
     pub preload: BTreeMap<String, Vec<String>>,
+    /// Problems that did not stop anything: type errors in
+    /// [`TypeCheck::Warnings`].
+    pub warnings: Vec<AssetError>,
 }
 
 impl Assets {
@@ -222,13 +240,17 @@ pub fn process(root: &Path, dirs: &[PathBuf], options: &Options) -> (Assets, Vec
         let settings = scripts::Settings {
             root,
             dirs,
-            work: root.join(&options.scripts_dir),
+            // Absolute: `tsc` and the bundler run inside it.
+            work: std::path::absolute(root.join(&options.scripts_dir))
+                .unwrap_or_else(|_| root.join(&options.scripts_dir)),
             minify: options.scripts_minify.unwrap_or(options.minify),
             env: &options.scripts_env,
+            type_check: options.type_check,
         };
         let (compiled, mut problems) =
             scripts::compile(&settings, &typescript, || typescript::tsc(options.online));
         errors.append(&mut problems);
+        assets.warnings = compiled.warnings;
         let published = |path: &str| format!("{ASSETS_DIR}/{path}");
         for entry in compiled.entries {
             if !entry.imports.is_empty() {

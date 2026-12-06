@@ -37,7 +37,7 @@ use rolldown::{
 };
 use rolldown_common::{AssetFilenamesOutputOption, EmittedChunk, ModuleType, Output, TsConfig};
 
-use crate::AssetError;
+use crate::{AssetError, TypeCheck};
 
 /// One file for the scripts: TypeScript, or a file they import.
 pub(crate) struct Script<'a> {
@@ -55,6 +55,8 @@ pub(crate) struct Compiled {
     pub entries: Vec<Entry>,
     /// Shared and lazily loaded parts, workers, files found by `new URL`.
     pub parts: Vec<(String, Vec<u8>)>,
+    /// Type errors, in [`TypeCheck::Warnings`].
+    pub warnings: Vec<AssetError>,
 }
 
 /// One entry, published as its own script.
@@ -79,6 +81,7 @@ pub(crate) struct Settings<'a> {
     pub minify: bool,
     /// `import.meta.env`, by name.
     pub env: &'a BTreeMap<String, serde_json::Value>,
+    pub type_check: TypeCheck,
 }
 
 /// The site's own TypeScript settings, at its root, as editors read them.
@@ -191,20 +194,41 @@ pub(crate) fn compile(
         ));
     }
 
-    let output = match Command::new(&tsc)
-        .args(["-p", "tsconfig.json", "--pretty", "false"])
-        .current_dir(work)
-        .output()
-    {
+    let run = |extra: &[&str]| {
+        Command::new(&tsc)
+            .args(["-p", "tsconfig.json", "--pretty", "false"])
+            .args(extra)
+            .current_dir(work)
+            .output()
+            .map_err(|err| format!("cannot run `{}`: {err}", tsc.display()))
+    };
+    let check: &[&str] = match settings.type_check {
+        TypeCheck::Off => &["--noCheck"],
+        TypeCheck::Errors | TypeCheck::Warnings => &[],
+    };
+    let output = match run(check) {
         Ok(output) => output,
-        Err(err) => return fail(format!("cannot run `{}`: {err}", tsc.display())),
+        Err(message) => return fail(message),
     };
     let text = String::from_utf8_lossy(&output.stdout);
     let errors = diagnostics(&text, scripts);
+    let mut warnings = Vec::new();
     if !errors.is_empty() {
-        return (Compiled::default(), errors);
-    }
-    if !output.status.success() {
+        if settings.type_check != TypeCheck::Warnings {
+            return (Compiled::default(), errors);
+        }
+        // `tsc` wrote the scripts all the same; without the types, only
+        // the mistakes it cannot compile past are left.
+        let output = match run(&["--noCheck", "--noEmit"]) {
+            Ok(output) => output,
+            Err(message) => return fail(message),
+        };
+        let hard = diagnostics(&String::from_utf8_lossy(&output.stdout), scripts);
+        if !hard.is_empty() {
+            return (Compiled::default(), hard);
+        }
+        warnings = errors;
+    } else if !output.status.success() {
         let stderr = String::from_utf8_lossy(&output.stderr);
         return fail(format!(
             "TypeScript failed ({}): {}{}",
@@ -216,7 +240,13 @@ pub(crate) fn compile(
 
     let entries: Vec<&Script<'_>> = scripts.iter().filter(|s| is_entry(s.logical)).collect();
     match bundle(work, &entries, settings) {
-        Ok(compiled) => (compiled, Vec::new()),
+        Ok(compiled) => (
+            Compiled {
+                warnings,
+                ..compiled
+            },
+            Vec::new(),
+        ),
         Err(message) => fail(message),
     }
 }

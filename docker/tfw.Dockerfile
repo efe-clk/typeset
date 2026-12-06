@@ -3,8 +3,9 @@
 # The `tfw` image (ghcr.io/efe-clk/tfw): the released Linux binary on a
 # small Debian, for building sites in Docker without compiling tfw. Built by
 # .github/workflows/docker.yml from the binaries of a release, which it puts
-# in docker/context/<arch>/tfw. Nothing runs inside the image while it is
-# built, so both architectures build without emulation.
+# in docker/context/<arch>/tfw, with TypeScript (docker/typescript.sh).
+# Nothing runs inside the image while it is built, so both architectures
+# build without emulation.
 #
 # A site's Dockerfile builds with it and serves the result with Caddy:
 #   FROM ghcr.io/efe-clk/tfw:0.1 AS site
@@ -14,7 +15,11 @@
 
 FROM debian:trixie-slim
 ARG TARGETARCH
+# TypeScript's compiler, put in docker/context/ by docker/typescript.sh:
+# scripts are checked and compiled without downloading it.
+ARG TYPESCRIPT_VERSION
 COPY docker/context/${TARGETARCH}/tfw /usr/local/bin/tfw
+COPY docker/context/${TARGETARCH}/typescript /usr/local/share/tfw/typescript/${TYPESCRIPT_VERSION}
 COPY deploy/Caddyfile /usr/share/tfw/Caddyfile
 COPY README.md CHANGELOG.md licenses/THIRD-PARTY.md licenses/FONTS.md /usr/share/doc/tfw/
 WORKDIR /site

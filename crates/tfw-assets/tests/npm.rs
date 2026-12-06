@@ -402,7 +402,9 @@ fn the_build_installs_and_bundles_packages() {
     )
     .unwrap();
     // The build installs from the lockfile: here offline, from the cache
-    // the install filled. TypeScript itself is already installed by now.
+    // the install filled. TypeScript itself is downloaded first, as tests
+    // run in any order.
+    tfw_assets::typescript::tsc(true).unwrap();
     let (assets, errors) = process(
         &site.root,
         &[PathBuf::from("assets")],

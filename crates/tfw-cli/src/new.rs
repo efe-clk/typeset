@@ -64,6 +64,11 @@ const SKELETON: &[(&str, &str, &str)] = &[
         include_str!("skeleton/en/post.typ"),
     ),
     (
+        "tsconfig.json",
+        include_str!("skeleton/tr/tsconfig.json"),
+        include_str!("skeleton/en/tsconfig.json"),
+    ),
+    (
         ".gitignore",
         include_str!("skeleton/gitignore"),
         include_str!("skeleton/gitignore"),

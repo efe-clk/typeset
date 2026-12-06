@@ -4,7 +4,7 @@
 use std::fs;
 use std::path::{Path, PathBuf};
 
-use tfw_assets::{Assets, Options, process};
+use tfw_assets::{Assets, Options, TypeCheck, process};
 
 fn write(root: &Path, files: &[(&str, &str)]) {
     for (path, text) in files {
@@ -119,6 +119,61 @@ fn type_errors_name_the_file_and_line() {
         errors[1].starts_with("themes/t/assets/js/_lib.ts:2:7: Type 'string'"),
         "{errors:#?}"
     );
+}
+
+#[test]
+fn type_errors_can_be_warnings_or_unchecked() {
+    let dir = tempfile::tempdir_in(env!("CARGO_TARGET_TMPDIR")).unwrap();
+    let root = dir.path();
+    write(
+        root,
+        &[(
+            "assets/js/main.ts",
+            "const n: number = \"x\";\nconsole.log(n);\n",
+        )],
+    );
+    let with = |type_check| {
+        let (assets, errors) = process(
+            root,
+            &[PathBuf::from("assets")],
+            &Options {
+                scripts_dir: PathBuf::from(".tfw/scripts"),
+                online: true,
+                type_check,
+                ..Options::default()
+            },
+        );
+        let warnings: Vec<String> = assets.warnings.iter().map(ToString::to_string).collect();
+        let errors: Vec<String> = errors.iter().map(ToString::to_string).collect();
+        (assets, errors, warnings)
+    };
+
+    let (assets, errors, warnings) = with(TypeCheck::Errors);
+    assert!(assets.path("js/main.ts").is_none());
+    assert_eq!(errors.len(), 1, "{errors:#?}");
+    assert!(warnings.is_empty());
+
+    // Still published; the type error is a warning, at its place.
+    let (assets, errors, warnings) = with(TypeCheck::Warnings);
+    assert!(errors.is_empty(), "{errors:#?}");
+    assert!(text(&assets, "js/main.ts").contains("\"x\""));
+    assert_eq!(warnings.len(), 1, "{warnings:#?}");
+    assert!(
+        warnings[0].starts_with("assets/js/main.ts:1:7: Type 'string'"),
+        "{warnings:#?}"
+    );
+
+    let (assets, errors, warnings) = with(TypeCheck::Off);
+    assert!(errors.is_empty() && warnings.is_empty(), "{errors:#?}");
+    assert!(assets.path("js/main.ts").is_some());
+
+    // A mistake `tsc` cannot compile past stays an error.
+    write(root, &[("assets/js/main.ts", "const = ;\n")]);
+    for type_check in [TypeCheck::Warnings, TypeCheck::Off] {
+        let (assets, errors, warnings) = with(type_check);
+        assert!(assets.path("js/main.ts").is_none());
+        assert!(!errors.is_empty() && warnings.is_empty(), "{type_check:?}");
+    }
 }
 
 #[test]

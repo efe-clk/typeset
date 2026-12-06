@@ -46,6 +46,14 @@ jobs:
           done
           ls -l docker/context/*/tfw
 
+      - name: Fetch TypeScript for the image
+        id: typescript
+        shell: bash
+        run: |
+          set -euo pipefail
+          docker/typescript.sh
+          echo "version=$(cat docker/context/typescript-version)" >> "$GITHUB_OUTPUT"
+
       - name: Work out the tags
         id: tags
         shell: bash
@@ -72,6 +80,7 @@ jobs:
         with:
           context: .
           file: docker/tfw.Dockerfile
+          build-args: TYPESCRIPT_VERSION=${{ steps.typescript.outputs.version }}
           platforms: linux/amd64
           load: true
           tags: tfw:test
@@ -88,6 +97,9 @@ jobs:
             tfw:test build --root /site --out /work/dist --strict --offline --no-cache
           test -f "$RUNNER_TEMP/work/dist/index.html"
           docker run --rm --entrypoint cat tfw:test /usr/share/tfw/Caddyfile > /dev/null
+          docker run --rm --entrypoint \
+            "/usr/local/share/tfw/typescript/${{ steps.typescript.outputs.version }}/lib/tsc" \
+            tfw:test --version
 
       - uses: docker/login-action@v3
         with:
@@ -100,6 +112,7 @@ jobs:
         with:
           context: .
           file: docker/tfw.Dockerfile
+          build-args: TYPESCRIPT_VERSION=${{ steps.typescript.outputs.version }}
           platforms: linux/amd64,linux/arm64
           push: true
           tags: ${{ steps.tags.outputs.tags }}

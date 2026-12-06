@@ -53,6 +53,61 @@ fn new_sites_build_cleanly() {
     }
 }
 
+/// The starter `tsconfig.json` compiles scripts in `tfw build`, and an
+/// editor reading it (`tsc` in the site folder) knows `import.meta.env`.
+#[test]
+fn new_sites_are_ready_for_typescript() {
+    let dir = tempfile::tempdir_in(env!("CARGO_TARGET_TMPDIR")).unwrap();
+    assert_eq!(tfw(dir.path(), &["new", "site"]).status.code(), Some(0));
+    let site = dir.path().join("site");
+    fs::create_dir_all(site.join("assets/js")).unwrap();
+    fs::write(
+        site.join("assets/js/main.ts"),
+        "import { twice } from \"./_util.ts\";\n\
+         const dev: boolean = import.meta.env.DEV;\n\
+         console.log(twice(dev ? 1 : 2));\n",
+    )
+    .unwrap();
+    fs::write(
+        site.join("assets/js/_util.ts"),
+        "export const twice = (n: number): number => n * 2;\n",
+    )
+    .unwrap();
+
+    // A relative `--root` too: `tsc` and the bundler run in `.tfw/scripts`.
+    let out = tfw(dir.path(), &["build", "--root", "site"]);
+    assert_eq!(out.status.code(), Some(0), "{}", stderr(&out));
+    let cache = std::env::var_os("XDG_CACHE_HOME").map_or_else(
+        || Path::new(&std::env::var_os("HOME").unwrap()).join(".cache"),
+        Into::into,
+    );
+    let editor = Command::new(cache.join("tfw/typescript/7.0.2/lib/tsc"))
+        .args(["-p", "tsconfig.json", "--pretty", "false"])
+        .current_dir(&site)
+        .output()
+        .unwrap();
+    assert!(
+        editor.status.success(),
+        "{}",
+        String::from_utf8_lossy(&editor.stdout)
+    );
+
+    // A type error stops `tfw check`, but not `tfw dev`'s build (tested
+    // with the server).
+    fs::write(
+        site.join("assets/js/_util.ts"),
+        "export const twice = (n: number): string => n * 2;\n",
+    )
+    .unwrap();
+    let out = tfw(&site, &["check"]);
+    assert_eq!(out.status.code(), Some(1), "{}", stderr(&out));
+    assert!(
+        stderr(&out).contains("assets/js/_util.ts:1:"),
+        "{}",
+        stderr(&out)
+    );
+}
+
 #[test]
 fn new_refuses_a_folder_with_files() {
     let dir = tempfile::tempdir().unwrap();

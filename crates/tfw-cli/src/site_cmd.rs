@@ -137,6 +137,7 @@ pub(crate) fn site_options(
         now,
         jobs: args.jobs,
         cache: !args.no_cache,
+        dev: false,
     };
     Ok((root, options))
 }

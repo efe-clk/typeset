@@ -50,7 +50,7 @@ Siteyi `dist/` klasörüne derler. Hata varsa hiçbir şey yazmaz ve çıkış k
 
 ## `tfw check`
 
-`build` gibi derler ama hiçbir şey yazmaz: hatalar, kırık bağlantılar, erişilebilirlik uyarıları. `build`'in seçeneklerini alır (`--out` hariç).
+`build` gibi derler ama hiçbir şey yazmaz: hatalar, kırık bağlantılar, erişilebilirlik uyarıları, TypeScript betiklerinin tür hataları (sitenin `tsconfig.json`'uyla; [`[scripts] typecheck`](configuration.md#scripts)). `build`'in seçeneklerini alır (`--out` hariç).
 
 | Seçenek | Ne yapar |
 |---|---|

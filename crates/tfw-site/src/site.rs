@@ -21,7 +21,7 @@ use tfw_typst::{
 use crate::build::Timings;
 use crate::cache::{Cache, Details};
 use crate::collections::{self, Collection, CollectionDef};
-use crate::config::{Config, ConfigError, LoadOptions};
+use crate::config::{Config, ConfigError, LoadOptions, Typecheck};
 use crate::discover::{Content, DiscoverError, Source, discover};
 use crate::meta::PageMeta;
 use crate::passes::{self, TocEntry};
@@ -49,6 +49,9 @@ pub struct SiteOptions {
     pub jobs: Option<usize>,
     /// Use the page cache in `.tfw/cache/` (see [`crate::cache`]).
     pub cache: bool,
+    /// Building for `tfw dev`: type errors in scripts are warnings, unless
+    /// `[scripts] typecheck = "always"`.
+    pub dev: bool,
 }
 
 /// Why a site could not be loaded.
@@ -92,6 +95,8 @@ pub struct Site {
     collection_defs: Vec<CollectionDef>,
     jobs: Option<usize>,
     pub(crate) use_cache: bool,
+    /// Built for `tfw dev` ([`SiteOptions::dev`]).
+    dev: bool,
     /// Never download (packages, TypeScript).
     offline: bool,
     /// The current time in UTC, `YYYY-MM-DDTHH:MM:SS`, for future pages.
@@ -242,6 +247,7 @@ impl Site {
             jobs: options.jobs,
             offline: options.offline,
             use_cache: options.cache,
+            dev: options.dev,
             now: utc_timestamp(options.now.unwrap_or_else(|| {
                 std::time::SystemTime::now()
                     .duration_since(std::time::UNIX_EPOCH)
@@ -335,7 +341,7 @@ impl Site {
         let sources = &self.content.pages;
 
         let started = Instant::now();
-        let (processed_assets, asset_errors) = self.process_assets();
+        let (processed_assets, asset_errors, asset_warnings) = self.process_assets();
         let assets_time = started.elapsed();
 
         // Pass 1.
@@ -453,7 +459,7 @@ impl Site {
         let mut pages = Vec::new();
         let mut excluded_pages = Vec::new();
         let mut errors = asset_errors;
-        let mut warnings = Vec::new();
+        let mut warnings = asset_warnings;
         for result in results {
             warnings.extend(result.warnings);
             match result.page {
@@ -870,7 +876,7 @@ impl Site {
     }
 
     /// Processes the theme's and the site's `assets/` folders.
-    fn process_assets(&self) -> (tfw_assets::Assets, Vec<Diagnostic>) {
+    fn process_assets(&self) -> (tfw_assets::Assets, Vec<Diagnostic>, Vec<Diagnostic>) {
         let mut dirs = Vec::new();
         if let Some(theme) = &self.config.theme {
             dirs.push(Path::new(THEMES_DIR).join(theme).join(ASSETS_DIR));
@@ -891,33 +897,45 @@ impl Site {
             scripts_minify: scripts.minify,
             scripts_env: env,
             npm_cache: None,
+            type_check: match (scripts.typecheck, self.dev) {
+                (Typecheck::Off, _) => tfw_assets::TypeCheck::Off,
+                (Typecheck::Auto, true) => tfw_assets::TypeCheck::Warnings,
+                _ => tfw_assets::TypeCheck::Errors,
+            },
         };
-        let (assets, errors) = tfw_assets::process(&self.root, &dirs, &options);
+        let (mut assets, errors) = tfw_assets::process(&self.root, &dirs, &options);
+        let diagnostic = |error: tfw_assets::AssetError, warning: bool| {
+            let mut diagnostic = if warning {
+                Diagnostic::warning(error.message)
+            } else {
+                Diagnostic::error(error.message)
+            };
+            match error.position {
+                Some((line, column)) => {
+                    let text = std::fs::read_to_string(self.root.join(&error.file))
+                        .ok()
+                        .and_then(|text| text.lines().nth(line as usize - 1).map(str::to_owned));
+                    diagnostic.location = Some(SourceLocation {
+                        file: error.file,
+                        line: line as usize,
+                        column: column.max(1) as usize,
+                        line_text: text.unwrap_or_default(),
+                        length: 1,
+                    });
+                }
+                None => diagnostic.message = format!("{}: {}", error.file, diagnostic.message),
+            }
+            diagnostic
+        };
+        let warnings = std::mem::take(&mut assets.warnings)
+            .into_iter()
+            .map(|warning| diagnostic(warning, true))
+            .collect();
         let errors = errors
             .into_iter()
-            .map(|error| {
-                let mut diagnostic = Diagnostic::error(error.message);
-                match error.position {
-                    Some((line, column)) => {
-                        let text = std::fs::read_to_string(self.root.join(&error.file))
-                            .ok()
-                            .and_then(|text| {
-                                text.lines().nth(line as usize - 1).map(str::to_owned)
-                            });
-                        diagnostic.location = Some(SourceLocation {
-                            file: error.file,
-                            line: line as usize,
-                            column: column.max(1) as usize,
-                            line_text: text.unwrap_or_default(),
-                            length: 1,
-                        });
-                    }
-                    None => diagnostic.message = format!("{}: {}", error.file, diagnostic.message),
-                }
-                diagnostic
-            })
+            .map(|error| diagnostic(error, false))
             .collect();
-        (assets, errors)
+        (assets, errors, warnings)
     }
 
     /// Why a page is left out of the site, if it is.

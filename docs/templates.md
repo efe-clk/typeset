@@ -237,29 +237,36 @@ Bu satır şunu yazar:
 - **JSON:** `import ayarlar from "./_ayarlar.json"` veriyi betiğin içine koyar (türleriyle).
 - **WebAssembly:** `new URL("../wasm/_topla.wasm", import.meta.url)` dosyayı yayınlar ve adresini verir: `WebAssembly.instantiateStreaming(fetch(url))`. Adı `_` ile başlamazsa dosya bir de olduğu gibi yayınlanır.
 - İçe aktarmada uzantı yazılabilir de yazılmayabilir de: `import { x } from "./_y"` ya da `"./_y.ts"`.
-- **Tür hataları derlemeyi durdurur**, dosya ve satırla: `assets/js/main.ts:2:24: Argument of type 'number' is not assignable to parameter of type 'string'. (TS2345)`.
+- **Tür hataları `tfw check` ve `tfw build`'i durdurur**, dosya ve satırla: `assets/js/main.ts:2:24: Argument of type 'number' is not assignable to parameter of type 'string'. (TS2345)`. `tfw dev`'de aynı hata uyarı olarak görünür, betik yine çalışır; yazarken sayfa bozulmaz. Bu `[scripts] typecheck` ile değişir ([yapılandırma](configuration.md#scripts)). Sözdizimi hatası ya da bulunamayan bir dosya her zaman durdurur.
 - **TSX:** `.tsx` dosyaları da derlenir (`{{ script('js/uygulama.tsx') }}`). JSX'in hangi kütüphaneyle çalışacağını `tsconfig.json`'daki `jsx` ve `jsxImportSource` söyler; `"jsx": "react-jsx"` kullanılır (`"preserve"` olmaz, çünkü JSX'i tfw'nin kendisi derler). Örneğin Preact için `tfw add preact` ve `"jsxImportSource": "preact"`; React, Solid ve diğerleri de böyle. Kütüphane olmadan `paths` ile sitedeki bir dosya da gösterilebilir.
-- **`import.meta.env`:** `site.toml`'daki `[scripts] env` değerleri ve tfw'nin verdikleri (`TFW_ENV`, `DEV`, `BASE_URL`), türleriyle: [yapılandırma](configuration.md#scripts).
+- **`import.meta.env`:** `site.toml`'daki `[scripts] env` değerleri ve tfw'nin verdikleri (`TFW_ENV`, `DEV`, `BASE_URL`), türleriyle: [yapılandırma](configuration.md#scripts). tfw bu türleri her derlemede `.tfw/scripts/env.d.ts`'e de yazar; `tsconfig.json`'ın `include`'unda bu dosya varsa düzenleyici de `import.meta.env`'i tanır.
 - **`tsconfig.json`:** Sitenin kökünde bir `tsconfig.json` varsa tfw onu TypeScript'in okuduğu gibi okur (yorumlar, `extends`, sondaki virgüller dahil). Yazılmayan ayarlarda tfw'nin varsayılanları geçerlidir: `"strict": true`, `"target": "es2022"`, `"lib": ["es2023", "dom", "dom.iterable"]`. Ayarlardaki bir yanlış dosya ve satırla derlemeyi durdurur.
   - **`paths` kısayolları** çalışır: `"@/*": ["./assets/js/*"]` ile `import { x } from "@/_yardimci"`. Yollar `assets/`'e ya da temanın `assets/`'ine gösterebilir; sitenin dosyası temanınkinin yerine geçtiği için ikisi de aynı yerdir.
   - Dosyaların nerede bulunduğunu ve nereye yazıldığını tfw belirler; şu ayarlar yok sayılır: `module`, `moduleResolution`, `rootDir`, `outDir`, `outFile`, `noEmit`, `baseUrl`, `rootDirs`, `declaration…`, `sourceMap…`, `composite`, `incremental`, `allowImportingTsExtensions`. Bu sayede editör için yazılan `"noEmit": true` gibi ayarlar sorun çıkarmaz.
-  - Örnek:
+  - `tfw new` yeni sitede bir başlangıç `tsconfig.json`'u yazar: tfw'nin ayarları ve düzenleyicinin (VS Code gibi) betikleri tfw gibi görmesi için gerekenler. Örnek:
 
     ```jsonc
     {
       "compilerOptions": {
         "target": "es2022",
+        "lib": ["es2023", "dom", "dom.iterable"],
+        "module": "esnext",
+        "moduleResolution": "bundler",
+        "resolveJsonModule": true,
+        "rewriteRelativeImportExtensions": true,
+        "noEmit": true,
         "strict": true,
+        "skipLibCheck": true,
         "paths": { "@/*": ["./assets/js/*"] }
       },
-      "include": ["assets", "themes"]
+      "include": ["assets", "themes/*/assets", ".tfw/scripts/env.d.ts"]
     }
     ```
 - **npm paketleri:** `tfw add canvas-confetti` ([komutlar](commands.md#tfw-install)) sonra `import confetti from "canvas-confetti"`. Node.js gerekmez. Paketin tarayıcı için olan sürümü seçilir (`package.json`'daki `exports` ve `browser` alanları), CommonJS paketler de çalışır, kullanılmayan kodu atılır. Paketlerin geliştirme kodu (`process.env.NODE_ENV`) yayında yer almaz. Türler paketin kendisinden ya da `@types/…`'tan gelir (`tfw add -D @types/canvas-confetti`). npm, pnpm, yarn ya da bun ile kurulmuş bir `node_modules/` da olduğu gibi kullanılır.
 - **Lisanslar:** betiklere giren paketlerin adı, sürümü, lisansı ve lisans metni `/assets/scripts-licenses.txt`'de toplanır; sitenin altbilgisinden bağlantı verilebilir.
 - Sayfaya özel betikler sonraki adımlarda geliyor.
 - **Bilinçli olarak yalnızca TypeScript:** `.js` dosyaları derlenmez, diğer dosyalar gibi olduğu gibi yayınlanır.
-- Node.js gerekmez. TypeScript ilk gerektiğinde Microsoft'un npm'deki resmi paketinden bir kez indirilir (yaklaşık 28 MB, özeti denetlenir) ve `~/.cache/tfw/typescript/`'e konur; `--offline` derlemede indirilmez. `.ts` dosyası olmayan sitede hiçbir şey indirilmez.
+- Node.js gerekmez. TypeScript ilk gerektiğinde Microsoft'un npm'deki resmi paketinden bir kez indirilir (yaklaşık 28 MB, özeti denetlenir) ve `~/.cache/tfw/typescript/`'e konur; `--offline` derlemede indirilmez. `.ts` dosyası olmayan sitede hiçbir şey indirilmez. tfw'nin Docker imajında TypeScript hazırdır, hiç indirilmez.
 
 `static/` klasörü ise hiç işlenmez, olduğu gibi kopyalanır: `static/favicon.ico` → `/favicon.ico`.
 

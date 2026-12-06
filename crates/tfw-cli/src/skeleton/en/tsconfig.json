@@ -1,0 +1,20 @@
+// Settings for the TypeScript scripts in assets/. tfw compiles the
+// scripts with them, and editors read this file too. Where files are
+// found and written is decided by tfw itself.
+{
+  "compilerOptions": {
+    "target": "es2022",
+    "lib": ["es2023", "dom", "dom.iterable"],
+    "module": "esnext",
+    "moduleResolution": "bundler",
+    "resolveJsonModule": true,
+    "rewriteRelativeImportExtensions": true,
+    "noEmit": true,
+    "strict": true,
+    "skipLibCheck": true,
+    "forceConsistentCasingInFileNames": true,
+    "types": []
+  },
+  // The types of import.meta.env: tfw writes .tfw/scripts/env.d.ts on every build.
+  "include": ["assets", "themes/*/assets", ".tfw/scripts/env.d.ts"]
+}

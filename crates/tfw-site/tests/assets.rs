@@ -324,3 +324,47 @@ fn scripts_know_the_profile_and_base_url() {
         "{code}"
     );
 }
+
+/// `[scripts] typecheck`: type errors stop the build, are warnings in
+/// `tfw dev`, or are not looked for.
+#[test]
+fn type_errors_follow_typecheck() {
+    let build = |typecheck: &str, dev: bool| {
+        let dir = site(
+            &format!(
+                "base_url = \"https://example.com/\"\n[scripts]\ntypecheck = \"{typecheck}\"\n"
+            ),
+            &[
+                ("content/index.typ", "Hello"),
+                (
+                    "templates/page.html",
+                    "{{ script('js/main.ts') }}{{ page.content }}",
+                ),
+                (
+                    "assets/js/main.ts",
+                    "const n: number = \"x\";\nconsole.log(n);\n",
+                ),
+            ],
+        );
+        let options = SiteOptions {
+            config: LoadOptions {
+                default_profile: "production".into(),
+                ..LoadOptions::default()
+            },
+            now: Some(0),
+            dev,
+            ..SiteOptions::default()
+        };
+        let build = Site::load(dir.path(), &options).unwrap().build();
+        let found = |list: &Vec<_>| {
+            list.iter()
+                .filter(|d: &&tfw_typst::Diagnostic| d.message.contains("TS2322"))
+                .count()
+        };
+        (found(&build.errors), found(&build.warnings))
+    };
+    assert_eq!(build("auto", false), (1, 0));
+    assert_eq!(build("auto", true), (0, 1));
+    assert_eq!(build("always", true), (1, 0));
+    assert_eq!(build("off", false), (0, 0));
+}
