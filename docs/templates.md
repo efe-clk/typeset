@@ -221,10 +221,22 @@ Temanın `themes/<ad>/assets/` klasörü ve sitenin `assets/` klasörü işlener
 `assets/` içindeki `.ts` dosyaları TypeScript'in kendi derleyicisiyle (`tsc` 7) denetlenir ve JavaScript'e çevrilir; içe aktardıkları (`import`) tek dosyada birleştirilir, kullanılmayan kod atılır, `minify` açıksa küçültülür. Şablonda `.ts` adıyla bağlanır, adres `.js` olur:
 
 ```jinja
-<script type="module" src="{{ asset('js/main.ts') }}"></script>
+{{ script('js/main.ts') }}
 ```
 
-- `js/main.ts` → `/assets/js/main.4f1c2a9b7d.js`. Adı `_` ile başlayan (`_yardimci.ts`) ve `.d.ts` dosyaları yalnızca içe aktarılır, ayrıca yayınlanmaz. Sitenin dosyası temanın aynı yoldaki dosyasının yerine geçer.
+Bu satır şunu yazar:
+
+```html
+<link rel="modulepreload" href="/assets/chunks/_ortak.8e21c0f4a1.js">
+<script type="module" src="/assets/js/main.4f1c2a9b7d.js"></script>
+```
+
+- `js/main.ts` → `/assets/js/main.4f1c2a9b7d.js`. Yalnızca adresi gerekirse `{{ asset('js/main.ts') }}` da olur. Adı `_` ile başlayan (`_yardimci.ts`) ve `.d.ts` dosyaları yalnızca içe aktarılır, ayrıca yayınlanmaz. Sitenin dosyası temanın aynı yoldaki dosyasının yerine geçer.
+- **Parçalar:** birden çok betiğin ortak kullandığı kod bir kez, ayrı bir parça olarak yayınlanır (`/assets/chunks/`); `script()` bu parçaları `modulepreload` ile önceden yükletir, tarayıcı hepsini aynı anda indirir. `await import("./_agir.ts")` ile yazılan kod ayrı bir parçadır ve yalnızca o satır çalışınca indirilir.
+- **Worker'lar:** `new Worker(new URL("./_is.ts", import.meta.url), { type: "module" })`. `_is.ts` kendi başına bir betik olarak derlenir, adres yayınlanan adı olur.
+- **JSON:** `import ayarlar from "./_ayarlar.json"` veriyi betiğin içine koyar (türleriyle).
+- **WebAssembly:** `new URL("../wasm/_topla.wasm", import.meta.url)` dosyayı yayınlar ve adresini verir: `WebAssembly.instantiateStreaming(fetch(url))`. Adı `_` ile başlamazsa dosya bir de olduğu gibi yayınlanır.
+- İçe aktarmada uzantı yazılabilir de yazılmayabilir de: `import { x } from "./_y"` ya da `"./_y.ts"`.
 - **Tür hataları derlemeyi durdurur**, dosya ve satırla: `assets/js/main.ts:2:24: Argument of type 'number' is not assignable to parameter of type 'string'. (TS2345)`.
 - Ayarlar şimdilik tfw'nindir: `strict` açık, hedef ES2022, tarayıcı türleri (`dom`). Sitenin kendi `tsconfig.json`'u, npm paketleri ve sayfaya özel betikler sonraki adımlarda geliyor.
 - **Bilinçli olarak yalnızca TypeScript:** `.js` dosyaları derlenmez, diğer dosyalar gibi olduğu gibi yayınlanır.

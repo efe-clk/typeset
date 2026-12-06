@@ -171,3 +171,127 @@ fn without_typescript_nothing_runs() {
     assert!(assets.files.is_empty());
     assert!(!root.join(".tfw").exists());
 }
+
+fn part<'a>(assets: &'a Assets, prefix: &str) -> Vec<&'a str> {
+    assets
+        .parts
+        .iter()
+        .map(|part| part.path.as_str())
+        .filter(|path| path.starts_with(prefix))
+        .collect()
+}
+
+fn part_text(assets: &Assets, path: &str) -> String {
+    let part = assets.parts.iter().find(|part| part.path == path).unwrap();
+    String::from_utf8(part.data.to_vec()).unwrap()
+}
+
+#[test]
+fn shared_code_lazy_imports_workers_json_and_wasm() {
+    let dir = tempfile::tempdir_in(env!("CARGO_TARGET_TMPDIR")).unwrap();
+    let root = dir.path();
+    write(
+        root,
+        &[
+            (
+                "assets/js/main.ts",
+                "import { shared } from \"./_shared.ts\";\n\
+                 import settings from \"./_settings.json\";\n\
+                 const worker = new Worker(new URL(\"./_worker.ts\", import.meta.url), { type: \"module\" });\n\
+                 const wasm = new URL(\"../wasm/add.wasm\", import.meta.url);\n\
+                 document.title = shared() + settings.name + worker + wasm;\n\
+                 document.onclick = async () => (await import(\"./_heavy.ts\")).heavy();\n",
+            ),
+            (
+                "assets/js/other.ts",
+                "import { shared } from \"./_shared\";\nconsole.log(shared());\n",
+            ),
+            (
+                "assets/js/_shared.ts",
+                "export function shared(): string { return \"used by both\"; }\n",
+            ),
+            (
+                "assets/js/_heavy.ts",
+                "export function heavy(): string { return \"loaded on click\"; }\n",
+            ),
+            (
+                "assets/js/_worker.ts",
+                "postMessage(\"from the worker\");\n",
+            ),
+            ("assets/js/_settings.json", "{ \"name\": \"from json\" }\n"),
+            ("assets/wasm/add.wasm", "\0asm\u{1}\0\0\0"),
+        ],
+    );
+    let (assets, errors) = run(root, false);
+    assert_eq!(errors, Vec::<String>::new());
+    let main = text(&assets, "js/main.ts");
+    let other = text(&assets, "js/other.ts");
+
+    // Shared code is in one part both import, and preloaded.
+    let shared: Vec<&str> = assets
+        .parts
+        .iter()
+        .filter(|part| String::from_utf8_lossy(&part.data).contains("used by both"))
+        .map(|part| part.path.as_str())
+        .collect();
+    assert_eq!(shared.len(), 1, "{:#?}", assets.parts);
+    assert!(shared[0].starts_with("assets/chunks/"), "{shared:?}");
+    assert!(!main.contains("used by both") && !other.contains("used by both"));
+    let name = shared[0].rsplit('/').next().unwrap();
+    assert!(main.contains(name) && other.contains(name), "{main}");
+    assert_eq!(assets.preload["js/main.ts"], [shared[0]]);
+    assert_eq!(assets.preload["js/other.ts"], [shared[0]]);
+
+    // `import()`: a part of its own, not preloaded.
+    let heavy = assets
+        .parts
+        .iter()
+        .find(|part| String::from_utf8_lossy(&part.data).contains("loaded on click"))
+        .unwrap();
+    assert!(!main.contains("loaded on click"));
+    assert!(main.contains("import(\"../chunks/"), "{main}");
+    assert!(!assets.preload["js/main.ts"].contains(&heavy.path));
+
+    // The worker is a script of its own, found by its published name.
+    let worker = part(&assets, "assets/chunks/js/_worker.");
+    assert_eq!(worker.len(), 1, "{:#?}", assets.parts);
+    assert!(part_text(&assets, worker[0]).contains("from the worker"));
+    let worker_name = worker[0].rsplit('/').next().unwrap();
+    assert!(main.contains(worker_name), "{main}");
+    assert!(!main.contains("_worker.ts"), "{main}");
+
+    // JSON is put into the script; WebAssembly is published beside it.
+    assert!(main.contains("from json"), "{main}");
+    let wasm = part(&assets, "assets/chunks/add.");
+    assert_eq!(wasm.len(), 1, "{:#?}", assets.parts);
+    assert!(wasm[0].ends_with(".wasm"));
+    assert!(main.contains(wasm[0].rsplit('/').next().unwrap()), "{main}");
+
+    // Hashes as for every other asset: ten hexadecimal digits.
+    let hash = assets
+        .path("js/main.ts")
+        .unwrap()
+        .split('.')
+        .nth(1)
+        .unwrap();
+    assert!(
+        hash.len() == 10 && hash.chars().all(|c| c.is_ascii_hexdigit()),
+        "{hash}"
+    );
+}
+
+#[test]
+fn missing_worker_is_an_error() {
+    let dir = tempfile::tempdir_in(env!("CARGO_TARGET_TMPDIR")).unwrap();
+    let root = dir.path();
+    write(
+        root,
+        &[(
+            "assets/js/main.ts",
+            "new Worker(new URL(\"./_nowhere.ts\", import.meta.url));\n",
+        )],
+    );
+    let (_, errors) = run(root, false);
+    assert_eq!(errors.len(), 1, "{errors:#?}");
+    assert!(errors[0].contains("./_nowhere.ts"), "{errors:#?}");
+}

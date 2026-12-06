@@ -125,6 +125,13 @@ impl Output {
                 format!("assets/{logical}"),
             );
         }
+        for part in &compilation.processed_assets.parts {
+            add(
+                part.path.clone(),
+                OutputFile::Data(part.data.clone()),
+                "a part of the compiled scripts".to_owned(),
+            );
+        }
         let mut errors = Vec::new();
         let static_dir = site.root.join(STATIC_DIR);
         if static_dir.is_dir() {

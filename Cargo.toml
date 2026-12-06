@@ -99,6 +99,8 @@ flate2 = "1"
 tar = "0.4"
 sha2 = "0.10"
 dirs = "6"
+# Errors from the bundler plugin (tfw-assets, rolldown's own error type).
+anyhow = "1"
 
 # Testing
 insta = { version = "1.49", features = ["glob"] }

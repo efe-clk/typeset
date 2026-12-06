@@ -12,8 +12,10 @@
 //! - TypeScript is compiled (`scripts`, KR-13): `js/main.ts` is checked
 //!   and compiled by TypeScript's own `tsc`, bundled with what it imports
 //!   and published as `assets/js/main.<hash>.js`, still found by its
-//!   logical path (`js/main.ts`). Only TypeScript, on purpose: a `.js`
-//!   file is published as it is.
+//!   logical path (`js/main.ts`). Code several scripts share, `import()`ed
+//!   code, workers and WebAssembly are published as parts
+//!   (`assets/chunks/`). Only TypeScript, on purpose: a `.js` file is
+//!   published as it is.
 //! - Files whose name starts with `_` are only for importing
 //!   (`_variables.css`); they are not published. Hidden files are ignored.
 //! - Several folders can be given (a theme's, then the site's); a file in a
@@ -66,6 +68,13 @@ pub struct Published {
 #[derive(Debug, Clone, Default)]
 pub struct Assets {
     pub files: BTreeMap<String, Published>,
+    /// Files the published scripts load themselves (shared and lazily
+    /// loaded parts, workers, WebAssembly): published, but not found by a
+    /// logical path.
+    pub parts: Vec<Published>,
+    /// For each script (by logical path), the parts it imports before it
+    /// runs, to preload (`<link rel="modulepreload">`).
+    pub preload: BTreeMap<String, Vec<String>>,
 }
 
 impl Assets {
@@ -173,7 +182,7 @@ pub fn process(root: &Path, dirs: &[PathBuf], options: &Options) -> (Assets, Vec
 
     let typescript: Vec<scripts::Script<'_>> = sources
         .iter()
-        .filter(|(logical, _)| is_typescript(logical))
+        .filter(|(logical, _)| is_typescript(logical) || scripts::is_script_data(logical))
         .map(|(logical, source)| scripts::Script {
             logical,
             shown: &source.shown,
@@ -185,23 +194,34 @@ pub fn process(root: &Path, dirs: &[PathBuf], options: &Options) -> (Assets, Vec
         .iter()
         .any(|script| scripts::is_entry(script.logical))
     {
-        let (bundled, mut problems) = scripts::compile(
+        let (compiled, mut problems) = scripts::compile(
             &root.join(&options.scripts_dir),
             &typescript,
             options.minify,
             || typescript::tsc(options.online),
         );
         errors.append(&mut problems);
-        for (logical, code) in bundled {
-            let data: Arc<[u8]> = code.into_bytes().into();
-            let published = logical.strip_suffix(".ts").unwrap_or(&logical).to_owned() + ".js";
+        let published = |path: &str| format!("{ASSETS_DIR}/{path}");
+        for entry in compiled.entries {
+            if !entry.imports.is_empty() {
+                assets.preload.insert(
+                    entry.logical.clone(),
+                    entry.imports.iter().map(|path| published(path)).collect(),
+                );
+            }
             assets.files.insert(
-                logical,
+                entry.logical,
                 Published {
-                    path: fingerprinted(&published, &data),
-                    data,
+                    path: published(&entry.path),
+                    data: entry.code.into(),
                 },
             );
+        }
+        for (path, data) in compiled.parts {
+            assets.parts.push(Published {
+                path: published(&path),
+                data: data.into(),
+            });
         }
     }
     (assets, errors)

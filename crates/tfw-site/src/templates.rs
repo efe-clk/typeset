@@ -43,6 +43,9 @@ pub const DEFAULT_TEMPLATE: &str = "page.html";
 /// The context variable with the published assets, for `asset()`.
 pub(crate) const ASSETS_VAR: &str = "__tfw_assets";
 
+/// The context variable with the parts each script imports, for `script()`.
+pub(crate) const PRELOAD_VAR: &str = "__tfw_preload";
+
 /// Templates built into tfw.
 const BUILT_IN: &[(&str, &str)] = &[
     ("base.html", include_str!("templates/base.html")),
@@ -108,6 +111,7 @@ impl Templates {
             url(path, &base_path, &base_url, kwargs)
         });
         env.add_function("asset", asset);
+        env.add_function("script", script);
         let words = i18n.clone();
         env.add_function(
             "t",
@@ -186,6 +190,48 @@ fn asset(state: &State<'_, '_>, path: &str) -> Result<Value, Error> {
             ),
         )
     })
+}
+
+/// `script("js/main.ts")`: the `<script type="module">` of a compiled
+/// TypeScript file, after a `<link rel="modulepreload">` for each part it
+/// imports, so the browser fetches them all at once.
+fn script(state: &State<'_, '_>, path: &str) -> Result<Value, Error> {
+    let logical = path.trim_start_matches('/');
+    if !logical.to_ascii_lowercase().ends_with(".ts") {
+        return Err(Error::new(
+            ErrorKind::InvalidOperation,
+            format!(
+                "script(\"{path}\"): only TypeScript files (`.ts`) are compiled; \
+                 use asset() for other files"
+            ),
+        ));
+    }
+    let url = asset(state, path)?;
+    let mut html = String::new();
+    if let Some(parts) = state
+        .lookup(PRELOAD_VAR)
+        .and_then(|preload| preload.get_item(&Value::from(logical)).ok())
+        .filter(|parts| !parts.is_undefined())
+    {
+        for part in parts.try_iter()? {
+            html += &format!(
+                "<link rel=\"modulepreload\" href=\"{}\">\n",
+                escape_attribute(&part.to_string())
+            );
+        }
+    }
+    html += &format!(
+        "<script type=\"module\" src=\"{}\"></script>",
+        escape_attribute(&url.to_string())
+    );
+    Ok(Value::from_safe_string(html))
+}
+
+fn escape_attribute(text: &str) -> String {
+    text.replace('&', "&amp;")
+        .replace('"', "&quot;")
+        .replace('<', "&lt;")
+        .replace('>', "&gt;")
 }
 
 /// Reads the templates under `dir` (relative to `root`) into `sources`,

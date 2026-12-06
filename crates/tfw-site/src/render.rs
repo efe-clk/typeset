@@ -19,7 +19,7 @@ use crate::feeds::{self, FeedSource};
 use crate::seo::{self, LinkedData, PageSeo};
 use crate::site::{self, Compilation, CompiledPage, SiteAsset, slash_path};
 use crate::taxonomies::{Taxonomy, Term};
-use crate::templates::{self, ASSETS_VAR, Templates};
+use crate::templates::{self, ASSETS_VAR, PRELOAD_VAR, Templates};
 use crate::translations::Translation;
 use crate::{aliases, data, route};
 
@@ -115,6 +115,8 @@ struct Shared {
     taxonomies: HashMap<String, Value>,
     /// Logical asset path → URL, for `asset()`.
     assets: Value,
+    /// Logical script path → URLs of the parts it imports, for `script()`.
+    preload: Value,
     /// `feeds`: per language the collections' feeds, per term URL the
     /// term's.
     collection_feeds: HashMap<String, Vec<Json>>,
@@ -255,6 +257,22 @@ pub(crate) fn render(
                     )
                 })
                 .collect::<BTreeMap<String, String>>(),
+        ),
+        preload: Value::from(
+            compilation
+                .processed_assets
+                .preload
+                .iter()
+                .map(|(logical, parts)| {
+                    (
+                        logical.clone(),
+                        parts
+                            .iter()
+                            .map(|path| format!("{}/{path}", data::base_path(config)))
+                            .collect::<Vec<String>>(),
+                    )
+                })
+                .collect::<BTreeMap<String, Vec<String>>>(),
         ),
         collection_feeds,
         term_feeds,
@@ -646,6 +664,7 @@ fn render_job(
         ),
         ("lang", Value::from(lang)),
         (ASSETS_VAR, shared.assets.clone()),
+        (PRELOAD_VAR, shared.preload.clone()),
     ]);
 
     // A paginated list: (URL of its first page, all items, per page).

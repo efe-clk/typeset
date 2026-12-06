@@ -195,3 +195,78 @@ fn typescript_is_compiled_and_linked() {
         "{error}"
     );
 }
+
+#[test]
+fn script_preloads_the_parts_it_imports() {
+    let dir = site(
+        "base_url = \"https://example.com/docs/\"\n",
+        &[
+            ("content/index.typ", "Hello"),
+            (
+                "templates/page.html",
+                "{% extends \"base.html\" %}{% block head %}{{ script('js/main.ts') }}\
+                 {% endblock %}{% block main %}{{ page.content }}{% endblock %}",
+            ),
+            (
+                "assets/js/main.ts",
+                "import { shared } from \"./_shared\";\ndocument.title = shared();\n",
+            ),
+            (
+                "assets/js/other.ts",
+                "import { shared } from \"./_shared\";\nconsole.log(shared());\n",
+            ),
+            (
+                "assets/js/_shared.ts",
+                "export const shared = (): string => \"shared\";\n",
+            ),
+        ],
+    );
+    let options = SiteOptions {
+        now: Some(0),
+        ..SiteOptions::default()
+    };
+    let build = Site::load(dir.path(), &options).unwrap().build();
+    assert!(build.succeeded(), "{:#?}", build.errors);
+    let output = build.output.unwrap();
+    let find = |prefix: &str| {
+        output
+            .files
+            .keys()
+            .find(|path| path.starts_with(prefix) && path.ends_with(".js"))
+            .unwrap_or_else(|| panic!("{prefix}: {:#?}", output.files.keys()))
+            .clone()
+    };
+    let main = find("assets/js/main.");
+    let part = find("assets/chunks/");
+    let OutputFile::Page { html, .. } = &output.files["index.html"] else {
+        panic!()
+    };
+    assert!(
+        html.contains(&format!(
+            "<link rel=\"modulepreload\" href=\"/docs/{part}\">\
+             <script type=\"module\" src=\"/docs/{main}\"></script>"
+        )),
+        "{html}"
+    );
+}
+
+#[test]
+fn script_is_only_for_typescript() {
+    let dir = site(
+        "base_url = \"https://example.com/\"\n",
+        &[
+            ("content/index.typ", "Hello"),
+            (
+                "templates/page.html",
+                "{{ script('js/plain.js') }}{{ page.content }}",
+            ),
+            ("assets/js/plain.js", "console.log(1)"),
+        ],
+    );
+    let build = Site::load(dir.path(), &SiteOptions::default())
+        .unwrap()
+        .build();
+    assert!(!build.succeeded());
+    let errors = format!("{:?}", build.errors);
+    assert!(errors.contains("only TypeScript files"), "{errors}");
+}
