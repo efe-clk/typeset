@@ -1,10 +1,43 @@
 // Added to every page by `tfw dev` (never by `tfw build`): reloads the page
-// after a successful build and shows the errors of a failed one.
+// after a successful build and shows the errors of a failed one. When only
+// stylesheets changed, swaps them in place instead.
 (() => {
   const events = new EventSource("/__tfw/events");
   let host = null;
 
   events.addEventListener("reload", () => location.reload());
+
+  // The page's stylesheets, from the new version of the page. A new one is
+  // added before the old one goes, so the page never shows unstyled. Files
+  // of this site that keep their name (`static/`) are fetched again.
+  events.addEventListener("css", async () => {
+    try {
+      const response = await fetch(location.href, { cache: "no-store" });
+      if (!response.ok) return location.reload();
+      const fresh = new DOMParser().parseFromString(await response.text(), "text/html");
+      const selector = 'link[rel~="stylesheet"]';
+      const links = [...document.querySelectorAll(selector)];
+      const next = [...fresh.querySelectorAll(selector)];
+      if (links.length !== next.length) return location.reload();
+      links.forEach((link, i) => {
+        const replacement = document.importNode(next[i]);
+        const url = new URL(replacement.getAttribute("href"), location.href);
+        const last = new URL(link.href);
+        last.searchParams.delete("tfw");
+        if (url.href === last.href) {
+          if (url.origin !== location.origin) return;
+          url.searchParams.set("tfw", Date.now());
+          replacement.setAttribute("href", url.href);
+        }
+        const done = () => link.remove();
+        replacement.addEventListener("load", done, { once: true });
+        replacement.addEventListener("error", done, { once: true });
+        link.after(replacement);
+      });
+    } catch {
+      location.reload();
+    }
+  });
 
   events.addEventListener("errors", (event) => {
     const errors = JSON.parse(event.data);

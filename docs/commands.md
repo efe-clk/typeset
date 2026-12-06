@@ -20,7 +20,7 @@ Yeni bir site oluşturur: `site.toml`, ana sayfa, hakkında sayfası, bir yazı 
 
 ## `tfw dev`
 
-Siteyi bilgisayarınızda sunar. Her kayıtta yeniden derler, tarayıcıyı yeniler ve hataları sayfanın üstünde gösterir. Diske bir şey yazmaz. Varsayılan profili `development`'tır.
+Siteyi bilgisayarınızda sunar. Her kayıtta yeniden derler, tarayıcıyı yeniler ve hataları sayfanın üstünde gösterir. Yalnızca CSS dosyası değiştiyse sayfa yenilenmez: yeni stil yerine konur, sayfa kaldığı yerde durur. Diske bir şey yazmaz. Varsayılan profili `development`'tır.
 
 | Seçenek | Ne yapar |
 |---|---|

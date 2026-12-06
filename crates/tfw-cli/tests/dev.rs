@@ -104,6 +104,50 @@ fn the_search_index_follows_without_holding_the_reload() {
     assert_eq!(server.get("/pagefind/pagefind-component-ui.js").0, 200);
 }
 
+#[test]
+fn a_stylesheet_change_swaps_the_styles_without_a_reload() {
+    let dir = tempfile::tempdir().unwrap();
+    let write = |path: &str, text: &str| {
+        let path = dir.path().join(path);
+        fs::create_dir_all(path.parent().unwrap()).unwrap();
+        fs::write(path, text).unwrap();
+    };
+    write(
+        "site.toml",
+        "schema_version = 1\ntitle = \"T\"\nbase_url = \"https://example.com/\"\n",
+    );
+    write(
+        "templates/base.html",
+        "<!DOCTYPE html>\n<html><head><link rel=\"stylesheet\" href=\"{{ asset('main.css') }}\">\
+         </head><body>{% block main %}{% endblock %}</body></html>\n",
+    );
+    write("assets/main.css", "p { margin: 3px; }\n");
+    write("content/index.typ", "Home");
+
+    let server = Server::start(dir.path());
+    let before = server.get("/").1;
+    let mut events = server.events();
+    std::thread::sleep(Duration::from_millis(200));
+    write("assets/main.css", "p { margin: 7px; }\n");
+    wait_for_event(&mut events, "css");
+    let after = server.get("/").1;
+    assert_ne!(before, after, "the page loads the new stylesheet");
+    let href = after
+        .split("href=\"")
+        .nth(1)
+        .unwrap()
+        .split('"')
+        .next()
+        .unwrap();
+    assert!(server.get(href).1.contains("7px"), "{href}");
+
+    // Anything else still reloads.
+    let mut events = server.events();
+    std::thread::sleep(Duration::from_millis(200));
+    write("content/index.typ", "Home again");
+    wait_for_event(&mut events, "reload");
+}
+
 fn copy(from: &Path, to: &Path) {
     fs::create_dir_all(to).unwrap();
     for entry in fs::read_dir(from).unwrap() {

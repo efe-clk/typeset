@@ -106,8 +106,8 @@ impl Server {
     }
 }
 
-/// Reads from the event stream until an event named `name`; returns its data
-/// (empty if it has none).
+/// Reads from the event stream until an event named `name`; returns its data,
+/// which it must have.
 pub fn wait_for_event(stream: &mut TcpStream, name: &str) -> String {
     let mut received = String::new();
     let mut buffer = [0; 4096];
@@ -117,10 +117,11 @@ pub fn wait_for_event(stream: &mut TcpStream, name: &str) -> String {
             // An event ends with an empty line.
             if let Some(end) = received[start..].find("\n\n") {
                 let block = &received[start..start + end];
+                // Browsers drop an event without data (`EventSource`).
                 return block
                     .lines()
                     .find_map(|line| line.strip_prefix("data: "))
-                    .unwrap_or_default()
+                    .unwrap_or_else(|| panic!("`{name}` has no data, browsers drop it"))
                     .to_owned();
             }
         }

@@ -20,7 +20,7 @@ tfw build                   # yayına hazır site: dist/
   - Görsellerin küçük sürümleri ve AVIF'i; küçültülmüş HTML ve CSS; içerik özetli dosya adları.
   - Her sayfanın PDF sürümü, Typst'in kendi dizgisiyle; paylaşım görselleri bir Typst şablonundan; site içi arama.
 - **Yazarken rahatlık:**
-  - `tfw dev`: kaydettiğiniz anda tarayıcı yenilenir, hatalar sayfanın üstünde gösterilir.
+  - `tfw dev`: kaydettiğiniz anda tarayıcı yenilenir (yalnızca CSS değiştiyse sayfa yenilenmeden stil değişir), hatalar sayfanın üstünde gösterilir.
   - Kırık bağlantılar ve erişilebilirlik sorunları (eksik `alt`, atlanan başlık düzeyi) her derlemede raporlanır.
 - **Typst'in tamamı:** Typst Universe paketleri (`#import "@preview/..."`), kendi Typst yardımcılarınız, `@tfw/web` ile site verisine erişim (sayfa listeleri, terimler, sayfalar arası bağlantılar).
 - **Yayın:** Hazır `Dockerfile` ve Caddy ayarı ile Coolify gibi Docker tabanlı ortamlara tek adımda yayın.

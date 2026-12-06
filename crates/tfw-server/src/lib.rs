@@ -9,6 +9,10 @@
 //! - HTML pages get a small script that listens to `/__tfw/events`
 //!   (Server-Sent Events) and reloads the page. It exists only here, never in
 //!   `tfw build`.
+//! - When only stylesheets changed (the changed files are `.css`, and the
+//!   output differs only in CSS files and the `<link>` tags of pages that
+//!   load them), browsers are told `css` instead: the script swaps the
+//!   stylesheets without reloading, so the page keeps its scroll position.
 //! - The search index is not waited for: a rebuild is served with the last
 //!   index, and the new one replaces it once Pagefind is done
 //!   ([`tfw_site::site::SearchIndex::Later`]). Searching meanwhile finds
@@ -105,6 +109,8 @@ struct AppState {
 enum Message {
     /// A build succeeded: reload.
     Reload,
+    /// A build succeeded and only stylesheets changed: load them again.
+    Styles,
     /// A build failed: show these errors (JSON).
     Errors(Arc<str>),
 }
@@ -271,9 +277,25 @@ fn rebuild(
             .map(|(path, file)| (path.clone(), file.clone()))
             .collect();
         let files = Arc::new(files);
-        *state.files.write().expect("not poisoned") = Some(files.clone());
+        let had_errors = state.errors.read().expect("not poisoned").is_some();
+        let last = state
+            .files
+            .write()
+            .expect("not poisoned")
+            .replace(files.clone());
         *state.errors.write().expect("not poisoned") = None;
-        let _ = state.messages.send(Message::Reload);
+        let css_changed = !changed.is_empty()
+            && changed
+                .iter()
+                .all(|path| path.extension().is_some_and(|ext| ext == "css"));
+        // After errors, reloading also takes their panel away.
+        let message = match last {
+            Some(last) if css_changed && !had_errors && styles_only(&last, &files) => {
+                Message::Styles
+            }
+            _ => Message::Reload,
+        };
+        let _ = state.messages.send(message);
         if let Some(pending) = build.pending_search.take() {
             index_later(pending, files, state.clone(), report.clone());
         }
@@ -289,6 +311,49 @@ fn rebuild(
     });
     // Keep the memory of Typst's caches in check between builds.
     comemo::evict(10);
+}
+
+/// Whether `new` differs from `old` only in stylesheets: CSS files, and in
+/// pages only the `<link>` tags that load them. The search files, which
+/// follow later, are left out.
+fn styles_only(old: &Files, new: &Files) -> bool {
+    let same = |a: &OutputFile, b: &OutputFile| match (a, b) {
+        (OutputFile::Page { html: a, .. }, OutputFile::Page { html: b, .. }) => {
+            Arc::ptr_eq(a, b) || a == b || without_stylesheets(a) == without_stylesheets(b)
+        }
+        (OutputFile::Data(a), OutputFile::Data(b)) => Arc::ptr_eq(a, b) || a == b,
+        (OutputFile::Copy(a), OutputFile::Copy(b)) => a == b,
+        _ => false,
+    };
+    let paths = old
+        .keys()
+        .chain(new.keys().filter(|path| !old.contains_key(*path)));
+    paths
+        .filter(|path| !is_search_file(path) && !path.ends_with(".css"))
+        .all(|path| match (old.get(path), new.get(path)) {
+            (Some(a), Some(b)) => same(a, b),
+            _ => false,
+        })
+}
+
+/// `html` without the `<link>` tags of stylesheets (any that names a
+/// `.css` file).
+fn without_stylesheets(html: &str) -> String {
+    let mut out = String::with_capacity(html.len());
+    let mut rest = html;
+    while let Some(start) = rest.find("<link") {
+        let Some(length) = rest[start..].find('>') else {
+            break;
+        };
+        let tag = &rest[start..=start + length];
+        out.push_str(&rest[..start]);
+        if !tag.contains(".css") {
+            out.push_str(tag);
+        }
+        rest = &rest[start + length + 1..];
+    }
+    out.push_str(rest);
+    out
 }
 
 /// The search files being served, to serve again until a rebuild's index
@@ -370,8 +435,8 @@ fn errors_json(errors: &[tfw_typst::Diagnostic]) -> String {
     serde_json::Value::Array(errors).to_string()
 }
 
-/// `/__tfw/events`: `reload` after a successful build, `errors` after a
-/// failed one; a browser connecting while the site has errors gets them
+/// `/__tfw/events`: `reload` after a successful build (`css` if only
+/// stylesheets changed), `errors` after a failed one; a browser connecting while the site has errors gets them
 /// first.
 async fn events(
     State(state): State<AppState>,
@@ -381,7 +446,9 @@ async fn events(
     let later = BroadcastStream::new(state.messages.subscribe()).filter_map(|message| message.ok());
     let stream = first.chain(later).map(|message| {
         Ok(match message {
-            Message::Reload => SseEvent::default().event("reload").data(""),
+            // Browsers drop an event without data.
+            Message::Reload => SseEvent::default().event("reload").data("reload"),
+            Message::Styles => SseEvent::default().event("css").data("css"),
             Message::Errors(json) => SseEvent::default().event("errors").data(json.as_ref()),
         })
     });
@@ -550,6 +617,46 @@ mod tests {
         assert_eq!(found(&files, "nope.png").as_deref(), Some("404.html"));
         files.clear();
         assert_eq!(found(&files, "x/index.html"), None);
+    }
+
+    #[test]
+    fn only_stylesheet_changes_are_told_apart() {
+        let page = |html: &str| OutputFile::Page {
+            url: "/".into(),
+            html: Arc::from(html),
+        };
+        let data = |bytes: &[u8]| OutputFile::Data(Arc::from(bytes));
+        let site = |css: &str, html: &str, image: &[u8]| -> Files {
+            HashMap::from([
+                (format!("assets/main.{css}.css"), data(css.as_bytes())),
+                ("index.html".into(), page(html)),
+                ("a.png".into(), data(image)),
+                (format!("pagefind/{css}.pf"), data(b"index")),
+            ])
+        };
+        let html = |css: &str, text: &str| {
+            format!(
+                "<head><link rel=\"icon\" href=\"/a.png\">\
+                 <link rel=\"stylesheet\" href=\"/assets/main.{css}.css\" \
+                 integrity=\"sha384-{css}\"></head><p>{text}</p>"
+            )
+        };
+        let old = site("aa", &html("aa", "Hi"), b"png");
+        assert!(styles_only(&old, &old));
+        // A new stylesheet, and pages that differ only in loading it.
+        assert!(styles_only(&old, &site("bb", &html("bb", "Hi"), b"png")));
+        // Anything else is a reload.
+        assert!(!styles_only(&old, &site("bb", &html("bb", "Ho"), b"png")));
+        assert!(!styles_only(&old, &site("aa", &html("aa", "Hi"), b"gif")));
+        let mut more = old.clone();
+        more.insert("b.html".into(), page("<p>B</p>"));
+        assert!(!styles_only(&old, &more));
+        assert!(!styles_only(&more, &old));
+
+        assert_eq!(
+            without_stylesheets(&html("aa", "Hi")),
+            "<head><link rel=\"icon\" href=\"/a.png\"></head><p>Hi</p>"
+        );
     }
 
     #[test]
