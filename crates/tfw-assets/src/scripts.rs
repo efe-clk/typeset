@@ -28,12 +28,13 @@ use std::process::Command;
 use std::sync::Arc;
 
 use rolldown::plugin::{
-    HookTransformArgs, HookTransformOutput, HookTransformReturn, HookUsage, Plugin, Pluginable,
-    SharedTransformPluginContext,
+    HookLoadArgs, HookLoadOutput, HookLoadReturn, HookTransformArgs, HookTransformOutput,
+    HookTransformOutputMap, HookTransformReturn, HookUsage, Plugin, Pluginable,
+    SharedLoadPluginContext, SharedTransformPluginContext,
 };
 use rolldown::{
     Bundler, BundlerOptions, ChunkFilenamesOutputOption, ExperimentalOptions, HashCharacters,
-    OutputFormat, Platform, RawMinifyOptions,
+    OutputFormat, Platform, RawMinifyOptions, SourceMapPathTransform, SourceMapType,
 };
 use rolldown_common::{AssetFilenamesOutputOption, EmittedChunk, ModuleType, Output, TsConfig};
 
@@ -50,7 +51,7 @@ pub(crate) struct Script<'a> {
 
 /// What the scripts became. Paths are relative to the assets' output
 /// folder: `js/main.3f9a1c2b7d.js`.
-#[derive(Debug, Default)]
+#[derive(Debug, Default, Clone)]
 pub(crate) struct Compiled {
     pub entries: Vec<Entry>,
     /// Shared and lazily loaded parts, workers, files found by `new URL`.
@@ -60,7 +61,7 @@ pub(crate) struct Compiled {
 }
 
 /// One entry, published as its own script.
-#[derive(Debug)]
+#[derive(Debug, Clone)]
 pub(crate) struct Entry {
     /// `js/main.ts`.
     pub logical: String,
@@ -82,6 +83,9 @@ pub(crate) struct Settings<'a> {
     /// `import.meta.env`, by name.
     pub env: &'a BTreeMap<String, serde_json::Value>,
     pub type_check: TypeCheck,
+    /// Source maps in the scripts, inline: the browser shows the line of
+    /// the `.ts` file (`tfw dev`).
+    pub source_maps: bool,
 }
 
 /// The site's own TypeScript settings, at its root, as editors read them.
@@ -187,69 +191,169 @@ pub(crate) fn compile(
         ("tsconfig.bundle.json", bundler),
         ("env.d.ts", env_types(settings.env)),
     ];
-    if let Err(err) = stage(work, scripts, &files) {
-        return fail(format!(
-            "cannot prepare `{}` for TypeScript: {err}",
-            work.display()
-        ));
+    // The same inputs give the same scripts: `tfw dev` does not compile
+    // them again when only pages changed.
+    let key = cache_key(settings, scripts, &files);
+    let cache = || {
+        CACHE
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner)
+    };
+    let hit = cache()
+        .get(work)
+        .filter(|(cached, _)| *cached == key)
+        .map(|(_, result)| result.clone());
+    if let Some(result) = hit
+        && work.join("env.d.ts").is_file()
+    {
+        return result;
     }
-
-    let run = |extra: &[&str]| {
-        Command::new(&tsc)
-            .args(["-p", "tsconfig.json", "--pretty", "false"])
-            .args(extra)
-            .current_dir(work)
-            .output()
-            .map_err(|err| format!("cannot run `{}`: {err}", tsc.display()))
-    };
-    let check: &[&str] = match settings.type_check {
-        TypeCheck::Off => &["--noCheck"],
-        TypeCheck::Errors | TypeCheck::Warnings => &[],
-    };
-    let output = match run(check) {
-        Ok(output) => output,
-        Err(message) => return fail(message),
-    };
-    let text = String::from_utf8_lossy(&output.stdout);
-    let errors = diagnostics(&text, scripts);
-    let mut warnings = Vec::new();
-    if !errors.is_empty() {
-        if settings.type_check != TypeCheck::Warnings {
-            return (Compiled::default(), errors);
+    // Running `tsc` failed, not the scripts: try again next time.
+    let transient = std::cell::Cell::new(false);
+    let result = (|| {
+        if let Err(err) = stage(work, scripts, &files) {
+            transient.set(true);
+            return fail(format!(
+                "cannot prepare `{}` for TypeScript: {err}",
+                work.display()
+            ));
         }
-        // `tsc` wrote the scripts all the same; without the types, only
-        // the mistakes it cannot compile past are left.
-        let output = match run(&["--noCheck", "--noEmit"]) {
-            Ok(output) => output,
-            Err(message) => return fail(message),
+
+        let run = |extra: &[&str]| {
+            Command::new(&tsc)
+                .args(["-p", "tsconfig.json", "--pretty", "false"])
+                .args(extra)
+                .current_dir(work)
+                .output()
+                .map_err(|err| format!("cannot run `{}`: {err}", tsc.display()))
         };
-        let hard = diagnostics(&String::from_utf8_lossy(&output.stdout), scripts);
-        if !hard.is_empty() {
-            return (Compiled::default(), hard);
+        let mut first: Vec<&str> = Vec::new();
+        if settings.type_check == TypeCheck::Off {
+            first.push("--noCheck");
         }
-        warnings = errors;
-    } else if !output.status.success() {
-        let stderr = String::from_utf8_lossy(&output.stderr);
-        return fail(format!(
-            "TypeScript failed ({}): {}{}",
-            output.status,
-            text.trim(),
-            stderr.trim()
-        ));
-    }
+        if settings.source_maps {
+            // The maps carry the TypeScript itself: the browser needs no file.
+            first.extend(["--sourceMap", "--inlineSources"]);
+        }
+        let output = match run(&first) {
+            Ok(output) => output,
+            Err(message) => {
+                transient.set(true);
+                return fail(message);
+            }
+        };
+        let text = String::from_utf8_lossy(&output.stdout);
+        let errors = diagnostics(&text, scripts);
+        let mut warnings = Vec::new();
+        if !errors.is_empty() {
+            if settings.type_check != TypeCheck::Warnings {
+                return (Compiled::default(), errors);
+            }
+            // `tsc` wrote the scripts all the same; without the types, only
+            // the mistakes it cannot compile past are left.
+            let output = match run(&["--noCheck", "--noEmit"]) {
+                Ok(output) => output,
+                Err(message) => {
+                    transient.set(true);
+                    return fail(message);
+                }
+            };
+            let hard = diagnostics(&String::from_utf8_lossy(&output.stdout), scripts);
+            if !hard.is_empty() {
+                return (Compiled::default(), hard);
+            }
+            warnings = errors;
+        } else if !output.status.success() {
+            let stderr = String::from_utf8_lossy(&output.stderr);
+            return fail(format!(
+                "TypeScript failed ({}): {}{}",
+                output.status,
+                text.trim(),
+                stderr.trim()
+            ));
+        }
 
-    let entries: Vec<&Script<'_>> = scripts.iter().filter(|s| is_entry(s.logical)).collect();
-    match bundle(work, &entries, settings) {
-        Ok(compiled) => (
-            Compiled {
-                warnings,
-                ..compiled
-            },
-            Vec::new(),
-        ),
-        Err(message) => fail(message),
+        let entries: Vec<&Script<'_>> = scripts.iter().filter(|s| is_entry(s.logical)).collect();
+        match bundle(work, &entries, scripts, settings) {
+            Ok(compiled) => (
+                Compiled {
+                    warnings,
+                    ..compiled
+                },
+                Vec::new(),
+            ),
+            Err(message) => fail(message),
+        }
+    })();
+    if !transient.get() {
+        cache().insert(work.to_owned(), (key, result.clone()));
     }
+    result
 }
+
+/// The last result for each working folder, by the hash of its inputs.
+type Cached = (blake3::Hash, (Compiled, Vec<AssetError>));
+static CACHE: std::sync::LazyLock<std::sync::Mutex<BTreeMap<PathBuf, Cached>>> =
+    std::sync::LazyLock::new(Default::default);
+
+/// A hash of everything the scripts are made from: tfw's and TypeScript's
+/// versions, the settings, the files, the resolved `tsconfig.json`s and
+/// the npm lockfiles (for the packages in `node_modules/`).
+fn cache_key(
+    settings: &Settings<'_>,
+    scripts: &[Script<'_>],
+    files: &[(&str, String)],
+) -> blake3::Hash {
+    let mut hasher = blake3::Hasher::new();
+    let mut add = |bytes: &[u8]| {
+        hasher.update(&(bytes.len() as u64).to_le_bytes());
+        hasher.update(bytes);
+    };
+    add(env!("CARGO_PKG_VERSION").as_bytes());
+    add(crate::typescript::VERSION.as_bytes());
+    add(settings.root.to_string_lossy().as_bytes());
+    for dir in settings.dirs {
+        add(dir.to_string_lossy().as_bytes());
+    }
+    add(&[
+        u8::from(settings.minify),
+        settings.type_check as u8,
+        u8::from(settings.source_maps),
+    ]);
+    add(serde_json::to_string(settings.env)
+        .unwrap_or_default()
+        .as_bytes());
+    for script in scripts {
+        add(script.logical.as_bytes());
+        add(script.shown.as_bytes());
+        add(script.data);
+    }
+    for (name, text) in files {
+        add(name.as_bytes());
+        add(text.as_bytes());
+    }
+    for lockfile in LOCKFILES {
+        match fs::read(settings.root.join(lockfile)) {
+            Ok(data) => add(&data),
+            Err(_) => add(b"-"),
+        }
+    }
+    hasher.finalize()
+}
+
+/// The files that change when the npm packages do: the lockfiles of each
+/// package manager and what they record in `node_modules/`.
+const LOCKFILES: &[&str] = &[
+    "package.json",
+    "package-lock.json",
+    "node_modules/.package-lock.json",
+    "pnpm-lock.yaml",
+    "node_modules/.modules.yaml",
+    "yarn.lock",
+    "node_modules/.yarn-state.yml",
+    "bun.lock",
+    "bun.lockb",
+];
 
 /// Whether a file is a TypeScript file published as its own script.
 pub(crate) fn is_entry(logical: &str) -> bool {
@@ -546,6 +650,7 @@ fn stem(logical: &str) -> &str {
 fn bundle(
     work: &Path,
     entries: &[&Script<'_>],
+    scripts: &[Script<'_>],
     settings: &Settings<'_>,
 ) -> Result<Compiled, String> {
     let names: BTreeMap<String, String> = entries
@@ -554,6 +659,16 @@ fn bundle(
         .collect();
     let work = work.to_owned();
     let minify = settings.minify;
+    // In the maps, a file is named by its address in the site
+    // (`/assets/js/main.ts`, `/node_modules/x/index.js`).
+    let source_maps = settings.source_maps.then(|| SourceNames {
+        root: std::path::absolute(settings.root).unwrap_or_else(|_| settings.root.to_owned()),
+        src: work.join("src"),
+        shown: scripts
+            .iter()
+            .map(|script| (script.logical.to_owned(), script.shown.to_owned()))
+            .collect(),
+    });
     // `import.meta.env.NAME` and `import.meta.env` become their values.
     let mut define: Vec<(String, String)> = settings
         .env
@@ -582,7 +697,7 @@ fn bundle(
             .enable_all()
             .build()
             .map_err(|err| format!("cannot start the bundler: {err}"))?;
-        runtime.block_on(generate(&work, &names, minify, define))
+        runtime.block_on(generate(&work, &names, minify, define, source_maps))
     });
     run.join()
         .unwrap_or_else(|_| Err("the bundler stopped unexpectedly; please report this".into()))
@@ -593,7 +708,30 @@ async fn generate(
     names: &BTreeMap<String, String>,
     minify: bool,
     define: Vec<(String, String)>,
+    source_maps: Option<SourceNames>,
 ) -> Result<Compiled, String> {
+    let mut plugins = vec![Arc::new(Pluginable::new(Workers {
+        out: work.join("out"),
+    }))];
+    let mut sourcemap = None;
+    let mut sourcemap_path_transform = None;
+    if let Some(names) = source_maps {
+        plugins.push(Arc::new(Pluginable::new(TscMaps)));
+        sourcemap = Some(SourceMapType::Inline);
+        let names = Arc::new(names);
+        sourcemap_path_transform = Some(SourceMapPathTransform::new(Arc::new(
+            move |sources: Vec<String>, map: &str| {
+                let dir = Path::new(map).parent().unwrap_or(Path::new("")).to_owned();
+                let names = names.clone();
+                Box::pin(async move {
+                    Ok(sources
+                        .iter()
+                        .map(|source| names.name(&normalize(&dir.join(source))))
+                        .collect())
+                })
+            },
+        )));
+    }
     let pattern = |pattern: &str| Some(ChunkFilenamesOutputOption::String(pattern.into()));
     let mut bundler = Bundler::with_plugins(
         BundlerOptions {
@@ -624,11 +762,11 @@ async fn generate(
                 resolve_new_url_to_asset: Some(true),
                 ..ExperimentalOptions::default()
             }),
+            sourcemap,
+            sourcemap_path_transform,
             ..BundlerOptions::default()
         },
-        vec![Arc::new(Pluginable::new(Workers {
-            out: work.join("out"),
-        }))],
+        plugins,
     )
     .map_err(|err| format!("{err:?}"))?;
     let output = bundler.generate().await.map_err(|err| format!("{err:?}"))?;
@@ -783,8 +921,8 @@ impl Plugin for Workers {
             return Ok(None);
         }
         let dir = Path::new(args.id).parent().unwrap_or(Path::new(""));
-        let mut code = String::with_capacity(args.code.len());
-        let mut last = 0;
+        // The code keeps a map of the change, so source maps go on to `tsc`'s.
+        let mut code = string_wizard::MagicString::new(args.code.as_str());
         for (span, specifier) in urls {
             let source = normalize(&dir.join(specifier));
             let compiled = source.with_extension("js");
@@ -806,15 +944,97 @@ impl Plugin for Workers {
                 importer: Some(args.id.to_owned()),
                 ..EmittedChunk::default()
             })?;
-            code.push_str(&args.code[last..span.0]);
-            code.push_str(&format!("import.meta.ROLLUP_FILE_URL_{reference}"));
-            last = span.1;
+            let span = (u32::try_from(span.0)?, u32::try_from(span.1)?);
+            code.update(
+                span.0,
+                span.1,
+                format!("import.meta.ROLLUP_FILE_URL_{reference}"),
+            )
+            .map_err(|err| anyhow::anyhow!(err))?;
         }
-        code.push_str(&args.code[last..]);
+        let map = code.source_map(string_wizard::SourceMapOptions {
+            source: args.id.into(),
+            hires: string_wizard::Hires::Boundary,
+            include_content: false,
+        });
         Ok(Some(HookTransformOutput {
-            code: Some(code),
+            code: Some(code.to_string()),
+            map: HookTransformOutputMap::Sourcemap(Box::new(map)),
             ..HookTransformOutput::default()
         }))
+    }
+}
+
+/// Gives rolldown the source map `tsc` wrote beside each file of `out/`
+/// (`--sourceMap`), so the bundle's map leads back to the TypeScript.
+#[derive(Debug)]
+struct TscMaps;
+
+impl Plugin for TscMaps {
+    fn name(&self) -> Cow<'static, str> {
+        Cow::Borrowed("tfw:tsc-maps")
+    }
+
+    fn register_hook_usage(&self) -> HookUsage {
+        HookUsage::Load
+    }
+
+    async fn load(&self, _ctx: SharedLoadPluginContext, args: &HookLoadArgs<'_>) -> HookLoadReturn {
+        let path = Path::new(args.id);
+        if path.extension().is_none_or(|extension| extension != "js") {
+            return Ok(None);
+        }
+        let map_path = path.with_extension("js.map");
+        let (Ok(code), Ok(map)) = (fs::read_to_string(path), fs::read_to_string(&map_path)) else {
+            return Ok(None);
+        };
+        let mut map = oxc_sourcemap::SourceMap::from_json_string(&map)?.into_owned();
+        // `tsc` names the sources relative to the map; rolldown wants them
+        // absolute.
+        let dir = map_path.parent().unwrap_or(Path::new(""));
+        let sources: Vec<String> = map
+            .get_sources()
+            .map(|source| {
+                normalize(&dir.join::<&str>(source.as_ref()))
+                    .to_string_lossy()
+                    .into_owned()
+            })
+            .collect();
+        map.set_sources(sources);
+        Ok(Some(HookLoadOutput {
+            code: code.into(),
+            map: Some(map),
+            ..HookLoadOutput::default()
+        }))
+    }
+}
+
+/// How the files in the source maps are named.
+#[derive(Debug)]
+struct SourceNames {
+    /// The site root, absolute.
+    root: PathBuf,
+    /// `<work>/src`.
+    src: PathBuf,
+    /// The site-relative path of each logical path.
+    shown: BTreeMap<String, String>,
+}
+
+impl SourceNames {
+    /// `<work>/src/js/main.ts` → `/assets/js/main.ts`; a file of the site
+    /// (an npm package) by its path in the site; anything else as it is.
+    fn name(&self, path: &Path) -> String {
+        let slashed = |path: &Path| path.to_string_lossy().replace('\\', "/");
+        if let Ok(logical) = path.strip_prefix(&self.src) {
+            let logical = slashed(logical);
+            if let Some(shown) = self.shown.get(&logical) {
+                return format!("/{shown}");
+            }
+        }
+        match path.strip_prefix(&self.root) {
+            Ok(inside) => format!("/{}", slashed(inside)),
+            Err(_) => slashed(path),
+        }
     }
 }
 

@@ -590,3 +590,149 @@ fn npm_packages_from_node_modules() {
         "{errors:#?}"
     );
 }
+
+/// The inline source map of a script, decoded.
+fn source_map(code: &str) -> oxc_sourcemap::SourceMap<'static> {
+    use base64::Engine;
+    let (_, data) = code
+        .rsplit_once("//# sourceMappingURL=data:application/json;charset=utf-8;base64,")
+        .expect("an inline source map");
+    let json = base64::engine::general_purpose::STANDARD
+        .decode(data.trim())
+        .unwrap();
+    oxc_sourcemap::SourceMap::from_json_string(std::str::from_utf8(&json).unwrap())
+        .unwrap()
+        .into_owned()
+}
+
+/// Where the first occurrence of `needle` in `code` comes from: source
+/// and line (from 1).
+fn origin(map: &oxc_sourcemap::SourceMap<'_>, code: &str, needle: &str) -> (String, u32) {
+    let at = code
+        .find(needle)
+        .unwrap_or_else(|| panic!("{needle} in {code}"));
+    let line = code[..at].matches('\n').count() as u32;
+    let column = (at - code[..at].rfind('\n').map_or(0, |i| i + 1)) as u32;
+    let table = map.generate_lookup_table();
+    let token = map.lookup_token(&table, line, column).unwrap();
+    let source = map
+        .get_source(token.get_source_id().unwrap())
+        .unwrap()
+        .to_string();
+    (source, token.get_src_line() + 1)
+}
+
+#[test]
+fn source_maps_lead_to_the_typescript() {
+    let dir = tempfile::tempdir_in(env!("CARGO_TARGET_TMPDIR")).unwrap();
+    let root = dir.path();
+    write(
+        root,
+        &[
+            (
+                "assets/js/main.ts",
+                "import { shout } from \"./_lib.ts\";\n\
+                 \n\
+                 interface Point { x: number }\n\
+                 const p: Point = { x: 1 };\n\
+                 console.log(\"main says\", shout(String(p.x)));\n\
+                 new Worker(new URL(\"./_work.ts\", import.meta.url), { type: \"module\" });\n",
+            ),
+            (
+                "themes/t/assets/js/_lib.ts",
+                "type Text = string;\n\
+                 export function shout(text: Text): Text {\n  \
+                   return text.toUpperCase() + \"lib says\";\n\
+                 }\n",
+            ),
+            (
+                "assets/js/_work.ts",
+                "const n: number = 2;\nconsole.log(\"worker says\", n);\n",
+            ),
+        ],
+    );
+    for minify in [false, true] {
+        let (assets, errors) = run_with(
+            root,
+            Options {
+                minify,
+                scripts_source_maps: true,
+                ..Options::default()
+            },
+        );
+        assert!(errors.is_empty(), "{errors:#?}");
+        let code = text(&assets, "js/main.ts");
+        let map = source_map(&code);
+        assert_eq!(
+            origin(&map, &code, "main says"),
+            ("/assets/js/main.ts".into(), 5),
+            "minify: {minify}"
+        );
+        // A theme's file is named where it is.
+        assert_eq!(
+            origin(&map, &code, "lib says"),
+            ("/themes/t/assets/js/_lib.ts".into(), 3),
+            "minify: {minify}"
+        );
+        // The TypeScript itself is in the map.
+        let sources: Vec<String> = map
+            .get_source_contents()
+            .flatten()
+            .map(|text| text.to_string())
+            .collect();
+        assert!(
+            sources.iter().any(|text| text.contains("interface Point")),
+            "{sources:#?}"
+        );
+
+        let worker = assets
+            .parts
+            .iter()
+            .find(|part| part.path.contains("_work."))
+            .expect("the worker");
+        let worker = std::str::from_utf8(&worker.data).unwrap();
+        assert_eq!(
+            origin(&source_map(worker), worker, "worker says"),
+            ("/assets/js/_work.ts".into(), 2)
+        );
+    }
+
+    // Without them, no map.
+    let (assets, _) = run(root, false);
+    assert!(!text(&assets, "js/main.ts").contains("sourceMappingURL"));
+}
+
+/// The same inputs are not compiled again (`tfw dev` rebuilding after a
+/// page changed); a changed script, setting or lockfile is.
+#[test]
+fn unchanged_scripts_are_not_compiled_again() {
+    let dir = tempfile::tempdir_in(env!("CARGO_TARGET_TMPDIR")).unwrap();
+    let root = dir.path();
+    write(root, &[("assets/js/main.ts", "console.log(\"one\");\n")]);
+    let (assets, errors) = run(root, false);
+    assert!(errors.is_empty(), "{errors:#?}");
+    let first = text(&assets, "js/main.ts");
+
+    // Compiling empties the working folder; a hit leaves it alone.
+    let marker = root.join(".tfw/scripts/out/marker");
+    let again = |minify: bool| {
+        fs::write(&marker, "").unwrap();
+        let (assets, errors) = run(root, minify);
+        assert!(errors.is_empty(), "{errors:#?}");
+        (text(&assets, "js/main.ts"), !marker.exists())
+    };
+    assert_eq!(again(false), (first.clone(), false));
+    let (minified, compiled) = again(true);
+    assert!(
+        compiled && minified != first,
+        "{compiled} {minified:?} {first:?}"
+    );
+    assert_eq!(again(true), (minified, false));
+
+    write(root, &[("assets/js/main.ts", "console.log(\"two\");\n")]);
+    let (code, compiled) = again(true);
+    assert!(compiled && code.contains("two"), "{code}");
+    write(root, &[("package-lock.json", "{}")]);
+    assert!(again(true).1);
+    assert!(!again(true).1);
+}

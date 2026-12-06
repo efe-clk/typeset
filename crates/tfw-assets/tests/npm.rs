@@ -251,7 +251,28 @@ fn installs_a_tree_like_npm() {
         "{again:#?}"
     );
     assert_eq!(again.unchanged, 6);
+    // Nothing is written either: `tfw dev` would see a change and build
+    // again, forever.
+    let written = |path: &str| {
+        fs::metadata(site.root.join(path))
+            .unwrap()
+            .modified()
+            .unwrap()
+    };
+    let before = (
+        written("package-lock.json"),
+        written("node_modules/.package-lock.json"),
+    );
+    std::thread::sleep(std::time::Duration::from_millis(20));
     assert_eq!(site.npm(true).prepare().unwrap(), None);
+    site.npm(true).install().unwrap();
+    assert_eq!(
+        (
+            written("package-lock.json"),
+            written("node_modules/.package-lock.json")
+        ),
+        before
+    );
 
     // Without node_modules: the build puts it back from the cache, offline.
     fs::remove_dir_all(site.root.join("node_modules")).unwrap();

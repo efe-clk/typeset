@@ -94,6 +94,10 @@ url = "2.5"
 # rolldown's own locked version in Cargo.lock (11.25 does not build with it).
 rolldown = "=1.3.2"
 rolldown_common = "=1.3.2"
+# Reading `tsc`'s source maps for rolldown: the version rolldown 1.3.2 uses.
+oxc_sourcemap = "=9.0.0"
+# Edits that keep a source map (rolldown's own MagicString).
+string_wizard = "=1.3.2"
 # Downloading `tsc`: the npm package is a .tgz, checked against its sha512.
 flate2 = "1"
 tar = "0.4"

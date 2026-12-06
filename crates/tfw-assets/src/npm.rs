@@ -350,11 +350,16 @@ impl Npm {
 
     fn write_json(&self, path: &Path, value: &impl Serialize) -> Result<(), String> {
         let shown = path.strip_prefix(&self.root).unwrap_or(path).display();
-        let text = serde_json::to_string_pretty(value).map_err(|err| format!("{shown}: {err}"))?;
+        let text =
+            serde_json::to_string_pretty(value).map_err(|err| format!("{shown}: {err}"))? + "\n";
+        // Unchanged files are left alone: `tfw dev` rebuilds when they change.
+        if fs::read_to_string(path).is_ok_and(|old| old == text) {
+            return Ok(());
+        }
         if let Some(dir) = path.parent() {
             fs::create_dir_all(dir).map_err(|err| format!("{shown}: {err}"))?;
         }
-        fs::write(path, text + "\n").map_err(|err| format!("{shown}: {err}"))
+        fs::write(path, text).map_err(|err| format!("{shown}: {err}"))
     }
 
     /// Makes `node_modules/` hold exactly the lockfile's packages (those for

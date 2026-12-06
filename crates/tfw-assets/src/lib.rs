@@ -63,6 +63,9 @@ pub struct Options {
     pub npm_cache: Option<PathBuf>,
     /// What TypeScript's type errors are.
     pub type_check: TypeCheck,
+    /// Put source maps into the scripts (for `tfw dev`): browsers show the
+    /// TypeScript line.
+    pub scripts_source_maps: bool,
 }
 
 /// What TypeScript's type errors are. Mistakes it cannot compile past
@@ -246,6 +249,7 @@ pub fn process(root: &Path, dirs: &[PathBuf], options: &Options) -> (Assets, Vec
             minify: options.scripts_minify.unwrap_or(options.minify),
             env: &options.scripts_env,
             type_check: options.type_check,
+            source_maps: options.scripts_source_maps,
         };
         let (compiled, mut problems) =
             scripts::compile(&settings, &typescript, || typescript::tsc(options.online));

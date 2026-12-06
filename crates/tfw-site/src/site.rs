@@ -902,6 +902,7 @@ impl Site {
                 (Typecheck::Auto, true) => tfw_assets::TypeCheck::Warnings,
                 _ => tfw_assets::TypeCheck::Errors,
             },
+            scripts_source_maps: self.dev,
         };
         let (mut assets, errors) = tfw_assets::process(&self.root, &dirs, &options);
         let diagnostic = |error: tfw_assets::AssetError, warning: bool| {
