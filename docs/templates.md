@@ -218,58 +218,13 @@ Temanın `themes/<ad>/assets/` klasörü ve sitenin `assets/` klasörü işlener
 
 ### TypeScript
 
-`assets/` içindeki `.ts` ve `.tsx` dosyaları TypeScript'in kendi derleyicisiyle (`tsc` 7) denetlenir ve JavaScript'e çevrilir; içe aktardıkları (`import`) tek dosyada birleştirilir, kullanılmayan kod atılır, `minify` açıksa küçültülür. Şablonda `.ts` adıyla bağlanır, adres `.js` olur:
+`assets/` içindeki `.ts` ve `.tsx` dosyaları derlenip birleştirilir; şablonda `.ts` adıyla bağlanır:
 
 ```jinja
 {{ script('js/main.ts') }}
 ```
 
-Bu satır şunu yazar:
-
-```html
-<link rel="modulepreload" href="/assets/chunks/_ortak.8e21c0f4a1.js">
-<script type="module" src="/assets/js/main.4f1c2a9b7d.js"></script>
-```
-
-- `js/main.ts` → `/assets/js/main.4f1c2a9b7d.js`. Yalnızca adresi gerekirse `{{ asset('js/main.ts') }}` da olur. Adı `_` ile başlayan (`_yardimci.ts`) ve `.d.ts` dosyaları yalnızca içe aktarılır, ayrıca yayınlanmaz. Sitenin dosyası temanın aynı yoldaki dosyasının yerine geçer.
-- **Parçalar:** birden çok betiğin ortak kullandığı kod bir kez, ayrı bir parça olarak yayınlanır (`/assets/chunks/`); `script()` bu parçaları `modulepreload` ile önceden yükletir, tarayıcı hepsini aynı anda indirir. `await import("./_agir.ts")` ile yazılan kod ayrı bir parçadır ve yalnızca o satır çalışınca indirilir.
-- **Worker'lar:** `new Worker(new URL("./_is.ts", import.meta.url), { type: "module" })`. `_is.ts` kendi başına bir betik olarak derlenir, adres yayınlanan adı olur.
-- **JSON:** `import ayarlar from "./_ayarlar.json"` veriyi betiğin içine koyar (türleriyle).
-- **WebAssembly:** `new URL("../wasm/_topla.wasm", import.meta.url)` dosyayı yayınlar ve adresini verir: `WebAssembly.instantiateStreaming(fetch(url))`. Adı `_` ile başlamazsa dosya bir de olduğu gibi yayınlanır.
-- İçe aktarmada uzantı yazılabilir de yazılmayabilir de: `import { x } from "./_y"` ya da `"./_y.ts"`.
-- **Tür hataları `tfw check` ve `tfw build`'i durdurur**, dosya ve satırla: `assets/js/main.ts:2:24: Argument of type 'number' is not assignable to parameter of type 'string'. (TS2345)`. `tfw dev`'de aynı hata uyarı olarak görünür, betik yine çalışır; yazarken sayfa bozulmaz. Bu `[scripts] typecheck` ile değişir ([yapılandırma](configuration.md#scripts)). Sözdizimi hatası ya da bulunamayan bir dosya her zaman durdurur.
-- **TSX:** `.tsx` dosyaları da derlenir (`{{ script('js/uygulama.tsx') }}`). JSX'in hangi kütüphaneyle çalışacağını `tsconfig.json`'daki `jsx` ve `jsxImportSource` söyler; `"jsx": "react-jsx"` kullanılır (`"preserve"` olmaz, çünkü JSX'i tfw'nin kendisi derler). Örneğin Preact için `tfw add preact` ve `"jsxImportSource": "preact"`; React, Solid ve diğerleri de böyle. Kütüphane olmadan `paths` ile sitedeki bir dosya da gösterilebilir.
-- **`import.meta.env`:** `site.toml`'daki `[scripts] env` değerleri ve tfw'nin verdikleri (`TFW_ENV`, `DEV`, `BASE_URL`), türleriyle: [yapılandırma](configuration.md#scripts). tfw bu türleri her derlemede `.tfw/scripts/env.d.ts`'e de yazar; `tsconfig.json`'ın `include`'unda bu dosya varsa düzenleyici de `import.meta.env`'i tanır.
-- **`tsconfig.json`:** Sitenin kökünde bir `tsconfig.json` varsa tfw onu TypeScript'in okuduğu gibi okur (yorumlar, `extends`, sondaki virgüller dahil). Yazılmayan ayarlarda tfw'nin varsayılanları geçerlidir: `"strict": true`, `"target": "es2022"`, `"lib": ["es2023", "dom", "dom.iterable"]`. Ayarlardaki bir yanlış dosya ve satırla derlemeyi durdurur.
-  - **`paths` kısayolları** çalışır: `"@/*": ["./assets/js/*"]` ile `import { x } from "@/_yardimci"`. Yollar `assets/`'e ya da temanın `assets/`'ine gösterebilir; sitenin dosyası temanınkinin yerine geçtiği için ikisi de aynı yerdir.
-  - Dosyaların nerede bulunduğunu ve nereye yazıldığını tfw belirler; şu ayarlar yok sayılır: `module`, `moduleResolution`, `rootDir`, `outDir`, `outFile`, `noEmit`, `baseUrl`, `rootDirs`, `declaration…`, `sourceMap…`, `composite`, `incremental`, `allowImportingTsExtensions`. Bu sayede editör için yazılan `"noEmit": true` gibi ayarlar sorun çıkarmaz.
-  - `tfw new` yeni sitede bir başlangıç `tsconfig.json`'u yazar: tfw'nin ayarları ve düzenleyicinin (VS Code gibi) betikleri tfw gibi görmesi için gerekenler. Örnek:
-
-    ```jsonc
-    {
-      "compilerOptions": {
-        "target": "es2022",
-        "lib": ["es2023", "dom", "dom.iterable"],
-        "module": "esnext",
-        "moduleResolution": "bundler",
-        "resolveJsonModule": true,
-        "rewriteRelativeImportExtensions": true,
-        "noEmit": true,
-        "strict": true,
-        "skipLibCheck": true,
-        "paths": { "@/*": ["./assets/js/*"] }
-      },
-      "include": ["assets", "themes/*/assets", ".tfw/scripts/env.d.ts"]
-    }
-    ```
-- **npm paketleri:** `tfw add canvas-confetti` ([komutlar](commands.md#tfw-install)) sonra `import confetti from "canvas-confetti"`. Node.js gerekmez. Paketin tarayıcı için olan sürümü seçilir (`package.json`'daki `exports` ve `browser` alanları), CommonJS paketler de çalışır, kullanılmayan kodu atılır. Paketlerin geliştirme kodu (`process.env.NODE_ENV`) yayında yer almaz. Türler paketin kendisinden ya da `@types/…`'tan gelir (`tfw add -D @types/canvas-confetti`). npm, pnpm, yarn ya da bun ile kurulmuş bir `node_modules/` da olduğu gibi kullanılır.
-- **Lisanslar:** betiklere giren paketlerin adı, sürümü, lisansı ve lisans metni `/assets/scripts-licenses.txt`'de toplanır; sitenin altbilgisinden bağlantı verilebilir.
-- **`tfw dev`'de:** betikler yalnızca kendileri, ayarları ya da paketleri değişince yeniden derlenir; yalnızca bir sayfa değiştiyse TypeScript hiç çalışmaz. Betik değişince sayfa kendiliğinden yenilenir, derleme hatası tarayıcıdaki hata ekranında dosya ve satırıyla görünür. Betiklerde kaynak haritası (source map) vardır: tarayıcının geliştirici araçları hatayı ve adım adım çalıştırmayı `.js`'te değil `.ts` dosyasında, kendi satırında gösterir (`/assets/js/main.ts` gibi). `tfw build`'de kaynak haritası yazılmaz.
-- **Sayfaya özel betikler** ve Typst'ten betiğe veri: sayfada `script("js/grafik.ts")` ve `data(...)` ([içerik yazmak](content.md#betikler-ve-veri-script-ve-data)). Betikler `import { data } from "tfw"` ile bu veriyi okur.
-- **Güvenlik:** betikler hazır yayın ayarlarındaki `Content-Security-Policy` ile çalışır: hepsi sitenin kendi dosyasıdır, sayfada çalıştırılan satır içi betik yoktur (`data()` yalnızca okunan JSON'dur). İsteğe bağlı `integrity` öznitelikleri: [`[scripts] integrity`](configuration.md#scripts).
-- **Tekrarlanabilir:** aynı kaynaklar, nerede ve kaç kez derlenirse derlensin bayt bayt aynı dosyaları verir (aynı adlar, aynı içerik). Derlenen betikler `.tfw/cache/scripts/`'te saklanır; kaynaklar, ayarlar ve paketler değişmedikçe bir sonraki `tfw build` TypeScript'i hiç çalıştırmaz. `--no-cache` bunu kapatır, `tfw clean` siler.
-- **Bilinçli olarak yalnızca TypeScript:** `.js` dosyaları derlenmez, diğer dosyalar gibi olduğu gibi yayınlanır.
-- Node.js gerekmez. TypeScript ilk gerektiğinde Microsoft'un npm'deki resmi paketinden bir kez indirilir (yaklaşık 28 MB, özeti denetlenir) ve `~/.cache/tfw/typescript/`'e konur; `--offline` derlemede indirilmez. `.ts` dosyası olmayan sitede hiçbir şey indirilmez. tfw'nin Docker imajında TypeScript hazırdır, hiç indirilmez.
+Bu, betiği ve önceden yüklenecek parçalarını yazar (`<script type="module" src="/assets/js/main.4f1c2a9b7d.js">`). Ayrıntılar, sayfaya özel betikler, npm paketleri ve tür denetimi: [TypeScript betikleri](scripts.md).
 
 `static/` klasörü ise hiç işlenmez, olduğu gibi kopyalanır: `static/favicon.ico` → `/favicon.ico`.
 

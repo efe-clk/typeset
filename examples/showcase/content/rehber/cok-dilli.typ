@@ -2,7 +2,7 @@
 
 #metadata((
   title: "Çok dilli siteler",
-  weight: 11,
+  weight: 12,
   date: datetime(year: 2026, month: 11, day: 27),
   summary: "Dil klasörleri, çeviri bağlantıları, dile özel menüler ve beslemeler.",
   tags: ("çok dil",),

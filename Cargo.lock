@@ -6124,6 +6124,7 @@ dependencies = [
  "clap",
  "serde_json",
  "tempfile",
+ "tfw-assets",
  "tfw-html",
  "tfw-server",
  "tfw-site",

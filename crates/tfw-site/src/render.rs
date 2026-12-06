@@ -731,6 +731,7 @@ fn render_job(
 
     templates
         .render(name, &Value::from(context))
+        .map(|html| crate::passes::dedupe_scripts(&html))
         .map(|html| RenderedPage {
             path: path.clone(),
             url,

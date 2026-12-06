@@ -6,8 +6,9 @@
 2. [İçerik yazmak](content.md): sayfalar ve adresler, frontmatter, koleksiyonlar, etiketler ve kategoriler, taslaklar, görseller, matematik, kod, paketler, `@tfw/web`, çok dilli siteler.
 3. [Yapılandırma](configuration.md): `site.toml`'un her ayarı, profiller ve ortam değişkenleri.
 4. [Şablonlar ve temalar](templates.md): sayfa iskeleti, `default` teması, CSS, şablonlarda kullanılabilen veriler.
-5. [Yayına almak](deploy.md): `dist/` klasörü, Docker ve Caddy, Coolify, ağsız derleme.
-6. [Komutlar](commands.md): her komut ve seçenekleri.
+5. [TypeScript betikleri](scripts.md): tema ve sayfa betikleri, Typst'ten betiğe veri, npm paketleri, tür denetimi.
+6. [Yayına almak](deploy.md): `dist/` klasörü, Docker ve Caddy, Coolify, ağsız derleme.
+7. [Komutlar](commands.md): her komut ve seçenekleri.
 
 Örnek olarak [`examples/showcase/`](../examples/showcase/) sitesine bakın: her özellik orada bir sayfada kullanılır ve hangi özelliğin nerede olduğu [README'sinde](../examples/showcase/README.md) yazılıdır.
 

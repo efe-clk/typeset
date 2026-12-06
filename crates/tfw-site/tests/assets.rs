@@ -505,8 +505,9 @@ fn scripts_carry_their_integrity() {
     let OutputFile::Page { html, .. } = &output.files["index.html"] else {
         panic!()
     };
-    // Two scripts and the shared part, preloaded for each.
-    assert_eq!(html.matches(" integrity=\"sha384-").count(), 4, "{html}");
+    // Two scripts and the shared part, preloaded once for both.
+    assert_eq!(html.matches(" integrity=\"sha384-").count(), 3, "{html}");
+    assert_eq!(html.matches("rel=\"modulepreload\"").count(), 1, "{html}");
     assert!(
         html.contains("<script type=\"module\" src=\"/assets/js/a.")
             && html.contains("<script type=\"module\" src=\"/assets/js/b."),

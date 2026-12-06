@@ -162,7 +162,7 @@ Sayfa başlığı, açıklama (`summary`), yazarlar, tarihler ve etiketler kendi
 
 ## `[scripts]`
 
-`assets/`'teki TypeScript betikleri için (ayrıntılar: [şablonlar](templates.md#typescript)).
+`assets/`'teki TypeScript betikleri için (ayrıntılar: [TypeScript betikleri](scripts.md)).
 
 | Anahtar | Varsayılan | Ne işe yarar |
 |---|---|---|

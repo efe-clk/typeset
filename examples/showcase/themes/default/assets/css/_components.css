@@ -19,6 +19,25 @@ pre {
   overflow-x: auto;
 }
 
+/* Code blocks with a copy button (js/main.ts). */
+.code-block {
+  position: relative;
+}
+
+.code-block .copy {
+  position: absolute;
+  top: 0.5rem;
+  right: 0.5rem;
+  padding: 0.2rem 0.6rem;
+  font: inherit;
+  font-size: 0.8rem;
+  color: var(--text);
+  background: var(--bg-soft);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  cursor: pointer;
+}
+
 /* Page lists: collections and terms. */
 .page-list {
   list-style: none;

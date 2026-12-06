@@ -57,6 +57,11 @@ widths = [480, 800, 1200]
 avif = true
 quality = 70
 
+# TypeScript in assets/js/ and themes/default/assets/js/: the browser runs
+# a script only if it matches its `integrity` hash.
+[scripts]
+integrity = true
+
 [feeds]
 formats = ["atom", "rss", "json"]
 limit = 20

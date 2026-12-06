@@ -261,7 +261,7 @@ PDF'e derlendiğinde bu işaretlerin içerik dışında bir etkisi yoktur.
 
 ### Betikler ve veri: `script` ve `data`
 
-Bir betik yalnızca bazı sayfalarda gerekiyorsa (bir grafik, bir harita) şablona değil sayfaya eklenir:
+Bir betik yalnızca bazı sayfalarda gerekiyorsa (bir grafik, bir harita) şablona değil sayfaya eklenir; Typst'teki veri de betiğe böyle verilir:
 
 ```typst
 #import "@tfw/web:0.1.0": script, data
@@ -270,19 +270,7 @@ Bir betik yalnızca bazı sayfalarda gerekiyorsa (bir grafik, bir harita) şablo
 #script("js/grafik.ts")
 ```
 
-- `script("js/grafik.ts")`: `assets/js/grafik.ts`'i bu sayfaya ekler, çağrıldığı yere. tfw onu [şablondaki `script()`](templates.md#typescript) gibi yazar: derlenmiş, parmak izli adıyla `<script type="module">` ve gerektirdiği parçalar için `modulepreload`. Aynı betik sayfaya bir kez eklenir. Frontmatter'daki `scripts: "js/grafik.ts"` de aynısını yapar, sayfanın sonuna.
-- `data("grafik", değer)`: değeri sayfaya JSON olarak yazar (`<script type="application/json" id="tfw-data-grafik">`). Değer metin, sayı, `true`/`false`, `none`, dizi ve sözlük olabilir; içerik düz metne, `datetime` `2026-12-01` gibi metne dönüşür (frontmatter'daki gibi). Ad harf, rakam, `-` ve `_`'dir; bir sayfada her ad bir kez kullanılır.
-- Betik veriyi tfw'nin verdiği `tfw` modülüyle, türüyle okur:
-
-  ```ts
-  import { data } from "tfw";
-
-  const grafik = data<{ baslik: string; degerler: number[] }>("grafik");
-  ```
-
-  Sayfada o adla veri yoksa `data()` hata fırlatır. Worker'larda sayfa olmadığı için kullanılamaz.
-- İkisi de `Content-Security-Policy` ile uyumludur: sayfada çalıştırılan satır içi betik yoktur, veri yalnızca okunur.
-- Beslemelerde (RSS, Atom, JSON Feed) betikler yer almaz; PDF'te ikisinin de etkisi yoktur.
+Betik veriyi `import { data } from "tfw"` ile okur. Ayrıntılar: [TypeScript betikleri](scripts.md#sayfada-script-ve-data).
 
 ### Typst'in `html` modülü
 

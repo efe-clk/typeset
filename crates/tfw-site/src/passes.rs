@@ -116,6 +116,38 @@ fn scripts_in(
     *nodes = out;
 }
 
+/// Drops the repeats of tfw's own module scripts and preloads in a rendered
+/// page: a page script and the template's `script()` may load the same
+/// script or shared chunk, which the page then loads once.
+pub(crate) fn dedupe_scripts(html: &str) -> String {
+    const OPENINGS: [&str; 2] = [
+        "<link rel=\"modulepreload\" href=\"",
+        "<script type=\"module\" src=\"",
+    ];
+    let mut seen = std::collections::HashSet::new();
+    let mut out = String::with_capacity(html.len());
+    let mut rest = html;
+    while let Some((start, opening)) = OPENINGS
+        .iter()
+        .filter_map(|opening| rest.find(opening).map(|start| (start, *opening)))
+        .min()
+    {
+        out.push_str(&rest[..start]);
+        let tag = &rest[start..];
+        let mut end = tag.find('>').map_or(tag.len(), |end| end + 1);
+        if opening.starts_with("<script") && tag[end..].starts_with("</script>") {
+            end += "</script>".len();
+        }
+        let (tag, after) = tag.split_at(end);
+        if seen.insert(tag) {
+            out.push_str(tag);
+        }
+        rest = after;
+    }
+    out.push_str(rest);
+    out
+}
+
 /// Leaves out every `<script>` and its preloads, for feeds: readers run
 /// none.
 pub(crate) fn without_scripts(nodes: &mut Vec<Node>) {
@@ -369,6 +401,21 @@ fn is_number(element: &Element) -> bool {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn repeated_module_scripts_and_preloads_are_dropped() {
+        let html = "<head><link rel=\"modulepreload\" href=\"/c.js\">\
+                    <script type=\"module\" src=\"/a.js\"></script></head>\
+                    <body><p>x</p><link rel=\"modulepreload\" href=\"/c.js\">\
+                    <script type=\"module\" src=\"/b.js\"></script>\
+                    <script type=\"module\" src=\"/a.js\"></script></body>";
+        assert_eq!(
+            dedupe_scripts(html),
+            "<head><link rel=\"modulepreload\" href=\"/c.js\">\
+             <script type=\"module\" src=\"/a.js\"></script></head>\
+             <body><p>x</p><script type=\"module\" src=\"/b.js\"></script></body>"
+        );
+    }
 
     #[test]
     fn resolves_page_scripts_and_feeds_drop_them() {

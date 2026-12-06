@@ -31,4 +31,5 @@ clap.workspace = true
 serde_json.workspace = true
 
 [dev-dependencies]
+tfw-assets.workspace = true
 tempfile.workspace = true

@@ -17,8 +17,10 @@ fn tfw(dir: &Path, args: &[&str]) -> Output {
         .unwrap()
 }
 
-/// A copy of the showcase, without its cache and output.
+/// A copy of the showcase, without its cache and output. Its builds are
+/// offline: TypeScript, which its scripts need, is downloaded first.
 fn showcase() -> tempfile::TempDir {
+    tfw_assets::typescript::tsc(true).unwrap();
     let source = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../examples/showcase");
     let dir = tempfile::tempdir().unwrap();
     copy(&source, dir.path());
@@ -153,6 +155,22 @@ fn the_showcase_builds_cleanly() {
         "{og}"
     );
     assert!(exists(og), "missing `{og}`");
+    // The theme's script on every page, a page's own script and data, with
+    // their shared chunk preloaded once and every tag with its integrity.
+    let scripts = read(root, "rehber/betikler/index.html");
+    assert!(scripts.contains("id=\"tfw-data-satislar\""), "{scripts}");
+    assert!(scripts.contains("src=\"/assets/js/grafik."), "{scripts}");
+    assert!(home.contains("src=\"/assets/js/main."), "{home}");
+    assert_eq!(
+        scripts.matches("rel=\"modulepreload\"").count(),
+        1,
+        "{scripts}"
+    );
+    assert_eq!(
+        scripts.matches(" integrity=\"sha384-").count(),
+        3,
+        "{scripts}"
+    );
     let photos = read(root, "rehber/tablolar-ve-gorseller/index.html");
     assert!(photos.contains("content=\"https://showcase.example.com/rehber/manzara.jpg\""));
 }
@@ -169,4 +187,127 @@ fn the_development_profile_shows_drafts_and_future_posts() {
     let root = dir.path().join("dist");
     assert!(root.join("haberler/taslak/index.html").is_file());
     assert!(root.join("haberler/yol-haritasi/index.html").is_file());
+}
+
+/// The scripts run in a real browser, served with the `Content-Security-Policy`
+/// of `deploy/Caddyfile`: the page's chart is drawn from its data and the
+/// code blocks get their copy buttons. Without Chromium or Chrome the test
+/// is skipped, except on CI.
+#[test]
+#[allow(clippy::print_stderr)] // says why the test did nothing
+fn the_scripts_run_in_a_browser() {
+    let Some(browser) = browser() else {
+        assert!(
+            std::env::var_os("CI").is_none(),
+            "no Chromium or Chrome found"
+        );
+        eprintln!("skipped: no Chromium or Chrome found");
+        return;
+    };
+    let dir = showcase();
+    let out = tfw(dir.path(), &["build", "--offline", "--strict"]);
+    assert_eq!(
+        out.status.code(),
+        Some(0),
+        "{}",
+        String::from_utf8_lossy(&out.stderr)
+    );
+    let address = serve(dir.path().join("dist"), csp());
+
+    let profile = tempfile::tempdir().unwrap();
+    let out = Command::new(browser)
+        .args([
+            "--headless",
+            "--disable-gpu",
+            "--no-sandbox",
+            "--no-first-run",
+        ])
+        .arg(format!("--user-data-dir={}", profile.path().display()))
+        .args(["--virtual-time-budget=5000", "--dump-dom"])
+        .arg(format!("http://{address}/rehber/betikler/"))
+        .output()
+        .unwrap();
+    let dom = String::from_utf8_lossy(&out.stdout);
+    assert!(
+        dom.contains("data-drawn=\"true\""),
+        "the chart was not drawn:\n{dom}"
+    );
+    assert!(
+        dom.contains("<figcaption>Aylık satışlar</figcaption>"),
+        "{dom}"
+    );
+    assert!(dom.contains("<rect "), "{dom}");
+    assert!(
+        dom.contains("<button type=\"button\" class=\"copy\">Kopyala</button>"),
+        "no copy buttons:\n{dom}"
+    );
+}
+
+fn browser() -> Option<PathBuf> {
+    let names = [
+        "chromium",
+        "chromium-browser",
+        "google-chrome",
+        "google-chrome-stable",
+    ];
+    let path = std::env::var_os("PATH")?;
+    std::env::split_paths(&path)
+        .flat_map(|dir| names.map(|name| dir.join(name)))
+        .find(|candidate| candidate.is_file())
+}
+
+/// The `Content-Security-Policy` header of `deploy/Caddyfile`.
+fn csp() -> String {
+    let caddyfile = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../deploy/Caddyfile");
+    let caddyfile = fs::read_to_string(caddyfile).unwrap();
+    let line = caddyfile
+        .lines()
+        .find_map(|line| line.trim().strip_prefix("Content-Security-Policy "))
+        .expect("no Content-Security-Policy in deploy/Caddyfile");
+    line.trim_matches('"').to_owned()
+}
+
+/// Serves `root` on a free local port, every response with the given
+/// `Content-Security-Policy`, for as long as the test runs.
+fn serve(root: PathBuf, csp: String) -> std::net::SocketAddr {
+    use std::io::{BufRead, BufReader, Write};
+
+    let listener = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
+    let address = listener.local_addr().unwrap();
+    std::thread::spawn(move || {
+        for stream in listener.incoming() {
+            let Ok(mut stream) = stream else { continue };
+            let mut request = String::new();
+            if BufReader::new(&stream).read_line(&mut request).is_err() {
+                continue;
+            }
+            let target = request.split(' ').nth(1).unwrap_or("/");
+            let target = target.split('?').next().unwrap_or("/");
+            let mut path = root.join(target.trim_start_matches('/'));
+            if path.is_dir() {
+                path = path.join("index.html");
+            }
+            let (status, body) = match fs::read(&path) {
+                Ok(body) => ("200 OK", body),
+                Err(_) => ("404 Not Found", Vec::new()),
+            };
+            let kind = match path.extension().and_then(|ext| ext.to_str()) {
+                Some("html") => "text/html; charset=utf-8",
+                Some("js") => "text/javascript",
+                Some("css") => "text/css",
+                Some("svg") => "image/svg+xml",
+                Some("json") => "application/json",
+                Some("wasm") => "application/wasm",
+                _ => "application/octet-stream",
+            };
+            let head = format!(
+                "HTTP/1.1 {status}\r\nContent-Type: {kind}\r\nContent-Length: {}\r\n\
+                 Content-Security-Policy: {csp}\r\nConnection: close\r\n\r\n",
+                body.len()
+            );
+            let _ = stream.write_all(head.as_bytes());
+            let _ = stream.write_all(&body);
+        }
+    });
+    address
 }

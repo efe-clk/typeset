@@ -30,3 +30,19 @@
   font-family: var(--font-mono, monospace);
   font-size: 0.9em;
 }
+
+/* The chart of the scripts chapter (assets/js/grafik.ts). */
+#grafik svg {
+  width: 100%;
+  max-width: 30rem;
+}
+
+#grafik rect {
+  fill: var(--accent);
+}
+
+#grafik text {
+  fill: var(--text);
+  font-size: 0.8rem;
+  text-anchor: middle;
+}

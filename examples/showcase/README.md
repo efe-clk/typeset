@@ -33,6 +33,8 @@ tfw build --root examples/showcase   # dist/ klasörüne
 | Sayfanın kendi şablonu (`template`), temayı ezen alt bilgi | `templates/home.html`, `templates/partials/footer.html` |
 | Temanın sözcüğünü değiştirmek, yeni sözcükler | `i18n/tr.toml`, `i18n/en.toml` |
 | Sitenin kendi CSS'i | `assets/css/_site.css` |
+| Temanın TypeScript betiği (kod kopyalama düğmeleri), ortak parça (`_dom.ts`), `tsconfig.json` | `themes/default/assets/js/`, `themes/default/templates/base.html`, `tsconfig.json` |
+| Sayfanın kendi betiği ve Typst'ten betiğe veri (`script`, `data`), `integrity` | `content/rehber/betikler.typ`, `assets/js/grafik.ts`, `site.toml` (`[scripts]`) |
 | `[extra]` değeri, ikinci menü (`footer`) | `site.toml`, `templates/partials/footer.html` |
 | Profiller (`development`, `staging`) | `site.toml` (`[env.*]`) |
 | Paylaşım görselleri, PDF sürümleri, arama, site haritası, `robots.txt` | `site.toml` (`[build]`), `themes/default/templates/og.typ`, `themes/default/templates/pdf.typ` |
