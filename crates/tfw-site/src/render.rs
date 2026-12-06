@@ -911,19 +911,23 @@ fn render_job(
     let html = match kept {
         Some(html) => html,
         None => {
-            let html = templates
-                .render(name, &Value::from(context))
-                .map(|html| crate::passes::dedupe_scripts(&html))
-                .map(|html| {
-                    if config.build.minify {
-                        tfw_html::minify(&html)
-                    } else {
-                        html
-                    }
-                })
-                .map_err(|message| {
-                    format!("{}: template `{name}`: {message}", slash_path(&path))
-                })?;
+            let shown = slash_path(&path);
+            let html = tfw_html::guard::catch(&format!("while rendering `{shown}`"), || {
+                templates
+                    .render(name, &Value::from(context))
+                    .map(|html| crate::passes::dedupe_scripts(&html))
+                    .map(|html| {
+                        if config.build.minify {
+                            tfw_html::minify(&html)
+                        } else {
+                            html
+                        }
+                    })
+                    .map_err(|message| format!("{shown}: template `{name}`: {message}"))
+            })
+            .unwrap_or_else(|crash| {
+                Err(format!("{shown}: {crash}; {}", tfw_html::guard::REPORT))
+            })?;
             let html: Arc<str> = html.into();
             if let (Some(reuse), Some(inputs)) = (reuse, inputs) {
                 reuse.renders.keep(&url, inputs, html.clone());

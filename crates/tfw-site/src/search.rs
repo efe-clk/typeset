@@ -122,24 +122,8 @@ impl PendingSearch {
         if let Some(files) = self.stored() {
             return Ok(files);
         }
-        let runtime = tokio::runtime::Builder::new_current_thread()
-            .build()
-            .map_err(|err| format!("search: cannot start: {err}"))?;
-        let files = runtime.block_on(async {
-            let options = PagefindServiceConfig::builder().build();
-            let mut index = PagefindIndex::new(Some(options))
-                .map_err(|err| format!("search: cannot start Pagefind: {err}"))?;
-            for (url, html) in &self.pages {
-                index
-                    .add_html_file(None, Some(format!("{}{url}", self.base)), html.to_string())
-                    .await
-                    .map_err(|err| format!("search: cannot index `{url}`: {err}"))?;
-            }
-            index
-                .get_files()
-                .await
-                .map_err(|err| format!("search: cannot build the index: {err}"))
-        })?;
+        let files = tfw_html::guard::catch("while building the search index", || self.index())
+            .unwrap_or_else(|crash| Err(format!("search: {crash}; {}", tfw_html::guard::REPORT)))?;
         let mut files: Vec<SiteAsset> = files
             .into_iter()
             .map(|file| SiteAsset {
@@ -162,6 +146,28 @@ impl PendingSearch {
             }
         }
         Ok(files)
+    }
+
+    /// Runs Pagefind on the pages.
+    fn index(&self) -> Result<Vec<pagefind::api::SyntheticFile>, String> {
+        let runtime = tokio::runtime::Builder::new_current_thread()
+            .build()
+            .map_err(|err| format!("search: cannot start: {err}"))?;
+        runtime.block_on(async {
+            let options = PagefindServiceConfig::builder().build();
+            let mut index = PagefindIndex::new(Some(options))
+                .map_err(|err| format!("search: cannot start Pagefind: {err}"))?;
+            for (url, html) in &self.pages {
+                index
+                    .add_html_file(None, Some(format!("{}{url}", self.base)), html.to_string())
+                    .await
+                    .map_err(|err| format!("search: cannot index `{url}`: {err}"))?;
+            }
+            index
+                .get_files()
+                .await
+                .map_err(|err| format!("search: cannot build the index: {err}"))
+        })
     }
 }
 

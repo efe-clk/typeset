@@ -914,12 +914,16 @@ fn bundle(
     ));
     // rolldown is asynchronous: its own runtime, on its own thread, so this
     // also works when called from within one (`tfw dev`).
+    // A crash there is caught there: the guard only sees its own thread.
     let run = std::thread::spawn(move || {
-        let runtime = tokio::runtime::Builder::new_current_thread()
-            .enable_all()
-            .build()
-            .map_err(|err| format!("cannot start the bundler: {err}"))?;
-        runtime.block_on(generate(&work, &names, minify, define, source_maps))
+        tfw_html::guard::catch("while bundling the scripts", || {
+            let runtime = tokio::runtime::Builder::new_current_thread()
+                .enable_all()
+                .build()
+                .map_err(|err| format!("cannot start the bundler: {err}"))?;
+            runtime.block_on(generate(&work, &names, minify, define, source_maps))
+        })
+        .unwrap_or_else(|crash| Err(format!("{crash}; {}", tfw_html::guard::REPORT)))
     });
     run.join()
         .unwrap_or_else(|_| Err("the bundler stopped unexpectedly; please report this".into()))

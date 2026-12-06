@@ -203,7 +203,12 @@ pub fn process(root: &Path, dirs: &[PathBuf], options: &Options) -> (Assets, Vec
         if !css.contains_key(Path::new(logical)) {
             continue;
         }
-        match stylesheet(logical, &provider, &assets, options) {
+        let shown = &sources[logical].shown;
+        let result = guarded(&format!("while processing `{shown}`"), || {
+            stylesheet(logical, &provider, &assets, options)
+        })
+        .unwrap_or_else(|crash| Err(vec![crashed(shown, crash)]));
+        match result {
             Ok(text) => {
                 let data: Arc<[u8]> = text.into_bytes().into();
                 assets.files.insert(
@@ -233,12 +238,15 @@ pub fn process(root: &Path, dirs: &[PathBuf], options: &Options) -> (Assets, Vec
         .any(|script| scripts::is_entry(script.logical));
     // npm packages first: `node_modules/` as `package-lock.json` says.
     let packages = if entries {
-        npm::Npm {
-            root: root.to_owned(),
-            online: options.online,
-            cache: options.npm_cache.clone(),
-        }
-        .prepare()
+        guarded("while installing npm packages", || {
+            npm::Npm {
+                root: root.to_owned(),
+                online: options.online,
+                cache: options.npm_cache.clone(),
+            }
+            .prepare()
+        })
+        .unwrap_or_else(|crash| Err(format!("{crash}; {}", tfw_html::guard::REPORT)))
     } else {
         Ok(None)
     };
@@ -268,8 +276,16 @@ pub fn process(root: &Path, dirs: &[PathBuf], options: &Options) -> (Assets, Vec
                 .as_ref()
                 .map(|dir| std::path::absolute(root.join(dir)).unwrap_or_else(|_| root.join(dir))),
         };
-        let (compiled, mut problems) =
-            scripts::compile(&settings, &typescript, || typescript::tsc(options.online));
+        let (compiled, mut problems) = guarded("while compiling the scripts", || {
+            scripts::compile(&settings, &typescript, || typescript::tsc(options.online))
+        })
+        .unwrap_or_else(|crash| {
+            let first = typescript
+                .iter()
+                .find(|script| scripts::is_entry(script.logical));
+            let shown = first.map_or("assets", |script| script.shown);
+            (scripts::Compiled::default(), vec![crashed(shown, crash)])
+        });
         errors.append(&mut problems);
         assets.warnings = compiled.warnings;
         let published = |path: &str| format!("{ASSETS_DIR}/{path}");
@@ -312,6 +328,20 @@ pub fn process(root: &Path, dirs: &[PathBuf], options: &Options) -> (Assets, Vec
         }
     }
     (assets, errors)
+}
+
+/// Runs `f`, turning a crash into a [`tfw_html::guard::Crash`].
+fn guarded<T>(what: &str, f: impl FnOnce() -> T) -> Result<T, tfw_html::guard::Crash> {
+    tfw_html::guard::catch(what, f)
+}
+
+/// The error of the file `shown` after a crash.
+fn crashed(shown: &str, crash: tfw_html::guard::Crash) -> AssetError {
+    AssetError {
+        file: shown.to_owned(),
+        position: None,
+        message: format!("{crash}; {}", tfw_html::guard::REPORT),
+    }
 }
 
 /// The value of an `integrity` attribute for `data`: its SHA-384, as

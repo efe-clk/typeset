@@ -6111,6 +6111,7 @@ dependencies = [
  "string_wizard",
  "tar",
  "tempfile",
+ "tfw-html",
  "tokio",
  "ureq",
 ]

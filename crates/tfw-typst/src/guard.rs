@@ -4,48 +4,15 @@
 //! the whole build or `tfw dev`: [`catch_panic`] turns the panic into an
 //! error of that page, with where it happened, and asks for a report.
 
-use std::cell::{Cell, RefCell};
-use std::panic::{self, AssertUnwindSafe};
-use std::sync::Once;
-
 use crate::diag::Diagnostic;
-
-thread_local! {
-    /// Whether this thread is inside [`catch_panic`].
-    static CATCHING: Cell<bool> = const { Cell::new(false) };
-    /// Where the last caught panic happened.
-    static LOCATION: RefCell<Option<String>> = const { RefCell::new(None) };
-}
 
 /// Runs `f`; if it panics, returns an error that says `what` crashed.
 ///
 /// Panics inside are not printed (they become the error); panics elsewhere
-/// are reported as before.
+/// are reported as before. See [`tfw_html::guard`].
 pub fn catch_panic<T>(what: &str, f: impl FnOnce() -> T) -> Result<T, Box<Diagnostic>> {
-    static HOOK: Once = Once::new();
-    HOOK.call_once(|| {
-        let previous = panic::take_hook();
-        panic::set_hook(Box::new(move |info| {
-            if CATCHING.get() {
-                let location = info.location().map(ToString::to_string);
-                LOCATION.set(location);
-            } else {
-                previous(info);
-            }
-        }));
-    });
-
-    let outer = CATCHING.replace(true);
-    let result = panic::catch_unwind(AssertUnwindSafe(f));
-    CATCHING.set(outer);
-    result.map_err(|payload| {
-        let message = payload
-            .downcast_ref::<&str>()
-            .map(|s| s.to_string())
-            .or_else(|| payload.downcast_ref::<String>().cloned())
-            .unwrap_or_else(|| "unknown cause".into());
-        let place = LOCATION.take().map(|l| format!(" (at {l})")).unwrap_or_default();
-        let mut error = Diagnostic::error(format!("tfw crashed {what}: {message}{place}"));
+    tfw_html::guard::catch(what, f).map_err(|crash| {
+        let mut error = Diagnostic::error(crash.to_string());
         error.hints.push(
             "this is a bug in tfw or Typst, not in your site; please report it with the file that caused it"
                 .into(),

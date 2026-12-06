@@ -13,6 +13,7 @@
 
 ### Düzeltmeler
 
+- CSS, görsel, TypeScript, npm, şablon ya da arama dizini işlenirken tfw'de bir hata (çökme) olursa artık bütün derleme durmuyor: o dosyanın ya da sayfanın hatası olarak, "lütfen bildirin" notuyla gösteriliyor. Sayfaların derlenmesinde bu 0.2'den beri böyleydi.
 - `tfw dev`: kaydedince tarayıcı kendiliğinden yenilenmiyordu (sunucu yenileme olayını tarayıcıların yok saydığı biçimde, verisiz gönderiyordu). Artık yenileniyor.
 
 ## 0.3.1 - 2026-12-06

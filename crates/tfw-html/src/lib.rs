@@ -6,6 +6,7 @@
 //! depend on any `typst-*` crate.
 
 mod dom;
+pub mod guard;
 mod minify;
 mod name;
 mod nesting;

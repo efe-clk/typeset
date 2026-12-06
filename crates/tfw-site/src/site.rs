@@ -947,10 +947,11 @@ impl Site {
                     .is_some_and(|(_, extension)| has_variants(extension))
             })
             .map(|(url, (data, _))| {
-                (
-                    url.clone(),
-                    tfw_assets::variants(data, &options, cache.as_deref()),
-                )
+                let made = tfw_html::guard::catch(&format!("while resizing `{url}`"), || {
+                    tfw_assets::variants(data, &options, cache.as_deref())
+                })
+                .unwrap_or_else(|crash| Err(format!("{crash}; {}", tfw_html::guard::REPORT)));
+                (url.clone(), made)
             })
             .collect()
     }

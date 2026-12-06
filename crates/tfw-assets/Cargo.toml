@@ -12,6 +12,7 @@ license.workspace = true
 workspace = true
 
 [dependencies]
+tfw-html.workspace = true
 lightningcss.workspace = true
 blake3.workspace = true
 image.workspace = true
