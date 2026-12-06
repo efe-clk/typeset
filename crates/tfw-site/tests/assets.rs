@@ -270,3 +270,57 @@ fn script_is_only_for_typescript() {
     let errors = format!("{:?}", build.errors);
     assert!(errors.contains("only TypeScript files"), "{errors}");
 }
+
+#[test]
+fn scripts_know_the_profile_and_base_url() {
+    let dir = site(
+        "base_url = \"https://example.com/docs/\"\n[scripts.env]\nGREETING = \"merhaba\"\n",
+        &[
+            ("content/index.typ", "Hello"),
+            (
+                "templates/page.html",
+                "{{ script('js/main.tsx') }}{{ page.content }}",
+            ),
+            (
+                "tsconfig.json",
+                "{ \"compilerOptions\": { \"jsx\": \"react-jsx\", \"jsxImportSource\": \"x\", \
+                 \"paths\": { \"x/jsx-runtime\": [\"./assets/js/_jsx.ts\"] } } }",
+            ),
+            (
+                "assets/js/_jsx.ts",
+                "export const jsx = (tag: string, props: { children?: unknown }): string => \
+                 `${tag}:${props.children}`;\nexport namespace JSX { export type Element = string; \
+                 export interface IntrinsicElements { [tag: string]: unknown } }\n",
+            ),
+            (
+                "assets/js/main.tsx",
+                "const base: string = import.meta.env.BASE_URL;\n\
+                 document.title = <b>{import.meta.env.GREETING + import.meta.env.TFW_ENV + base}</b>;\n",
+            ),
+        ],
+    );
+    let options = SiteOptions {
+        config: LoadOptions {
+            default_profile: "production".into(),
+            ..LoadOptions::default()
+        },
+        now: Some(0),
+        ..SiteOptions::default()
+    };
+    let build = Site::load(dir.path(), &options).unwrap().build();
+    assert!(build.succeeded(), "{:#?}", build.errors);
+    let output = build.output.unwrap();
+    let (_, OutputFile::Data(data)) = output
+        .files
+        .iter()
+        .find(|(path, _)| path.starts_with("assets/js/main."))
+        .unwrap()
+    else {
+        panic!()
+    };
+    let code = std::str::from_utf8(data).unwrap();
+    assert!(
+        code.contains("merhaba") && code.contains("production") && code.contains("/docs/"),
+        "{code}"
+    );
+}

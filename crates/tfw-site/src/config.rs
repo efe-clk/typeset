@@ -67,6 +67,7 @@ pub struct Config {
     pub images: Images,
     pub feeds: Feeds,
     pub seo: Seo,
+    pub scripts: Scripts,
     /// Free values for templates and pages (`[extra]`).
     pub extra: serde_json::Map<String, serde_json::Value>,
 }
@@ -238,6 +239,21 @@ pub struct Seo {
     pub twitter: Option<String>,
 }
 
+/// TypeScript in the assets, `[scripts]`.
+#[derive(Debug, Clone, Default, PartialEq, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Scripts {
+    /// Minify scripts; unset, `build.minify` decides.
+    pub minify: Option<bool>,
+    /// Values for scripts, `import.meta.env.<NAME>`: strings, numbers and
+    /// booleans.
+    #[serde(default)]
+    pub env: BTreeMap<String, serde_json::Value>,
+}
+
+/// Names `import.meta.env` always has; `[scripts.env]` cannot set them.
+pub const SCRIPT_ENV_NAMES: &[&str] = &["TFW_ENV", "DEV", "BASE_URL"];
+
 /// A feed format.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Deserialize, serde::Serialize)]
 #[serde(rename_all = "lowercase")]
@@ -276,6 +292,8 @@ struct Raw {
     feeds: Feeds,
     #[serde(default)]
     seo: Seo,
+    #[serde(default)]
+    scripts: Scripts,
     #[serde(default)]
     extra: Table,
     // Checked separately; present here so that it is not an unknown key.
@@ -651,6 +669,34 @@ fn validate(raw: Raw, profile: String) -> Result<Config, String> {
         seo.twitter = Some(format!("@{name}"));
     }
 
+    for (name, value) in &raw.scripts.env {
+        let identifier = name
+            .chars()
+            .next()
+            .is_some_and(|c| c.is_ascii_alphabetic() || c == '_')
+            && name.chars().all(|c| c.is_ascii_alphanumeric() || c == '_');
+        if !identifier {
+            return Err(format!(
+                "scripts.env: `{name}` must be a name like `API_URL` (letters, digits and `_`)"
+            ));
+        }
+        if SCRIPT_ENV_NAMES.contains(&name.as_str()) {
+            return Err(format!(
+                "scripts.env: `{name}` is set by tfw (import.meta.env.{name}); choose another name"
+            ));
+        }
+        if !matches!(
+            value,
+            serde_json::Value::String(_)
+                | serde_json::Value::Number(_)
+                | serde_json::Value::Bool(_)
+        ) {
+            return Err(format!(
+                "scripts.env: `{name}` must be a string, a number or true/false"
+            ));
+        }
+    }
+
     let extra = match serde_json::to_value(&raw.extra) {
         Ok(serde_json::Value::Object(map)) => map,
         _ => return Err("`extra` cannot be converted to JSON".into()),
@@ -671,6 +717,7 @@ fn validate(raw: Raw, profile: String) -> Result<Config, String> {
         images,
         feeds,
         seo,
+        scripts: raw.scripts,
         extra,
     })
 }

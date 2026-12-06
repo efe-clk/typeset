@@ -232,6 +232,13 @@ const SETTINGS: &[Setting] = &[
         &["\"\"", "\"../x.png\""],
     ),
     ("seo", "twitter", &["\"@a\""], &["\"\""]),
+    ("scripts", "minify", &["true", "false"], &["1"]),
+    (
+        "scripts",
+        "env",
+        &["{ API = \"x\", N = 1, ON = true }", "{}"],
+        &["{ DEV = 1 }", "{ \"a-b\" = 1 }", "{ L = [1] }"],
+    ),
     ("extra", "x", &["1", "{ a = [1, \"b\"] }"], &[]),
     (
         "env.production",

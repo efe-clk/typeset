@@ -6080,6 +6080,7 @@ dependencies = [
  "rayon",
  "rolldown",
  "rolldown_common",
+ "serde_json",
  "sha2",
  "tar",
  "tempfile",

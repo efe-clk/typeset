@@ -876,10 +876,20 @@ impl Site {
             dirs.push(Path::new(THEMES_DIR).join(theme).join(ASSETS_DIR));
         }
         dirs.push(PathBuf::from(ASSETS_DIR));
+        let scripts = &self.config.scripts;
+        let mut env = scripts.env.clone();
+        env.insert("TFW_ENV".into(), self.config.profile.clone().into());
+        env.insert("DEV".into(), (self.config.profile == "development").into());
+        env.insert(
+            "BASE_URL".into(),
+            format!("{}/", data::base_path(&self.config)).into(),
+        );
         let options = tfw_assets::Options {
             minify: self.config.build.minify,
             scripts_dir: PathBuf::from(crate::cache::SCRIPTS_DIR),
             online: !self.offline,
+            scripts_minify: scripts.minify,
+            scripts_env: env,
         };
         let (assets, errors) = tfw_assets::process(&self.root, &dirs, &options);
         let errors = errors

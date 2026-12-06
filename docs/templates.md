@@ -218,7 +218,7 @@ Temanın `themes/<ad>/assets/` klasörü ve sitenin `assets/` klasörü işlener
 
 ### TypeScript
 
-`assets/` içindeki `.ts` dosyaları TypeScript'in kendi derleyicisiyle (`tsc` 7) denetlenir ve JavaScript'e çevrilir; içe aktardıkları (`import`) tek dosyada birleştirilir, kullanılmayan kod atılır, `minify` açıksa küçültülür. Şablonda `.ts` adıyla bağlanır, adres `.js` olur:
+`assets/` içindeki `.ts` ve `.tsx` dosyaları TypeScript'in kendi derleyicisiyle (`tsc` 7) denetlenir ve JavaScript'e çevrilir; içe aktardıkları (`import`) tek dosyada birleştirilir, kullanılmayan kod atılır, `minify` açıksa küçültülür. Şablonda `.ts` adıyla bağlanır, adres `.js` olur:
 
 ```jinja
 {{ script('js/main.ts') }}
@@ -238,7 +238,24 @@ Bu satır şunu yazar:
 - **WebAssembly:** `new URL("../wasm/_topla.wasm", import.meta.url)` dosyayı yayınlar ve adresini verir: `WebAssembly.instantiateStreaming(fetch(url))`. Adı `_` ile başlamazsa dosya bir de olduğu gibi yayınlanır.
 - İçe aktarmada uzantı yazılabilir de yazılmayabilir de: `import { x } from "./_y"` ya da `"./_y.ts"`.
 - **Tür hataları derlemeyi durdurur**, dosya ve satırla: `assets/js/main.ts:2:24: Argument of type 'number' is not assignable to parameter of type 'string'. (TS2345)`.
-- Ayarlar şimdilik tfw'nindir: `strict` açık, hedef ES2022, tarayıcı türleri (`dom`). Sitenin kendi `tsconfig.json`'u, npm paketleri ve sayfaya özel betikler sonraki adımlarda geliyor.
+- **TSX:** `.tsx` dosyaları da derlenir (`{{ script('js/uygulama.tsx') }}`). JSX'in hangi kütüphaneyle çalışacağını `tsconfig.json`'daki `jsx` ve `jsxImportSource` söyler; `"jsx": "react-jsx"` kullanılır (`"preserve"` olmaz, çünkü JSX'i tfw'nin kendisi derler). npm'den Preact, React, Solid gibi kütüphaneler bir sonraki adımda geliyor; şimdilik `paths` ile sitedeki bir dosya gösterilebilir.
+- **`import.meta.env`:** `site.toml`'daki `[scripts] env` değerleri ve tfw'nin verdikleri (`TFW_ENV`, `DEV`, `BASE_URL`), türleriyle: [yapılandırma](configuration.md#scripts).
+- **`tsconfig.json`:** Sitenin kökünde bir `tsconfig.json` varsa tfw onu TypeScript'in okuduğu gibi okur (yorumlar, `extends`, sondaki virgüller dahil). Yazılmayan ayarlarda tfw'nin varsayılanları geçerlidir: `"strict": true`, `"target": "es2022"`, `"lib": ["es2023", "dom", "dom.iterable"]`. Ayarlardaki bir yanlış dosya ve satırla derlemeyi durdurur.
+  - **`paths` kısayolları** çalışır: `"@/*": ["./assets/js/*"]` ile `import { x } from "@/_yardimci"`. Yollar `assets/`'e ya da temanın `assets/`'ine gösterebilir; sitenin dosyası temanınkinin yerine geçtiği için ikisi de aynı yerdir.
+  - Dosyaların nerede bulunduğunu ve nereye yazıldığını tfw belirler; şu ayarlar yok sayılır: `module`, `moduleResolution`, `rootDir`, `outDir`, `outFile`, `noEmit`, `baseUrl`, `rootDirs`, `declaration…`, `sourceMap…`, `composite`, `incremental`, `allowImportingTsExtensions`. Bu sayede editör için yazılan `"noEmit": true` gibi ayarlar sorun çıkarmaz.
+  - Örnek:
+
+    ```jsonc
+    {
+      "compilerOptions": {
+        "target": "es2022",
+        "strict": true,
+        "paths": { "@/*": ["./assets/js/*"] }
+      },
+      "include": ["assets", "themes"]
+    }
+    ```
+- Sayfaya özel betikler ve npm paketleri sonraki adımlarda geliyor.
 - **Bilinçli olarak yalnızca TypeScript:** `.js` dosyaları derlenmez, diğer dosyalar gibi olduğu gibi yayınlanır.
 - Node.js gerekmez. TypeScript ilk gerektiğinde Microsoft'un npm'deki resmi paketinden bir kez indirilir (yaklaşık 28 MB, özeti denetlenir) ve `~/.cache/tfw/typescript/`'e konur; `--offline` derlemede indirilmez. `.ts` dosyası olmayan sitede hiçbir şey indirilmez.
 

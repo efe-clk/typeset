@@ -134,8 +134,11 @@ lto = "thin"
 codegen-units = 1
 
 # Typst is heavy; optimise dependencies even in debug builds so tests stay fast.
+# No debug info for them: every test binary links Typst and rolldown, and
+# with it `target/debug` grew to hundreds of gigabytes.
 [profile.dev.package."*"]
 opt-level = 2
+debug = false
 
 # The profile release binaries are built with (cargo-dist, dist-workspace.toml).
 [profile.dist]

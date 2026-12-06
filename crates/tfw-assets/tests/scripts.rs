@@ -22,6 +22,7 @@ fn run(root: &Path, minify: bool) -> (Assets, Vec<String>) {
             minify,
             scripts_dir: PathBuf::from(".tfw/scripts"),
             online: true,
+            ..Options::default()
         },
     );
     (assets, errors.iter().map(ToString::to_string).collect())
@@ -294,4 +295,157 @@ fn missing_worker_is_an_error() {
     let (_, errors) = run(root, false);
     assert_eq!(errors.len(), 1, "{errors:#?}");
     assert!(errors[0].contains("./_nowhere.ts"), "{errors:#?}");
+}
+
+fn run_with(root: &Path, options: Options) -> (Assets, Vec<String>) {
+    let (assets, errors) = process(
+        root,
+        &[PathBuf::from("themes/t/assets"), PathBuf::from("assets")],
+        &Options {
+            scripts_dir: PathBuf::from(".tfw/scripts"),
+            online: true,
+            ..options
+        },
+    );
+    (assets, errors.iter().map(ToString::to_string).collect())
+}
+
+#[test]
+fn the_sites_tsconfig_paths_and_tsx() {
+    let dir = tempfile::tempdir_in(env!("CARGO_TARGET_TMPDIR")).unwrap();
+    let root = dir.path();
+    write(
+        root,
+        &[
+            (
+                "tsconfig.base.json",
+                "{ \"compilerOptions\": { \"strict\": false } }\n",
+            ),
+            (
+                "tsconfig.json",
+                "{\n  // As an editor reads it: comments, trailing commas, extends.\n  \
+                 \"extends\": \"./tsconfig.base.json\",\n  \"compilerOptions\": {\n    \
+                 \"target\": \"es2015\",\n    \"jsx\": \"react-jsx\",\n    \
+                 \"jsxImportSource\": \"@jsx\",\n    \"paths\": {\n      \
+                 \"@/*\": [\"./assets/js/*\"],\n      \
+                 \"@jsx/jsx-runtime\": [\"./themes/t/assets/js/_runtime.ts\"],\n    },\n    \
+                 \"allowImportingTsExtensions\": true,\n    \"noEmit\": true,\n  },\n}\n",
+            ),
+            (
+                "themes/t/assets/js/_runtime.ts",
+                "export function jsx(tag: string, props: any): string { return `<${tag}>${props.children}</${tag}>`; }\n\
+                 export const jsxs = jsx;\n\
+                 export namespace JSX { export type Element = string; export interface IntrinsicElements { [tag: string]: any } }\n",
+            ),
+            (
+                "assets/js/app.tsx",
+                "import { power } from \"@/_maths\";\n\
+                 function loose(x) { return x; }\n\
+                 document.body.innerHTML = <p>{loose(power(2, 10))}</p>;\n",
+            ),
+            (
+                "assets/js/_maths.ts",
+                "export const power = (a: number, b: number) => a ** b;\n",
+            ),
+        ],
+    );
+    let (assets, errors) = run_with(root, Options::default());
+    assert_eq!(errors, Vec::<String>::new());
+    let path = assets.path("js/app.tsx").unwrap();
+    assert!(
+        path.starts_with("assets/js/app.") && path.ends_with(".js"),
+        "{path}"
+    );
+    let code = text(&assets, "js/app.tsx");
+    // `paths` found the files; the JSX runtime came through its shortcut;
+    // `target` lowered `**` (ES2016) for ES2015.
+    assert!(code.contains("Math.pow"), "{code}");
+    assert!(code.contains("`<${tag}>"), "{code}");
+    assert!(!code.contains("@jsx") && !code.contains("@/"), "{code}");
+}
+
+#[test]
+fn jsx_left_for_another_tool_is_an_error() {
+    let dir = tempfile::tempdir_in(env!("CARGO_TARGET_TMPDIR")).unwrap();
+    let root = dir.path();
+    write(
+        root,
+        &[
+            (
+                "tsconfig.json",
+                "{ \"compilerOptions\": { \"jsx\": \"preserve\" } }",
+            ),
+            ("assets/js/main.ts", "export {};\n"),
+        ],
+    );
+    let (_, errors) = run_with(root, Options::default());
+    assert_eq!(errors.len(), 1, "{errors:#?}");
+    assert!(
+        errors[0].starts_with("tsconfig.json: `jsx`: \"preserve\""),
+        "{errors:#?}"
+    );
+}
+
+#[test]
+fn a_broken_tsconfig_is_named() {
+    let dir = tempfile::tempdir_in(env!("CARGO_TARGET_TMPDIR")).unwrap();
+    let root = dir.path();
+    write(
+        root,
+        &[
+            (
+                "tsconfig.json",
+                "{ \"compilerOptions\": { \"target\": \"es1999\" } }",
+            ),
+            ("assets/js/main.ts", "export {};\n"),
+        ],
+    );
+    let (_, errors) = run_with(root, Options::default());
+    assert!(!errors.is_empty());
+    assert!(
+        errors.iter().all(|e| e.starts_with("tsconfig.json:1:"))
+            && errors.iter().any(|e| e.contains("es2015")),
+        "{errors:#?}"
+    );
+}
+
+#[test]
+fn import_meta_env_and_script_minify() {
+    let dir = tempfile::tempdir_in(env!("CARGO_TARGET_TMPDIR")).unwrap();
+    let root = dir.path();
+    write(
+        root,
+        &[(
+            "assets/js/main.ts",
+            "const retries: number = import.meta.env.RETRIES;\n\
+             if (import.meta.env.DEV) { console.log(\"only while developing\"); }\n\
+             console.log(import.meta.env.API_URL, retries, import.meta.env.TFW_ENV);\n",
+        )],
+    );
+    let env: std::collections::BTreeMap<String, serde_json::Value> = [
+        ("API_URL", serde_json::json!("https://api.example.com")),
+        ("RETRIES", serde_json::json!(3)),
+        ("DEV", serde_json::json!(false)),
+        ("TFW_ENV", serde_json::json!("production")),
+    ]
+    .into_iter()
+    .map(|(name, value)| (name.to_owned(), value))
+    .collect();
+    let (assets, errors) = run_with(
+        root,
+        Options {
+            minify: true,
+            scripts_minify: Some(false),
+            scripts_env: env,
+            ..Options::default()
+        },
+    );
+    assert_eq!(errors, Vec::<String>::new());
+    let code = text(&assets, "js/main.ts");
+    assert!(code.contains("https://api.example.com"), "{code}");
+    assert!(code.contains("\"production\""), "{code}");
+    assert!(!code.contains("import.meta.env"), "{code}");
+    assert!(!code.contains("only while developing"), "{code}");
+    // Not minified, although the rest of the site is.
+    assert!(code.contains('\n'), "{code}");
 }

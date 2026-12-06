@@ -48,6 +48,10 @@ limit = 20
 image = "/images/kart.png"
 twitter = "@hesabim"
 
+[scripts]
+minify = true
+env = { API_URL = "https://api.ornek.com" }
+
 [extra]
 github = "https://github.com/hesabim"
 
@@ -154,6 +158,26 @@ Bağlantı paylaşıldığında (WhatsApp, X, LinkedIn) görünen önizleme.
 | `twitter` | Sitenin X (Twitter) hesabı: `@hesabim` |
 
 Sayfa başlığı, açıklama (`summary`), yazarlar, tarihler ve etiketler kendiliğinden yazılır. Arama motorları için JSON-LD de üretilir.
+
+## `[scripts]`
+
+`assets/`'teki TypeScript betikleri için (ayrıntılar: [şablonlar](templates.md#typescript)).
+
+| Anahtar | Varsayılan | Ne işe yarar |
+|---|---|---|
+| `minify` | `[build] minify` | Betikler küçültülsün mü; yazılmazsa `[build] minify` geçerlidir |
+| `env` | `{}` | Betiklere verilen değerler: `import.meta.env.API_URL`. Yalnızca metin, sayı ve `true`/`false`; ad harf, rakam ve `_`'dir |
+
+tfw her betiğe kendisi de üç değer verir: `import.meta.env.TFW_ENV` (profilin adı: `production`, `development`…), `import.meta.env.DEV` (`tfw dev`'deki `development` profilinde `true`) ve `import.meta.env.BASE_URL` (sitenin yolu: `/` ya da `/belgeler/`). Bu adlar `env`'de kullanılamaz. Değerler derlemede betiğe yazılır; `if (import.meta.env.DEV) { … }` gibi bir dal yayında hiç yer almaz.
+
+Profil başına değer verilebilir:
+
+```toml
+[env.development.scripts.env]
+API_URL = "http://localhost:8080"
+```
+
+Derleyici ayarları `site.toml`'da değil, sitenin kökündeki `tsconfig.json`'dadır (editörler de onu okur).
 
 ## `[extra]`
 

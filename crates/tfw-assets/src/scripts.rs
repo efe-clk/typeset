@@ -35,7 +35,7 @@ use rolldown::{
     Bundler, BundlerOptions, ChunkFilenamesOutputOption, ExperimentalOptions, HashCharacters,
     OutputFormat, Platform, RawMinifyOptions,
 };
-use rolldown_common::{AssetFilenamesOutputOption, EmittedChunk, ModuleType, Output};
+use rolldown_common::{AssetFilenamesOutputOption, EmittedChunk, ModuleType, Output, TsConfig};
 
 use crate::AssetError;
 
@@ -68,27 +68,66 @@ pub(crate) struct Entry {
     pub imports: Vec<String>,
 }
 
-/// The compiler options. tfw's choices; reading the site's own
-/// `tsconfig.json` comes later (PLAN 9.4).
-const TSCONFIG: &str = r#"{
-  "compilerOptions": {
-    "target": "es2022",
-    "lib": ["es2023", "dom", "dom.iterable"],
-    "module": "esnext",
-    "moduleResolution": "bundler",
-    "resolveJsonModule": true,
-    "rewriteRelativeImportExtensions": true,
-    "strict": true,
-    "skipLibCheck": true,
-    "forceConsistentCasingInFileNames": true,
-    "types": [],
-    "newLine": "lf",
-    "rootDir": "src",
-    "outDir": "out"
-  },
-  "include": ["src"]
+/// What the site sets for its scripts.
+pub(crate) struct Settings<'a> {
+    /// The site root (absolute or relative to the working directory).
+    pub root: &'a Path,
+    /// The asset folders, relative to `root`, theme's first.
+    pub dirs: &'a [PathBuf],
+    /// The working folder (`<root>/.tfw/scripts`); emptied on each run.
+    pub work: PathBuf,
+    pub minify: bool,
+    /// `import.meta.env`, by name.
+    pub env: &'a BTreeMap<String, serde_json::Value>,
 }
-"#;
+
+/// The site's own TypeScript settings, at its root, as editors read them.
+pub(crate) const SITE_TSCONFIG: &str = "tsconfig.json";
+
+/// tfw's compiler options where the site's `tsconfig.json` sets none.
+const DEFAULTS: &[(&str, &str)] = &[
+    ("target", r#""es2022""#),
+    ("lib", r#"["es2023", "dom", "dom.iterable"]"#),
+    ("strict", "true"),
+    ("skipLibCheck", "true"),
+    ("forceConsistentCasingInFileNames", "true"),
+    ("types", "[]"),
+];
+
+/// Options tfw decides whatever the site's `tsconfig.json` says: how files
+/// are found and where `tsc` writes them.
+const FORCED: &[(&str, &str)] = &[
+    ("module", r#""esnext""#),
+    ("moduleResolution", r#""bundler""#),
+    ("resolveJsonModule", "true"),
+    ("rewriteRelativeImportExtensions", "true"),
+    ("noEmit", "false"),
+    ("newLine", r#""lf""#),
+    ("rootDir", r#""src""#),
+    ("outDir", r#""out""#),
+];
+
+/// Options of the site's `tsconfig.json` left out: they are for editors
+/// and other tools, or would change where and what `tsc` writes.
+const DROPPED: &[&str] = &[
+    "allowImportingTsExtensions",
+    "baseUrl",
+    "composite",
+    "declaration",
+    "declarationDir",
+    "declarationMap",
+    "emitDeclarationOnly",
+    "incremental",
+    "inlineSourceMap",
+    "inlineSources",
+    "mapRoot",
+    "noEmitOnError",
+    "outFile",
+    "rootDirs",
+    "sourceMap",
+    "sourceRoot",
+    "tsBuildInfoFile",
+];
 
 /// Where shared parts and other files go, under the assets.
 const PARTS_DIR: &str = "chunks";
@@ -96,11 +135,11 @@ const PARTS_DIR: &str = "chunks";
 /// Compiles the scripts in the folder `work` (absolute; emptied first).
 /// Returns what they became and every problem found.
 pub(crate) fn compile(
-    work: &Path,
+    settings: &Settings<'_>,
     scripts: &[Script<'_>],
-    minify: bool,
     tsc: impl FnOnce() -> Result<PathBuf, String>,
 ) -> (Compiled, Vec<AssetError>) {
+    let work = settings.work.as_path();
     // Problems of the whole run are shown at the first entry.
     let first = scripts
         .iter()
@@ -120,7 +159,29 @@ pub(crate) fn compile(
         Ok(tsc) => tsc,
         Err(message) => return fail(message),
     };
-    if let Err(err) = stage(work, scripts) {
+    let site = match site_options(&tsc, settings.root, scripts) {
+        Ok(site) => site,
+        Err(errors) => return (Compiled::default(), errors),
+    };
+    let (compiler, bundler) = match configs(site, settings) {
+        Ok(configs) => configs,
+        Err(message) => {
+            return (
+                Compiled::default(),
+                vec![AssetError {
+                    file: SITE_TSCONFIG.into(),
+                    position: None,
+                    message,
+                }],
+            );
+        }
+    };
+    let files = [
+        ("tsconfig.json", compiler),
+        ("tsconfig.bundle.json", bundler),
+        ("env.d.ts", env_types(settings.env)),
+    ];
+    if let Err(err) = stage(work, scripts, &files) {
         return fail(format!(
             "cannot prepare `{}` for TypeScript: {err}",
             work.display()
@@ -151,7 +212,7 @@ pub(crate) fn compile(
     }
 
     let entries: Vec<&Script<'_>> = scripts.iter().filter(|s| is_entry(s.logical)).collect();
-    match bundle(work, &entries, minify) {
+    match bundle(work, &entries, settings) {
         Ok(compiled) => (compiled, Vec::new()),
         Err(message) => fail(message),
     }
@@ -164,7 +225,13 @@ pub(crate) fn is_entry(logical: &str) -> bool {
         .next()
         .unwrap_or(logical)
         .to_ascii_lowercase();
-    name.ends_with(".ts") && !name.starts_with('_') && !name.ends_with(".d.ts")
+    is_typescript(&name) && !name.starts_with('_') && !name.ends_with(".d.ts")
+}
+
+/// Whether a file is TypeScript: `.ts` (`.d.ts` too) or `.tsx`.
+pub(crate) fn is_typescript(logical: &str) -> bool {
+    let logical = logical.to_ascii_lowercase();
+    logical.ends_with(".ts") || logical.ends_with(".tsx")
 }
 
 /// Whether scripts may import a file that is not TypeScript.
@@ -173,10 +240,10 @@ pub(crate) fn is_script_data(logical: &str) -> bool {
     logical.ends_with(".json") || logical.ends_with(".wasm")
 }
 
-/// Writes the scripts and the `tsconfig.json` into `work`. Files that are
-/// not TypeScript go to `out/` too, where the bundler finds them (`tsc`
-/// writes imported JSON there again).
-fn stage(work: &Path, scripts: &[Script<'_>]) -> std::io::Result<()> {
+/// Writes the scripts and the generated `files` into `work`. Files that
+/// are not TypeScript go to `out/` too, where the bundler finds them
+/// (`tsc` writes imported JSON there again).
+fn stage(work: &Path, scripts: &[Script<'_>], files: &[(&str, String)]) -> std::io::Result<()> {
     for dir in ["src", "out"] {
         match fs::remove_dir_all(work.join(dir)) {
             Err(err) if err.kind() != std::io::ErrorKind::NotFound => return Err(err),
@@ -185,7 +252,7 @@ fn stage(work: &Path, scripts: &[Script<'_>]) -> std::io::Result<()> {
     }
     for script in scripts {
         let mut dirs = vec!["src"];
-        if !script.logical.to_ascii_lowercase().ends_with(".ts") {
+        if !is_typescript(script.logical) {
             dirs.push("out");
         }
         for dir in dirs {
@@ -196,7 +263,187 @@ fn stage(work: &Path, scripts: &[Script<'_>]) -> std::io::Result<()> {
             fs::write(path, script.data)?;
         }
     }
-    fs::write(work.join("tsconfig.json"), TSCONFIG)
+    for (name, text) in files {
+        fs::write(work.join(name), text)?;
+    }
+    Ok(())
+}
+
+/// The compiler options of the site's `tsconfig.json`, as `tsc` reads them
+/// (comments, `extends` and all); none if there is no such file.
+fn site_options(
+    tsc: &Path,
+    root: &Path,
+    scripts: &[Script<'_>],
+) -> Result<serde_json::Map<String, serde_json::Value>, Vec<AssetError>> {
+    if !root.join(SITE_TSCONFIG).is_file() {
+        return Ok(serde_json::Map::new());
+    }
+    let fail = |message: String| {
+        vec![AssetError {
+            file: SITE_TSCONFIG.into(),
+            position: None,
+            message,
+        }]
+    };
+    // `--showConfig` leaves out what it does not understand; listing the
+    // files (nothing is checked) reports mistakes, at their place.
+    let output = Command::new(tsc)
+        .args(["-p", SITE_TSCONFIG, "--listFilesOnly", "--pretty", "false"])
+        .current_dir(root)
+        .output()
+        .map_err(|err| fail(format!("cannot run `{}`: {err}", tsc.display())))?;
+    let errors: Vec<AssetError> = diagnostics(&String::from_utf8_lossy(&output.stdout), scripts)
+        .into_iter()
+        // "No inputs were found": the site's own `include` is not tfw's.
+        .filter(|error| !error.message.ends_with("(TS18003)"))
+        .collect();
+    if !errors.is_empty() {
+        return Err(errors);
+    }
+    let output = Command::new(tsc)
+        .args(["--showConfig", "-p", SITE_TSCONFIG, "--pretty", "false"])
+        .current_dir(root)
+        .output()
+        .map_err(|err| fail(format!("cannot run `{}`: {err}", tsc.display())))?;
+    let text = String::from_utf8_lossy(&output.stdout);
+    if !output.status.success() {
+        let errors = diagnostics(&text, scripts);
+        return Err(if errors.is_empty() {
+            fail(format!("TypeScript cannot read it: {}", text.trim()))
+        } else {
+            errors
+        });
+    }
+    let config: serde_json::Value = serde_json::from_str(&text).map_err(|err| {
+        fail(format!(
+            "TypeScript showed it in a way tfw cannot read: {err}"
+        ))
+    })?;
+    Ok(config
+        .get("compilerOptions")
+        .and_then(serde_json::Value::as_object)
+        .cloned()
+        .unwrap_or_default())
+}
+
+/// The `tsconfig.json` `tsc` compiles with and the one the bundler finds
+/// `paths` shortcuts with: the site's options over tfw's defaults, with
+/// the paths moved to the copies in `src/` (and `out/`).
+fn configs(
+    site: serde_json::Map<String, serde_json::Value>,
+    settings: &Settings<'_>,
+) -> Result<(String, String), String> {
+    use serde_json::{Map, Value, json};
+    let parse = |text: &str| serde_json::from_str::<Value>(text).expect("tfw's own JSON");
+    let root = std::path::absolute(settings.root).map_err(|err| err.to_string())?;
+    let dirs: Vec<PathBuf> = settings
+        .dirs
+        .iter()
+        .map(|dir| normalize(&root.join(dir)))
+        .collect();
+    // A path of the site, as seen from `<work>/<into>/`.
+    let moved = |target: &str, into: &str| {
+        let path = normalize(&root.join(target));
+        dirs.iter()
+            .find_map(|dir| path.strip_prefix(dir).ok())
+            .and_then(Path::to_str)
+            .map_or_else(
+                || path.to_string_lossy().into_owned(),
+                |rest| format!("./{into}/{}", rest.replace('\\', "/")),
+            )
+    };
+
+    let mut options: Map<String, Value> = DEFAULTS
+        .iter()
+        .map(|(name, value)| ((*name).to_owned(), parse(value)))
+        .collect();
+    let mut compiled_paths = Map::new();
+    let mut bundled_paths = Map::new();
+    for (name, value) in site {
+        if DROPPED.contains(&name.as_str()) || FORCED.iter().any(|(forced, _)| *forced == name) {
+            continue;
+        }
+        match (name.as_str(), &value) {
+            ("jsx", Value::String(jsx)) if matches!(jsx.as_str(), "preserve" | "react-native") => {
+                return Err(format!(
+                    "`jsx`: \"{jsx}\" leaves JSX for another tool, but tfw publishes the \
+                     scripts itself; use \"react-jsx\""
+                ));
+            }
+            ("paths", Value::Object(paths)) => {
+                for (pattern, targets) in paths {
+                    let targets: Vec<&str> = targets
+                        .as_array()
+                        .map(|targets| targets.iter().filter_map(Value::as_str).collect())
+                        .unwrap_or_default();
+                    compiled_paths.insert(
+                        pattern.clone(),
+                        targets.iter().map(|t| moved(t, "src")).collect(),
+                    );
+                    bundled_paths.insert(
+                        pattern.clone(),
+                        targets
+                            .iter()
+                            .map(|t| compiled_name(&moved(t, "out")))
+                            .collect(),
+                    );
+                }
+            }
+            ("typeRoots", Value::Array(roots)) => {
+                let roots: Vec<Value> = roots
+                    .iter()
+                    .filter_map(Value::as_str)
+                    .map(|root| moved(root, "src").into())
+                    .collect();
+                options.insert(name, roots.into());
+            }
+            _ => {
+                options.insert(name, value);
+            }
+        }
+    }
+    for (name, value) in FORCED {
+        options.insert((*name).to_owned(), parse(value));
+    }
+    if !compiled_paths.is_empty() {
+        options.insert("paths".into(), compiled_paths.into());
+    }
+    let compiler = json!({ "compilerOptions": options, "include": ["src", "env.d.ts"] });
+    let bundler = json!({ "compilerOptions": { "paths": bundled_paths } });
+    let pretty = |value: &Value| serde_json::to_string_pretty(value).expect("JSON") + "\n";
+    Ok((pretty(&compiler), pretty(&bundler)))
+}
+
+/// `x.ts` or `x.tsx` → `x.js`: the name `tsc` writes.
+fn compiled_name(path: &str) -> String {
+    let lower = path.to_ascii_lowercase();
+    if lower.ends_with(".d.ts") {
+        return path.to_owned();
+    }
+    for extension in [".tsx", ".ts"] {
+        if lower.ends_with(extension) {
+            return format!("{}.js", &path[..path.len() - extension.len()]);
+        }
+    }
+    path.to_owned()
+}
+
+/// The types of `import.meta.env`, for `tsc`.
+fn env_types(env: &BTreeMap<String, serde_json::Value>) -> String {
+    let mut text = String::from(
+        "// The values tfw gives scripts (`[scripts.env]` in site.toml and its own).\n\
+         interface ImportMetaEnv {\n",
+    );
+    for (name, value) in env {
+        let kind = match value {
+            serde_json::Value::Bool(_) => "boolean",
+            serde_json::Value::Number(_) => "number",
+            _ => "string",
+        };
+        text += &format!("  readonly {name}: {kind};\n");
+    }
+    text + "}\ninterface ImportMeta {\n  readonly env: ImportMetaEnv;\n}\n"
 }
 
 /// Reads `tsc`'s messages (`--pretty false`):
@@ -250,19 +497,40 @@ fn shown(file: &str, scripts: &[Script<'_>]) -> String {
         .map_or(file.clone(), |script| script.shown.to_owned())
 }
 
-/// The logical path without `.ts`: `js/main`.
+/// The logical path without `.ts` or `.tsx`: `js/main`.
 fn stem(logical: &str) -> &str {
-    logical.strip_suffix(".ts").unwrap_or(logical)
+    let lower = logical.to_ascii_lowercase();
+    [".tsx", ".ts"]
+        .iter()
+        .find(|extension| lower.ends_with(*extension))
+        .map_or(logical, |extension| {
+            &logical[..logical.len() - extension.len()]
+        })
 }
 
 /// Bundles the entries from `tsc`'s output, all in one run so that what
 /// they share is published once.
-fn bundle(work: &Path, entries: &[&Script<'_>], minify: bool) -> Result<Compiled, String> {
+fn bundle(
+    work: &Path,
+    entries: &[&Script<'_>],
+    settings: &Settings<'_>,
+) -> Result<Compiled, String> {
     let names: BTreeMap<String, String> = entries
         .iter()
         .map(|script| (stem(script.logical).to_owned(), script.logical.to_owned()))
         .collect();
     let work = work.to_owned();
+    let minify = settings.minify;
+    // `import.meta.env.NAME` and `import.meta.env` become their values.
+    let mut define: Vec<(String, String)> = settings
+        .env
+        .iter()
+        .map(|(name, value)| (format!("import.meta.env.{name}"), value.to_string()))
+        .collect();
+    define.push((
+        "import.meta.env".into(),
+        serde_json::Value::Object(settings.env.clone().into_iter().collect()).to_string(),
+    ));
     // rolldown is asynchronous: its own runtime, on its own thread, so this
     // also works when called from within one (`tfw dev`).
     let run = std::thread::spawn(move || {
@@ -270,7 +538,7 @@ fn bundle(work: &Path, entries: &[&Script<'_>], minify: bool) -> Result<Compiled
             .enable_all()
             .build()
             .map_err(|err| format!("cannot start the bundler: {err}"))?;
-        runtime.block_on(generate(&work, &names, minify))
+        runtime.block_on(generate(&work, &names, minify, define))
     });
     run.join()
         .unwrap_or_else(|_| Err("the bundler stopped unexpectedly; please report this".into()))
@@ -280,6 +548,7 @@ async fn generate(
     work: &Path,
     names: &BTreeMap<String, String>,
     minify: bool,
+    define: Vec<(String, String)>,
 ) -> Result<Compiled, String> {
     let pattern = |pattern: &str| Some(ChunkFilenamesOutputOption::String(pattern.into()));
     let mut bundler = Bundler::with_plugins(
@@ -297,6 +566,9 @@ async fn generate(
             platform: Some(Platform::Browser),
             format: Some(OutputFormat::Esm),
             minify: Some(RawMinifyOptions::Bool(minify)),
+            define: Some(define.into_iter().collect()),
+            // Only the `paths` shortcuts, pointing into `out/`.
+            tsconfig: Some(TsConfig::Manual(work.join("tsconfig.bundle.json"))),
             // The same hashes as the other assets: ten hexadecimal digits.
             hash_characters: Some(HashCharacters::Hex),
             entry_filenames: pattern("[name].[hash:10].js"),
@@ -443,7 +715,8 @@ fn normalize(path: &Path) -> PathBuf {
     normal
 }
 
-/// The string literals in `new URL("<relative>.ts", import.meta.url)`, with
+/// The string literals in `new URL("<relative>.ts", import.meta.url)`
+/// (or `.tsx`), with
 /// their byte spans (quotes included). `tsc` writes this the same way
 /// whatever the spacing in the source.
 fn script_urls(code: &str) -> Vec<((usize, usize), &str)> {
@@ -474,7 +747,7 @@ fn script_urls(code: &str) -> Vec<((usize, usize), &str)> {
         }
         let relative = specifier.starts_with("./") || specifier.starts_with("../");
         let simple = !specifier.contains(['\\', '$', '\n']);
-        if relative && simple && specifier.to_ascii_lowercase().ends_with(".ts") {
+        if relative && simple && is_typescript(specifier) {
             found.push(((start, start + length + 2), specifier));
         }
     }

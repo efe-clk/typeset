@@ -197,11 +197,12 @@ fn asset(state: &State<'_, '_>, path: &str) -> Result<Value, Error> {
 /// imports, so the browser fetches them all at once.
 fn script(state: &State<'_, '_>, path: &str) -> Result<Value, Error> {
     let logical = path.trim_start_matches('/');
-    if !logical.to_ascii_lowercase().ends_with(".ts") {
+    let lower = logical.to_ascii_lowercase();
+    if !lower.ends_with(".ts") && !lower.ends_with(".tsx") {
         return Err(Error::new(
             ErrorKind::InvalidOperation,
             format!(
-                "script(\"{path}\"): only TypeScript files (`.ts`) are compiled; \
+                "script(\"{path}\"): only TypeScript files (`.ts`, `.tsx`) are compiled; \
                  use asset() for other files"
             ),
         ));

@@ -54,6 +54,10 @@ pub struct Options {
     pub scripts_dir: PathBuf,
     /// Whether TypeScript may be downloaded if it is not installed.
     pub online: bool,
+    /// Minify scripts; unset, `minify` decides.
+    pub scripts_minify: Option<bool>,
+    /// `import.meta.env` of the scripts, by name.
+    pub scripts_env: BTreeMap<String, serde_json::Value>,
 }
 
 /// A published asset.
@@ -194,12 +198,15 @@ pub fn process(root: &Path, dirs: &[PathBuf], options: &Options) -> (Assets, Vec
         .iter()
         .any(|script| scripts::is_entry(script.logical))
     {
-        let (compiled, mut problems) = scripts::compile(
-            &root.join(&options.scripts_dir),
-            &typescript,
-            options.minify,
-            || typescript::tsc(options.online),
-        );
+        let settings = scripts::Settings {
+            root,
+            dirs,
+            work: root.join(&options.scripts_dir),
+            minify: options.scripts_minify.unwrap_or(options.minify),
+            env: &options.scripts_env,
+        };
+        let (compiled, mut problems) =
+            scripts::compile(&settings, &typescript, || typescript::tsc(options.online));
         errors.append(&mut problems);
         let published = |path: &str| format!("{ASSETS_DIR}/{path}");
         for entry in compiled.entries {
@@ -473,10 +480,10 @@ fn is_css(logical: &str) -> bool {
     logical.to_ascii_lowercase().ends_with(".css")
 }
 
-/// TypeScript files (`.d.ts` included) are compiled, never published as
-/// they are.
+/// TypeScript files (`.d.ts` and `.tsx` included) are compiled, never
+/// published as they are.
 fn is_typescript(logical: &str) -> bool {
-    logical.to_ascii_lowercase().ends_with(".ts")
+    scripts::is_typescript(logical)
 }
 
 /// Files whose name starts with `_` are only imported.

@@ -310,3 +310,36 @@ fn languages_have_their_own_title_and_menus() {
     assert_eq!(config.menus("en")["main"][0].title, "Posts");
     assert_eq!(config.menus("en")["main"].len(), 1);
 }
+
+#[test]
+fn scripts_settings_and_their_profiles() {
+    let text = format!(
+        "{MINIMAL}\n[scripts]\nminify = false\nenv = {{ API_URL = \"https://api.example.com\", RETRIES = 3, BETA = true }}\n\n\
+         [env.development.scripts.env]\nAPI_URL = \"http://localhost:8080\"\n"
+    );
+    let config = parse(&text).unwrap();
+    assert_eq!(config.scripts.minify, Some(false));
+    assert_eq!(config.scripts.env["API_URL"], "https://api.example.com");
+    assert_eq!(config.scripts.env["RETRIES"], 3);
+    assert_eq!(config.scripts.env["BETA"], true);
+    let development = Config::parse(&text, &options("development")).unwrap();
+    assert_eq!(development.scripts.env["API_URL"], "http://localhost:8080");
+    assert_eq!(development.scripts.env["RETRIES"], 3);
+    assert_eq!(parse(MINIMAL).unwrap().scripts.minify, None);
+}
+
+#[test]
+fn scripts_env_names_and_values_are_checked() {
+    let production = options("production");
+    for (env, wanted) in [
+        ("{ \"api-url\" = \"x\" }", "must be a name like `API_URL`"),
+        ("{ DEV = true }", "`DEV` is set by tfw"),
+        (
+            "{ LIST = [1, 2] }",
+            "must be a string, a number or true/false",
+        ),
+    ] {
+        let message = error(&format!("{MINIMAL}\n[scripts]\nenv = {env}\n"), &production);
+        assert!(message.contains(wanted), "{env}: {message}");
+    }
+}
