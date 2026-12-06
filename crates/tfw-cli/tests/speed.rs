@@ -27,12 +27,12 @@ use common::{Server, wait_for_event};
 /// Limits for CI, about twice what GitHub's runners measured: a slowdown
 /// beyond them fails the job.
 const LIMITS: &[(&str, Duration)] = &[
-    // Measured on 05.12.2026: 2.15 s, 1.72 s, 1.70 s, 2.12 s, 1.73 s.
-    ("clean build", Duration::from_secs(5)),
-    ("cached build", Duration::from_secs(4)),
-    ("one page changed", Duration::from_secs(4)),
-    ("shared file changed", Duration::from_secs(5)),
-    ("tfw dev: save to reload (p95)", Duration::from_secs(4)),
+    // Measured on 06.12.2026 (10.5): 1.32 s, 0.26 s, 0.90 s, 0.80 s, 0.36 s.
+    ("clean build", Duration::from_secs(3)),
+    ("cached build", Duration::from_secs(2)),
+    ("one page changed", Duration::from_secs(2)),
+    ("shared file changed", Duration::from_secs(2)),
+    ("tfw dev: save to reload (p95)", Duration::from_secs(1)),
 ];
 
 /// Writes a site of `count` blog posts, a home page and a shared helper file.

@@ -1204,6 +1204,18 @@ count = "{n} yazı"                                      # {{ t("count", n=3) }}
     | `tfw dev` kaydet→yenile p95 | 1,73 s | 0,97 s |
 
     Bulgu: önbellek sayfa derlemesini kurtarıyor ama sürenin çoğu her derlemede baştan yapılan işlerde: geliştirme makinesinde 1,0 s'lik önbellekli derlemenin 0,59 s'si arama dizini (Pagefind; sayfa ekleme kilit altında sırayla 0,45 s, dizin 0,22 s), 0,13 s'si şablonlar, 0,14 s'si önbellekten okuma. Bu yüzden FOG-2 (p95 < 300 ms) küçük sitede karşılanıyor, 1.000 sayfada karşılanmıyor; düzeltmesi Faz 10'un hız işi.
+
+    Faz 10'dan sonra (06.12.2026, release; arama dizini önbelleği 10.2, şablon sonuçlarının yeniden kullanımı ve paralel sayfa işleri 10.3):
+
+    | 1.000 yazı | GitHub (ubuntu-24.04) | 20 çekirdekli geliştirme makinesi |
+    |---|---:|---:|
+    | Temiz derleme | 1,32 s | 0,96–1,23 s |
+    | Önbellekli, değişiklik yok | 0,26 s | 0,19–0,70 s |
+    | Tek sayfa değişti | 0,90 s | 1,02–1,56 s |
+    | Ortak dosya değişti | 0,80 s | 0,44–0,51 s |
+    | `tfw dev` kaydet→yenile p95 | 0,36 s | 0,22–0,23 s |
+
+    FOG-2 geliştirme makinesinde 1.000 sayfada karşılanıyor (p95 0,22 s; 100 ms'si dosya izleyicinin bekleme süresi, yeniden derleme yaklaşık 90 ms). GitHub'ın 4 çekirdekli makinesinde 0,36 s. `tfw build`'de tek sayfa değişince sürenin çoğu Pagefind'ın dizini baştan kurması (sırayla çalışır, kütüphanesi artımlı kurmayı desteklemiyor); `tfw dev` bunu beklemez. Sınırlar (`LIMITS`) yeni ölçümün yaklaşık iki katına indirildi.
 - **Dağıtım ve operasyon:**
   - CI (GitHub Actions): `fmt`, `clippy -D warnings`, `test`, `cargo-deny`, örnek site derlemesi; yalnızca Linux.
   - Uygulama (5.9, `.github/workflows/ci.yml`), dört iş:
@@ -1342,3 +1354,4 @@ Her faz kendi içinde küçük adımlara bölünür (ayrıntı: `PLAN.md`). Her 
 | 0.66 | 06.12.2026 | 10.2: Arama dizini önbelleği (`.tfw/cache/search.bin`) ve `tfw dev`'de arkada kurulan dizin (`SearchIndex::Later`, §Arama) |
 | 0.67 | 06.12.2026 | 10.3: `tfw dev`'de şablon sonuçlarının yeniden kullanımı (`Reuse`, §9.2), dizini okuyan sayfaların da önbelleğe alınması (§8.2), sayfa başına işlerin paralelleşmesi |
 | 0.68 | 06.12.2026 | 10.4: Yalnızca CSS değişince `css` olayı ve sayfayı yenilemeden stil değişimi (§7.5); verisiz SSE olaylarının tarayıcıda yok sayılması hatası düzeltildi |
+| 0.69 | 06.12.2026 | 10.5: Faz 10 sonrası hız ölçümü (§Test): `tfw dev` p95 1.000 sayfada 0,22 s (GitHub 0,36 s), FOG-2 karşılandı; `LIMITS` düşürüldü |
