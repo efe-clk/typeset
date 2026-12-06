@@ -23,6 +23,8 @@ mod coverage;
 mod html;
 mod inline;
 mod marks;
+
+pub use marks::{DATA_ID_PREFIX, SCRIPT_ATTR};
 mod mathml;
 mod media;
 mod refs;
@@ -90,6 +92,7 @@ pub(crate) fn document<const MATHML: bool>(
         root: styles.to_map(),
         builtins: Vec::new(),
         bases: vec![style::TextBase::new(styles)],
+        data_names: HashSet::new(),
     };
     let mut nodes = converter.pairs(&mut locator, &pairs)?;
     if let Some(section) = converter.footnote_section(&mut locator, styles)? {
@@ -157,6 +160,8 @@ struct Converter<'a, 'e> {
     /// The text style that needs no markup, for each entry of `builtins`
     /// and the root.
     bases: Vec<style::TextBase>,
+    /// The names of the page's `data()`, each once.
+    data_names: HashSet<String>,
 }
 
 impl Converter<'_, '_> {

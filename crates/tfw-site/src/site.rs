@@ -510,6 +510,21 @@ impl Site {
         let base = data::base_path(config);
         let mut assets: BTreeMap<String, (Arc<[u8]>, Vec<PathBuf>)> = BTreeMap::new();
         for page in &mut pages {
+            // The page's own scripts: `script()` and `scripts`.
+            for script in &page.meta.scripts {
+                page.page.body.push(passes::script_placeholder(script));
+            }
+            for logical in passes::scripts(&mut page.page.body, &processed_assets) {
+                let hint = if crate::templates::is_typescript(&logical) {
+                    format!("there is no `assets/{logical}`, or it could not be compiled")
+                } else {
+                    "only TypeScript files (`.ts`, `.tsx`) are scripts".into()
+                };
+                errors.push(Diagnostic::error(format!(
+                    "{}: script `{logical}`: {hint}",
+                    slash_path(&page.source.path)
+                )));
+            }
             let urls: HashMap<&str, String> = page
                 .page
                 .assets

@@ -30,6 +30,28 @@
   [#wrapped#label(if alt == none { "tfw-svg" } else { "tfw-svg:" + alt })]
 }
 
+// Adds a TypeScript file of the assets (`"js/chart.ts"`) to this page only:
+// tfw writes its `<script type="module">`, and the parts it needs, here.
+#let script(path) = {
+  assert(
+    type(path) == str and (path.ends-with(".ts") or path.ends-with(".tsx")),
+    message: "script: expected the path of a TypeScript file in the assets, like \"js/chart.ts\"",
+  )
+  [#block(metadata(path))<tfw-script>]
+}
+
+// Gives `value` to the page's scripts, as JSON: a script reads it with
+// `import { data } from "tfw"` and `data("<name>")`. Strings, numbers,
+// booleans, none, arrays and dictionaries; content becomes plain text and a
+// datetime ISO 8601 text, as in the frontmatter.
+#let data(name, value) = {
+  assert(
+    type(name) == str and name.match(regex("^[A-Za-z0-9_-]+$")) != none,
+    message: "data: the name must be letters, digits, `-` and `_`, like \"chart\"",
+  )
+  [#block(metadata((name: name, value: value)))<tfw-data>]
+}
+
 // ---------------------------------------------------------------------------
 // Site data. tfw provides it as JSON files of this package; when a page is
 // compiled on its own (`tfw render`) they are empty.

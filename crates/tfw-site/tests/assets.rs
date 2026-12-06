@@ -368,3 +368,107 @@ fn type_errors_follow_typecheck() {
     assert_eq!(build("always", true), (1, 0));
     assert_eq!(build("off", false), (0, 0));
 }
+
+/// A page's own scripts (`script()`, `scripts` in the frontmatter) and its
+/// data for them (`data()`), read with `import { data } from "tfw"`.
+#[test]
+fn pages_add_their_own_scripts_and_data() {
+    let dir = site(
+        "base_url = \"https://example.com/docs/\"\n",
+        &[
+            (
+                "content/index.typ",
+                "#import \"@tfw/web:0.1.0\": script, data\n\
+                 #metadata((title: \"Home\", scripts: \"js/extra.ts\"))<frontmatter>\n\
+                 Hello\n\n\
+                 #script(\"js/chart.ts\")\n\
+                 #script(\"js/chart.ts\")\n\
+                 #data(\"chart\", (points: (1, 2.5), label: [*Sales* </script>], when: datetime(year: 2026, month: 12, day: 1)))\n",
+            ),
+            ("content/other.typ", "No scripts here"),
+            ("templates/page.html", "<main>{{ page.content }}</main>"),
+            (
+                "assets/js/chart.ts",
+                "import { data } from \"tfw\";\nimport { shared } from \"./_shared.ts\";\n\
+                 const chart = data<{ points: number[]; label: string }>(\"chart\");\n\
+                 console.log(chart.points.length, chart.label, shared);\n",
+            ),
+            (
+                "assets/js/extra.ts",
+                "import { shared } from \"./_shared.ts\";\nconsole.log(\"extra\", shared);\n",
+            ),
+            (
+                "assets/js/_shared.ts",
+                "export const shared: string = \"shared\";\n",
+            ),
+        ],
+    );
+    let build = build_online(dir.path());
+    assert!(build.succeeded(), "{:#?}", build.errors);
+    let output = build.output.unwrap();
+    let html = |url: &str| {
+        let Some(OutputFile::Page { html, .. }) = output.files.get(url) else {
+            panic!("no {url}")
+        };
+        html.to_string()
+    };
+    let page = html("index.html");
+    // Once, where it was called; the frontmatter's at the end.
+    assert_eq!(page.matches("/docs/assets/js/chart.").count(), 1, "{page}");
+    let chart = page.find("src=\"/docs/assets/js/chart.").unwrap();
+    let extra = page.find("src=\"/docs/assets/js/extra.").unwrap();
+    assert!(chart < extra, "{page}");
+    assert!(
+        page.contains("<link rel=\"modulepreload\" href=\"/docs/assets/chunks/"),
+        "{page}"
+    );
+    assert!(
+        page.contains(
+            "<script type=\"application/json\" id=\"tfw-data-chart\">\
+             {\"points\":[1,2.5],\"label\":\"Sales \\u003c/script\\u003e\",\"when\":\"2026-12-01\"}</script>"
+        ),
+        "{page}"
+    );
+    assert!(!html("other/index.html").contains("<script"));
+    let (_, OutputFile::Data(code)) = output
+        .files
+        .iter()
+        .find(|(path, _)| path.starts_with("assets/js/chart."))
+        .unwrap()
+    else {
+        panic!()
+    };
+    assert!(
+        std::str::from_utf8(code).unwrap().contains("tfw-data-"),
+        "the `tfw` module is bundled"
+    );
+
+    // A script that is not there.
+    fs::write(
+        dir.path().join("content/other.typ"),
+        "#import \"@tfw/web:0.1.0\": script\n#script(\"js/nothing.ts\")",
+    )
+    .unwrap();
+    let build = build_online(dir.path());
+    let messages: Vec<&str> = build.errors.iter().map(|e| e.message.as_str()).collect();
+    assert!(
+        messages.contains(
+            &"content/other.typ: script `js/nothing.ts`: there is no `assets/js/nothing.ts`, \
+              or it could not be compiled"
+        ),
+        "{messages:#?}"
+    );
+}
+
+/// Builds with downloads allowed (TypeScript).
+fn build_online(root: &Path) -> Build {
+    let options = SiteOptions {
+        config: LoadOptions {
+            default_profile: "production".into(),
+            ..LoadOptions::default()
+        },
+        now: Some(0),
+        ..SiteOptions::default()
+    };
+    Site::load(root, &options).unwrap().build()
+}

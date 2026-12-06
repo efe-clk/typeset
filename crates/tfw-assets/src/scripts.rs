@@ -28,9 +28,10 @@ use std::process::Command;
 use std::sync::Arc;
 
 use rolldown::plugin::{
-    HookLoadArgs, HookLoadOutput, HookLoadReturn, HookTransformArgs, HookTransformOutput,
-    HookTransformOutputMap, HookTransformReturn, HookUsage, Plugin, Pluginable,
-    SharedLoadPluginContext, SharedTransformPluginContext,
+    HookLoadArgs, HookLoadOutput, HookLoadReturn, HookResolveIdArgs, HookResolveIdOutput,
+    HookResolveIdReturn, HookTransformArgs, HookTransformOutput, HookTransformOutputMap,
+    HookTransformReturn, HookUsage, Plugin, PluginContext, Pluginable, SharedLoadPluginContext,
+    SharedTransformPluginContext,
 };
 use rolldown::{
     Bundler, BundlerOptions, ChunkFilenamesOutputOption, ExperimentalOptions, HashCharacters,
@@ -580,7 +581,61 @@ fn env_types(env: &BTreeMap<String, serde_json::Value>) -> String {
         };
         text += &format!("  readonly {name}: {kind};\n");
     }
-    text + "}\ninterface ImportMeta {\n  readonly env: ImportMetaEnv;\n}\n"
+    text + "}\ninterface ImportMeta {\n  readonly env: ImportMetaEnv;\n}\n" + TFW_MODULE_TYPES
+}
+
+/// The types of the `tfw` module scripts can import ([`TfwModule`]).
+const TFW_MODULE_TYPES: &str = r#"
+// What tfw gives scripts: `import { data } from "tfw"`.
+declare module "tfw" {
+  /**
+   * The value `data("<name>", …)` of `@tfw/web` put into this page, as
+   * JSON. Throws if the page has no data by that name.
+   */
+  export function data<T = unknown>(name: string): T;
+}
+"#;
+
+/// The `tfw` module: what tfw gives scripts.
+const TFW_MODULE: &str = r#"export function data(name) {
+  const element = document.getElementById("tfw-data-" + name);
+  if (element === null) {
+    throw new Error(`tfw: this page has no data("${name}")`);
+  }
+  return JSON.parse(element.textContent);
+}
+"#;
+
+/// The id of the `tfw` module in the bundle.
+const TFW_MODULE_ID: &str = "\0tfw";
+
+/// Gives scripts the `tfw` module ([`TFW_MODULE`]).
+#[derive(Debug)]
+struct TfwModule;
+
+impl Plugin for TfwModule {
+    fn name(&self) -> Cow<'static, str> {
+        Cow::Borrowed("tfw:module")
+    }
+
+    fn register_hook_usage(&self) -> HookUsage {
+        HookUsage::ResolveId | HookUsage::Load
+    }
+
+    async fn resolve_id(
+        &self,
+        _ctx: &PluginContext,
+        args: &HookResolveIdArgs<'_>,
+    ) -> HookResolveIdReturn {
+        Ok((args.specifier == "tfw").then(|| HookResolveIdOutput::from_id(TFW_MODULE_ID)))
+    }
+
+    async fn load(&self, _ctx: SharedLoadPluginContext, args: &HookLoadArgs<'_>) -> HookLoadReturn {
+        Ok((args.id == TFW_MODULE_ID).then(|| HookLoadOutput {
+            code: TFW_MODULE.into(),
+            ..HookLoadOutput::default()
+        }))
+    }
 }
 
 /// Reads `tsc`'s messages (`--pretty false`):
@@ -710,9 +765,12 @@ async fn generate(
     define: Vec<(String, String)>,
     source_maps: Option<SourceNames>,
 ) -> Result<Compiled, String> {
-    let mut plugins = vec![Arc::new(Pluginable::new(Workers {
-        out: work.join("out"),
-    }))];
+    let mut plugins = vec![
+        Arc::new(Pluginable::new(Workers {
+            out: work.join("out"),
+        })),
+        Arc::new(Pluginable::new(TfwModule)),
+    ];
     let mut sourcemap = None;
     let mut sourcemap_path_transform = None;
     if let Some(names) = source_maps {

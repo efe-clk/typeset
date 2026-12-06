@@ -44,6 +44,7 @@ const FIELDS: &[(&str, Kind)] = &[
     ("image", Kind::Text),
     ("canonical", Kind::Text),
     ("pdf", Kind::Bool),
+    ("scripts", Kind::TextList),
 ];
 
 /// Reads the frontmatter of a compiled document. A page without one has an
@@ -186,6 +187,12 @@ fn text(value: &Value) -> Option<String> {
     }
 }
 
+/// Converts a value to JSON as a free field of the frontmatter is: on
+/// failure, where inside the value (`.0.size`, or empty) and why.
+pub(crate) fn json(value: &Value) -> Result<Json, (String, String)> {
+    free(value).map_err(|problem| (problem.path, problem.message))
+}
+
 /// Converts a free field: any value that has a JSON equivalent.
 fn free(value: &Value) -> Result<Json, Problem> {
     Ok(match value {
@@ -215,8 +222,8 @@ fn free(value: &Value) -> Result<Json, Problem> {
         }
         other => {
             return Err(Problem::new(format!(
-                "is {}, which cannot be stored in the frontmatter; use none, a boolean, \
-                 number, string, content, datetime, array or dictionary",
+                "is {}, which has no JSON form; use none, a boolean, number, string, \
+                 content, datetime, array or dictionary",
                 type_name(other)
             )));
         }

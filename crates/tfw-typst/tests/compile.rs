@@ -329,3 +329,21 @@ fn content_that_contains_itself_is_an_error() {
     let source = "= A #context query(heading).map(h => h.body).join()";
     assert_eq!(error(source), "maximum show rule depth exceeded");
 }
+
+#[test]
+fn page_scripts_and_data_are_checked() {
+    let import = "#import \"@tfw/web:0.1.0\": script, data\n";
+    assert!(
+        error(&format!("{import}#script(\"js/chart.js\")"))
+            .contains("expected the path of a TypeScript file")
+    );
+    assert!(error(&format!("{import}#data(\"a b\", 1)")).contains("the name must be letters"));
+    assert_eq!(
+        error(&format!("{import}#data(\"x\", 1)\n#data(\"x\", 2)")),
+        "data(\"x\") is on this page twice; give each a name of its own"
+    );
+    assert!(
+        error(&format!("{import}#data(\"x\", (sizes: (1pt,)))"))
+            .starts_with("data(\"x\"): the value.sizes.0 is length, which has no JSON form")
+    );
+}

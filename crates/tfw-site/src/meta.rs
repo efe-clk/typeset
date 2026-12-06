@@ -36,6 +36,8 @@ pub struct PageMeta {
     pub authors: Vec<String>,
     /// Terms per taxonomy of `site.toml`, e.g. `tags` → `["news"]`.
     pub terms: BTreeMap<String, Vec<String>>,
+    /// Scripts of the assets for this page only (`scripts`): `js/chart.ts`.
+    pub scripts: Vec<String>,
 }
 
 impl PageMeta {
@@ -86,6 +88,10 @@ impl PageMeta {
                 None => Vec::new(),
             },
             terms,
+            scripts: match frontmatter.get("scripts") {
+                Some(value) => text_list("scripts", value)?,
+                None => Vec::new(),
+            },
         })
     }
 }

@@ -52,6 +52,90 @@ pub(crate) fn root_relative(nodes: &mut [Node], base: &str, assets: &HashMap<&st
     }
 }
 
+/// A placeholder for one of the page's own scripts (`script()` of
+/// `@tfw/web`, `scripts` in the frontmatter), resolved by [`scripts`].
+pub(crate) fn script_placeholder(logical: &str) -> Node {
+    Element::new("script")
+        .attr(tfw_typst::SCRIPT_ATTR, logical)
+        .into()
+}
+
+/// Turns the page's script placeholders into the published scripts: a
+/// `<link rel="modulepreload">` for each part it imports, then
+/// `<script type="module" src>`, as the template function `script()`
+/// writes them. Paths start with `/`, for [`root_relative`]. A script
+/// already on the page is not added again. Returns the scripts that do not
+/// exist.
+pub(crate) fn scripts(nodes: &mut Vec<Node>, assets: &tfw_assets::Assets) -> Vec<String> {
+    let mut missing = Vec::new();
+    let mut seen = std::collections::HashSet::new();
+    scripts_in(nodes, assets, &mut seen, &mut missing);
+    missing
+}
+
+fn scripts_in(
+    nodes: &mut Vec<Node>,
+    assets: &tfw_assets::Assets,
+    seen: &mut std::collections::HashSet<String>,
+    missing: &mut Vec<String>,
+) {
+    let mut out = Vec::with_capacity(nodes.len());
+    for mut node in std::mem::take(nodes) {
+        let Node::Element(element) = &mut node else {
+            out.push(node);
+            continue;
+        };
+        let Some(logical) = element.get_attr(tfw_typst::SCRIPT_ATTR) else {
+            scripts_in(element.child_nodes_mut(), assets, seen, missing);
+            out.push(node);
+            continue;
+        };
+        let logical = logical.trim_start_matches('/').to_owned();
+        if !seen.insert(logical.clone()) {
+            continue;
+        }
+        let Some(path) = assets.path(&logical) else {
+            missing.push(logical);
+            continue;
+        };
+        for part in assets.preload.get(&logical).into_iter().flatten() {
+            out.push(
+                Element::new("link")
+                    .attr("rel", "modulepreload")
+                    .attr("href", format!("/{part}"))
+                    .into(),
+            );
+        }
+        out.push(
+            Element::new("script")
+                .attr("type", "module")
+                .attr("src", format!("/{path}"))
+                .into(),
+        );
+    }
+    *nodes = out;
+}
+
+/// Leaves out every `<script>` and its preloads, for feeds: readers run
+/// none.
+pub(crate) fn without_scripts(nodes: &mut Vec<Node>) {
+    nodes.retain(|node| {
+        let Node::Element(element) = node else {
+            return true;
+        };
+        match element.tag().as_str() {
+            "script" => false,
+            "link" => element.get_attr("rel") != Some("modulepreload"),
+            _ => true,
+        }
+    });
+    for node in nodes {
+        if let Node::Element(element) = node {
+            without_scripts(element.child_nodes_mut());
+        }
+    }
+}
+
 /// Makes every link and source absolute, resolved against `page` (the
 /// page's full URL), for feeds: readers show the HTML away from the site.
 /// SVG and MathML are left alone: their `href="#id"` points into the same
@@ -285,6 +369,40 @@ fn is_number(element: &Element) -> bool {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn resolves_page_scripts_and_feeds_drop_them() {
+        let mut assets = tfw_assets::Assets::default();
+        assets.files.insert(
+            "js/a.ts".into(),
+            tfw_assets::Published {
+                path: "assets/js/a.1234567890.js".into(),
+                data: std::sync::Arc::from(&b""[..]),
+            },
+        );
+        assets.preload.insert(
+            "js/a.ts".into(),
+            vec!["assets/chunks/s.0987654321.js".into()],
+        );
+        let mut nodes = vec![
+            Element::new("div")
+                .child(script_placeholder("js/a.ts"))
+                .child(script_placeholder("/js/a.ts"))
+                .into(),
+            script_placeholder("js/missing.ts"),
+        ];
+        assert_eq!(
+            scripts(&mut nodes, &assets),
+            vec!["js/missing.ts".to_owned()]
+        );
+        assert_eq!(
+            tfw_html::serialize(&nodes),
+            "<div><link rel=\"modulepreload\" href=\"/assets/chunks/s.0987654321.js\">\
+             <script type=\"module\" src=\"/assets/js/a.1234567890.js\"></script></div>"
+        );
+        without_scripts(&mut nodes);
+        assert_eq!(tfw_html::serialize(&nodes), "<div></div>");
+    }
 
     #[test]
     fn asset_urls() {

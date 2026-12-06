@@ -63,6 +63,7 @@ Bölüm başlıkları `=` ile yazılır.
 | `aliases` | metin ya da metin dizisi | Eski adresler: oradan buraya yönlendirilir (ör. `"/eski/yazi/"`) |
 | `lang` | metin | Sayfanın dili (çok dilli sitede; aşağıda) |
 | `translation_key` | metin | Aynı yazının farklı dillerdeki sürümlerini birbirine bağlar |
+| `scripts` | metin ya da metin dizisi | Yalnızca bu sayfada çalışacak TypeScript betikleri (`"js/grafik.ts"`); sayfanın sonuna eklenir. Ayrıntı: [Betikler ve veri](#betikler-ve-veri-script-ve-data) |
 
 - Tarihler Typst'in `datetime`'ıdır: `datetime(year: 2026, month: 12, day: 1)`. Saat de yazılabilir (`hour: 9, minute: 30, second: 0`); saat dilimi yoktur, UTC sayılır.
 - Tek bir değer de dizi yerine geçer: `tags: "typst"` ile `tags: ("typst",)` aynıdır.
@@ -204,7 +205,7 @@ Satır içi denklemler metnin çizgisine oturur; blok denklemler ortalanır, num
 `tfw` her sayfaya `@tfw/web` adlı yerleşik bir Typst paketi sunar:
 
 ```typst
-#import "@tfw/web:0.1.0": site, page, pages, collection, terms, page-link, class, raw-html, as-svg
+#import "@tfw/web:0.1.0": site, page, pages, collection, terms, page-link, class, raw-html, as-svg, script, data
 ```
 
 ### Site verisi
@@ -258,6 +259,31 @@ Bağlantı dosyaya verilir; `tfw` sayfanın son adresini (`slug` dahil) kendisi 
 
 PDF'e derlendiğinde bu işaretlerin içerik dışında bir etkisi yoktur.
 
+### Betikler ve veri: `script` ve `data`
+
+Bir betik yalnızca bazı sayfalarda gerekiyorsa (bir grafik, bir harita) şablona değil sayfaya eklenir:
+
+```typst
+#import "@tfw/web:0.1.0": script, data
+
+#data("grafik", (baslik: "Satışlar", degerler: (3, 1, 4)))
+#script("js/grafik.ts")
+```
+
+- `script("js/grafik.ts")`: `assets/js/grafik.ts`'i bu sayfaya ekler, çağrıldığı yere. tfw onu [şablondaki `script()`](templates.md#typescript) gibi yazar: derlenmiş, parmak izli adıyla `<script type="module">` ve gerektirdiği parçalar için `modulepreload`. Aynı betik sayfaya bir kez eklenir. Frontmatter'daki `scripts: "js/grafik.ts"` de aynısını yapar, sayfanın sonuna.
+- `data("grafik", değer)`: değeri sayfaya JSON olarak yazar (`<script type="application/json" id="tfw-data-grafik">`). Değer metin, sayı, `true`/`false`, `none`, dizi ve sözlük olabilir; içerik düz metne, `datetime` `2026-12-01` gibi metne dönüşür (frontmatter'daki gibi). Ad harf, rakam, `-` ve `_`'dir; bir sayfada her ad bir kez kullanılır.
+- Betik veriyi tfw'nin verdiği `tfw` modülüyle, türüyle okur:
+
+  ```ts
+  import { data } from "tfw";
+
+  const grafik = data<{ baslik: string; degerler: number[] }>("grafik");
+  ```
+
+  Sayfada o adla veri yoksa `data()` hata fırlatır. Worker'larda sayfa olmadığı için kullanılamaz.
+- İkisi de `Content-Security-Policy` ile uyumludur: sayfada çalıştırılan satır içi betik yoktur, veri yalnızca okunur.
+- Beslemelerde (RSS, Atom, JSON Feed) betikler yer almaz; PDF'te ikisinin de etkisi yoktur.
+
 ### Typst'in `html` modülü
 
 Typst'in kendi `html` modülü de çalışır; HTML öğesini doğrudan yazmanın Typst'teki yoludur:
@@ -272,7 +298,7 @@ Kısayol: #html.elem("kbd")[Ctrl] + #html.elem("kbd")[C]
 - Gövde normal Typst içeriğidir; başlıklar, listeler, bağlantılar içinde de çalışır.
 - `raw-html` gibi denetlenmez, ama düzgün olmalıdır: `<br>` gibi boş öğeler gövde alamaz; `<script>` ve `<style>` gövdesi yalnızca metin (dize ya da `raw` kod) olabilir.
 - `<html>`, `<head>` ve `<body>` şablonların işidir; `<head>` için şablona ekleyin ([templates.md](templates.md)).
-- Sayfa içi `<script>` ve `<style>`, hazır yayın ayarlarındaki `Content-Security-Policy` yüzünden çalışmaz ([deploy.md](deploy.md)); betiği ve stili temanın dosyalarına koyun.
+- Sayfa içi `<script>` ve `<style>`, hazır yayın ayarlarındaki `Content-Security-Policy` yüzünden çalışmaz ([deploy.md](deploy.md)); betiği `assets/`'e koyup `script()` ile ekleyin, veriyi `data()` ile verin (yukarıda), stili temanın dosyalarına koyun.
 - Sayfanın PDF'inde ve denklem içinde bu öğelerin yalnızca içeriği görünür (`<details>` açık hâliyle).
 
 ## Çok dilli siteler

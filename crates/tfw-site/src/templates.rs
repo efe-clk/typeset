@@ -197,8 +197,7 @@ fn asset(state: &State<'_, '_>, path: &str) -> Result<Value, Error> {
 /// imports, so the browser fetches them all at once.
 fn script(state: &State<'_, '_>, path: &str) -> Result<Value, Error> {
     let logical = path.trim_start_matches('/');
-    let lower = logical.to_ascii_lowercase();
-    if !lower.ends_with(".ts") && !lower.ends_with(".tsx") {
+    if !is_typescript(logical) {
         return Err(Error::new(
             ErrorKind::InvalidOperation,
             format!(
@@ -226,6 +225,12 @@ fn script(state: &State<'_, '_>, path: &str) -> Result<Value, Error> {
         escape_attribute(&url.to_string())
     );
     Ok(Value::from_safe_string(html))
+}
+
+/// Whether a path names a TypeScript file (`.ts`, `.tsx`).
+pub(crate) fn is_typescript(path: &str) -> bool {
+    let lower = path.to_ascii_lowercase();
+    lower.ends_with(".ts") || lower.ends_with(".tsx")
 }
 
 fn escape_attribute(text: &str) -> String {

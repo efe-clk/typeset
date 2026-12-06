@@ -122,7 +122,7 @@ fn wrong_type_of_a_known_field() {
 fn unsupported_value_in_a_free_field() {
     assert!(
         error("#metadata((extra: (size: 2pt)))<frontmatter>")
-            .starts_with("frontmatter field `extra.size` is length, which cannot be stored")
+            .starts_with("frontmatter field `extra.size` is length, which has no JSON form")
     );
 }
 

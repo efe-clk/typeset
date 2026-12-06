@@ -18,6 +18,7 @@ mod sandbox;
 mod tfw_pkg;
 mod world;
 
+pub use convert::{DATA_ID_PREFIX, SCRIPT_ATTR};
 pub use diag::{
     Asset, Compiled, Dependency, Diagnostic, Page, Severity, SourceLocation, content_hash,
 };

@@ -198,6 +198,7 @@ fn absolute(config: &Config, url: &str) -> String {
 /// A page's body as HTML with absolute URLs.
 fn content(page: &CompiledPage, permalink: &str) -> String {
     let mut body = page.page.body.clone();
+    passes::without_scripts(&mut body);
     if let Ok(base) = Url::parse(permalink) {
         passes::absolute(&mut body, &base);
     }
