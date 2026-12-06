@@ -2,7 +2,11 @@
 
 `tfw`'nin her sürümünde neyin değiştiği. Sürümler [SemVer](https://semver.org/lang/tr/) ile numaralanır; 1.0'a kadar küçük sürümler (0.2, 0.3…) kırıcı olabilir, öyleyse geçiş notu buradadır.
 
-## Yayınlanmadı
+## 0.4.0 - 2026-12-07
+
+### Geçiş
+
+- Docker imajı: sitenin `Dockerfile`'ında `ghcr.io/efe-clk/tfw:0.3` yerine `ghcr.io/efe-clk/tfw:0.4` yazın. Başka değişiklik gerekmiyor.
 
 ### Özellikler
 

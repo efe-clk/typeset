@@ -67,7 +67,7 @@ Sitenin kökündeki `Dockerfile`:
 
 ```dockerfile
 # syntax=docker/dockerfile:1
-FROM ghcr.io/efe-clk/tfw:0.3 AS tfw
+FROM ghcr.io/efe-clk/tfw:0.4 AS tfw
 
 FROM tfw AS site
 # Sitenin yayın adresi site.toml'dakinden farklıysa (ör. Coolify derleme değişkeni).

@@ -138,7 +138,7 @@ Hedef FOG-2: 1.000 sayfalık sitede tek sayfa değişince tarayıcı 300 ms içi
   - Yapılan: site yine her seferinde yüklenir (6 ms), ama sayfalar önbellekten (dizini okuyanlar da), şablon sonuçları bellekten (`Reuse`) gelir, sayfa başına işler paralel. 1000 sayfada yeniden derleme 150 → 90 ms, kaydetme→yenileme p95 0,22 s.
 - [x] 10.4 Yalnızca CSS değişince: sayfalar derlenmez, tarayıcı sayfayı yenilemeden yeni stil dosyasını yükler (kaydırma yeri korunur)
   - Ayrıca bulunan hata: SSE olayları verisiz gidiyordu, tarayıcılar yok sayıyordu; `tfw dev` hiç kendiliğinden yenilemiyordu. Düzeltildi, test yardımcısı artık veri ister.
-- [ ] 10.5 Hız ölçümü yeniden (`speed.rs`), sınırlar ve belgeler güncellenir; FOG-2'nin karşılandığı 1.000 sayfada gösterilir; yeni sürüm (yayınlamadan önce sorulur)
+- [x] 10.5 Hız ölçümü yeniden (`speed.rs`), sınırlar ve belgeler güncellenir; FOG-2'nin karşılandığı 1.000 sayfada gösterilir; yeni sürüm (yayınlamadan önce sorulur). Faz 11'den sonra 0.4.0 olarak yayınlandı
 - [ ] 10.6 Gerçek site ayrı depoda (hangi site ve içerik, başlarken sahibine sorulur)
 
 ## Faz 11 — Kararlılık (yeniden)
