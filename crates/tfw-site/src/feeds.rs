@@ -16,6 +16,7 @@
 use std::collections::HashMap;
 use std::fmt::Write as _;
 
+use rayon::prelude::*;
 use serde_json::{Map, Value, json};
 use url::Url;
 
@@ -129,61 +130,79 @@ pub(crate) fn generate(
         .iter()
         .map(|page| (slash_path(&page.source.path), page))
         .collect();
+    // Each feed's newest pages.
+    let chosen: Vec<Vec<usize>> = sources
+        .par_iter()
+        .map(|source| {
+            let mut pages = source.pages.clone();
+            collections::sort_pages(&mut pages, entries, SortBy::Date, Order::Desc);
+            pages.truncate(config.feeds.limit);
+            pages
+        })
+        .collect();
     // The absolute HTML of each page, made once even if it is in several
     // feeds.
-    let mut contents: HashMap<usize, String> = HashMap::new();
-    let mut files = Vec::new();
-    for source in sources {
-        let mut pages = source.pages.clone();
-        collections::sort_pages(&mut pages, entries, SortBy::Date, Order::Desc);
-        pages.truncate(config.feeds.limit);
-        let items: Vec<Item> = pages
-            .iter()
-            .map(|&i| {
-                let entry = &entries[i];
-                let permalink = absolute(config, &entry.url);
-                let content = contents
-                    .entry(i)
-                    .or_insert_with(|| {
-                        compiled
-                            .get(&entry.path)
-                            .map(|page| content(page, &permalink))
-                            .unwrap_or_default()
-                    })
-                    .clone();
-                Item::new(entry, config, permalink, content)
-            })
-            .collect();
-        let updated = items
-            .iter()
-            .filter_map(|item| item.updated.clone())
-            .max()
-            .unwrap_or_else(|| format!("{now}Z"));
-        let feed = Feed {
-            source,
-            home: absolute(config, &source.url),
-            author: config
-                .author
-                .as_deref()
-                .unwrap_or(config.title(&source.lang)),
-            updated,
-            items,
-        };
-        for &format in &config.feeds.formats {
-            let self_url = absolute(config, &source.feed_url(format));
-            let data = match format {
-                FeedFormat::Atom => feed.atom(&self_url),
-                FeedFormat::Rss => feed.rss(&self_url),
-                FeedFormat::Json => feed.json(&self_url),
+    let mut needed: Vec<usize> = chosen.iter().flatten().copied().collect();
+    needed.sort_unstable();
+    needed.dedup();
+    let contents: HashMap<usize, String> = needed
+        .into_par_iter()
+        .map(|i| {
+            let entry = &entries[i];
+            let html = compiled
+                .get(&entry.path)
+                .map(|page| content(page, &absolute(config, &entry.url)))
+                .unwrap_or_default();
+            (i, html)
+        })
+        .collect();
+    sources
+        .par_iter()
+        .zip(&chosen)
+        .flat_map_iter(|(source, pages)| {
+            let items: Vec<Item> = pages
+                .iter()
+                .map(|&i| {
+                    let entry = &entries[i];
+                    let permalink = absolute(config, &entry.url);
+                    Item::new(entry, config, permalink, contents[&i].clone())
+                })
+                .collect();
+            let updated = items
+                .iter()
+                .filter_map(|item| item.updated.clone())
+                .max()
+                .unwrap_or_else(|| format!("{now}Z"));
+            let feed = Feed {
+                source,
+                home: absolute(config, &source.url),
+                author: config
+                    .author
+                    .as_deref()
+                    .unwrap_or(config.title(&source.lang)),
+                updated,
+                items,
             };
-            files.push(GeneratedFile {
-                url: source.feed_url(format),
-                data,
-                origin: format!("{} feed of {}", format.file_name(), source.origin),
-            });
-        }
-    }
-    files
+            config
+                .feeds
+                .formats
+                .iter()
+                .map(|&format| {
+                    let self_url = absolute(config, &source.feed_url(format));
+                    let data = match format {
+                        FeedFormat::Atom => feed.atom(&self_url),
+                        FeedFormat::Rss => feed.rss(&self_url),
+                        FeedFormat::Json => feed.json(&self_url),
+                    };
+                    GeneratedFile {
+                        url: source.feed_url(format),
+                        data,
+                        origin: format!("{} feed of {}", format.file_name(), source.origin),
+                    }
+                })
+                .collect::<Vec<_>>()
+        })
+        .collect()
 }
 
 /// A URL relative to `base_url` as a full URL.

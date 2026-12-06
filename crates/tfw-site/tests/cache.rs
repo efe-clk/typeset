@@ -98,7 +98,7 @@ fn unchanged_pages_come_from_the_cache() {
 }
 
 #[test]
-fn pages_depending_on_other_pages_or_the_date_are_always_compiled() {
+fn pages_reading_other_pages_follow_them_and_the_date_is_never_cached() {
     let dir = site(&[
         (
             "content/index.typ",
@@ -108,7 +108,15 @@ fn pages_depending_on_other_pages_or_the_date_are_always_compiled() {
         ("content/a.typ", "A"),
     ]);
     cached(dir.path());
+    // The index page reads the same pages again: reused. Today's date: never.
+    assert_eq!(cached(dir.path()), 2);
+    // A new page changes what the index page reads.
+    write(dir.path(), "content/b.typ", "B");
     assert_eq!(cached(dir.path()), 1);
+    assert_eq!(cached(dir.path()), 3);
+    let pages = compile(dir.path(), true).pages;
+    let index = pages.iter().find(|page| page.url == "/").unwrap();
+    assert_eq!(tfw_html::serialize(&index.page.body), "<p>4</p>");
 }
 
 #[test]

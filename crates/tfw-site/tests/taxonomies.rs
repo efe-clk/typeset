@@ -53,7 +53,7 @@ fn html<'a>(rendering: &'a Rendering, url: &str) -> &'a str {
         .find(|page| page.url == url)
         .unwrap_or_else(|| panic!("no page at {url}"))
         .html
-        .as_str()
+        .as_ref()
 }
 
 /// `name: [titles]` for each term of `taxonomy` in `lang`.

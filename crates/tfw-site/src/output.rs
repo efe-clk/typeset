@@ -92,7 +92,7 @@ impl Output {
                 page_file(&page.url),
                 OutputFile::Page {
                     url: page.url.clone(),
-                    html: page.html.as_str().into(),
+                    html: page.html.clone(),
                 },
                 crate::site::slash_path(&page.path),
             );
@@ -199,44 +199,58 @@ impl Output {
         // Every page, parsed in parallel.
         let parsed: Vec<Parsed> = page_list.par_iter().map(|(_, html)| parse(html)).collect();
 
+        let ids: Vec<&HashSet<String>> = parsed.iter().map(|page| &page.ids).collect();
+        // Each page's findings, in parallel, then merged in page order.
+        let found: Vec<Vec<Finding>> = page_list
+            .par_iter()
+            .zip(&parsed)
+            .map(|((url, _), parsed)| {
+                let mut found = Vec::new();
+                let Ok(page_url) = config.base_url.join(url.trim_start_matches('/')) else {
+                    return found;
+                };
+                for link in &parsed.links {
+                    match check(link, &page_url, &config.base_url, &paths, &pages, &ids) {
+                        Target::Fine => {}
+                        Target::Broken(problem) => {
+                            found.push(Finding::Broken(format!("broken link `{link}` ({problem})")))
+                        }
+                        Target::External(target) => found.push(Finding::External(target)),
+                    }
+                }
+                for problem in &parsed.problems {
+                    let message = match problem {
+                        a11y::Problem::MissingAlt(src) => {
+                            if page_url
+                                .join(src)
+                                .is_ok_and(|target| typst_files.contains(&target))
+                            {
+                                continue;
+                            }
+                            format!("the image `{src}` has no alternative text (`alt`)")
+                        }
+                        a11y::Problem::Other(message) => message.clone(),
+                    };
+                    found.push(Finding::Inaccessible(format!("accessibility: {message}")));
+                }
+                found
+            })
+            .collect();
+
         // Problem → pages that have it.
         let mut broken: BTreeMap<String, Vec<String>> = BTreeMap::new();
         let mut inaccessible: BTreeMap<String, Vec<String>> = BTreeMap::new();
         let mut external: BTreeMap<String, Vec<String>> = BTreeMap::new();
-        for (i, (url, _)) in page_list.iter().enumerate() {
-            let Ok(page_url) = config.base_url.join(url.trim_start_matches('/')) else {
-                continue;
-            };
-            let ids: Vec<&HashSet<String>> = parsed.iter().map(|page| &page.ids).collect();
-            for link in &parsed[i].links {
-                match check(link, &page_url, &config.base_url, &paths, &pages, &ids) {
-                    Target::Fine => {}
-                    Target::Broken(problem) => broken
-                        .entry(format!("broken link `{link}` ({problem})"))
-                        .or_default()
-                        .push((*url).clone()),
-                    Target::External(target) => {
-                        external.entry(target).or_default().push((*url).clone());
-                    }
-                }
-            }
-            for problem in &parsed[i].problems {
-                let message = match problem {
-                    a11y::Problem::MissingAlt(src) => {
-                        if page_url
-                            .join(src)
-                            .is_ok_and(|target| typst_files.contains(&target))
-                        {
-                            continue;
-                        }
-                        format!("the image `{src}` has no alternative text (`alt`)")
-                    }
-                    a11y::Problem::Other(message) => message.clone(),
+        for ((url, _), found) in page_list.iter().zip(found) {
+            for finding in found {
+                let map = match &finding {
+                    Finding::Broken(_) => &mut broken,
+                    Finding::External(_) => &mut external,
+                    Finding::Inaccessible(_) => &mut inaccessible,
                 };
-                inaccessible
-                    .entry(format!("accessibility: {message}"))
-                    .or_default()
-                    .push((*url).clone());
+                let (Finding::Broken(key) | Finding::External(key) | Finding::Inaccessible(key)) =
+                    finding;
+                map.entry(key).or_default().push((*url).clone());
             }
         }
         for users in external.values_mut() {
@@ -386,6 +400,13 @@ pub fn clean(root: &Path, out: &Path) -> Result<Vec<PathBuf>, String> {
         }
     }
     Ok(removed)
+}
+
+/// One thing the check found on a page.
+enum Finding {
+    Broken(String),
+    External(String),
+    Inaccessible(String),
 }
 
 /// Whether the site may be written into `out` (relative to the site

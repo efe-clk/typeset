@@ -7,6 +7,7 @@ use std::time::{Duration, Instant};
 use tfw_typst::Diagnostic;
 
 use crate::output::Output;
+use crate::reuse::Reuse;
 use crate::search::PendingSearch;
 use crate::site::{ExcludedPage, SearchIndex, Site};
 
@@ -51,15 +52,16 @@ impl Site {
     /// Compiles and renders every page, plans the output and checks its
     /// links. Nothing is written.
     pub fn build(&self) -> Build {
-        self.build_with(SearchIndex::Now)
+        self.build_with(SearchIndex::Now, None)
     }
 
-    /// [`Site::build`], with the search index made as `search` says.
-    pub fn build_with(&self, search: SearchIndex) -> Build {
+    /// [`Site::build`], with the search index made as `search` says, and
+    /// using what the last build left in `reuse` ([`crate::reuse`]).
+    pub fn build_with(&self, search: SearchIndex, reuse: Option<&Reuse>) -> Build {
         let compilation = self.compile();
         let mut timings = compilation.timings.clone();
         let started = Instant::now();
-        let mut rendering = self.render_with(&compilation, search);
+        let mut rendering = self.render_with(&compilation, search, reuse);
         let pending_search = rendering.pending_search.take();
         let search = rendering.search_time;
         timings

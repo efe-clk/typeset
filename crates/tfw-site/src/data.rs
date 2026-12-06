@@ -7,6 +7,7 @@
 
 use std::sync::Arc;
 
+use rayon::prelude::*;
 use serde_json::{Value, json};
 
 use crate::collections::Collection;
@@ -89,7 +90,12 @@ pub(crate) fn index(
     taxonomies: &[Taxonomy],
     config: &Config,
 ) -> Arc<str> {
-    let pages: Vec<Value> = entries.iter().map(|e| entry(e, config)).collect();
+    // The pages are most of it: written in parallel, then joined into the
+    // same text `json!` would give.
+    let pages: Vec<String> = entries
+        .par_iter()
+        .map(|e| entry(e, config).to_string())
+        .collect();
     let mut groups = serde_json::Map::new();
     for collection in collections {
         let languages = groups
@@ -115,7 +121,22 @@ pub(crate) fn index(
             })
             .collect();
     }
-    json!({ "pages": pages, "collections": groups, "taxonomies": terms })
-        .to_string()
-        .into()
+    let groups = Value::Object(groups).to_string();
+    let terms = Value::Object(terms).to_string();
+    let mut out = String::with_capacity(
+        pages.iter().map(|page| page.len() + 1).sum::<usize>() + groups.len() + terms.len() + 48,
+    );
+    out.push_str("{\"pages\":[");
+    for (i, page) in pages.iter().enumerate() {
+        if i > 0 {
+            out.push(',');
+        }
+        out.push_str(page);
+    }
+    out.push_str("],\"collections\":");
+    out.push_str(&groups);
+    out.push_str(",\"taxonomies\":");
+    out.push_str(&terms);
+    out.push('}');
+    out.into()
 }

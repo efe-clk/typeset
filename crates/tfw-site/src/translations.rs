@@ -6,6 +6,7 @@
 //!   `content/en/about.typ` and `content/about.en.typ` are one page.
 //! - Two pages of one language with the same `translation_key` are an error.
 
+use std::borrow::Borrow;
 use std::collections::BTreeMap;
 
 use serde::Serialize;
@@ -60,7 +61,8 @@ pub(crate) fn indexable(page: &CompiledPage, config: &Config) -> bool {
 /// The translations of every page, in the order of `pages`; each list in
 /// the order of `languages` in `site.toml`. Of two pages of one language
 /// with the same key, the first in `pages` is taken.
-pub(crate) fn find(pages: &[CompiledPage], config: &Config) -> Vec<Vec<Translation>> {
+pub(crate) fn find<P: Borrow<CompiledPage>>(pages: &[P], config: &Config) -> Vec<Vec<Translation>> {
+    let pages: Vec<&CompiledPage> = pages.iter().map(Borrow::borrow).collect();
     let mut groups: BTreeMap<String, Vec<usize>> = BTreeMap::new();
     for (i, page) in pages.iter().enumerate() {
         let key = key(&page.source, page.meta.translation_key.as_deref());
@@ -79,7 +81,7 @@ pub(crate) fn find(pages: &[CompiledPage], config: &Config) -> Vec<Vec<Translati
                     lang: pages[j].source.lang.clone(),
                     url: pages[j].url.clone(),
                     title: pages[j].meta.title.clone(),
-                    indexable: indexable(&pages[j], config),
+                    indexable: indexable(pages[j], config),
                 })
                 .collect();
         }

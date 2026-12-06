@@ -130,7 +130,7 @@ fn table_of_contents() {
     assert!(compilation.succeeded(), "{:#?}", compilation.errors);
     assert!(rendering.errors.is_empty(), "{:#?}", rendering.errors);
     assert_eq!(
-        rendering.pages[0].html,
+        &*rendering.pages[0].html,
         "[1 Intro #intro h2[1.1 Details x2 #details-x2 h3[1.1.1 Deep #deep h4]]\
          [1.2 More #more h3]][2 Next #next h2[2.0.0.0.0.0.1 Very deep #very-deep h8]]"
     );

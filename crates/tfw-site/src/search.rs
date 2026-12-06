@@ -79,7 +79,7 @@ impl PendingSearch {
         let pages: Vec<(String, Arc<str>)> = pages
             .iter()
             .filter(|page| page.search)
-            .map(|page| (page.url.clone(), Arc::from(page.html.as_str())))
+            .map(|page| (page.url.clone(), page.html.clone()))
             .collect();
         let mut hasher = blake3::Hasher::new();
         for part in [fingerprint, &base] {

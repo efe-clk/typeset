@@ -8,10 +8,14 @@
 //! - every file it read still has the same contents, and
 //! - if it read the site settings (`site` of `@tfw/web`), they are the same.
 //!
-//! Pages that read other pages' data (`page()`, `pages()`, `collection()`,
-//! `terms()`), asked for the current date, or failed are never stored. A
-//! broken or outdated record is ignored and the page compiled again; the
-//! cache can make a build faster, never different.
+//! A page that read the site data (`page()`, `pages()`, `collection()`,
+//! `terms()`) is stored with a hash of that data, and used again only for
+//! the same data. Before the data is final (the first pass, see
+//! [`crate::site::Site::compile`]), its record stands in provisionally: the
+//! page goes to the next pass like a compiled one, which checks it against
+//! the final data. Pages that asked for the current date, or failed, are
+//! never stored. A broken or outdated record is ignored and the page
+//! compiled again; the cache can make a build faster, never different.
 //!
 //! Open Graph images (`.tfw/cache/og/`, see [`crate::og`]) and PDF versions
 //! of pages (`.tfw/cache/pdf/`, see [`crate::pdf`]) are kept the same way, by
@@ -27,7 +31,7 @@ use std::sync::atomic::{AtomicU64, Ordering};
 
 use serde::{Deserialize, Serialize};
 use tfw_html::Node;
-use tfw_typst::{Asset, Dependency, Diagnostic, Page, content_hash};
+use tfw_typst::{Asset, Dependency, Diagnostic, Page, SiteData, content_hash};
 
 use crate::discover::Source;
 use crate::site::slash_path;
@@ -39,7 +43,7 @@ pub const CACHE_DIR: &str = ".tfw/cache";
 pub const SCRIPTS_DIR: &str = ".tfw/scripts";
 
 /// Changes whenever the record layout changes.
-const FORMAT: u32 = 1;
+const FORMAT: u32 = 2;
 
 #[derive(Serialize, Deserialize)]
 struct Record {
@@ -49,6 +53,8 @@ struct Record {
     source: String,
     /// The hash of the site settings, if the page read them.
     site: Option<String>,
+    /// The hash of the site data, if the page read it ([`data_hash`]).
+    index: Option<String>,
     dependencies: Vec<Dependency>,
     body: Vec<Node>,
     assets: Vec<(String, Vec<u8>)>,
@@ -104,12 +110,27 @@ pub(crate) struct Details<'a> {
     pub warnings: &'a [Diagnostic],
     pub dependencies: &'a [Dependency],
     pub read_site: bool,
+    /// The data the page was compiled with, if it read it.
+    pub read_data: Option<&'a SiteData>,
+}
+
+/// A hash of the site data a page reads: its own and all pages'.
+pub(crate) fn data_hash(data: &SiteData) -> String {
+    let mut hasher = blake3::Hasher::new();
+    for part in [&data.page, &data.index] {
+        hasher.update(&(part.len() as u64).to_le_bytes());
+        hasher.update(part.as_bytes());
+    }
+    hasher.finalize().to_hex().to_string()
 }
 
 /// A page taken from the cache.
 pub(crate) struct Hit {
     pub page: Page,
     pub warnings: Vec<Diagnostic>,
+    /// Whether the page read the site data: checked against `data`, or
+    /// standing in provisionally.
+    pub read_index: bool,
 }
 
 /// The cache, for one build.
@@ -149,14 +170,19 @@ impl Cache {
         self.dir.join(format!("{}.bin", &name[..32]))
     }
 
-    /// The cached page, if it is still valid.
-    pub(crate) fn get(&self, source: &Source) -> Option<Hit> {
+    /// The cached page, if it is still valid. A page that read the site
+    /// data needs the same `data`, or `None` for a provisional stand-in.
+    pub(crate) fn get(&self, source: &Source, data: Option<&SiteData>) -> Option<Hit> {
         let bytes = fs::read(self.record_path(source)).ok()?;
         let record: Record = postcard::from_bytes(&bytes).ok()?;
         let valid = record.format == FORMAT
             && record.fingerprint == self.fingerprint
             && record.source == slash_path(&source.path)
             && record.site.as_ref().is_none_or(|site| *site == self.site)
+            && record
+                .index
+                .as_ref()
+                .is_none_or(|index| data.is_none_or(|data| *index == data_hash(data)))
             && record
                 .dependencies
                 .iter()
@@ -165,7 +191,10 @@ impl Cache {
             return None;
         }
         let frontmatter = serde_json::from_str(&record.frontmatter).ok()?;
-        self.hits.fetch_add(1, Ordering::Relaxed);
+        // A provisional stand-in is counted when the next pass checks it.
+        if record.index.is_none() || data.is_some() {
+            self.hits.fetch_add(1, Ordering::Relaxed);
+        }
         Some(Hit {
             page: Page {
                 body: record.body,
@@ -180,6 +209,7 @@ impl Cache {
                 frontmatter,
             },
             warnings: record.warnings,
+            read_index: record.index.is_some(),
         })
     }
 
@@ -192,6 +222,7 @@ impl Cache {
             fingerprint: self.fingerprint.clone(),
             source: slash_path(&source.path),
             site: details.read_site.then(|| self.site.clone()),
+            index: details.read_data.map(data_hash),
             dependencies: details.dependencies.to_vec(),
             body: page.body.clone(),
             assets: page

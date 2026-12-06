@@ -38,6 +38,7 @@ use percent_encoding::percent_decode_str;
 use tfw_site::build::Build;
 use tfw_site::config::Override;
 use tfw_site::output::{DEFAULT_OUT_DIR, OutputFile};
+use tfw_site::reuse::Reuse;
 use tfw_site::search::{PendingSearch, is_search_file};
 use tfw_site::site::{SearchIndex, SiteAsset};
 use tfw_site::{Site, SiteOptions};
@@ -69,6 +70,8 @@ pub enum Event<'a> {
     /// first build); `served` says whether it is now being served.
     Built {
         build: &'a Build,
+        /// How many pages were not rendered again.
+        reused: usize,
         changed: &'a [PathBuf],
         elapsed: Duration,
         served: bool,
@@ -93,6 +96,8 @@ struct AppState {
     /// connect later get them first.
     errors: Arc<RwLock<Option<Arc<str>>>>,
     messages: broadcast::Sender<Message>,
+    /// What each build leaves for the next one.
+    reuse: Arc<Reuse>,
 }
 
 /// What browsers are told.
@@ -126,6 +131,7 @@ pub fn serve(mut options: DevOptions, report: Reporter) -> Result<(), String> {
         files: Arc::new(RwLock::new(None)),
         errors: Arc::new(RwLock::new(None)),
         messages: broadcast::channel(16).0,
+        reuse: Arc::new(Reuse::default()),
     };
 
     // The first build, before serving.
@@ -246,7 +252,7 @@ fn rebuild(
     // thread: `tfw dev` would keep serving but stop rebuilding.
     let previous = search_files(state);
     let build = tfw_typst::catch_panic("while building the site", || {
-        site.build_with(SearchIndex::Later(previous))
+        site.build_with(SearchIndex::Later(previous), Some(&state.reuse))
     });
     let mut build = match build {
         Ok(build) => build,
@@ -276,6 +282,7 @@ fn rebuild(
     }
     report(Event::Built {
         build: &build,
+        reused: state.reuse.reused(),
         changed,
         elapsed: started.elapsed(),
         served,

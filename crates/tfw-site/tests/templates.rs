@@ -53,7 +53,7 @@ fn render(root: &Path) -> Result<Vec<(String, String)>, Vec<String>> {
         Ok(rendering
             .pages
             .into_iter()
-            .map(|page| (page.url, page.html))
+            .map(|page| (page.url, page.html.to_string()))
             .collect())
     } else {
         Err(rendering.errors.into_iter().map(|e| e.message).collect())

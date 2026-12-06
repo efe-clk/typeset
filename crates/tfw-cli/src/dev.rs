@@ -71,6 +71,7 @@ fn show(event: Event<'_>, open: bool) {
         }
         Event::Built {
             build,
+            reused,
             changed,
             elapsed,
             served,
@@ -101,6 +102,9 @@ fn show(event: Event<'_>, open: bool) {
             );
             if build.cached > 0 {
                 line += &format!(", {} pages from the cache", build.cached);
+            }
+            if reused > 0 {
+                line += &format!(", {reused} unchanged");
             }
             if drafts > 0 {
                 line += &format!(", {drafts} drafts left out");

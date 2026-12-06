@@ -67,6 +67,9 @@ pub struct Templates {
     i18n: Arc<I18n>,
     /// Where each template comes from, for messages.
     origins: BTreeMap<String, String>,
+    /// A hash of every template's source and every word: the same for the
+    /// same templates.
+    fingerprint: blake3::Hash,
 }
 
 impl Templates {
@@ -130,6 +133,15 @@ impl Templates {
             },
         );
 
+        let mut hasher = blake3::Hasher::new();
+        for (name, (source, _)) in &sources {
+            for part in [name, source] {
+                hasher.update(&(part.len() as u64).to_le_bytes());
+                hasher.update(part.as_bytes());
+            }
+        }
+        i18n.hash_into(&mut hasher);
+        let fingerprint = hasher.finalize();
         let mut origins = BTreeMap::new();
         for (name, (source, origin)) in sources {
             if let Err(err) = env.add_template_owned(name.clone(), source) {
@@ -138,10 +150,20 @@ impl Templates {
             origins.insert(name, origin);
         }
         if errors.is_empty() {
-            Ok(Self { env, i18n, origins })
+            Ok(Self {
+                env,
+                i18n,
+                origins,
+                fingerprint,
+            })
         } else {
             Err(errors)
         }
+    }
+
+    /// A hash of the templates and the words, for [`crate::reuse`].
+    pub fn fingerprint(&self) -> blake3::Hash {
+        self.fingerprint
     }
 
     /// The words of the interface.

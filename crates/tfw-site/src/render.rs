@@ -6,6 +6,7 @@
 
 use std::collections::{BTreeMap, HashMap};
 use std::path::PathBuf;
+use std::sync::Arc;
 
 use minijinja::Value;
 use minijinja::value::Serde;
@@ -16,6 +17,7 @@ use tfw_typst::Diagnostic;
 use crate::collections::{self, Collection};
 use crate::config::Config;
 use crate::feeds::{self, FeedSource};
+use crate::reuse::Renders;
 use crate::seo::{self, LinkedData, PageSeo};
 use crate::site::{self, Compilation, CompiledPage, SiteAsset, slash_path};
 use crate::taxonomies::{Taxonomy, Term};
@@ -41,7 +43,7 @@ pub struct RenderedPage {
     pub path: PathBuf,
     /// The URL, relative to `base_url`.
     pub url: String,
-    pub html: String,
+    pub html: Arc<str>,
     /// Whether the page belongs in the sitemap: not `noindex`, and its
     /// canonical URL is its own.
     pub sitemap: bool,
@@ -106,13 +108,72 @@ struct Job<'a> {
     number: usize,
 }
 
+/// The context keys whose values [`Shared`] holds: hashed once per build
+/// for [`Renders`], not per page.
+const SHARED_KEYS: [&str; 7] = [
+    "site",
+    "pages",
+    "collections",
+    "taxonomies",
+    ASSETS_VAR,
+    PRELOAD_VAR,
+    INTEGRITY_VAR,
+];
+
+/// The context keys of lists, in [`Shared::lists`]: hashed once per list.
+const LIST_KEYS: [&str; 3] = ["collection", "taxonomy", "term"];
+
+/// A value for templates with a hash of it.
+struct Hashed {
+    value: Value,
+    hash: blake3::Hash,
+}
+
+impl Hashed {
+    /// The object `fields` (a JSON object), with `pages` (index
+    /// positions) as its `pages` if given.
+    fn new(
+        fields: &Json,
+        pages: Option<&[usize]>,
+        list_of: &dyn Fn(&[usize]) -> Value,
+        hashes: &[blake3::Hash],
+    ) -> Self {
+        let mut hasher = blake3::Hasher::new();
+        // Writing JSON to a hasher cannot fail.
+        let _ = serde_json::to_writer(&mut hasher, fields);
+        let mut map: BTreeMap<String, Value> = BTreeMap::new();
+        if let Json::Object(object) = fields {
+            for (key, value) in object {
+                map.insert(key.clone(), Value::from(Serde(value)));
+            }
+        }
+        if let Some(pages) = pages {
+            hasher.update(b"pages");
+            for &i in pages {
+                hasher.update(hashes[i].as_bytes());
+            }
+            map.insert("pages".into(), list_of(pages));
+        }
+        Self {
+            value: Value::from(map),
+            hash: hasher.finalize(),
+        }
+    }
+}
+
 /// Values shared by all pages.
 struct Shared {
+    /// `collection`, `taxonomy` and `term` of each list, by that key and
+    /// the URL of its first page (`term/tags/rust/`).
+    lists: HashMap<String, Hashed>,
     /// `site` per language.
     site: HashMap<String, Value>,
     pages: Value,
     /// The JSON of each index entry, as templates see it.
     entries: Vec<Json>,
+    /// A hash of the entries and of which collection has which: what
+    /// `pages` and `collections` are made from.
+    entries_hash: blake3::Hash,
     /// `collections` and `taxonomies` per language.
     collections: HashMap<String, Value>,
     taxonomies: HashMap<String, Value>,
@@ -148,28 +209,43 @@ pub(crate) fn render(
     compilation: &Compilation,
     now: &str,
     in_static: &(dyn Fn(&str) -> bool + Sync),
+    renders: Option<&Renders<'_>>,
 ) -> Rendering {
     let entries: Vec<Json> = compilation
         .index
         .pages
-        .iter()
+        .par_iter()
         .map(|entry| data::entry(entry, config))
         .collect();
+    // Each entry becomes a template value once; lists share them.
+    let values: Vec<Value> = entries.par_iter().map(|e| Value::from(Serde(e))).collect();
+    let hashes: Vec<blake3::Hash> = entries
+        .par_iter()
+        .map(|entry| {
+            let mut hasher = blake3::Hasher::new();
+            // Writing JSON to a hasher cannot fail.
+            let _ = serde_json::to_writer(&mut hasher, entry);
+            hasher.finalize()
+        })
+        .collect();
+    let list_of = |indices: &[usize]| -> Value {
+        Value::from(
+            indices
+                .iter()
+                .map(|&i| values[i].clone())
+                .collect::<Vec<Value>>(),
+        )
+    };
     let mut collections = HashMap::new();
     let mut taxonomies = HashMap::new();
     for lang in &config.languages {
-        let map: BTreeMap<&str, Vec<&Json>> = compilation
+        let map: BTreeMap<&str, Value> = compilation
             .collections
             .iter()
             .filter(|c| &c.lang == lang)
-            .map(|c| {
-                (
-                    c.name.as_str(),
-                    c.pages.iter().map(|&i| &entries[i]).collect(),
-                )
-            })
+            .map(|c| (c.name.as_str(), list_of(&c.pages)))
             .collect();
-        collections.insert(lang.clone(), Value::from(Serde(map)));
+        collections.insert(lang.clone(), Value::from(map));
         let map: BTreeMap<&str, Json> = compilation
             .taxonomies
             .iter()
@@ -212,7 +288,36 @@ pub(crate) fn render(
             names.insert(term.url.clone(), term.name.clone());
         }
     }
+    let base = data::base_path(config);
+    let list =
+        |fields: Json, pages: Option<&[usize]>| Hashed::new(&fields, pages, &list_of, &hashes);
+    let mut lists = HashMap::new();
+    for c in &compilation.collections {
+        let fields = json!({
+            "name": c.name,
+            "lang": c.lang,
+            "url": format!("{base}{}", c.url),
+            "title": c.config.title,
+        });
+        lists.insert(format!("collection{}", c.url), list(fields, Some(&c.pages)));
+    }
+    for t in &compilation.taxonomies {
+        lists.insert(
+            format!("taxonomy{}", t.url),
+            list(taxonomy_json(t, config), None),
+        );
+        for term in &t.terms {
+            let fields = json!({
+                "name": term.name,
+                "slug": term.slug,
+                "url": format!("{base}{}", term.url),
+                "taxonomy": t.name,
+            });
+            lists.insert(format!("term{}", term.url), list(fields, Some(&term.pages)));
+        }
+    }
     let shared = Shared {
+        lists,
         names,
         generated_translations: generated_translations(compilation, config),
         homes: config
@@ -246,7 +351,17 @@ pub(crate) fn render(
                 )
             })
             .collect(),
-        pages: Value::from(Serde(&entries)),
+        pages: Value::from(values.clone()),
+        entries_hash: {
+            let mut hasher = blake3::Hasher::new();
+            for hash in &hashes {
+                hasher.update(hash.as_bytes());
+            }
+            for c in &compilation.collections {
+                hasher.update(format!("{}\0{}\0{:?}\0", c.name, c.lang, c.pages).as_bytes());
+            }
+            hasher.finalize()
+        },
         entries,
         collections,
         taxonomies,
@@ -349,9 +464,13 @@ pub(crate) fn render(
         .enumerate()
         .map(|(i, entry)| (entry.path.as_str(), i))
         .collect();
+    let reuse = renders.map(|renders| Reusing {
+        renders,
+        inputs: shared_inputs(&shared, config, templates),
+    });
     let results: Vec<Result<RenderedPage, String>> = jobs
         .par_iter()
-        .map(|job| render_job(job, &shared, &positions, config, templates))
+        .map(|job| render_job(job, &shared, &positions, config, templates, reuse.as_ref()))
         .collect();
     let mut pages = Vec::new();
     let mut errors = Vec::new();
@@ -392,12 +511,77 @@ fn feed_links(source: &FeedSource, config: &Config) -> Vec<Json> {
         .collect()
 }
 
+/// Rendered pages to use again, and what every page's inputs start with.
+struct Reusing<'a> {
+    renders: &'a Renders<'a>,
+    inputs: blake3::Hash,
+}
+
+/// A hash of what every page's template gets besides its own context: the
+/// settings, the templates and their words, and the shared values.
+fn shared_inputs(shared: &Shared, config: &Config, templates: &Templates) -> blake3::Hash {
+    let mut hasher = blake3::Hasher::new();
+    hasher.update(format!("{config:?}").as_bytes());
+    hasher.update(templates.fingerprint().as_bytes());
+    hasher.update(shared.entries_hash.as_bytes());
+    let values = [
+        serde_json::to_vec(&by_lang(&shared.site)),
+        serde_json::to_vec(&by_lang(&shared.taxonomies)),
+        serde_json::to_vec(&shared.assets),
+        serde_json::to_vec(&shared.preload),
+        serde_json::to_vec(&shared.integrity),
+    ];
+    for value in values {
+        // A value that cannot be written out: nothing is reused.
+        let Ok(bytes) = value else {
+            return blake3::hash(b"never the same");
+        };
+        hasher.update(&(bytes.len() as u64).to_le_bytes());
+        hasher.update(&bytes);
+    }
+    hasher.finalize()
+}
+
+/// The values of `map` by language, sorted.
+fn by_lang(map: &HashMap<String, Value>) -> Vec<(&String, &Value)> {
+    let mut sorted: Vec<(&String, &Value)> = map.iter().collect();
+    sorted.sort_by(|a, b| a.0.cmp(b.0));
+    sorted
+}
+
+/// A hash of everything the template `name` gets for one page, or `None`
+/// if it cannot be written out.
+fn page_inputs(
+    shared: blake3::Hash,
+    name: &str,
+    context: &BTreeMap<&str, Value>,
+    lists: &[&Hashed],
+) -> Option<blake3::Hash> {
+    let mut hasher = blake3::Hasher::new();
+    hasher.update(shared.as_bytes());
+    hasher.update(name.as_bytes());
+    for list in lists {
+        hasher.update(list.hash.as_bytes());
+    }
+    for (key, value) in context {
+        if SHARED_KEYS.contains(key) || LIST_KEYS.contains(key) {
+            continue;
+        }
+        hasher.update(b"\0");
+        hasher.update(key.as_bytes());
+        hasher.update(b"\0");
+        serde_json::to_writer(&mut hasher, value).ok()?;
+    }
+    Some(hasher.finalize())
+}
+
 fn render_job(
     job: &Job<'_>,
     shared: &Shared,
     positions: &HashMap<&str, usize>,
     config: &Config,
     templates: &Templates,
+    reuse: Option<&Reusing<'_>>,
 ) -> Result<RenderedPage, String> {
     let base = data::base_path(config);
     let href = |url: &str| format!("{base}{url}");
@@ -684,35 +868,22 @@ fn render_job(
 
     // A paginated list: (URL of its first page, all items, per page).
     let mut list: Option<(&str, &[usize], Option<usize>)> = None;
+    // Lists: made once per build, shared by their pages ([`Shared::lists`]).
+    let mut lists: Vec<&Hashed> = Vec::new();
+    let mut add_list = |key: &'static str, url: &str, context: &mut BTreeMap<&str, Value>| {
+        let list = &shared.lists[&format!("{key}{url}")];
+        context.insert(key, list.value.clone());
+        lists.push(list);
+    };
     match job.kind {
         Kind::Collection(_, c) => {
-            context.insert(
-                "collection",
-                Value::from(Serde(json!({
-                    "name": c.name,
-                    "lang": c.lang,
-                    "url": href(&c.url),
-                    "title": c.config.title,
-                    "pages": items(&c.pages),
-                }))),
-            );
+            add_list("collection", &c.url, &mut context);
             list = Some((&c.url, &c.pages, c.config.paginate));
         }
-        Kind::Taxonomy(t) => {
-            context.insert("taxonomy", Value::from(Serde(taxonomy_json(t, config))));
-        }
+        Kind::Taxonomy(t) => add_list("taxonomy", &t.url, &mut context),
         Kind::Term(t, term) => {
-            context.insert("taxonomy", Value::from(Serde(taxonomy_json(t, config))));
-            context.insert(
-                "term",
-                Value::from(Serde(json!({
-                    "name": term.name,
-                    "slug": term.slug,
-                    "url": href(&term.url),
-                    "taxonomy": t.name,
-                    "pages": items(&term.pages),
-                }))),
-            );
+            add_list("taxonomy", &t.url, &mut context);
+            add_list("term", &term.url, &mut context);
             list = Some((&term.url, &term.pages, t.config.paginate));
         }
         Kind::Page(_) | Kind::NotFound(_) => {}
@@ -733,24 +904,43 @@ fn render_job(
         );
     }
 
-    templates
-        .render(name, &Value::from(context))
-        .map(|html| crate::passes::dedupe_scripts(&html))
-        .map(|html| RenderedPage {
-            path: path.clone(),
-            url,
-            sitemap,
-            lastmod,
-            alternates,
-            search: sitemap && !not_found && matches!(job.kind, Kind::Page(_)),
-            math,
-            html: if config.build.minify {
-                tfw_html::minify(&html)
-            } else {
-                html
-            },
-        })
-        .map_err(|message| format!("{}: template `{name}`: {message}", slash_path(&path)))
+    let inputs = reuse.and_then(|reuse| page_inputs(reuse.inputs, name, &context, &lists));
+    let kept = reuse
+        .zip(inputs.as_ref())
+        .and_then(|(reuse, inputs)| reuse.renders.get(&url, inputs));
+    let html = match kept {
+        Some(html) => html,
+        None => {
+            let html = templates
+                .render(name, &Value::from(context))
+                .map(|html| crate::passes::dedupe_scripts(&html))
+                .map(|html| {
+                    if config.build.minify {
+                        tfw_html::minify(&html)
+                    } else {
+                        html
+                    }
+                })
+                .map_err(|message| {
+                    format!("{}: template `{name}`: {message}", slash_path(&path))
+                })?;
+            let html: Arc<str> = html.into();
+            if let (Some(reuse), Some(inputs)) = (reuse, inputs) {
+                reuse.renders.keep(&url, inputs, html.clone());
+            }
+            html
+        }
+    };
+    Ok(RenderedPage {
+        path,
+        url,
+        sitemap,
+        lastmod,
+        alternates,
+        search: sitemap && !not_found && matches!(job.kind, Kind::Page(_)),
+        math,
+        html,
+    })
 }
 
 /// The translations of the generated pages: a collection's list in the

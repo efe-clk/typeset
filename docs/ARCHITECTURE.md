@@ -384,8 +384,8 @@ erDiagram
     - Ortam parmak izi aynı olmalıdır: `tfw` sürümü, çalıştırılabilir dosyanın boyutu ve değişme zamanı (yeniden derlenen `tfw` eski kayıtları kullanmaz), font klasörlerindeki dosyalar, sistem fontu seçeneği ve paket klasörleri.
     - Kaydedilen her dosyanın içeriği aynı olmalıdır (her dosya derleme başına bir kez özetlenir).
     - Sayfa `site` verisini okuduysa, o veri de aynı olmalıdır. Böylece `site.toml` değişince yalnızca `site`'ı okuyan sayfalar yeniden derlenir.
+    - Sayfa başka sayfaların verisini okuduysa (`page()`, `pages()`, `collection()`, `terms()`; 10.3), kayıt okuduğu verinin (sayfanın kendi verisi ve bütün sayfaların dizini) özetini tutar. 1. geçişte veri henüz kesin olmadığından kayıt geçici olarak kullanılır; 2. geçişte kesin veriyle denetlenir, özet tutmazsa sayfa yeniden derlenir. Böylece bir yazının yalnızca metni değişince dizin aynı kalır ve dizini okuyan sayfalar da önbellekten gelir; bir başlık ya da tarih değişince yeniden derlenirler.
   - **Hiç kaydedilmeyenler:**
-    - Başka sayfaların verisini okuyan sayfalar (`page()`, `pages()`, `collection()`, `terms()`); bunlar her seferinde derlenir.
     - Bugünün tarihini soran sayfalar.
     - Hata veren sayfalar.
   - **Bozuk kayıt:** Bozuk ya da eski kayıt sessizce yok sayılır ve sayfa yeniden derlenir; yazma hataları da derlemeyi etkilemez. Kayıtlar yan dosyaya yazılıp yeniden adlandırılır.
@@ -502,6 +502,14 @@ sequenceDiagram
         V-->>B: SSE "error" (hata ekranı)
     end
 ```
+
+**Bellekte tutulanlar (10.3):** `tfw dev` her değişiklikte siteyi yine baştan yükler ve derler; ama işin büyüğü tekrarlanmaz:
+
+- Sayfalar disk önbelleğinden gelir (dizini okuyan sayfalar da, §8.2); Typst'in `comemo` önbelleği süreç boyunca yaşar.
+- **Şablon sonuçları (`tfw_site::reuse::Reuse`):** Sunucu bir `Reuse` tutar ve her derlemeye verir. Her çıktı URL'sinin HTML'i, onu üreten girdilerin BLAKE3 özetiyle saklanır: ayarlar, bütün şablonların metni ve dil sözlükleri (`Templates::fingerprint`), bütün sayfa girdilerinin özeti, `site`, `assets`, `preload`, `integrity`, şablon adı, sayfanın listeleri ve sayfanın kendi bağlamı. Özet aynıysa şablon, betik tekilleştirme ve küçültme çalışmaz. Koleksiyon, taksonomi ve terim listeleri derleme başına bir kez şablon değerine çevrilir ve özetlenir. Saklananlar yalnızca son derlemenin sayfalarıdır. `tfw build` `Reuse` kullanmaz.
+- Sayfa başına işler (betikler, köke göre URL'ler, bağlantılar, içindekiler, beslemeler, bağlantı denetimi, site dizininin JSON'u) paralel yapılır; sayfaların HTML'i (`Arc<str>`) çıktıya ve arama dizinine kopyalanmadan geçer.
+
+Ölçüm (1000 yazılık site, `tests/speed.rs`): kaydetme→yenileme p95 0,97 s'den (8.4) 0,22 s'ye indi; yeniden derleme yaklaşık 90 ms, kalanı 100 ms debounce.
 
 **Hata durumları:** Derleme hatasında sunucu son başarılı sürümü sunmaya devam eder, tarayıcıda hata ekranı gösterilir; düzeltilince ekran kendiliğinden kapanır. İzleyici olay kaçırırsa (ör. git checkout) → tam yeniden tarama.
 
@@ -1331,3 +1339,4 @@ Her faz kendi içinde küçük adımlara bölünür (ayrıntı: `PLAN.md`). Her 
 | 0.64 | 06.12.2026 | 9.10: `docs/scripts.md`, showcase betikleri, tekrarlanan betik/parça etiketlerinin atılması, gerçek tarayıcıda CSP ile test (§7.4) |
 | 0.65 | 06.12.2026 | 10.1: Taksonomi başlığı (`[taxonomies] <ad> = { title = … }`, tek metin ya da dil başına); liste sayfası, gezinti yolu, dil bağlantıları ve şablonlardaki `taxonomy.title` bunu kullanır |
 | 0.66 | 06.12.2026 | 10.2: Arama dizini önbelleği (`.tfw/cache/search.bin`) ve `tfw dev`'de arkada kurulan dizin (`SearchIndex::Later`, §Arama) |
+| 0.67 | 06.12.2026 | 10.3: `tfw dev`'de şablon sonuçlarının yeniden kullanımı (`Reuse`, §9.2), dizini okuyan sayfaların da önbelleğe alınması (§8.2), sayfa başına işlerin paralelleşmesi |

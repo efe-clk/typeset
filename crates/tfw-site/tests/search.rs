@@ -239,7 +239,7 @@ fn the_index_can_be_made_later() {
     let expected = search_files(now.output.as_ref().unwrap());
 
     // The files of the last index are published meanwhile.
-    let mut later = site.build_with(SearchIndex::Later(previous.clone()));
+    let mut later = site.build_with(SearchIndex::Later(previous.clone()), None);
     assert!(later.succeeded(), "{:#?}", later.errors);
     let output = later.output.as_ref().unwrap();
     assert_eq!(
@@ -264,7 +264,7 @@ fn the_index_can_be_made_later() {
     assert_eq!(made, expected);
 
     // Without a last index (the first build), it is made now.
-    let first = site.build_with(SearchIndex::Later(Vec::new()));
+    let first = site.build_with(SearchIndex::Later(Vec::new()), None);
     assert!(first.pending_search.is_none());
     assert_eq!(search_files(first.output.as_ref().unwrap()), expected);
 }

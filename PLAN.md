@@ -134,7 +134,8 @@ Hedef FOG-2: 1.000 sayfalık sitede tek sayfa değişince tarayıcı 300 ms içi
 
 - [x] 10.1 Taksonomilere başlık: `tags = { title = "Etiketler" }` ya da dil başına `title = { tr = "Etiketler", en = "Tags" }`; `/tags/` sayfası, gezinti yolu ve dil bağlantıları artık "tags" yazmıyor
 - [x] 10.2 Arama dizini her derlemede baştan kurulmasın: aranabilir sayfalar değişmediyse dizin `.tfw/cache/search/`'ten gelir; `tfw dev`'de sayfa hemen yenilenir, dizin arkada kurulup sonra yerine konur
-- [ ] 10.3 `tfw dev` derlemeyi bellekte tutsun: siteyi her değişiklikte diskten baştan yüklemek ve önbelleği diskten okumak yerine yalnızca değişen dosyaya bağlı sayfalar derlenir; site dizini (başlıklar, tarihler, etiketler) değişmediyse yalnızca o sayfaların şablonu yeniden çalışır
+- [x] 10.3 `tfw dev` derlemeyi bellekte tutsun: siteyi her değişiklikte diskten baştan yüklemek ve önbelleği diskten okumak yerine yalnızca değişen dosyaya bağlı sayfalar derlenir; site dizini (başlıklar, tarihler, etiketler) değişmediyse yalnızca o sayfaların şablonu yeniden çalışır
+  - Yapılan: site yine her seferinde yüklenir (6 ms), ama sayfalar önbellekten (dizini okuyanlar da), şablon sonuçları bellekten (`Reuse`) gelir, sayfa başına işler paralel. 1000 sayfada yeniden derleme 150 → 90 ms, kaydetme→yenileme p95 0,22 s.
 - [ ] 10.4 Yalnızca CSS değişince: sayfalar derlenmez, tarayıcı sayfayı yenilemeden yeni stil dosyasını yükler (kaydırma yeri korunur)
 - [ ] 10.5 Hız ölçümü yeniden (`speed.rs`), sınırlar ve belgeler güncellenir; FOG-2'nin karşılandığı 1.000 sayfada gösterilir; yeni sürüm (yayınlamadan önce sorulur)
 - [ ] 10.6 Gerçek site ayrı depoda (hangi site ve içerik, başlarken sahibine sorulur)

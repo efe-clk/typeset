@@ -22,6 +22,7 @@ pub mod output;
 pub mod passes;
 pub mod pdf;
 pub mod render;
+pub mod reuse;
 pub mod route;
 pub mod search;
 mod seo;

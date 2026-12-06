@@ -56,6 +56,13 @@ pub struct I18n {
 }
 
 impl I18n {
+    /// Adds every word to `hasher`, the same way for the same words.
+    pub(crate) fn hash_into(&self, hasher: &mut blake3::Hasher) {
+        let mut languages: Vec<_> = self.languages.iter().collect();
+        languages.sort_by(|a, b| a.0.cmp(b.0));
+        hasher.update(format!("{languages:?}{:?}", self.built_in).as_bytes());
+    }
+
     /// Reads tfw's words, then the theme's and the site's. Reports every
     /// broken file.
     pub fn load(root: &Path, config: &Config) -> Result<Self, Vec<String>> {

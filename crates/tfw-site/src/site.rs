@@ -26,6 +26,7 @@ use crate::discover::{Content, DiscoverError, Source, discover};
 use crate::meta::PageMeta;
 use crate::passes::{self, TocEntry};
 use crate::render::{self, Rendering};
+use crate::reuse::{Renders, Reuse};
 use crate::search::PendingSearch;
 use crate::seo::{self, ImageRef};
 use crate::taxonomies::{self, Taxonomy};
@@ -286,11 +287,19 @@ impl Site {
     /// `template`, or `page.html`) and makes the feeds, the sitemap and
     /// `robots.txt`.
     pub fn render(&self, compilation: &Compilation) -> Rendering {
-        self.render_with(compilation, SearchIndex::Now)
+        self.render_with(compilation, SearchIndex::Now, None)
     }
 
-    /// [`Site::render`], with the search index made as `search` says.
-    pub fn render_with(&self, compilation: &Compilation, search: SearchIndex) -> Rendering {
+    /// [`Site::render`], with the search index made as `search` says, and
+    /// the pages whose inputs have not changed since the build that left
+    /// `reuse` taken from there.
+    pub fn render_with(
+        &self,
+        compilation: &Compilation,
+        search: SearchIndex,
+        reuse: Option<&Reuse>,
+    ) -> Rendering {
+        let renders = reuse.map(Renders::start);
         let static_dir = self.root.join(crate::output::STATIC_DIR);
         let in_static = |url: &str| static_dir.join(url.trim_start_matches('/')).is_file();
         let mut rendering = self.in_pool(|| {
@@ -300,8 +309,12 @@ impl Site {
                 compilation,
                 &self.now,
                 &in_static,
+                renders.as_ref(),
             )
         });
+        if let Some(renders) = renders {
+            renders.finish();
+        }
         if self.config.build.search {
             let started = Instant::now();
             let pending = PendingSearch::new(
@@ -402,7 +415,7 @@ impl Site {
                     index: index.clone(),
                     lang: Some(source.lang.clone()),
                 };
-                self.compile_page(source, &data, cache)
+                self.compile_page(source, &data, cache, true)
             })
             .collect();
 
@@ -423,10 +436,10 @@ impl Site {
         // Compiles the pages that read the index again, with the index of the
         // pages compiled so far.
         let index_pass = |results: &mut Vec<PageResult>| {
-            let compiled: Vec<CompiledPage> = results
+            let compiled: Vec<&CompiledPage> = results
                 .iter()
                 .filter(|result| !left_out(result))
-                .filter_map(|result| result.page.as_ref().ok().cloned())
+                .filter_map(|result| result.page.as_ref().ok())
                 .collect();
             let entries = SiteIndex::new(&compiled, config).pages;
             let groups = collections::build(&self.collection_defs, &entries, &by_path, config);
@@ -450,7 +463,7 @@ impl Site {
                         index: index.clone(),
                         lang: Some(source.lang.clone()),
                     };
-                    (i, self.compile_page(source, &data, cache))
+                    (i, self.compile_page(source, &data, cache, false))
                 })
                 .collect();
             for (i, mut result) in recompiled {
@@ -543,29 +556,40 @@ impl Site {
 
         let base = data::base_path(config);
         let mut assets: BTreeMap<String, (Arc<[u8]>, Vec<PathBuf>)> = BTreeMap::new();
-        for page in &mut pages {
-            // The page's own scripts: `script()` and `scripts`.
-            for script in &page.meta.scripts {
-                page.page.body.push(passes::script_placeholder(script));
-            }
-            for logical in passes::scripts(&mut page.page.body, &processed_assets) {
-                let hint = if crate::templates::is_typescript(&logical) {
-                    format!("there is no `assets/{logical}`, or it could not be compiled")
-                } else {
-                    "only TypeScript files (`.ts`, `.tsx`) are scripts".into()
-                };
-                errors.push(Diagnostic::error(format!(
-                    "{}: script `{logical}`: {hint}",
-                    slash_path(&page.source.path)
-                )));
-            }
-            let urls: HashMap<&str, String> = page
-                .page
-                .assets
-                .iter()
-                .map(|asset| (asset.src.as_str(), passes::asset_url(&asset.src)))
-                .collect();
-            passes::root_relative(&mut page.page.body, base, &urls);
+        // Each page's scripts and URLs, in parallel; errors in page order.
+        let script_errors: Vec<Vec<Diagnostic>> = pages
+            .par_iter_mut()
+            .map(|page| {
+                // The page's own scripts: `script()` and `scripts`.
+                for script in &page.meta.scripts {
+                    page.page.body.push(passes::script_placeholder(script));
+                }
+                let errors = passes::scripts(&mut page.page.body, &processed_assets)
+                    .into_iter()
+                    .map(|logical| {
+                        let hint = if crate::templates::is_typescript(&logical) {
+                            format!("there is no `assets/{logical}`, or it could not be compiled")
+                        } else {
+                            "only TypeScript files (`.ts`, `.tsx`) are scripts".into()
+                        };
+                        Diagnostic::error(format!(
+                            "{}: script `{logical}`: {hint}",
+                            slash_path(&page.source.path)
+                        ))
+                    })
+                    .collect();
+                let urls: HashMap<&str, String> = page
+                    .page
+                    .assets
+                    .iter()
+                    .map(|asset| (asset.src.as_str(), passes::asset_url(&asset.src)))
+                    .collect();
+                passes::root_relative(&mut page.page.body, base, &urls);
+                errors
+            })
+            .collect();
+        errors.extend(script_errors.into_iter().flatten());
+        for page in &pages {
             for asset in &page.page.assets {
                 let (data, users) = assets
                     .entry(passes::asset_url(&asset.src))
@@ -772,33 +796,40 @@ impl Site {
         for (page, reason) in &excluded_pages {
             hrefs.insert(page.source.path.clone(), Err(reason.describe()));
         }
-        // `page-link` targets per page, as full URLs, for PDFs.
-        let mut page_links: Vec<Vec<(String, String)>> = Vec::with_capacity(pages.len());
-        for page in &mut pages {
-            let mut resolved = Vec::new();
-            for message in links::resolve(
-                &mut page.page.body,
-                &page.source.path,
-                &hrefs,
-                &mut resolved,
-            ) {
-                errors.push(Diagnostic::error(format!(
-                    "{}: {message}",
-                    slash_path(&page.source.path)
-                )));
-            }
-            page.toc = passes::toc(&page.page.body);
-            resolved.sort();
-            resolved.dedup();
-            page_links.push(
-                resolved
+        // `page-link` targets per page, as full URLs, for PDFs; resolved in
+        // parallel, errors in page order.
+        let resolved: Vec<_> = pages
+            .par_iter_mut()
+            .map(|page| {
+                let mut resolved = Vec::new();
+                let errors: Vec<Diagnostic> = links::resolve(
+                    &mut page.page.body,
+                    &page.source.path,
+                    &hrefs,
+                    &mut resolved,
+                )
+                .into_iter()
+                .map(|message| {
+                    Diagnostic::error(format!("{}: {message}", slash_path(&page.source.path)))
+                })
+                .collect();
+                page.toc = passes::toc(&page.page.body);
+                resolved.sort();
+                resolved.dedup();
+                let links: Vec<(String, String)> = resolved
                     .into_iter()
                     .filter_map(|(target, href)| {
                         let url = config.base_url.join(&href).ok()?;
                         Some((target, url.to_string()))
                     })
-                    .collect(),
-            );
+                    .collect();
+                (errors, links)
+            })
+            .collect();
+        let mut page_links: Vec<Vec<(String, String)>> = Vec::with_capacity(pages.len());
+        for (page_errors, links) in resolved {
+            errors.extend(page_errors);
+            page_links.push(links);
         }
         let links_time = started.elapsed() - images_time - og_time;
 
@@ -1009,9 +1040,17 @@ impl Site {
         (future && !build.future).then_some(Exclusion::Future)
     }
 
-    fn compile_page(&self, source: &Source, data: &SiteData, cache: Option<&Cache>) -> PageResult {
+    /// Compiles a page, or takes it from the cache. `provisional`: the site
+    /// data is not final yet (pass 1).
+    fn compile_page(
+        &self,
+        source: &Source,
+        data: &SiteData,
+        cache: Option<&Cache>,
+        provisional: bool,
+    ) -> PageResult {
         let started = Instant::now();
-        let mut result = self.compile_page_untimed(source, data, cache);
+        let mut result = self.compile_page_untimed(source, data, cache, provisional);
         result.time = started.elapsed();
         result
     }
@@ -1021,39 +1060,42 @@ impl Site {
         source: &Source,
         data: &SiteData,
         cache: Option<&Cache>,
+        provisional: bool,
     ) -> PageResult {
-        let (page, warnings, read_index) = match cache.and_then(|cache| cache.get(source)) {
-            // Cached pages never read the site index.
-            Some(hit) => (hit.page, hit.warnings, false),
-            None => {
-                let compiled = self.env.compile_page_with(&source.path, data);
-                let page = match compiled.output {
-                    Ok(page) => page,
-                    Err(errors) => {
-                        return PageResult {
-                            page: Err(errors),
-                            warnings: compiled.warnings,
-                            read_index: compiled.read_index,
-                            time: Duration::ZERO,
-                        };
-                    }
-                };
-                // Pages that depend on other pages or on the date are
-                // compiled every time.
-                if let Some(cache) = cache
-                    && !compiled.read_index
-                    && !compiled.used_today
-                {
-                    let details = Details {
-                        warnings: &compiled.warnings,
-                        dependencies: &compiled.dependencies,
-                        read_site: compiled.read_site,
+        let final_data = (!provisional).then_some(data);
+        let (page, warnings, read_index) =
+            match cache.and_then(|cache| cache.get(source, final_data)) {
+                // A page that read the site data goes to the next pass even from
+                // the cache, which checks it against the final data.
+                Some(hit) => (hit.page, hit.warnings, hit.read_index),
+                None => {
+                    let compiled = self.env.compile_page_with(&source.path, data);
+                    let page = match compiled.output {
+                        Ok(page) => page,
+                        Err(errors) => {
+                            return PageResult {
+                                page: Err(errors),
+                                warnings: compiled.warnings,
+                                read_index: compiled.read_index,
+                                time: Duration::ZERO,
+                            };
+                        }
                     };
-                    cache.put(source, &page, &details);
+                    // Pages that depend on the date are compiled every time.
+                    if let Some(cache) = cache
+                        && !compiled.used_today
+                    {
+                        let details = Details {
+                            warnings: &compiled.warnings,
+                            dependencies: &compiled.dependencies,
+                            read_site: compiled.read_site,
+                            read_data: compiled.read_index.then_some(data),
+                        };
+                        cache.put(source, &page, &details);
+                    }
+                    (page, compiled.warnings, compiled.read_index)
                 }
-                (page, compiled.warnings, compiled.read_index)
-            }
-        };
+            };
         let error = |message: String| PageResult {
             page: Err(vec![Diagnostic::error(format!(
                 "{}: {message}",
@@ -1156,10 +1198,11 @@ impl IndexEntry {
 }
 
 impl SiteIndex {
-    fn new(pages: &[CompiledPage], config: &Config) -> Self {
+    fn new<P: std::borrow::Borrow<CompiledPage>>(pages: &[P], config: &Config) -> Self {
         let translations = crate::translations::find(pages, config);
         let mut entries: Vec<IndexEntry> = pages
             .iter()
+            .map(std::borrow::Borrow::borrow)
             .zip(translations)
             .map(|(page, translations)| IndexEntry {
                 path: slash_path(&page.source.path),
