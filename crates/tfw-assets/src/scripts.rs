@@ -997,8 +997,8 @@ async fn generate(
         },
         plugins,
     )
-    .map_err(|err| format!("{err:?}"))?;
-    let output = bundler.generate().await.map_err(|err| format!("{err:?}"))?;
+    .map_err(|err| format!("{err}"))?;
+    let output = bundler.generate().await.map_err(|err| format!("{err}"))?;
 
     let mut compiled = Compiled::default();
     let mut imports: BTreeMap<String, Vec<String>> = BTreeMap::new();

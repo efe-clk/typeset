@@ -174,6 +174,19 @@ fn type_errors_can_be_warnings_or_unchecked() {
         assert!(assets.path("js/main.ts").is_none());
         assert!(!errors.is_empty() && warnings.is_empty(), "{type_check:?}");
     }
+
+    // Unchecked, a mistake only the bundler sees is told in words (found
+    // by the random tests, 11.2: it was shown as a Rust structure).
+    write(
+        root,
+        &[("assets/js/main.ts", "const a = 1;\nconst a = 2;\n")],
+    );
+    let (assets, errors, _) = with(TypeCheck::Off);
+    assert!(assets.path("js/main.ts").is_none());
+    assert_eq!(
+        errors,
+        ["assets/js/main.ts: Identifier `a` has already been declared"],
+    );
 }
 
 #[test]

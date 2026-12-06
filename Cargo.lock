@@ -6100,6 +6100,7 @@ dependencies = [
  "lightningcss",
  "nodejs-semver",
  "oxc_sourcemap",
+ "proptest",
  "ravif",
  "rayon",
  "rolldown",

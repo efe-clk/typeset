@@ -384,21 +384,32 @@ fn stylesheet(
             .get(Path::new(file))
             .map_or_else(|| file.to_owned(), |(shown, _)| shown.clone())
     };
-    let mut bundler = Bundler::new(provider, None, ParserOptions::default());
-    let mut sheet = bundler.bundle(Path::new(logical)).map_err(|err| {
-        let (file, position) = match &err.loc {
-            Some(loc) if !loc.filename.is_empty() => {
-                (shown(&loc.filename), Some((loc.line + 1, loc.column)))
-            }
-            Some(loc) => (shown(logical), Some((loc.line + 1, loc.column))),
-            None => (shown(logical), None),
-        };
-        vec![AssetError {
-            file,
-            position,
-            message: err.kind.to_string(),
-        }]
-    })?;
+    let bundle =
+        || Bundler::new(provider, None, ParserOptions::default()).bundle(Path::new(logical));
+    // The bundler reads imports in parallel and stops at the first error
+    // it meets, which changes from run to run. After an error, one thread
+    // finds the first in the order of the sources: always the same.
+    let mut sheet = bundle()
+        .or_else(|_| {
+            rayon::ThreadPoolBuilder::new()
+                .num_threads(1)
+                .build()
+                .map_or_else(|_| bundle(), |pool| pool.install(bundle))
+        })
+        .map_err(|err| {
+            let (file, position) = match &err.loc {
+                Some(loc) if !loc.filename.is_empty() => {
+                    (shown(&loc.filename), Some((loc.line + 1, loc.column)))
+                }
+                Some(loc) => (shown(logical), Some((loc.line + 1, loc.column))),
+                None => (shown(logical), None),
+            };
+            vec![AssetError {
+                file,
+                position,
+                message: err.kind.to_string(),
+            }]
+        })?;
     let fail = |message: String| {
         vec![AssetError {
             file: shown(logical),

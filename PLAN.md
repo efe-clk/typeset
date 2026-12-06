@@ -147,6 +147,7 @@ Faz 8'in denetimleri, Faz 9 ve 10'da eklenen parçalara (TypeScript, npm, arama 
 
 - [x] 11.1 Çökme yalıtımı: CSS, görseller, TypeScript ve npm, arama dizini, şablonlar ve küçültme. Bunlardan birindeki çökme o dosyanın ya da sayfanın hatası olsun; `tfw dev`'de arkada kurulan arama dizini çökerse bildirilsin
   - Yapılan: koruma `tfw_html::guard`'da; her korumayı `crates/tfw-cli/tests/crash.rs` hata ayıklama derlemesinde `TEST_TFW_CRASH` ile çökerterek dener
-- [ ] 11.2 Rastgele girdi testleri, yeni girdiler: `tsconfig.json`, `package.json` ve `package-lock.json`, CSS, TypeScript kaynakları (birleştirici), `site.toml`'un yeni anahtarları (`[scripts]`, taksonomi başlıkları). tfw çökmemeli, sonuç her seferinde aynı olmalı
+- [x] 11.2 Rastgele girdi testleri, yeni girdiler: `tsconfig.json`, `package.json` ve `package-lock.json`, CSS, TypeScript kaynakları (birleştirici), `site.toml`'un yeni anahtarları (`[scripts]`, taksonomi başlıkları). tfw çökmemeli, sonuç her seferinde aynı olmalı
+  - Yapılan: `crates/tfw-assets/tests/random.rs` ve `crates/tfw-site/tests/random.rs`'e yeni anahtarlar. Bulunanlar (ikisi de düzeltildi): tür denetimi kapalıyken birleştirici hataları Rust yapısı olarak gösteriliyordu; birden çok eksik `@import`'ta bildirilen hata derlemeden derlemeye değişiyordu
 - [ ] 11.3 "`tfw dev` = temiz derleme": bellekteki yeniden kullanım (10.3) ve saklanan arama dizini (10.2) ile art arda değişikliklerden sonra sunulan bütün dosyalar, hatalar ve uyarılar temiz derlemeyle aynı; betikler ve CSS dahil
 - [ ] 11.4 Art arda hızlı kaydetmeler: derleme sürerken gelen değişiklikler ve arkadaki arama dizini yarışları; sonunda sunulan site son kaynakla temiz derlemenin aynısı, eski arama dizini yeni sayfaların üstüne yazılmaz

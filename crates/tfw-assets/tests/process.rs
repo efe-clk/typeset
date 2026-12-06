@@ -161,3 +161,33 @@ fn problems_name_the_file_and_place() {
         errors[4]
     );
 }
+
+/// Of two missing imports, always the first is told, though the bundler
+/// reads them in parallel (found by the random tests, 11.2).
+#[test]
+fn the_first_missing_import_is_told() {
+    let dir = tempfile::tempdir().unwrap();
+    let root = dir.path();
+    let mut imports = String::new();
+    for i in 0..8 {
+        write(
+            root,
+            &[(&format!("assets/css/_{i}.css") as &str, "p { margin: 1px }")],
+        );
+        imports += &format!("@import \"_{i}.css\";\n");
+    }
+    write(
+        root,
+        &[(
+            "assets/css/main.css",
+            &format!(
+                "{imports}@import \"_first-missing.css\";\n{imports}@import \"_second-missing.css\";\n"
+            ),
+        )],
+    );
+    for _ in 0..20 {
+        let (_, errors) = run(root, true);
+        assert_eq!(errors.len(), 1, "{errors:#?}");
+        assert!(errors[0].contains("_first-missing.css"), "{}", errors[0]);
+    }
+}

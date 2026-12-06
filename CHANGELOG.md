@@ -14,6 +14,8 @@
 ### Düzeltmeler
 
 - CSS, görsel, TypeScript, npm, şablon ya da arama dizini işlenirken tfw'de bir hata (çökme) olursa artık bütün derleme durmuyor: o dosyanın ya da sayfanın hatası olarak, "lütfen bildirin" notuyla gösteriliyor. Sayfaların derlenmesinde bu 0.2'den beri böyleydi.
+- Tür denetimi kapalıyken (`typecheck = "off"`) birleştiricinin bulduğu hatalar (örneğin aynı adın iki kez tanımlanması) anlaşılmaz bir iç yapı olarak gösteriliyordu; artık düz metin.
+- Bir stil dosyasında birden çok eksik `@import` varken hangisinin bildirileceği her derlemede değişebiliyordu (dosyalar paralel okunuyor). Artık her zaman kaynaktaki ilki bildiriliyor.
 - `tfw dev`: kaydedince tarayıcı kendiliğinden yenilenmiyordu (sunucu yenileme olayını tarayıcıların yok saydığı biçimde, verisiz gönderiyordu). Artık yenileniyor.
 
 ## 0.3.1 - 2026-12-06
