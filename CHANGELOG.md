@@ -2,6 +2,43 @@
 
 `tfw`'nin her sürümünde neyin değiştiği. Sürümler [SemVer](https://semver.org/lang/tr/) ile numaralanır; 1.0'a kadar küçük sürümler (0.2, 0.3…) kırıcı olabilir, öyleyse geçiş notu buradadır.
 
+## 0.3.0 - 2026-12-06
+
+### Kırıcı değişiklikler
+
+- `assets/` içindeki `.ts` ve `.tsx` dosyaları artık olduğu gibi kopyalanmıyor; TypeScript olarak derlenip `.js` olarak yayınlanıyor (aşağıda). Tür hataları `tfw build`'i durduruyor.
+- TypeScript betiği olan bir site ilk derlemede TypeScript'i indiriyor (yaklaşık 28 MB). `--offline` derleme, TypeScript daha önce indirilmemişse duruyor. Docker imajında TypeScript hazır.
+
+**Geçiş:** Docker ile derlenen sitelerde `Dockerfile`'daki `ghcr.io/efe-clk/tfw:0.2` satırını `ghcr.io/efe-clk/tfw:0.3` yapın. `.ts` dosyası olmayan sitelerde başka bir şey gerekmiyor.
+
+### Özellikler
+
+- **TypeScript betikleri** ([docs/scripts.md](docs/scripts.md)), Node.js gerekmeden:
+  - `assets/`'teki `.ts` ve `.tsx` dosyalarını TypeScript'in kendi derleyicisi (`tsc` 7) denetliyor ve çeviriyor. tfw içe aktarılanları birleştiriyor, kullanılmayan kodu atıyor ve küçültüyor. Dosya adı içerik özetini taşıyor.
+  - Şablonda `{{ script('js/main.ts') }}` betiği ve önceden yüklenecek ortak parçalarını yazıyor.
+  - Desteklenenler: ortak parçalar, `import()` ile sonradan yükleme, Web Worker'lar, JSON ve WebAssembly içe aktarma, TSX (Preact, React, Solid…).
+  - Ayarlar sitenin `tsconfig.json`'undan okunuyor (`paths`, `extends` dahil). `site.toml`'daki `[scripts] env` değerleri `import.meta.env`'e geçiyor.
+- **Sayfaya özel betikler ve veri:**
+  - `@tfw/web`'in `script("js/grafik.ts")` işlevi bir betiği yalnızca o sayfaya ekliyor; frontmatter'daki `scripts` alanı da aynı işi görüyor.
+  - `data("ad", değer)` Typst'teki veriyi sayfaya yazıyor; betik bu veriyi `import { data } from "tfw"` ile, türüyle okuyor.
+- **npm paketleri, Node.js'siz:**
+  - `tfw add`, `tfw remove` ve `tfw install` komutları npm'in kendi `package-lock.json`'unu yazıyor.
+  - Paketler özetleri denetlenerek kuruluyor; kurulum betikleri hiç çalışmıyor.
+  - Betiklere giren paketlerin lisansları `/assets/scripts-licenses.txt`'de toplanıyor.
+- **Tür denetimi:**
+  - `tfw check` ve `tfw build` tür hatasında dosya ve satırla duruyor; `tfw dev` aynı hatayı uyarı olarak gösteriyor. Bu davranış `[scripts] typecheck` ile değiştirilebiliyor.
+  - `tfw new` yeni sitelere başlangıç `tsconfig.json`'u yazıyor.
+- **`tfw dev`:**
+  - Yalnızca değişen betikler yeniden derleniyor.
+  - Kaynak haritaları sayesinde tarayıcı hataları `.ts` dosyasının satırında gösteriyor.
+  - Derleme hatası tarayıcıdaki hata ekranında görünüyor.
+- **Güvenlik ve tekrarlanabilirlik:**
+  - Betikler hazır `Content-Security-Policy` ile çalışıyor.
+  - İsteğe bağlı `[scripts] integrity` (SRI) ayarı eklendi.
+  - Aynı kaynaklar her yerde bayt bayt aynı dosyaları veriyor.
+  - Derlenen betikler `.tfw/cache/scripts/`'te saklanıyor.
+- Örnek site (`examples/showcase`) kod kopyalama düğmesi ve Typst verisinden çizilen bir grafikle betikleri gösteriyor.
+
 ## 0.2.0 - 2026-12-05
 
 ### Kırıcı değişiklikler
