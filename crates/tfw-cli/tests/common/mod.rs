@@ -71,6 +71,19 @@ impl Server {
         panic!("no output containing `{text}`");
     }
 
+    /// `host:port`.
+    pub fn address(&self) -> &str {
+        &self.address
+    }
+
+    /// Waits until the server has printed nothing for `quiet`.
+    pub fn wait_until_quiet(&self, quiet: Duration) {
+        let deadline = Instant::now() + Duration::from_secs(120);
+        while self.lines.recv_timeout(quiet).is_ok() {
+            assert!(Instant::now() < deadline, "the server never got quiet");
+        }
+    }
+
     /// `GET path`: the status code and body.
     pub fn get(&self, path: &str) -> (u16, String) {
         let mut stream = TcpStream::connect(&self.address).unwrap();
