@@ -491,6 +491,38 @@ const LOCKFILES: &[&str] = &[
     "bun.lockb",
 ];
 
+/// The folder `tsc` and the bundler work in: `inside` the site
+/// (`.tfw/scripts`), or, when the site cannot be written to (a read-only
+/// mount), a folder of its own in the user's cache, else in the system's
+/// temporary folder, named after the site's path. The site's
+/// `node_modules/` is linked into that one: `tsc` and the bundler look for
+/// packages upwards from where they work.
+pub(crate) fn work_dir(root: &Path, inside: PathBuf) -> PathBuf {
+    if fs::create_dir_all(&inside).is_ok() {
+        return inside;
+    }
+    let root = std::path::absolute(root).unwrap_or_else(|_| root.to_owned());
+    let name = blake3::hash(root.as_os_str().as_encoded_bytes()).to_hex();
+    let candidates = dirs::cache_dir()
+        .into_iter()
+        .chain([std::env::temp_dir()])
+        .map(|dir| dir.join("tfw/scripts").join(&name[..16]));
+    for outside in candidates {
+        if fs::create_dir_all(&outside).is_err() {
+            continue;
+        }
+        let modules = root.join(crate::npm::MODULES);
+        let link = outside.join(crate::npm::MODULES);
+        if modules.is_dir() && fs::symlink_metadata(&link).is_err() {
+            #[cfg(unix)]
+            let _ = std::os::unix::fs::symlink(&modules, &link);
+        }
+        return outside;
+    }
+    // Nowhere to write: staging names the folder in its error.
+    inside
+}
+
 /// Whether a file is a TypeScript file published as its own script.
 pub(crate) fn is_entry(logical: &str) -> bool {
     let name = logical

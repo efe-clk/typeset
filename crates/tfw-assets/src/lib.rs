@@ -51,7 +51,8 @@ pub struct Options {
     /// Minify stylesheets and scripts.
     pub minify: bool,
     /// The working folder for TypeScript, relative to the site root
-    /// (`.tfw/scripts`); emptied on each run.
+    /// (`.tfw/scripts`); emptied on each run. If the site cannot be written
+    /// to, a folder in the user's cache is used instead.
     pub scripts_dir: PathBuf,
     /// Whether TypeScript may be downloaded if it is not installed.
     pub online: bool,
@@ -253,8 +254,11 @@ pub fn process(root: &Path, dirs: &[PathBuf], options: &Options) -> (Assets, Vec
             root,
             dirs,
             // Absolute: `tsc` and the bundler run inside it.
-            work: std::path::absolute(root.join(&options.scripts_dir))
-                .unwrap_or_else(|_| root.join(&options.scripts_dir)),
+            work: scripts::work_dir(
+                root,
+                std::path::absolute(root.join(&options.scripts_dir))
+                    .unwrap_or_else(|_| root.join(&options.scripts_dir)),
+            ),
             minify: options.scripts_minify.unwrap_or(options.minify),
             env: &options.scripts_env,
             type_check: options.type_check,

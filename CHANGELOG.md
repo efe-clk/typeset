@@ -2,6 +2,12 @@
 
 `tfw`'nin her sürümünde neyin değiştiği. Sürümler [SemVer](https://semver.org/lang/tr/) ile numaralanır; 1.0'a kadar küçük sürümler (0.2, 0.3…) kırıcı olabilir, öyleyse geçiş notu buradadır.
 
+## 0.3.1 - 2026-12-06
+
+### Düzeltmeler
+
+- Yazılamayan bir site klasörü (örneğin Docker'da salt okunur bağlanmış) TypeScript betiklerinin derlenmesini durduruyordu. tfw artık bu durumda çalışma klasörünü kullanıcının önbelleğine açıyor; `node_modules/`'taki paketler de bulunuyor. 0.3.0'ın Docker imajı bu yüzden yayınlanamamıştı: `tfw:0.3` imajı bu sürümle geliyor.
+
 ## 0.3.0 - 2026-12-06
 
 ### Kırıcı değişiklikler

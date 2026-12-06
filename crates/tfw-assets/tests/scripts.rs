@@ -946,3 +946,47 @@ fn compiled_scripts_are_kept_on_disk() {
     assert_ne!(run_in(".tfw/four"), first);
     assert_eq!(cached(), 1);
 }
+
+/// A site that cannot be written to (a read-only mount, as in the Docker
+/// image's test) still gets its scripts: TypeScript works in the user's
+/// cache instead of `.tfw/scripts`, and still finds `node_modules/`.
+#[cfg(unix)]
+#[test]
+fn a_read_only_site_is_compiled_elsewhere() {
+    use std::os::unix::fs::PermissionsExt;
+
+    let dir = tempfile::tempdir_in(env!("CARGO_TARGET_TMPDIR")).unwrap();
+    let root = dir.path();
+    write(
+        root,
+        &[
+            (
+                "node_modules/untyped/package.json",
+                "{ \"name\": \"untyped\", \"version\": \"0.1.0\", \"type\": \"module\", \"module\": \"./index.js\" }",
+            ),
+            (
+                "node_modules/untyped/index.js",
+                "export const twice = (n) => n * 2;\n",
+            ),
+            (
+                "node_modules/@types/untyped/index.d.ts",
+                "export declare function twice(n: number): number;\n",
+            ),
+            (
+                "assets/js/main.ts",
+                "import { twice } from \"untyped\";\nconst n: number = twice(21);\ndocument.title = `read-only ${n}`;\n",
+            ),
+        ],
+    );
+    let mode = |path: &Path, mode: u32| {
+        fs::set_permissions(path, fs::Permissions::from_mode(mode)).unwrap();
+    };
+    mode(root, 0o555);
+    let (assets, errors) = run(root, false);
+    mode(root, 0o755);
+    assert_eq!(errors, Vec::<String>::new());
+    let code = text(&assets, "js/main.ts");
+    assert!(code.contains("read-only"), "{code}");
+    assert!(code.contains("n * 2"), "{code}");
+    assert!(!root.join(".tfw").exists());
+}
