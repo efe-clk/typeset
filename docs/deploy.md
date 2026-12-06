@@ -91,8 +91,9 @@ HEALTHCHECK --interval=30s --timeout=3s \
 
 - **Sürüm:** `tfw:0.2`, 0.2 serisinin en son yamasını (`0.2.0`, `0.2.1`…) kullanır; yamalar siteyi bozmaz. Tam bir sürüme bağlamak için `tfw:0.2.0`; yeni bir küçük sürüme (`0.3`) geçerken önce [CHANGELOG](../CHANGELOG.md)'daki geçiş notlarını okuyun. `tfw:latest` her zaman son sürümdür, ama site beklenmedik anda değişebilir.
 - **Derleme süresi:** `tfw` derlenmediği için site birkaç saniyede derlenir; ilk seferde yalnızca imaj indirilir.
-- Sitenin `.dockerignore` dosyası: `.git`, `dist`, `.tfw`.
+- Sitenin `.dockerignore` dosyası: `.git`, `dist`, `.tfw`, `node_modules`.
 - **Caddy ayarını değiştirmek** (ör. CSP'ye bir adres eklemek): [`deploy/Caddyfile`](../deploy/Caddyfile)'ı sitenize kopyalayın ve Dockerfile'da `COPY --from=tfw ...` yerine `COPY Caddyfile /etc/caddy/Caddyfile` yazın.
+- **npm paketleri:** `package.json` ve `package-lock.json`'ı depoya ekleyin, `node_modules/`'ı eklemeyin (`.gitignore`, `.dockerignore`). `tfw build` paketleri kilit dosyasından kendisi kurar; imajda Node.js gerekmez.
 - **Typst paketleri:** derleme sırasında Typst Universe'ten indirilir. Ağsız derlemek için önce `tfw vendor` çalıştırıp `vendor/packages/`'ı depoya ekleyin, sonra `tfw build`'e `--offline` verin.
 - `tfw`'nin henüz yayınlanmamış bir halini denemek gerekirse, bu depodaki `Dockerfile` gibi `tfw`'yi kaynaktan derleyen bir aşama kullanılabilir.
 

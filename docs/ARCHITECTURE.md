@@ -67,7 +67,7 @@
 
 **Araç**
 
-- [FG-20] Komutlar: `tfw new <isim>`, `tfw build`, `tfw dev`, `tfw check`, `tfw new-page <yol>`, `tfw clean`, `tfw vendor`, `tfw doctor`.
+- [FG-20] Komutlar: `tfw new <isim>`, `tfw build`, `tfw dev`, `tfw check`, `tfw new-page <yol>`, `tfw clean`, `tfw vendor`, `tfw doctor`; betikler için `tfw install`, `tfw add`, `tfw remove` (9.5).
 - [FG-21] `tfw dev`: yerel sunucu, dosya izleme, artımlı yeniden derleme, canlı yenileme, tarayıcıda hata ekranı, son başarılı çıktıyı sunmaya devam etme.
 - [FG-22] Hatalar; dosya, satır, sütun, kaynak kesiti ve ipucuyla gösterilir. CI için JSON çıktısı verilebilir (`--format json`).
 
@@ -237,7 +237,7 @@ flowchart TD
   - CSS içindeki göreli `url()` başka bir varlığa varmalıdır, yoksa konumlu hata; yayınlanan adına, CSS dosyasına göre **göreli** olarak yeniden yazılır (`?sorgu` ve `#parça` korunur). Böylece CSS `base_url`'den bağımsızdır. `data:`, `http(s):`, `/` ile başlayan ve `#` adresleri dokunulmaz.
   - Şablonda `{{ asset("css/style.css") }}` yayın URL'sini (`base_url` yolu dahil) verir; olmayan varlık şablon hatasıdır.
   - Derleme aşaması olarak `--timings`'te "assets" görünür; hatalar derleme hatasıdır, `tfw dev` tarayıcı panelinde gösterir.
-- **TypeScript (9.2–9.4, KR-13):**
+- **TypeScript (9.2–9.5, KR-13):**
   - `.ts` dosyaları (`.d.ts` dahil) olduğu gibi yayınlanmaz. Bir giriş dosyası (adı `_` ile başlamayan, `.d.ts` olmayan `.ts`) varsa: bütün `.ts`'ler mantıksal yollarıyla `.tfw/scripts/src/`'e, tfw'nin `tsconfig.json`'u (`strict`, ES2022, `dom`, `moduleResolution: bundler`) yanına yazılır; TypeScript'in kendi `tsc`'si `--pretty false` ile denetleyip `out/`'a derler. Herhangi bir hata varsa betik yayınlanmaz; mesajlar sitenin dosyalarına (`assets/…` ya da `themes/…/assets/…`) satır ve sütunla çevrilir.
   - Bütün giriş dosyaları tek bir `rolldown` çalıştırmasında ES modüllerine birleştirilir (tree-shaking açık), `build.minify` ile küçültülür; her giriş `js/main.ts` mantıksal yoluyla, `assets/js/main.<özet>.js` adıyla yayınlanır. `rolldown` asenkron olduğu için kendi iş parçacığında kendi Tokio çalışma zamanıyla çalışır (`tfw dev`'in çalışma zamanının içinden de çağrılabilsin diye).
   - Parçalar (9.3): birden çok girişin ortak kodu ve `import()` ile yüklenen kod `assets/chunks/<ad>.<özet>.js`'e ayrılır. Özetler `rolldown`'undur ama diğer varlıklarınkiyle aynı biçimde (10 onaltılık hane); parçalar birbirini bu adlarla içe aktardığı için özet tfw'nin `blake3`'üyle sonradan konamaz. Parçalar `Assets::parts`'ta durur (mantıksal yolları yoktur); her girişin çalışmadan önce yüklediği parçalar (dolaylılar dahil, `import()` hariç) `Assets::preload`'da.
@@ -248,6 +248,10 @@ flowchart TD
   - Ayarlar (9.4): sitenin kökündeki `tsconfig.json`'u `tsc` iki kez okur: `--listFilesOnly` yanlışları yerleriyle bildirir (`--showConfig` anlamadığını sessizce atar; "girdi yok", TS18003, sayılmaz), `--showConfig` yorumları ve `extends`'i çözülmüş seçenekleri JSON olarak verir. tfw bunları kendi varsayılanlarının (`DEFAULTS`) üstüne koyar, dosya düzenini belirleyenleri atar (`DROPPED`: `baseUrl`, `outFile`, `noEmit`, `declaration…`, `sourceMap…` vb.) ya da kendisi koyar (`FORCED`: `module`, `moduleResolution`, `rootDir`, `outDir`, `resolveJsonModule`, `rewriteRelativeImportExtensions`). `jsx: "preserve"`/`"react-native"` hatadır (çıktı `.jsx` olurdu). `paths` hedefleri site köküne göre çözülür; bir varlık klasörünün (temanın ya da sitenin) içindeyse `./src/…` olur, değilse mutlak yol kalır. `tsc` takma adları çıktıda değiştirmediği için aynı `paths`, `out/`'a ve `.js`'e çevrilmiş olarak `tsconfig.bundle.json`'a yazılır ve `rolldown`'a açıkça verilir (`TsConfig::Manual`; kendi aramasıyla `tsconfig.json`'u bulmasın diye).
   - `.tsx` dosyaları `.ts` gibidir; yayın adı `.js`.
   - `import.meta.env` (9.4): değerler `site.toml`'un `[scripts] env`'i (profille değişebilir) ve tfw'ninkiler (`TFW_ENV` = profil, `DEV` = profil `development` mi, `BASE_URL` = sitenin yolu, `/` ile biter). `rolldown`'un `define`'ı hem `import.meta.env.AD`'ı hem `import.meta.env`'in tamamını değerle değiştirir; böylece `if (import.meta.env.DEV)` dalları atılır. Türleri `env.d.ts` olarak üretilir (`ImportMetaEnv`). `[scripts] minify` yalnızca betikleri etkiler; yazılmazsa `[build] minify`.
+  - npm paketleri (9.5): `tsc` ve `rolldown` paketleri `.tfw/scripts/`'ten yukarı doğru arayarak sitenin `node_modules/`'unda bulur (`.tfw/` sitenin içinde). `rolldown` `Platform::Browser` ile `exports`'un `browser` koşulunu ve `browser` alanını seçer, CommonJS'i ESM'e çevirir. `process.env.NODE_ENV` `define` ile `"production"` (`DEV`'de `"development"`) olur. Paketlerin lisans yorumları koddan atılır (`rolldown`'un varsayılanı); bunun yerine paketlerdeki her modülün paket klasörü (`…/node_modules/<ad>` ya da `@kapsam/ad`) bulunur, adı, sürümü, `license` alanı ve `LICENSE*`/`LICENCE*`/`COPYING*`/`NOTICE*` dosyaları `assets/scripts-licenses.txt`'e yazılır (bir parça olarak, özetsiz kalıcı adla).
+  - npm kurucusu (`npm.rs`, 9.5): npm'in kendi kilit dosyası `package-lock.json` (sürüm 3; 2 de okunur) okunur ve yazılır, böylece npm ile tfw aynı ağacı kurar. Çözme: kökün `dependencies`, `devDependencies`, `optionalDependencies`, `peerDependencies`'i sırayla, sonra her paketin bağımlılıkları genişlik öncelikli; sürüm, eski kilitte olup aralığa uyan, yoksa `latest` uyuyorsa o, yoksa uyan en büyük (`nodejs-semver`, npm'in aralık kuralları). Yerleştirme Node'un arama kuralıyla: bağımlı paketin klasöründen köke doğru ilk görünen aynı adlı paket uyuyorsa kullanılır; uymuyorsa çakışmanın bir altındaki en üst boş yere (gerekirse bağımlının kendi `node_modules/`'una). Peer'ler isteyen paketin yanına (üst klasörüne) konur; isteğe bağlı peer'ler eklenmez. `dev`/`optional` bayrakları sonradan, kökten erişilebilirlikle hesaplanır. `os`/`cpu` kilitte kalır; bu makineye uymayan paket kurulmaz. git, dosya, URL ve `npm:` takma ad bağımlılıkları desteklenmez (açık hata).
+  - Kurulum: her paket `resolved` adresinden indirilir, `integrity` ile (SHA-512; çok eski paketlerde SHA-1) denetlenir ve `~/.cache/tfw/npm/<algoritma>-<özet>.tgz` olarak saklanır. Arşivden yalnızca düz dosyalar ve klasörler, ilk klasör (`package/`) atılarak çıkarılır; bağlantılar ve dışarı çıkan yollar atlanır. Kurulum betikleri hiç çalıştırılmaz. Kurulan, npm gibi `node_modules/.package-lock.json`'a yazılır; yalnızca orada kayıtlı paketler silinir, değişen bir paketin klasörü içindekilerle birlikte yeniden kurulur. İndirmeler `rayon` ile paralel.
+  - Ne zaman: `tfw install` / `add` / `remove` çözer ve kilidi yazar; kilit `package.json`'a hâlâ uyuyorsa yalnızca kurar. Bir giriş betiği olan her derleme (`tfw build`, `tfw dev`) önce `prepare` çağırır: kilit dosyasını değiştirmez, `node_modules/`'u ona eşitler; kilit yoksa ya da `package.json`'un bağımlılıkları kilidin kökündekilerle aynı değilse "`tfw install` çalıştırın" hatası. `yarn.lock`, `pnpm-lock.yaml`, `bun.lock(b)` varsa tfw `node_modules/`'a hiç dokunmaz. Kayıt deposu `https://registry.npmjs.org`, ya da sitenin `.npmrc`'sindeki `registry=`.
   - `.js` dosyaları derlenmez (bilinçli, sahibinin kararı), diğer dosyalar gibi yayınlanır.
 - **Görsel varyantları (5.1b, KR-12):**
   - Sayfaların Typst `image()` ile kullandığı JPEG ve PNG'ler için: `[images].widths`'ten görselin kendi genişliğinden küçük her genişlikte orijinal biçimde bir kopya, `avif = true` ise her birinin ve tam genişliğin AVIF'i. SVG, GIF ve WebP olduğu gibi kalır.
@@ -257,7 +261,7 @@ flowchart TD
   - JPEG kalitesi 82, AVIF hızı 6; her AVIF tek iş parçacığıyla kodlanır (tekrarlanabilirlik). Varyantlar `.tfw/cache/images/`'te girdi + ayar özetiyle saklanır (`--no-cache` kullanmaz); `--timings`'te "images" aşaması.
   - Okunamayan görsel uyarıdır; varyantsız yayınlanır.
 - **İç yapı:** Görsel işleme pahalı olduğu için sonuçlar `blake3(girdi + ayarlar)` anahtarıyla önbelleğe alınır.
-- **Bağımlılıklar:** `lightningcss`, `image`, `ravif` (özellik bayrağı), `blake3`; TypeScript için `rolldown`, `rolldown_common`, `anyhow` (eklentinin hata türü), `tokio`, `ureq`, `flate2`, `tar`, `sha2`, `dirs`.
+- **Bağımlılıklar:** `lightningcss`, `image`, `ravif` (özellik bayrağı), `blake3`; TypeScript için `rolldown`, `rolldown_common`, `anyhow` (eklentinin hata türü), `nodejs-semver` (npm sürüm aralıkları), `sha1` ve `base64` (npm özetleri), `tokio`, `ureq`, `flate2`, `tar`, `sha2`, `dirs`.
 - **Değiştirilebilirlik:** Ağır bağımlılıklar bu crate'te izole; CSS motoru değişirse yalnızca burası etkilenir.
 
 ### 7.5 tfw-server (geliştirme sunucusu)
@@ -516,6 +520,9 @@ tfw check [build ile aynı seçenekler, --out hariç] [--external]   Bütün say
 tfw new-page <yol> [--collection] [--root]   Frontmatter'lı yeni sayfa (taslak) ya da koleksiyon
 tfw render <dosya.typ> [--root] [--offline]   Tek dosyanın HTML gövdesini yazar (hata ayıklama)
 tfw vendor [--root] [--env] [--offline] [-j N]   Sayfaların kullandığı paketleri vendor/packages/'a kopyalar (gerekirse indirir)
+tfw install [--root] [--offline]    package.json'daki npm paketlerini kurar, package-lock.json'u yazar (9.5, Node.js'siz)
+tfw add <paket>… [-D] [--root]      Paketleri package.json'a ekler ve kurar
+tfw remove <paket>… [--root]        Paketleri package.json'dan ve node_modules/'dan çıkarır
 tfw clean [--root] [--out dist]     dist/ (ve yarım kalmış derlemenin artıklarını) ve .tfw/ siler; yalnızca site klasörünün içindekileri
 tfw doctor [--root] [--env] [--out dist]   Sayfaları derlemeden denetler: site.toml, içerik, şablonlar, çıktı klasörü, fontlar, paket klasörleri, önbellek
 ```
@@ -1133,7 +1140,7 @@ count = "{n} yazı"                                      # {{ t("count", n=3) }}
   - `tsc` sitenin `tsconfig.json`'unu (yoksa tfw'nin varsayılanını) uzatan, tfw'nin yazdığı bir `tsconfig` ile `.tfw/cache/scripts/`'e derler; `rolldown` oradan birleştirir. npm paketlerini (`node_modules`) ikisi de sitenin kökünden bulur.
   - `tsc`'nin hataları `dosya(satır,sütun): error TSxxxx: ...` biçimindedir; tfw bunları kendi hata biçimine çevirir.
   - Lisans: TypeScript Apache-2.0 (Docker imajında `LICENSE` ve `NOTICE.txt` ile), `rolldown` ve `oxc` MIT.
-  - npm paketlerinin Node.js'siz kurulumu 9.5'te kararlaştırılır; şimdiki yön: tfw'nin kendi kurucusu (npm deposundan, sha512 denetimli, kurulum betikleri hiç çalıştırılmaz), npm/pnpm/bun'un kurduğu `node_modules` da çalışır.
+  - npm paketleri (9.5'te kararlaştırıldı): tfw'nin kendi kurucusu npm'in `package-lock.json`'unu okur ve yazar (npm ile aynı ağaç), paketleri npm deposundan özet denetimiyle kurar, kurulum betiklerini hiç çalıştırmaz (§7.4); npm/pnpm/yarn/bun'un kurduğu `node_modules` da olduğu gibi çalışır.
   - Yeniden değerlendirme: TypeScript bir gün kendi birleştiricisini getirirse ya da `rolldown`'un Rust API'si bozulursa.
 
 ## 12. Ölçeklenebilirlik ve güvenilirlik
@@ -1309,3 +1316,4 @@ Her faz kendi içinde küçük adımlara bölünür (ayrıntı: `PLAN.md`). Her 
 | 0.56 | 06.12.2026 | 9.2: TypeScript'in temel derlemesi (§7.4): `tsc` denetler ve derler, `rolldown` her giriş dosyasını birleştirip küçültür; `asset('js/main.ts')` → `assets/js/main.<özet>.js`. `rust-version` 1.95 (`oxc_resolver` 11.24.3); CI indirilen TypeScript'i önbellekte tutar; `arbitrary_precision`'sız `rolldown_common` yaması (`third_party/`, KR-13) |
 | 0.57 | 06.12.2026 | 9.3: Gelişmiş paketleme (§7.4): girişler tek `rolldown` çalıştırmasında; ortak ve `import()` kodu `assets/chunks/`'ta; `script()` şablon işlevi `modulepreload` bağlantılarını yazar; `new URL("./is.ts", import.meta.url)` ile worker'lar (iç `Workers` eklentisi); JSON içe aktarma ve `new URL` ile WebAssembly |
 | 0.58 | 06.12.2026 | 9.4: Betik ayarları (§7.4): sitenin `tsconfig.json`'u (`--listFilesOnly` ile denetim, `--showConfig` ile okuma; `paths` hem `tsc`'ye hem `rolldown`'a), TSX, `import.meta.env` (`[scripts] env` + `TFW_ENV`, `DEV`, `BASE_URL`), `[scripts] minify` |
+| 0.59 | 06.12.2026 | 9.5: npm paketleri (§7.4, KR-13): `node_modules/`'tan paketler, `process.env.NODE_ENV`, `scripts-licenses.txt`; Node.js'siz kurucu (`tfw install`/`add`/`remove`) npm'in `package-lock.json`'unu okur ve yazar, derleme `node_modules/`'u kilitten kurar. Geliştirme profilinde bağımlılıklar hata ayıklama bilgisiz derlenir (`target/debug` 399 GB'a çıkmıştı) |

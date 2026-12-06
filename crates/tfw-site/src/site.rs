@@ -890,6 +890,7 @@ impl Site {
             online: !self.offline,
             scripts_minify: scripts.minify,
             scripts_env: env,
+            npm_cache: None,
         };
         let (assets, errors) = tfw_assets::process(&self.root, &dirs, &options);
         let errors = errors

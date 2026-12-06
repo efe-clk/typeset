@@ -7,6 +7,7 @@ mod dev;
 mod doctor;
 mod highlight_css;
 mod new;
+mod npm_cmd;
 mod render;
 mod report;
 mod site_cmd;
@@ -37,6 +38,13 @@ enum Command {
     Dev(dev::DevArgs),
     /// Check the site, its fonts, packages and cache, without compiling pages.
     Doctor(doctor::DoctorArgs),
+    /// Install the npm packages of `package.json` for the site's scripts
+    /// (writes `package-lock.json`; no Node.js needed).
+    Install(npm_cmd::InstallArgs),
+    /// Add npm packages to `package.json` and install them.
+    Add(npm_cmd::AddArgs),
+    /// Remove npm packages from `package.json` and `node_modules/`.
+    Remove(npm_cmd::RemoveArgs),
     /// Create a new site.
     New(new::NewArgs),
     /// Create a new page (or with --collection, a collection) in a site.
@@ -63,6 +71,9 @@ fn main() -> ExitCode {
         Command::Clean(args) => clean::run(&args),
         Command::Dev(args) => dev::run(&args),
         Command::Doctor(args) => doctor::run(&args),
+        Command::Install(args) => npm_cmd::install(&args),
+        Command::Add(args) => npm_cmd::add(&args),
+        Command::Remove(args) => npm_cmd::remove(&args),
         Command::New(args) => new::new_site(&args),
         Command::NewPage(args) => new::new_page(&args),
         Command::Render(args) => render::run(&args),

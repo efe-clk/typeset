@@ -70,6 +70,22 @@ Tek bir Typst dosyasını derleyip sayfa gövdesinin HTML'ini terminale yazar. B
 
 Sayfaların kullandığı Typst paketlerini `vendor/packages/`'a kopyalar; böylece site ağsız derlenebilir ([Yayına almak](deploy.md#ağsız-derleme-tfw-vendor)). `--offline` ile yalnızca bilgisayarda zaten olan paketleri kopyalar.
 
+## `tfw install`
+
+Sitenin betikleri için `package.json`'daki npm paketlerini kurar; Node.js gerekmez. Sürümleri npm'in kurallarıyla seçer, npm'in kendi kilit dosyasını (`package-lock.json`) yazar ve paketleri `node_modules/`'a koyar. Kilit dosyasında olan ve hâlâ uyan sürümler değişmez. Her paket npm deposundan indirilir, kilit dosyasındaki özetiyle denetlenir ve `~/.cache/tfw/npm/`'de saklanır; paketlerin kurulum betikleri (`postinstall` vb.) hiç çalıştırılmaz. `--offline` ile yalnızca önbellekte olanları kurar.
+
+`tfw build` ve `tfw dev` kilit dosyasını hiç değiştirmez: `node_modules/` eksikse ya da eskiyse paketleri kilit dosyasından aynen kurar. `package.json` kilit dosyasından sonra değiştiyse `tfw install` çalıştırmanızı söyler.
+
+Sitede `yarn.lock`, `pnpm-lock.yaml` ya da `bun.lock` varsa paketleri o araç yönetir; tfw `node_modules/`'a dokunmaz, olanı kullanır. npm'in kendisi de aynı `package-lock.json`'la çalışır.
+
+## `tfw add <paket>…`
+
+Paketleri `package.json`'a ekler ve kurar: `tfw add canvas-confetti`, `tfw add preact@^11`, `tfw add -D @types/canvas-confetti`. Sürüm yazılmazsa en son sürüm `^` ile yazılır (`^1.9.4`). `-D` paketi `devDependencies`'e koyar (türler gibi yalnızca geliştirirken gerekenler).
+
+## `tfw remove <paket>…`
+
+Paketleri `package.json`'dan, kilit dosyasından ve `node_modules/`'dan çıkarır.
+
 ## `tfw clean`
 
 `dist/` ve `.tfw/` (önbellek) klasörlerini siler. Yalnızca sitenin klasörünün içindekileri siler.

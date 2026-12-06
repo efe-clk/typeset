@@ -30,6 +30,7 @@ use std::path::{Component, Path, PathBuf};
 use std::sync::Arc;
 
 mod images;
+pub mod npm;
 mod scripts;
 pub mod typescript;
 
@@ -58,6 +59,8 @@ pub struct Options {
     pub scripts_minify: Option<bool>,
     /// `import.meta.env` of the scripts, by name.
     pub scripts_env: BTreeMap<String, serde_json::Value>,
+    /// Where downloaded npm packages are kept; `~/.cache/tfw/npm` if unset.
+    pub npm_cache: Option<PathBuf>,
 }
 
 /// A published asset.
@@ -194,10 +197,28 @@ pub fn process(root: &Path, dirs: &[PathBuf], options: &Options) -> (Assets, Vec
         })
         .collect();
     // Nothing to do (and nothing to download) without an entry.
-    if typescript
+    let entries = typescript
         .iter()
-        .any(|script| scripts::is_entry(script.logical))
-    {
+        .any(|script| scripts::is_entry(script.logical));
+    // npm packages first: `node_modules/` as `package-lock.json` says.
+    let packages = if entries {
+        npm::Npm {
+            root: root.to_owned(),
+            online: options.online,
+            cache: options.npm_cache.clone(),
+        }
+        .prepare()
+    } else {
+        Ok(None)
+    };
+    if let Err(message) = &packages {
+        errors.push(AssetError {
+            file: npm::LOCKFILE.into(),
+            position: None,
+            message: message.clone(),
+        });
+    }
+    if entries && packages.is_ok() {
         let settings = scripts::Settings {
             root,
             dirs,

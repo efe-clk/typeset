@@ -132,6 +132,9 @@ const DROPPED: &[&str] = &[
 /// Where shared parts and other files go, under the assets.
 const PARTS_DIR: &str = "chunks";
 
+/// The licenses of the npm packages in the scripts, under the assets.
+pub(crate) const LICENSES: &str = "scripts-licenses.txt";
+
 /// Compiles the scripts in the folder `work` (absolute; emptied first).
 /// Returns what they became and every problem found.
 pub(crate) fn compile(
@@ -531,6 +534,17 @@ fn bundle(
         "import.meta.env".into(),
         serde_json::Value::Object(settings.env.clone().into_iter().collect()).to_string(),
     ));
+    // What npm packages (React, …) look at to drop their development code.
+    let development = settings.env.get("DEV") == Some(&serde_json::Value::Bool(true));
+    define.push((
+        "process.env.NODE_ENV".into(),
+        if development {
+            "\"development\""
+        } else {
+            "\"production\""
+        }
+        .into(),
+    ));
     // rolldown is asynchronous: its own runtime, on its own thread, so this
     // also works when called from within one (`tfw dev`).
     let run = std::thread::spawn(move || {
@@ -592,9 +606,11 @@ async fn generate(
     let mut compiled = Compiled::default();
     let mut imports: BTreeMap<String, Vec<String>> = BTreeMap::new();
     let mut entries = Vec::new();
+    let mut packages = BTreeSet::new();
     for asset in output.assets {
         match asset {
             Output::Chunk(chunk) => {
+                packages.extend(chunk.module_ids.iter().filter_map(|id| package_dir(id)));
                 let file = chunk.filename.to_string();
                 imports.insert(
                     file.clone(),
@@ -609,6 +625,11 @@ async fn generate(
                 .parts
                 .push((asset.filename.to_string(), asset.source.as_bytes().to_vec())),
         }
+    }
+    if !packages.is_empty() {
+        compiled
+            .parts
+            .push((LICENSES.into(), licenses(&packages).into_bytes()));
     }
     for (logical, path, code) in entries {
         // Every part loaded before the entry runs, nearest first.
@@ -630,6 +651,73 @@ async fn generate(
         });
     }
     Ok(compiled)
+}
+
+/// The folder of the npm package a module is in:
+/// `/site/node_modules/@scope/name/dist/x.js` → `/site/node_modules/@scope/name`.
+fn package_dir(id: &str) -> Option<PathBuf> {
+    const MODULES: &str = "/node_modules/";
+    let id = id.replace('\\', "/");
+    let at = id.rfind(MODULES)? + MODULES.len();
+    let mut parts = id[at..].split('/');
+    let first = parts.next()?;
+    let name = if first.starts_with('@') {
+        format!("{first}/{}", parts.next()?)
+    } else {
+        first.to_owned()
+    };
+    Some(PathBuf::from(format!("{}{name}", &id[..at])))
+}
+
+/// The licenses of the packages, for `scripts-licenses.txt`: each one's
+/// name, version and license, then its license file, as it came.
+fn licenses(packages: &BTreeSet<PathBuf>) -> String {
+    let mut text = String::from(
+        "The scripts of this site contain code of these npm packages, under these licenses.\n",
+    );
+    let mut seen = BTreeSet::new();
+    for dir in packages {
+        let manifest: serde_json::Value = fs::read(dir.join("package.json"))
+            .ok()
+            .and_then(|data| serde_json::from_slice(&data).ok())
+            .unwrap_or_default();
+        let field = |key: &str| manifest.get(key).and_then(serde_json::Value::as_str);
+        let name = field("name").map_or_else(|| dir.display().to_string(), str::to_owned);
+        let version = field("version").unwrap_or("?");
+        if !seen.insert(format!("{name}@{version}")) {
+            continue;
+        }
+        text += &format!(
+            "\n{}\n{name} {version}\nLicense: {}\n",
+            "-".repeat(72),
+            field("license").unwrap_or("not stated")
+        );
+        let mut files: Vec<PathBuf> = fs::read_dir(dir)
+            .into_iter()
+            .flatten()
+            .filter_map(Result::ok)
+            .map(|entry| entry.path())
+            .filter(|path| {
+                let name = path
+                    .file_name()
+                    .map(|name| name.to_string_lossy().to_ascii_uppercase())
+                    .unwrap_or_default();
+                path.is_file()
+                    && ["LICENSE", "LICENCE", "COPYING", "NOTICE"]
+                        .iter()
+                        .any(|prefix| name.starts_with(prefix))
+            })
+            .collect();
+        files.sort();
+        for file in files {
+            if let Ok(license) = fs::read_to_string(&file) {
+                text += "\n";
+                text += license.trim_end();
+                text += "\n";
+            }
+        }
+    }
+    text
 }
 
 /// Makes `new URL("./worker.ts", import.meta.url)` a script of its own.
@@ -791,6 +879,19 @@ mod tests {
         assert_eq!(urls, ["./w.ts", "../x/y.ts"]);
         let ((start, end), _) = script_urls(code)[0];
         assert_eq!(&code[start..end], "\"./w.ts\"");
+    }
+
+    #[test]
+    fn finds_package_folders() {
+        assert_eq!(
+            package_dir("/s/node_modules/a/dist/x.js"),
+            Some(PathBuf::from("/s/node_modules/a"))
+        );
+        assert_eq!(
+            package_dir("/s/node_modules/a/node_modules/@b/c/x.js"),
+            Some(PathBuf::from("/s/node_modules/a/node_modules/@b/c"))
+        );
+        assert_eq!(package_dir("/s/.tfw/scripts/out/js/main.js"), None);
     }
 
     #[test]

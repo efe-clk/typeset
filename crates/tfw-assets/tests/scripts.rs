@@ -449,3 +449,89 @@ fn import_meta_env_and_script_minify() {
     // Not minified, although the rest of the site is.
     assert!(code.contains('\n'), "{code}");
 }
+
+#[test]
+fn npm_packages_from_node_modules() {
+    let dir = tempfile::tempdir_in(env!("CARGO_TARGET_TMPDIR")).unwrap();
+    let root = dir.path();
+    write(
+        root,
+        &[
+            (
+                "node_modules/fake-confetti/package.json",
+                "{ \"name\": \"fake-confetti\", \"version\": \"1.2.3\", \"license\": \"MIT\",\n\
+                 \"exports\": { \".\": { \"types\": \"./index.d.ts\", \"browser\": \"./dist/browser.js\", \
+                 \"default\": \"./dist/node.js\" } } }",
+            ),
+            (
+                "node_modules/fake-confetti/index.d.ts",
+                "declare function confetti(): string;\nexport = confetti;\n",
+            ),
+            (
+                "node_modules/fake-confetti/dist/browser.js",
+                "module.exports = function confetti() { return \"browser confetti\"; };\n\
+                 if (process.env.NODE_ENV !== \"production\") { console.log(\"package development code\"); }\n",
+            ),
+            (
+                "node_modules/fake-confetti/dist/node.js",
+                "module.exports = function confetti() { return \"node confetti\"; };\n",
+            ),
+            (
+                "node_modules/fake-confetti/LICENSE",
+                "MIT License\n\nCopyright (c) Fake Confetti Authors\n",
+            ),
+            (
+                "node_modules/untyped/package.json",
+                "{ \"name\": \"untyped\", \"version\": \"0.1.0\", \"type\": \"module\", \"module\": \"./index.js\" }",
+            ),
+            (
+                "node_modules/untyped/index.js",
+                "export const twice = (n) => n * 2;\nexport const unused = () => \"tree-shaken\";\n",
+            ),
+            (
+                "node_modules/@types/untyped/index.d.ts",
+                "export declare function twice(n: number): number;\nexport declare function unused(): string;\n",
+            ),
+            (
+                "assets/js/main.ts",
+                "import confetti from \"fake-confetti\";\nimport { twice } from \"untyped\";\n\
+                 const n: number = twice(21);\ndocument.title = confetti() + n;\n",
+            ),
+        ],
+    );
+    let (assets, errors) = run(root, false);
+    assert_eq!(errors, Vec::<String>::new());
+    let code = text(&assets, "js/main.ts");
+    assert!(code.contains("browser confetti"), "{code}");
+    assert!(!code.contains("node confetti"), "{code}");
+    assert!(!code.contains("package development code"), "{code}");
+    assert!(!code.contains("tree-shaken"), "{code}");
+    let licenses = part_text(&assets, "assets/scripts-licenses.txt");
+    assert!(
+        licenses.contains("fake-confetti 1.2.3\nLicense: MIT"),
+        "{licenses}"
+    );
+    assert!(
+        licenses.contains("Copyright (c) Fake Confetti Authors"),
+        "{licenses}"
+    );
+    assert!(
+        licenses.contains("untyped 0.1.0\nLicense: not stated"),
+        "{licenses}"
+    );
+
+    // A type error in the use of a package's types is found.
+    write(
+        root,
+        &[(
+            "assets/js/main.ts",
+            "import { twice } from \"untyped\";\ntwice(\"no\");\n",
+        )],
+    );
+    let (_, errors) = run(root, false);
+    assert_eq!(errors.len(), 1, "{errors:#?}");
+    assert!(
+        errors[0].starts_with("assets/js/main.ts:2:7:"),
+        "{errors:#?}"
+    );
+}

@@ -35,3 +35,5 @@ pub mod vendor;
 pub use config::{Config, ConfigError, LoadOptions};
 pub use render::{RenderedPage, Rendering};
 pub use site::{Compilation, LoadError, Site, SiteOptions};
+/// npm packages for the site's scripts (`tfw install`, `tfw add`).
+pub use tfw_assets::npm;

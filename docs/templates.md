@@ -238,7 +238,7 @@ Bu satır şunu yazar:
 - **WebAssembly:** `new URL("../wasm/_topla.wasm", import.meta.url)` dosyayı yayınlar ve adresini verir: `WebAssembly.instantiateStreaming(fetch(url))`. Adı `_` ile başlamazsa dosya bir de olduğu gibi yayınlanır.
 - İçe aktarmada uzantı yazılabilir de yazılmayabilir de: `import { x } from "./_y"` ya da `"./_y.ts"`.
 - **Tür hataları derlemeyi durdurur**, dosya ve satırla: `assets/js/main.ts:2:24: Argument of type 'number' is not assignable to parameter of type 'string'. (TS2345)`.
-- **TSX:** `.tsx` dosyaları da derlenir (`{{ script('js/uygulama.tsx') }}`). JSX'in hangi kütüphaneyle çalışacağını `tsconfig.json`'daki `jsx` ve `jsxImportSource` söyler; `"jsx": "react-jsx"` kullanılır (`"preserve"` olmaz, çünkü JSX'i tfw'nin kendisi derler). npm'den Preact, React, Solid gibi kütüphaneler bir sonraki adımda geliyor; şimdilik `paths` ile sitedeki bir dosya gösterilebilir.
+- **TSX:** `.tsx` dosyaları da derlenir (`{{ script('js/uygulama.tsx') }}`). JSX'in hangi kütüphaneyle çalışacağını `tsconfig.json`'daki `jsx` ve `jsxImportSource` söyler; `"jsx": "react-jsx"` kullanılır (`"preserve"` olmaz, çünkü JSX'i tfw'nin kendisi derler). Örneğin Preact için `tfw add preact` ve `"jsxImportSource": "preact"`; React, Solid ve diğerleri de böyle. Kütüphane olmadan `paths` ile sitedeki bir dosya da gösterilebilir.
 - **`import.meta.env`:** `site.toml`'daki `[scripts] env` değerleri ve tfw'nin verdikleri (`TFW_ENV`, `DEV`, `BASE_URL`), türleriyle: [yapılandırma](configuration.md#scripts).
 - **`tsconfig.json`:** Sitenin kökünde bir `tsconfig.json` varsa tfw onu TypeScript'in okuduğu gibi okur (yorumlar, `extends`, sondaki virgüller dahil). Yazılmayan ayarlarda tfw'nin varsayılanları geçerlidir: `"strict": true`, `"target": "es2022"`, `"lib": ["es2023", "dom", "dom.iterable"]`. Ayarlardaki bir yanlış dosya ve satırla derlemeyi durdurur.
   - **`paths` kısayolları** çalışır: `"@/*": ["./assets/js/*"]` ile `import { x } from "@/_yardimci"`. Yollar `assets/`'e ya da temanın `assets/`'ine gösterebilir; sitenin dosyası temanınkinin yerine geçtiği için ikisi de aynı yerdir.
@@ -255,7 +255,9 @@ Bu satır şunu yazar:
       "include": ["assets", "themes"]
     }
     ```
-- Sayfaya özel betikler ve npm paketleri sonraki adımlarda geliyor.
+- **npm paketleri:** `tfw add canvas-confetti` ([komutlar](commands.md#tfw-install)) sonra `import confetti from "canvas-confetti"`. Node.js gerekmez. Paketin tarayıcı için olan sürümü seçilir (`package.json`'daki `exports` ve `browser` alanları), CommonJS paketler de çalışır, kullanılmayan kodu atılır. Paketlerin geliştirme kodu (`process.env.NODE_ENV`) yayında yer almaz. Türler paketin kendisinden ya da `@types/…`'tan gelir (`tfw add -D @types/canvas-confetti`). npm, pnpm, yarn ya da bun ile kurulmuş bir `node_modules/` da olduğu gibi kullanılır.
+- **Lisanslar:** betiklere giren paketlerin adı, sürümü, lisansı ve lisans metni `/assets/scripts-licenses.txt`'de toplanır; sitenin altbilgisinden bağlantı verilebilir.
+- Sayfaya özel betikler sonraki adımlarda geliyor.
 - **Bilinçli olarak yalnızca TypeScript:** `.js` dosyaları derlenmez, diğer dosyalar gibi olduğu gibi yayınlanır.
 - Node.js gerekmez. TypeScript ilk gerektiğinde Microsoft'un npm'deki resmi paketinden bir kez indirilir (yaklaşık 28 MB, özeti denetlenir) ve `~/.cache/tfw/typescript/`'e konur; `--offline` derlemede indirilmez. `.ts` dosyası olmayan sitede hiçbir şey indirilmez.
 

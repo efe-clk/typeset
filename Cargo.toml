@@ -99,6 +99,11 @@ flate2 = "1"
 tar = "0.4"
 sha2 = "0.10"
 dirs = "6"
+# npm version ranges (`^1.2.0`, `~1 || >=3`), for installing npm packages.
+nodejs-semver = "8"
+# npm's integrity strings (`sha512-<base64>`, old packages `sha1-`).
+base64 = "0.22"
+sha1 = "0.10"
 # Errors from the bundler plugin (tfw-assets, rolldown's own error type).
 anyhow = "1"
 
