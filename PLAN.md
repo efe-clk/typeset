@@ -153,3 +153,117 @@ Faz 8'in denetimleri, Faz 9 ve 10'da eklenen parçalara (TypeScript, npm, arama 
   - Yapılan: `cached_equals_clean.rs`'e ikiz test: bellekteki yeniden kullanım, önbellek ve sonradan kurulan arama dizini ile 18 tür değişiklikten (13 eski + stil dosyası, betik, bozulan ve düzelen betik, taksonomi başlığı) sonra sunulan her dosya, hata ve uyarı geliştirme profilindeki temiz derlemeyle aynı. Fark bulunmadı
 - [x] 11.4 Art arda hızlı kaydetmeler: derleme sürerken gelen değişiklikler ve arkadaki arama dizini yarışları; sonunda sunulan site son kaynakla temiz derlemenin aynısı, eski arama dizini yeni sayfaların üstüne yazılmaz
   - Yapılan: `crates/tfw-cli/tests/dev.rs`'e iki test. Biri 40 hızlı kaydetmeden (biri sayfayı bozar) sonra sunulan her sayfa, metin dosyası ve arama dizininin temiz `tfw build`'le aynı olduğunu; öbürü uzun sayfalı sitede eski dizin geç bitse de yeni sayfanın hiçbir an eski haline dönmediğini denetler. İkisinin de sunucu kasıtlı bozulunca başarısız olduğu görüldü. Hata bulunmadı
+
+---
+
+# Typeset: framework'e geçiş (Faz 12–18)
+
+Karar (sahibi, 09.12.2026): tfw, **Typeset** adıyla, Rust ile yazılmış, Typst ile web sitesi üreten en gelişmiş ve en kapsamlı framework olacak. Depo `efe-clk/typeset` olarak yeniden adlandırıldı; kod ve belgeler henüz `tfw` adını kullanıyor (Faz 12'de değişir). Geliştirme `main2` dalında yürür; `main` Faz 17 sonunda birleştirilene kadar 0.4.x olarak kalır.
+
+Sabit sınırlar: yalnızca Linux (x86_64 + ARM64); içerik ve şablon dili Typst, betik dili TypeScript. Kapsam dışı: macOS/Windows, SSR, API route, form arka ucu, kullanıcı hesabı, veritabanı, React/Vue/Svelte'ye özel entegrasyon, in-process eklenti çalışma zamanı, kendi paket yöneticisi. Bu kararlar yalnızca somut, belgelenmiş bir ihtiyaçla geri alınır.
+
+İki temel karar:
+
+- **KR-11 güncellenir, iptal edilmez.** Dışarıdan Rust/WASM kod yükleyen in-process eklenti sistemi yazılmaz (büyük ve kalıcı bakım yükü). Genişletilebilirlik iki hafif yolla sağlanır: (1) dondurulmuş, belgelenmiş **public yüzey** (`@typeset/web`, şablon API'si, `site.toml` şeması, frontmatter, dizin düzeni, çıkış kodları); (2) `site.toml`'daki `[hooks]` ile **dış-komut derleme kancaları** (TypeScript kancaları dahil). "Tek parça program" felsefesi korunur.
+- **Gerçek island (SSR + hydration) yazılmaz.** TS/TSX ve npm desteği Faz 9'da tamamlandı; içerik zaten Typst'ten statik HTML olarak geliyor. Üstüne yalnızca bileşen bağlama ergonomisi eklenir (Faz 15).
+
+Her adım bitince mevcut kural geçerlidir: `cargo build`, `cargo test`, `cargo clippy --all-targets -- -D warnings`, `cargo fmt --check` temiz geçer ve küçük bir commit atılır.
+
+## Faz 12 — Ad ve CLI (kimlik)
+
+Framework olarak konumlandırmanın ilk adımı. Ad ve komut yapısı repo, ikili, Docker imajı, kurulum betiği, CI ve her belgeye dokunur; bu yüzden diğer yeni fazlardan **önce** yapılır. Eski adlar bir sürüm boyunca alias olarak kalır, mevcut siteler kırılmaz.
+
+- [x] 12.1 Ad kararı: **Typeset**. Depo `efe-clk/typeset`, ikili `typeset`, Typst paketi `@typeset/web`, imaj `ghcr.io/efe-clk/typeset`. "framework" sözcüğü README ve depo açıklamasında durur, adın içinde değil
+- [ ] 12.2 Ad çakışma denetimi: crates.io `typeset`, Typst Universe `typeset`, GitHub org `typeset`, `typeset.dev`; dolu olan varsa yalnızca o alan için alternatif ad alanı (ikili ve repo adı değişmez)
+- [ ] 12.3 Crate'ler yeniden adlandırılır: `tfw-html` → `typeset-html`, `tfw-typst` → `typeset-typst`, `tfw-site` → `typeset-site`, `tfw-assets` → `typeset-assets`, `tfw-server` → `typeset-server`, `tfw-cli` → `typeset-cli`; `TfwWorld` → `TypesetWorld`; `tfw_html::guard` → `typeset_html::guard`; `TEST_TFW_CRASH` → `TEST_TYPESET_CRASH`; bütün testler yeşil kalır
+- [ ] 12.4 CLI gruplu yapıya taşınır (çıkış kodları 0/1/2/3 ve `--format json` aynen):
+  - Yaşam döngüsü (düz): `create <klasör>`, `dev`, `build`, `preview`, `check`
+  - İçerik: `new page <yol> [--collection]`, `new collection <yol>`
+  - Paket ve tema: `add <npm> [-D]`, `add theme <...>`, `remove <...>`, `upgrade theme <...>`, `install`, `vendor`
+  - Bakım: `info`, `doctor`, `clean`
+  - Araçlar: `util render <dosya.typ>`, `util highlight-css`
+- [ ] 12.5 Yeni komutlar: `preview` (`dist/`'i yerelde sunar; `_redirects.caddy` ve dil klasörüne göre 404 kurallarını uygular, böylece Caddy'siz de yayın hali görülür), `info` (typeset, Typst, `tsc`, `rolldown` sürümleri; hedef; önbellek konumu; `--format json`)
+- [ ] 12.6 Geriye uyumluluk (bir minor sürüm boyunca): `tfw` ikilisi `typeset`'e yönlendirir ve bir kez uyarır; eski komut adları (`new`, `new-page`, `render`, `highlight-css`) gizli alias + uyarı; `@tfw/web` içe aktarımı çalışır + uyarı; `TFW_ENV`/`TFW_BASE_URL` okunur, `TYPESET_*` önceliklidir; `.tfw/` önbelleği ilk çalıştırmada `.typeset/`'e taşınır
+- [ ] 12.7 CI'dan macOS ve Windows işleri ile `cargo-dist`'in Linux dışı hedefleri kaldırılır (8.5 kararının tamamlanması); hedefler yalnızca `x86_64-unknown-linux-gnu` ve `aarch64-unknown-linux-gnu`
+- [ ] 12.8 Altyapı yeni adla: `Dockerfile`, `docker/`, `dist-workspace.toml`, kurulum betikleri, `.github/workflows/`, `deploy/Caddyfile`, `CLAUDE.md`, `docs/`, `examples/showcase` (gömülü `tfw/head.html` → `typeset/head.html`, eski ad bir sürüm alias); `ghcr.io/efe-clk/tfw` son kez mevcut sürümle etiketlenir ve README'de yeni imaja yönlendirilir
+- [ ] 12.9 Sürüm 0.5.0 (kırıcı: ad). CHANGELOG'da tek sayfalık geçiş rehberi: ikili adı, imaj adı, `@typeset/web`, ortam değişkenleri, komut adları
+
+**Çıkış kriteri:** Her yerde Typeset adı ve yeni CLI; eski adlar alias olarak çalışıp uyarı veriyor; kurulum betiği ve Docker yeni adla kuruyor; showcase `--strict` temiz; belgeler tutarlı.
+
+## Faz 13 — Genişletme noktaları (kararlı yüzey + kancalar)
+
+Framework'ü statik site üretecinden ayıran şey genişletilebilirliktir. KR-11'in yeni haliyle: in-process eklenti yok; public yüzey dondurulmaya hazırlanır, dış-komut kancaları eklenir.
+
+- [ ] 13.1 Public yüzey envanteri (`docs/reference/surface.md`): `@typeset/web`'in bütün işlevleri, şablon değişkenleri ve minijinja filtreleri (`url`, `asset`, `script`, `date`, `t` …), `site.toml` anahtarları, frontmatter alanları, dizin düzeni (`content/`, `assets/`, `themes/`, `static/`, `i18n/`, `data/`), çıkış kodları, ortam değişkenleri; her satır `kararlı` ya da `iç` işaretli
+- [ ] 13.2 Derleme kancaları (`site.toml` `[hooks]`): `pre_build`, `post_build`, isteğe bağlı `post_page`; dış komut olarak çalışır; bağlam ortam değişkenleriyle (`TYPESET_OUT`, `TYPESET_BASE_URL`, `TYPESET_ENV`, değişen dosya listesi dosya yoluyla); kanca hatası = derleme hatası (komut adı ve çıkış koduyla); `--no-hooks` ile atlanır; profil bazında tanımlanabilir; `typeset dev`'de de çalışır
+- [ ] 13.3 Kanca çıktıları: kancanın yazdığı dosyalar ara klasörde toplanır, çıktı-çakışma ve bağlantı denetiminden geçirilerek `dist/`'e alınır; kanca sırası deterministik (tekrarlanabilirlik korunur); kanca çökmesi çökme yalıtımı altında
+- [ ] 13.4 TypeScript kancaları: `[hooks] post_build = "hooks/istatistik.ts"` biçiminde `.ts` dosyası verilirse Typeset onu kendi `tsc` + `rolldown` hattıyla derler ve çalıştırır (Node.js'siz; çalışma zamanı kararı bu adımda araştırılır ve KR olarak yazılır). Böylece kanca yazmak için yalnızca TypeScript bilmek yeter
+- [ ] 13.5 Şablon genişletme kuralları belgelenir: tema/site makroları ve parçaları, kararlı filtre listesi, gömülü parçaların (`typeset/head.html`) ezilme yolu; iç olanlara şablondan erişim uyarı verir
+- [ ] 13.6 Belgeler (`docs/extending.md`), showcase'te örnek kanca (derleme sonrası istatistik dosyası üreten TypeScript kancası), uçtan uca test; "önbellekli = temiz derleme" testine kanca değişiklikleri eklenir
+
+**Çıkış kriteri:** Çekirdeğe dokunmadan, `[hooks]` ile derleme hattına dış bir adım eklenebiliyor ve çıktısı denetimlerden geçiyor; kararlı yüzey listesi hazır.
+
+## Faz 14 — Tema ekosistemi
+
+Şu an tek `default` tema var ve klasör elle kopyalanıyor. Framework'ün tema kurulumu, sürümlemesi ve güncellemesi olmalı.
+
+- [ ] 14.1 Tema paket biçimi: `theme.toml` (ad, sürüm, uyumlu Typeset sürüm aralığı, giriş şablonları, ayar şeması); tema şablon, varlık (CSS/TS), `i18n/` arayüz metinleri ve Typst yardımcıları içerebilir
+- [ ] 14.2 Tema ayarları: `site.toml` `[theme.options]`; şemaya göre tür denetimli (bilinmeyen anahtar = hata, konumlu); şablonlarda `theme.options`, Typst'te `@typeset/web` üzerinden okunur
+- [ ] 14.3 `typeset add theme <git-url | yerel yol | arşiv>` ve `typeset create --theme <...>`: tema `.typeset/themes/`'e kurulur; `typeset.lock` kaynağı ve içerik özetini kaydeder (tekrarlanabilirlik); Docker/CI'da kilitten kurulur
+- [ ] 14.4 `typeset upgrade theme <...>`: hangi şablon ve varlıkların değiştiği diff olarak gösterilir, sitenin ezdiği dosyalar ayrıca işaretlenir, onaysız yazılmaz (`--yes` ile otomatik)
+- [ ] 14.5 Öncelik sırası (site > tema > gömülü varsayılan) belgelenir ve testle sabitlenir; tema sürümü Typeset sürümüyle uyumsuzsa konumlu uyarı, `--strict`'te hata
+- [ ] 14.6 `default` paketlenmiş referans tema olur; farklı görsel dilde ikinci tema (belge sitesi teması) eklenir; ikisi de showcase'te `--strict` temiz derlenir
+- [ ] 14.7 Belgeler (`docs/themes.md`): tema yazma, ayar şeması, yayınlama (git deposu), kurma ve güncelleme
+
+**Çıkış kriteri:** İki farklı site aynı çekirdeği farklı tema/sürümle kullanıyor; tema güncellemesi site override'larını bozmadan uygulanıyor.
+
+## Faz 15 — Bileşen modeli (island ergonomisi)
+
+TypeScript, TSX ve npm (Preact/React/Solid) Faz 9'da tam. Eksik olan, etkileşimli bir bileşeni bir yer tutucuya bağlamanın ergonomisi. Gerçek SSR/hydration kapsam dışı.
+
+- [ ] 15.1 `@typeset/web` `island(script, props: (:), load: "load")`: Typst tarafında `<div data-island>` yer tutucusu (isteğe bağlı statik içerikle, betik yüklenmeden de anlamlı görünür) ve `props` → CSP uyumlu `<script type="application/json">` (çalıştırılan satır içi betik yok)
+- [ ] 15.2 Küçük Typeset runtime'ı (< 1 KB, TypeScript): DOM yüklenince island'ları bulur, betiğin `init(el, props)` dışa aktarımını çağırır; yalnızca island kullanan sayfaya eklenir; mevcut parça/`modulepreload` hattını kullanır
+- [ ] 15.3 Yükleme stratejileri: `load` (hemen), `visible` (IntersectionObserver), `idle` (requestIdleCallback), `media` (medya sorgusu); island argümanı ya da frontmatter ile
+- [ ] 15.4 İsteğe bağlı `mount` yardımcıları (`@typeset/islands/preact`, `/react`, `/solid`): bileşeni island'a bağlayan tek satır; türleriyle; kullanmayan siteye maliyeti sıfır
+- [ ] 15.5 Props tür denetimi: betiğin dışa aktardığı `Props` türüne göre `typeset check`, Typst'te verilen `props` değerini denetler; uyumsuzluk dosya ve satırla
+- [ ] 15.6 Belgeler (`docs/scripts.md`'ye bölüm), showcase'te `visible` ile yüklenen gerçek bir bileşen, Chromium'da uçtan uca test; CSP ihlali olmadığı denetlenir
+
+**Çıkış kriteri:** Çekirdeğe dokunmadan, birkaç satırla TS/TSX bileşeni island olarak bağlanıyor, istenen stratejiyle yükleniyor ve props türü denetleniyor.
+
+## Faz 16 — İçerik katmanı (veri ve koleksiyon gücü)
+
+"En kapsamlı" iddiasının içerik tarafı: veri dosyaları, şemalı koleksiyonlar ve veriden sayfa üretimi.
+
+- [ ] 16.1 Veri dosyaları: `data/` altındaki TOML/JSON/YAML/CSV → Typst'te `data-file(ad)`, şablonlarda `data.ad`; bağımlılık kaydına girer (veri değişince yalnızca onu okuyan sayfalar derlenir)
+- [ ] 16.2 Koleksiyon şemaları: `site.toml`'da koleksiyon başına frontmatter tür/zorunluluk/izinli değer kısıtları; ihlal dosya ve satırla hata; şemadan TypeScript tür tanımı üretilir
+- [ ] 16.3 Veriden sayfa üretimi: `[pages.from_data]` (veri dosyası + şablon `.typ` + slug alanı); slug, dil ve sayfalama mevcut kurallarla; çakışma denetiminde
+- [ ] 16.4 Gelişmiş sorgular: `pages()` filtre + sıralama + sınır; ilgili yazılar (ortak taksonomi terimine göre); seriler (`series` frontmatter, önceki/sonraki bağlantıları)
+- [ ] 16.5 Dil başına menüler: `site.toml` `[menus.<dil>]` (6.1'deki açık not: `en` sayfaları da `tr` menüsünü gösteriyor)
+- [ ] 16.6 Belgeler, showcase örnekleri; "önbellekli = temiz derleme" testine veri dosyası, şema ve menü değişiklikleri eklenir
+
+**Çıkış kriteri:** Veri dosyalarından sayfa üretiliyor, koleksiyonlar şemayla denetleniyor, dil başına menüler çalışıyor; artımlı derleme temiz derlemeyle aynı.
+
+## Faz 17 — Kararlılık ve 1.0
+
+Faz 8 ve 11'in denetimleri yeni parçalara uygulanır; public yüzey dondurulur; uyumluluk sözü ve yönetişim yazılır. "Framework" iddiasını asıl taşıyan faz.
+
+- [ ] 17.1 Çökme yalıtımı (`typeset_html::guard`) ve `proptest`: kancalar, tema kurulumu ve kilit dosyası, `[theme.options]`, island props, veri dosyaları ve koleksiyon şemaları
+- [ ] 17.2 "`typeset dev` = temiz derleme" ve art arda hızlı kaydetme testlerine kancalar, tema, island ve veri dosyaları eklenir
+- [ ] 17.3 Public yüzey dondurulur (13.1 envanteri 1.0 yüzeyi olur); yüzey değişikliğini yakalayan anlık görüntü testi (`@typeset/web` işlevleri, `site.toml` şeması, CLI `--help` çıktısı)
+- [ ] 17.4 Uyumluluk politikası (`docs/compatibility.md`): 1.0+ SemVer; minor/patch'te kırıcı değişiklik yok; kırıcı = major + geçiş rehberi + en az bir major süre uyarılı eski yol; Typst sürüm yükseltmesi minor (çıktı değişirse belirtilir)
+- [ ] 17.5 Yönetişim: `CONTRIBUTING.md`, issue/PR şablonları, `SECURITY.md`; lisans (MIT/Apache-2.0) README ve ARCHITECTURE'da tutarlı
+- [ ] 17.6 Belge tutarlılığı: ARCHITECTURE "Taslak (onay bekliyor)" → onaylı; KR-11 yeni haliyle; depo durumu çelişkisi; `content.md`'deki `#set text` ve sayfa dili notları; tüm `tfw` → Typeset
+- [ ] 17.7 Hız: FOG-2 (1.000 sayfada kaydet→yenile < 300 ms) kancalar, tema ve island'larla korunuyor; V-1 varsayımı 5.000 sayfada ölçülür, sonuç belgeye
+- [ ] 17.8 `main2` → `main` birleştirilir; sürüm 1.0.0, GitHub Release, imaj `:1` ve `:latest`
+
+**Çıkış kriteri:** Public yüzey dondurulmuş, uyumluluk politikası yazılı, belgeler tutarlı, 1.0.0 yayında.
+
+## Faz 18 — (İsteğe bağlı) İngilizce belgeler ve belge sitesi
+
+Yalnızca Typeset dış kullanıcılara açılacaksa; ihtiyaç doğunca başlanır.
+
+- [ ] 18.1 İngilizce belgeler (`docs/en/`): getting-started, content, configuration, templates, scripts, themes, extending, deploy, commands
+- [ ] 18.2 Typeset ile üretilmiş belge sitesi (dogfood), 14.6'daki belge temasıyla; 10.6 ile birleştirilebilir
+- [ ] 18.3 Typst Universe'te ayrı bir yardımcı paket gerekip gerekmediğine karar (gömülü `@typeset/web` yeterliyse yayınlanmaz)
+
+**Çıkış kriteri:** (Açılırsa) İngilizce belgeler ve canlı belge sitesi yayında.
