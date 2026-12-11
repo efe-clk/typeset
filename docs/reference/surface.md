@@ -203,7 +203,7 @@ Ayrıntı: [İçerik yazmak](../content.md#frontmatter-alanları). Listede olmay
 
 ## Şablonlar
 
-Ayrıntı: [Şablonlar ve temalar](../templates.md).
+Ayrıntı: [Şablonlar ve temalar](../templates.md), genişletme kuralları: [Şablonları genişletmek](../templates.md#şablonları-genişletmek).
 
 ### Değişkenler
 
@@ -221,7 +221,7 @@ Ayrıntı: [Şablonlar ve temalar](../templates.md).
 | `paginator` | Sayfalanmış listede | kararlı |
 | `taxonomy`, `term` | Taksonomi ve terim sayfalarında | kararlı |
 | `search` | Arama dosyalarının adresi; arama kapalıysa boş | kararlı |
-| `__` ile başlayan değişkenler | Gömülü parçaların iç verisi | iç |
+| `__` ile başlayan değişkenler | Gömülü parçaların iç verisi; şablonda kullanmak uyarı verir | iç |
 
 ### İşlevler ve filtreler
 
@@ -242,6 +242,10 @@ Ayrıntı: [Şablonlar ve temalar](../templates.md).
 | `typeset/head.html` | `<head>`'in SEO bölümü | kararlı (ad); içeriği iç |
 | `typeset/search.html` | Arama kutusu | kararlı (ad); içeriği iç |
 | `tfw/head.html`, `tfw/search.html` | Eski adlar, 0.6'ya kadar | kararlı (0.6'ya kadar) |
+| `@theme/<ad>` | Temanın kendi şablonu (sitedeki aynı adlı şablon onu genişletebilir) | kararlı |
+| `@typeset/<ad>` | Gömülü şablon ya da parça (`@typeset/typeset/head.html`) | kararlı |
+| `base.html`'in blokları: `head`, `main` | Gömülü şablonları genişletmek | kararlı |
+| `@` ile başlayan şablon adları | `typeset`'e ayrılmış | kararlı |
 
 ### Arayüz sözcükleri
 

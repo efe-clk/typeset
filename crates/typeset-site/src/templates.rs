@@ -8,6 +8,16 @@
 //! themes with their own `base.html` to include). So a site works without any template, and a site can replace
 //! any single template of its theme.
 //!
+//! Every template is also reachable by a name that skips the layers above
+//! it: `@theme/page.html` is the theme's, `@typeset/page.html` the built-in
+//! one. So a site can extend a template of its theme instead of copying it
+//! (`{% extends "@theme/page.html" %}`), and keep a built-in part while
+//! replacing it (`{% include "@typeset/typeset/head.html" %}`). Names
+//! starting with `@` are typeset's: a template folder cannot use them.
+//!
+//! Values whose names start with `__` are typeset's own, for its built-in
+//! parts; a site's or theme's template that uses one gets a warning.
+//!
 //! `t("key")` gives a word of the interface in the page's language
 //! ([`crate::i18n`]).
 //!
@@ -49,6 +59,11 @@ pub(crate) const PRELOAD_VAR: &str = "__tfw_preload";
 /// `sha384-…` (`[scripts] integrity`).
 pub(crate) const INTEGRITY_VAR: &str = "__tfw_integrity";
 
+/// The name prefix of the theme's templates.
+pub const THEME_PREFIX: &str = "@theme/";
+/// The name prefix of the built-in templates.
+pub const BUILT_IN_PREFIX: &str = "@typeset/";
+
 /// Templates built into typeset.
 const BUILT_IN: &[(&str, &str)] = &[
     ("base.html", include_str!("templates/base.html")),
@@ -79,6 +94,8 @@ pub struct Templates {
     /// A hash of every template's source and every word: the same for the
     /// same templates.
     fingerprint: blake3::Hash,
+    /// Problems that do not stop the build: internal values used.
+    warnings: Vec<String>,
 }
 
 impl Templates {
@@ -93,6 +110,15 @@ impl Templates {
                 )
             })
             .collect();
+        // The built-in templates under their own names; not the old aliases.
+        for (name, source) in BUILT_IN {
+            if !name.starts_with("tfw/") {
+                sources.insert(
+                    format!("{BUILT_IN_PREFIX}{name}"),
+                    ((*source).to_owned(), "built into typeset".to_owned()),
+                );
+            }
+        }
         let mut errors = Vec::new();
         let i18n = Arc::new(I18n::load(root, config).unwrap_or_else(|i18n_errors| {
             errors.extend(i18n_errors);
@@ -100,6 +126,7 @@ impl Templates {
         }));
 
         let mut layers = Vec::new();
+        let mut theme_layer = None;
         if let Some(theme) = &config.theme {
             let dir = Path::new(THEMES_DIR).join(theme);
             if !root.join(&dir).is_dir() {
@@ -108,12 +135,38 @@ impl Templates {
                     slash_path(&dir)
                 )]);
             }
+            theme_layer = Some(dir.join(TEMPLATES_DIR));
             layers.push(dir.join(TEMPLATES_DIR));
         }
         layers.push(PathBuf::from(TEMPLATES_DIR));
+        let mut warnings = Vec::new();
         for layer in layers {
-            if root.join(&layer).is_dir() {
-                read_dir(root, &layer, &layer, &mut sources, &mut errors);
+            if !root.join(&layer).is_dir() {
+                continue;
+            }
+            let mut own = BTreeMap::new();
+            read_dir(root, &layer, &layer, &mut own, &mut errors);
+            for (name, (source, origin)) in own {
+                if name.starts_with('@') {
+                    errors.push(format!(
+                        "{origin}: names starting with `@` are typeset's (`{THEME_PREFIX}…`, \
+                         `{BUILT_IN_PREFIX}…`); rename the file or folder"
+                    ));
+                    continue;
+                }
+                for internal in internal_names(&source) {
+                    warnings.push(format!(
+                        "{origin}: `{internal}` is internal to typeset and may change in any \
+                         release; use the documented values and functions (docs/reference/surface.md)"
+                    ));
+                }
+                if Some(&layer) == theme_layer.as_ref() {
+                    sources.insert(
+                        format!("{THEME_PREFIX}{name}"),
+                        (source.clone(), origin.clone()),
+                    );
+                }
+                sources.insert(name, (source, origin));
             }
         }
 
@@ -164,10 +217,16 @@ impl Templates {
                 i18n,
                 origins,
                 fingerprint,
+                warnings,
             })
         } else {
             Err(errors)
         }
+    }
+
+    /// Problems that do not stop the build, one message each.
+    pub fn warnings(&self) -> &[String] {
+        &self.warnings
     }
 
     /// A hash of the templates and the words, for [`crate::reuse`].
@@ -286,6 +345,35 @@ fn escape_attribute(text: &str) -> String {
         .replace('"', "&quot;")
         .replace('<', "&lt;")
         .replace('>', "&gt;")
+}
+
+/// The internal names (`__…`) used in the tags of a template.
+fn internal_names(source: &str) -> std::collections::BTreeSet<String> {
+    let mut names = std::collections::BTreeSet::new();
+    let mut rest = source;
+    while let Some(start) = rest.find(['{']) {
+        rest = &rest[start + 1..];
+        let close = match rest.chars().next() {
+            Some('{') => "}}",
+            Some('%') => "%}",
+            _ => continue,
+        };
+        let end = rest.find(close).unwrap_or(rest.len());
+        let tag = &rest[1..end];
+        let bytes = tag.as_bytes();
+        let mut i = 0;
+        while let Some(found) = tag[i..].find("__") {
+            let at = i + found;
+            let word = |b: u8| b.is_ascii_alphanumeric() || b == b'_';
+            let len = tag[at..].bytes().take_while(|&b| word(b)).count();
+            if (at == 0 || !word(bytes[at - 1])) && len > 2 {
+                names.insert(tag[at..at + len].to_owned());
+            }
+            i = at + len.max(2);
+        }
+        rest = &rest[end..];
+    }
+    names
 }
 
 /// Reads the templates under `dir` (relative to `root`) into `sources`,

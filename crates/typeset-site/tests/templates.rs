@@ -250,3 +250,77 @@ fn missing_theme_is_an_error() {
         ["the theme `nope` does not exist; expected the folder `themes/nope`"]
     );
 }
+
+#[test]
+fn a_site_extends_its_themes_template_and_keeps_built_in_parts() {
+    let dir = site(
+        "theme = \"plain\"",
+        &[
+            ("content/index.typ", "Hello."),
+            (
+                "themes/plain/templates/page.html",
+                "{% extends \"base.html\" %}{% block main %}<article>{% block body %}{{ page.content }}{% endblock %}</article>{% endblock %}",
+            ),
+            (
+                "templates/page.html",
+                "{% extends \"@theme/page.html\" %}{% block body %}<p>Before</p>{{ super() }}{% endblock %}",
+            ),
+            (
+                "templates/typeset/head.html",
+                "{% include \"@typeset/typeset/head.html\" %}<meta name=\"mine\" content=\"1\">",
+            ),
+        ],
+    );
+    let html = only_page(dir.path());
+    assert!(
+        html.contains("<article><p>Before</p><p>Hello.</p>\n</article>")
+            || html.contains("<article><p>Before</p><p>Hello.</p></article>"),
+        "{html}"
+    );
+    assert!(
+        html.contains("<meta name=\"mine\" content=\"1\">"),
+        "{html}"
+    );
+    // The built-in part is still there.
+    assert!(html.contains("<link rel=\"canonical\""), "{html}");
+}
+
+#[test]
+fn template_names_starting_with_at_are_reserved() {
+    let dir = site("", &[("templates/@theme/page.html", "x")]);
+    let Err(err) = Site::load(dir.path(), &options()) else {
+        panic!("loaded");
+    };
+    assert!(
+        err.to_string()
+            .contains("names starting with `@` are typeset's"),
+        "{err}"
+    );
+}
+
+#[test]
+fn using_internal_values_is_a_warning() {
+    let dir = site(
+        "",
+        &[
+            ("content/index.typ", "Hello."),
+            (
+                "templates/page.html",
+                "{% extends \"base.html\" %}{% block main %}{{ __tfw_preload | length }}<code>__init__</code>{% endblock %}",
+            ),
+        ],
+    );
+    let build = Site::load(dir.path(), &options()).unwrap().build();
+    let warnings: Vec<&str> = build
+        .warnings
+        .iter()
+        .map(|w| w.message.as_str())
+        .filter(|m| m.contains("internal to typeset"))
+        .collect();
+    assert_eq!(
+        warnings,
+        [
+            "templates/page.html: `__tfw_preload` is internal to typeset and may change in any release; use the documented values and functions (docs/reference/surface.md)"
+        ]
+    );
+}

@@ -44,6 +44,58 @@ Böylece temanın tek bir dosyasını değiştirmek için aynı adla `templates/
 | `og.typ` | Paylaşım görselleri (Typst; [aşağıda](#paylaşım-görselleri-ogtyp)) |
 | `base.html` | Diğerlerinin genişlettiği iskelet |
 
+## Şablonları genişletmek
+
+Bir temayı ya da gömülü şablonları değiştirmenin kararlı yolları şunlardır; hepsi [açık yüzeyin](reference/surface.md#şablonlar) parçasıdır.
+
+**Bir şablonu bütünüyle ezmek.** `templates/`'e aynı adla bir dosya koyun (yukarıdaki sıra). Temanın ya da `typeset`'in o şablonu artık hiç kullanılmaz.
+
+**Temanın şablonunu genişletmek.** Kopyalamak yerine temanınkini `@theme/` adıyla genişletin ve yalnızca değiştirmek istediğiniz bloğu yazın. `{{ super() }}` temanın bloğunu yerinde bırakır:
+
+```jinja
+{# templates/page.html #}
+{% extends "@theme/page.html" %}
+{% block main %}
+<p class="duyuru">Yeni sürüm çıktı!</p>
+{{ super() }}
+{% endblock %}
+```
+
+Böylece tema güncellendiğinde sitenin şablonu da güncellemeyi alır. `@theme/<ad>` yalnızca temanın kendi şablonudur; `@typeset/<ad>` de `typeset`'in gömülü şablonudur (`@typeset/page.html`).
+
+**Gömülü parçaları değiştirmek.** `typeset/head.html` (SEO etiketleri) ve `typeset/search.html` (arama kutusu) da aynı adla ezilebilir. Gömülüyü atmadan yanına bir şey eklemek için onu `@typeset/` adıyla içeri alın:
+
+```jinja
+{# templates/typeset/head.html #}
+{% include "@typeset/typeset/head.html" %}
+<meta name="theme-color" content="#1a1a2e">
+```
+
+Gömülü parçaların içeriği iç sayılır ve sürümler arasında değişir (yeni SEO etiketleri gibi). Onları kopyalayıp düzenlemek yerine böyle sarın: yenilikler sitenize kendiliğinden gelir.
+
+**Bloklar.** Gömülü `base.html`'in blokları kararlıdır:
+
+| Blok | Nerede |
+|---|---|
+| `head` | `<head>`'in sonunda, `typeset/head.html`'den sonra |
+| `main` | `<main>`'in içinde; gömülü `page.html`, `collection.html`, `taxonomy.html`, `term.html` ve `404.html` bunu doldurur |
+
+**Makrolar ve parçalar.** Tekrarlanan HTML'i bir makro dosyasına koyun ve `import` ile alın. Makro ve parça dosyaları da öteki şablonlar gibi aranır: tema bunları yazar, site aynı adla ezer.
+
+```jinja
+{# themes/benim/templates/macros.html #}
+{% macro card(p) %}<a class="kart" href="{{ p.url }}">{{ p.title }}</a>{% endmacro %}
+
+{# themes/benim/templates/collection.html #}
+{% extends "base.html" %}
+{% import "macros.html" as m %}
+{% block main %}{% for p in collection.pages %}{{ m.card(p) }}{% endfor %}{% endblock %}
+```
+
+Bir sitenin yalnızca bir makrosunu değiştirmek için `templates/macros.html`'e bütün dosyayı yazması gerekir. Küçük parçalar için `{% include "partials/footer.html" %}` gibi ayrı dosyalar daha esnektir.
+
+**İç değerler.** Adı `__` ile başlayan değerler (`__typeset_assets` gibi) `typeset`'in gömülü parçalarına verdiği iç verilerdir ve haber verilmeden değişebilir. Sitenin ya da temanın bir şablonu bunlardan birini kullanırsa derleme uyarı verir; yerine `asset()`, `script()` ve belgelenmiş değişkenleri kullanın. `@` ile başlayan klasör ve dosya adları `typeset`'e ayrılmıştır; şablon klasöründe kullanılamaz.
+
 ## Şablon dili
 
 Şablonlar [Jinja](https://jinja.palletsprojects.com/en/stable/templates/) dilindedir (Rust'taki karşılığı minijinja).

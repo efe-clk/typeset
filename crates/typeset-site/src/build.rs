@@ -95,6 +95,12 @@ impl Site {
         errors.extend(rendering.errors.iter().cloned());
         let mut warnings = compilation.warnings.clone();
         warnings.extend(self.pre_build.warnings.iter().cloned());
+        warnings.extend(
+            self.templates
+                .warnings()
+                .iter()
+                .map(|message| Diagnostic::warning(message.clone())),
+        );
         let mut external = BTreeMap::new();
         let output = match Output::plan(self, &compilation, &rendering) {
             Ok(mut output) => {

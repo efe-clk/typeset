@@ -100,7 +100,7 @@ pub struct Site {
     pub config: Config,
     pub content: Content,
     pub(crate) env: Environment,
-    templates: Templates,
+    pub(crate) templates: Templates,
     collection_defs: Vec<CollectionDef>,
     jobs: Option<usize>,
     pub(crate) use_cache: bool,
