@@ -2,6 +2,12 @@
 
 Typeset'in (0.4'e kadar adı `tfw`) her sürümünde neyin değiştiği. Sürümler [SemVer](https://semver.org/lang/tr/) ile numaralanır; 1.0'a kadar küçük sürümler (0.2, 0.3…) kırıcı olabilir, öyleyse geçiş notu buradadır.
 
+## 0.6.1 - 2026-12-11
+
+### Düzeltilen
+
+- 0.6.0'ın Docker imajı yayımlanmamıştı (imajı denetleyen test, örnek sitenin derleme kancasıyla uyumsuzdu). Program aynı; `ghcr.io/efe-clk/typeset:0.6` artık 0.6.1 ile çıkıyor.
+
 ## 0.6.0 - 2026-12-11
 
 ### Kırıcı değişiklikler
