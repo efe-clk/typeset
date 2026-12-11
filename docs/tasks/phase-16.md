@@ -53,19 +53,19 @@ lang     = "tr"
 
 ### 16.5 Dil başına menüler
 
-- [ ] `site.toml` `[menus.<dil>]` (6.1'deki açık not: `en` sayfaları da `tr` menüsünü gösteriyor); dil menüsü yoksa varsayılana düşer. Mevcut menü yapılandırmasının `config.rs`'teki biçimini önce doğrula
+- [x] Zaten var (11.12.2026'da denetlendi): `[lang.<dil>] menu.<ad>` dilin menüsünü verir, yazılmayan menüler `[menu]`'den gelir (`config.rs` `Config::menus`, `docs/configuration.md`). Yeni iş yok
 - [ ] Gömülü ve `default` tema şablonları güncellenir
 
 ### 16.6 Belgeler ve testler
 
 - [ ] `docs/content.md`, `docs/configuration.md`, `docs/reference/surface.md` güncel
-- [ ] `cached_equals_clean.rs`'e yeni değişiklik türleri: veri dosyası değişir, şema değişir, veriden sayfa eklenir/silinir, menü değişir
+- [ ] `cached_equals_clean.rs`'e yeni değişiklik türleri: veri dosyası değişir, şema değişir, veriden sayfa eklenir/silinir
 - [ ] `tests/sites/blog`'a bir veri dosyası ve `from_data`; tekrarlanabilirlik testi geçer
 - [ ] Showcase'te örnek (ör. "Ekip" sayfaları `data/team.toml`'dan)
 
 ## Çıkış kriteri
 
-Veri dosyalarından sayfa üretiliyor; şemalar konumlu hata veriyor; dil başına menüler çalışıyor; artımlı derleme temiz derlemeyle aynı.
+Veri dosyalarından sayfa üretiliyor; şemalar konumlu hata veriyor; artımlı derleme temiz derlemeyle aynı.
 
 ## Kapsam dışı
 

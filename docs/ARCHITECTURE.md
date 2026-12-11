@@ -1,8 +1,8 @@
 # typst-for-web (tfw) — Blueprint
 
-- **Durum:** Taslak (onay bekliyor)
-- **Sürüm:** 0.10
-- **Tarih:** 01.12.2026
+- **Durum:** Onaylandı (04.12.2026); uygulama sürüyor
+- **Sürüm:** 0.74
+- **Tarih:** 11.12.2026
 - **Kapsam:** `tfw` aracının tamamı: Typst entegrasyonu, HTML üretimi, site motoru, varlık (asset) hattı, geliştirme sunucusu, dağıtım ve uzun vadeli bakım.
 
 ## 1. Özet
@@ -34,7 +34,7 @@
 - Sunucu taraflı dinamik özellikler: yorum, form işleme, kullanıcı hesabı. Gerekirse üçüncü parti servisler şablona gömülür.
 - Typst'in sayfa düzenini (kenar boşlukları, sütunlar, sayfa numaraları) HTML'de birebir taklit etmek. Görünüm CSS'ten gelir (KR-5).
 - İstemci tarafı JavaScript framework'ü (React vb.). Çıktı JavaScript'siz çalışır; JS yalnızca isteğe bağlı özellikler (arama, dev modu) içindir.
-- **Eklenti sistemi.** `tfw` tek parça, kapsamlı bir programdır; tüm özellikler içinde hazır gelir ve `site.toml` ile açılıp kapatılır. Dışarıdan kod yükleme (Rust/WASM/script eklentisi) yoktur (KR-11). Typst dilinin kendi `plugin()` özelliği Typst'in parçası olduğu için çalışmaya devam eder.
+- **Eklenti sistemi.** `tfw` tek parça, kapsamlı bir programdır; tüm özellikler içinde hazır gelir ve `site.toml` ile açılıp kapatılır. Dışarıdan kod yükleme (Rust/WASM/script eklentisi) yoktur (KR-11); derleme hattına dış adım yalnızca ayrı süreç olarak çalışan kancalarla eklenir (KR-11 güncellemesi, Faz 13). Typst dilinin kendi `plugin()` özelliği Typst'in parçası olduğu için çalışmaya devam eder.
 
 ## 4. Gereksinimler
 
@@ -110,7 +110,7 @@
 - [V-4] Derleme ortamında paket indirmek için internet vardır; Docker derlemesi `tfw vendor` ile çevrimdışı da yapılabilir.
 - [V-5] Çok dillilik baştan URL tasarımına dahil edilir (KS-8), uygulaması Faz 6'da. → Erken gerekirse Faz 6'dan öne alınır; mimari değişmez.
 - [V-6] Bağımlılıkların lisansları (Typst: Apache-2.0) izin verici türdendir; `cargo-deny` denetler. Dağıtılan her arşivde ve imajda lisans bildirimleri vardır: `licenses/THIRD-PARTY.md` (`cargo-about` ile Cargo.lock'tan; CI güncel olduğunu denetler) ve `licenses/FONTS.md` (gömülü fontlar, `typst-assets`'in NOTICE'i).
-- [V-7] Kod GitHub'da (`efe-clk/typst-for-web`, herkese açık) barındırılır; CI GitHub Actions'tır (public depoda dakika sınırı yok, KS-6). Siteler `tfw`'yi `ghcr.io/efe-clk/tfw` imajından alır; Coolify'da ek erişim ayarı gerekmez.
+- [V-7] Kod GitHub'da (`efe-clk/typeset`, herkese açık; eski adı `typst-for-web`) barındırılır; CI GitHub Actions'tır (public depoda dakika sınırı yok, KS-6). Siteler `tfw`'yi `ghcr.io/efe-clk/tfw` imajından alır; Coolify'da ek erişim ayarı gerekmez.
 
 ## 6. Mimariye genel bakış
 
@@ -1121,6 +1121,7 @@ count = "{n} yazı"                                      # {{ t("count", n=3) }}
 
 - **Karar ve gerekçe:** B. Her özellik aynı testlerden geçer, aynı sürümle gelir; eklenti API'si gibi ayrıca korunması gereken bir sözleşme yoktur. Bu, kararlılığı (FOG-9) doğrudan artırır.
 - **Sonuçlar:** Yeni ihtiyaç = `tfw`'ye yeni özellik + yeni sürüm. Siteye özel küçük ihtiyaçlar şablonlar, tema CSS'i ve `@tfw/web` ile karşılanır.
+- **Güncelleme (sahibinin kararı, 09.12.2026):** Karar iptal edilmez, genişletilir. Dışarıdan Rust/WASM kod yükleyen in-process eklenti sistemi yine yoktur. Genişletme iki yoldan olur: (1) dondurulmuş, belgelenmiş public yüzey (`@typeset/web`, şablon API'si, `site.toml` şeması, frontmatter, dizin düzeni, çıkış kodları); (2) `site.toml`'daki `[hooks]` ile dış komut olarak çalışan derleme kancaları (TypeScript kancaları dahil). Ayrıntı Faz 13'te (`PLAN.md`) yazılır.
 
 ### KR-12: Görsel varyantları — AVIF + orijinal biçim, WebP yok
 
@@ -1286,6 +1287,16 @@ Her faz kendi içinde küçük adımlara bölünür (ayrıntı: `PLAN.md`). Her 
 10. **Faz 10 — Gerçek site ve hız:** Gerçek bir site ayrı depoda; yalnızca değişen sayfaların derlenmesi, yalnızca CSS'in yenilenmesi, arama dizininin her derlemede baştan kurulmaması.
 11. **Faz 11 — Kararlılık (yeniden):** Faz 8'in denetimleri Faz 9 ve 10'un parçalarına: çökme yalıtımı (CSS, görseller, TypeScript, npm, arama, şablonlar), yeni girdiler için rastgele testler, "`tfw dev` = temiz derleme", art arda hızlı kaydetmeler.
 
+**Typeset: framework'e geçiş (Faz 12–18).** Sahibinin kararı (09.12.2026): araç **Typeset** adıyla, Typst ile web sitesi üreten kapsamlı bir framework olur. Sabit sınırlar: yalnızca Linux; içerik ve şablon dili Typst, betik dili TypeScript; SSR, API route, veritabanı ve in-process eklenti yok. Adımlar ve çıkış kriterleri `PLAN.md`'de, görev tanımları `docs/tasks/`'ta.
+
+12. **Faz 12 — Ad ve CLI:** crate'ler, ikili, `@typeset/web`, Docker imajı yeni adla; gruplu komut yapısı, `preview` ve `info`; eski adlar bir sürüm alias. Sürüm 0.5.0.
+13. **Faz 13 — Genişletme noktaları:** public yüzey envanteri, `[hooks]` dış-komut derleme kancaları (TypeScript kancaları dahil), şablon genişletme kuralları.
+14. **Faz 14 — Tema ekosistemi:** `theme.toml`, tema ayarları, `typeset add/upgrade theme`, `typeset.lock`, ikinci tema.
+15. **Faz 15 — Bileşen modeli:** `island()` yer tutucuları, küçük runtime, yükleme stratejileri, props tür denetimi (SSR/hydration yok).
+16. **Faz 16 — İçerik katmanı:** `data/` dosyaları, koleksiyon şemaları, veriden sayfa üretimi, gelişmiş sorgular.
+17. **Faz 17 — Kararlılık ve 1.0:** yeni parçalara çökme yalıtımı ve rastgele testler, public yüzeyin dondurulması, uyumluluk politikası, 1.0.0.
+18. **Faz 18 — (İsteğe bağlı) İngilizce belgeler ve belge sitesi.**
+
 ## Revizyon geçmişi
 
 | Sürüm | Tarih | Değişiklik |
@@ -1363,3 +1374,4 @@ Her faz kendi içinde küçük adımlara bölünür (ayrıntı: `PLAN.md`). Her 
 | 0.71 | 07.12.2026 | 11.2: varlıklar için rastgele girdi testleri (§Test); birleştiricinin hataları artık Rust yapısı olarak değil, metin olarak gösteriliyor; CSS birleştirme hata verirse tek iş parçacığında yeniden çalışır, böylece eksik `@import`'lardan hep kaynaktaki ilki bildirilir |
 | 0.72 | 07.12.2026 | 11.3: "`tfw dev` = temiz derleme" testi (§Test) |
 | 0.73 | 07.12.2026 | 11.4: art arda kaydetme testleri (§Test); Faz 11 bitti |
+| 0.74 | 11.12.2026 | Belge tutarlılığı: durum onaylı, depo adı `efe-clk/typeset`, KR-11'e 09.12.2026 güncellemesi (kancalar, in-process eklenti yok), §16'ya Faz 12–18 |

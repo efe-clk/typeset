@@ -1,6 +1,6 @@
 # Faz 12.2: Typeset ad çakışma denetimi
 
-Tarih: 09.12.2026. Dal: `main2`.
+Tarih: 09.12.2026.
 
 ## Sonuçlar
 

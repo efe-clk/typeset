@@ -1,6 +1,6 @@
 # İçerik yazmak
 
-Her sayfa bir Typst dosyasıdır. Typst'te bildiğiniz her şey çalışır; `tfw` sonucu PDF yerine anlamlı HTML'e çevirir. Görünüş (yazı tipi, renk, boşluklar) Typst'ten değil temanın CSS'inden gelir; bu yüzden `#set text(size: ...)` gibi biçim ayarları web sayfasını değiştirmez; sayfanın [PDF sürümünde](templates.md#pdf-sürümleri-pdftyp) ise geçerlidir.
+Her sayfa bir Typst dosyasıdır. Typst'te bildiğiniz her şey çalışır; `tfw` sonucu PDF yerine anlamlı HTML'e çevirir. Sitenin genel görünüşü (yazı tipi, boşluklar, başlık boyutları) temanın CSS'inden gelir; Typst'in kendi varsayılanları ve sayfa düzeni ayarları (`#set page(...)`) web sayfasına taşınmaz, sayfanın [PDF sürümünde](templates.md#pdf-sürümleri-pdftyp) ise geçerlidir. Metne kendiniz verdiğiniz biçimler (kalınlık, renk, boyut, hizalama) ise web sayfasında da görünür; ayrıntısı [aşağıdaki tabloda](#typst-öğeleri-htmlde).
 
 ## Bir sayfanın yapısı
 
@@ -12,8 +12,6 @@ Her sayfa bir Typst dosyasıdır. Typst'te bildiğiniz her şey çalışır; `tf
   tags: ("duyuru", "typst"),
 ))<frontmatter>
 
-#set text(lang: "tr")
-
 Sayfanın metni buradan başlar.
 
 = Bir bölüm
@@ -22,7 +20,7 @@ Bölüm başlıkları `=` ile yazılır.
 ```
 
 - **Frontmatter** (`#metadata((...))<frontmatter>`): sayfanın başlığı, tarihi ve diğer bilgileri. Sayfada en fazla bir tane olur; hiç yazılmayabilir.
-- **`#set text(lang: "tr")`**: tırnak işaretleri ve tireleme Türkçe kurallarla yapılsın diye. Şimdilik her sayfaya yazılması gerekiyor; Faz 6'da sayfanın dili Typst'e kendiliğinden verilecek.
+- **Sayfanın dili** Typst'e kendiliğinden verilir (sitenin varsayılan dili ya da sayfanın kendi dili; bkz. [Çok dilli siteler](#çok-dilli-siteler)); tırnak işaretleri ve tireleme o dilin kurallarına uyar. `#set text(lang: ...)` yazmanız gerekmez.
 - **Başlık düzeyleri:** Sayfanın başlığı (`title`) şablonda en üstte gösterilir. Typst'te `=` ile yazdığınız başlıklar onun altındaki bölümlerdir.
 
 ## Sayfalar ve adresler

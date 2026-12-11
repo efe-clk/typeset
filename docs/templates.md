@@ -15,7 +15,7 @@ Kullanmak için klasörü sitenize kopyalayın ve `site.toml`'a yazın:
 
 ```sh
 mkdir -p themes
-cp -r <typst-for-web>/examples/showcase/themes/default themes/
+cp -r <typeset>/examples/showcase/themes/default themes/
 ```
 
 ```toml

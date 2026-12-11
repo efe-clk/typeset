@@ -32,10 +32,10 @@ Her özelliği bir arada gösteren örnek site: [`examples/showcase/`](examples/
 Linux (x86_64, ARM64):
 
 ```sh
-curl --proto '=https' --tlsv1.2 -LsSf https://github.com/efe-clk/typst-for-web/releases/latest/download/tfw-cli-installer.sh | sh
+curl --proto '=https' --tlsv1.2 -LsSf https://github.com/efe-clk/typeset/releases/latest/download/tfw-cli-installer.sh | sh
 ```
 
-`tfw` `~/.tfw/bin` klasörüne kurulur ve yola eklenir; yeni bir terminalde `tfw --version` ile denetleyin. Programlar tek tek de indirilebilir: [Sürümler](https://github.com/efe-clk/typst-for-web/releases). Docker için hazır imaj `ghcr.io/efe-clk/tfw` ([Yayına almak](docs/deploy.md)). Kaynaktan kurmak: [Başlarken](docs/getting-started.md#kaynaktan-kurmak).
+`tfw` `~/.tfw/bin` klasörüne kurulur ve yola eklenir; yeni bir terminalde `tfw --version` ile denetleyin. Programlar tek tek de indirilebilir: [Sürümler](https://github.com/efe-clk/typeset/releases). Docker için hazır imaj `ghcr.io/efe-clk/tfw` ([Yayına almak](docs/deploy.md)). Kaynaktan kurmak: [Başlarken](docs/getting-started.md#kaynaktan-kurmak).
 
 ## Kullanım kılavuzu
 
@@ -47,6 +47,7 @@ Türkçe kılavuz [`docs/`](docs/README.md) klasöründedir:
 | Sayfalar, frontmatter, koleksiyonlar, etiketler, görseller, diller | [İçerik yazmak](docs/content.md) |
 | `site.toml`'un bütün ayarları, profiller | [Yapılandırma](docs/configuration.md) |
 | Şablonlar, temalar, CSS ve varlıklar | [Şablonlar ve temalar](docs/templates.md) |
+| TypeScript betikleri, npm paketleri | [TypeScript betikleri](docs/scripts.md) |
 | Docker, Caddy, Coolify, çevrimdışı derleme | [Yayına almak](docs/deploy.md) |
 | Bütün komutlar ve seçenekleri | [Komutlar](docs/commands.md) |
 
@@ -54,7 +55,7 @@ Türkçe kılavuz [`docs/`](docs/README.md) klasöründedir:
 
 - Yol haritası ve ilerleme: [PLAN.md](PLAN.md)
 - Mimari ve kararlar: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md)
-- Durum: planın altı fazı tamamlandı; değişiklikler [CHANGELOG.md](CHANGELOG.md)'de.
+- Durum: Faz 0–11 tamamlandı (son sürüm 0.4.0). Araç **Typeset** adıyla bir framework'e dönüşüyor (Faz 12–18); değişiklikler [CHANGELOG.md](CHANGELOG.md)'de.
 
 ## Lisans
 

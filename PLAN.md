@@ -83,7 +83,7 @@ Her adım bitince: `cargo build`, `cargo test`, `cargo clippy --all-targets -- -
 
 ## Faz 6 — Gelişmiş özellikler
 
-- [x] 6.1 Çok dillilik (hreflang, çeviriler, dil bazında feed; sayfa dilinin Typst'e `text(lang:)` olarak verilmesi, böylece tırnak ve tireleme dile uyar; dil bazında menüler — şu an `en` sayfaları da `tr` menüsünü gösteriyor)
+- [x] 6.1 Çok dillilik (hreflang, çeviriler, dil bazında feed; sayfa dilinin Typst'e `text(lang:)` olarak verilmesi, böylece tırnak ve tireleme dile uyar; dil bazında menüler `[lang.<dil>]` ile)
 - [x] 6.2 Site içi arama (Pagefind) — kesin özellik
 - [x] 6.3 Open Graph görsellerinin Typst şablonundan üretimi
 - [x] 6.4 Matematik için MathML (SVG yedekli)
@@ -158,7 +158,7 @@ Faz 8'in denetimleri, Faz 9 ve 10'da eklenen parçalara (TypeScript, npm, arama 
 
 # Typeset: framework'e geçiş (Faz 12–18)
 
-Karar (sahibi, 09.12.2026): tfw, **Typeset** adıyla, Rust ile yazılmış, Typst ile web sitesi üreten en gelişmiş ve en kapsamlı framework olacak. Depo `efe-clk/typeset` olarak yeniden adlandırıldı; kod ve belgeler henüz `tfw` adını kullanıyor (Faz 12'de değişir). Geliştirme `main2` dalında yürür; `main` Faz 17 sonunda birleştirilene kadar 0.4.x olarak kalır.
+Karar (sahibi, 09.12.2026): tfw, **Typeset** adıyla, Rust ile yazılmış, Typst ile web sitesi üreten en gelişmiş ve en kapsamlı framework olacak. Depo `efe-clk/typeset` olarak yeniden adlandırıldı; kod ve belgeler henüz `tfw` adını kullanıyor (Faz 12'de değişir). Geliştirme `main` dalında yürür (11.12.2026: `main2` ile ayrı dal düzeni bırakıldı).
 
 Sabit sınırlar: yalnızca Linux (x86_64 + ARM64); içerik ve şablon dili Typst, betik dili TypeScript. Kapsam dışı: macOS/Windows, SSR, API route, form arka ucu, kullanıcı hesabı, veritabanı, React/Vue/Svelte'ye özel entegrasyon, in-process eklenti çalışma zamanı, kendi paket yöneticisi. Bu kararlar yalnızca somut, belgelenmiş bir ihtiyaçla geri alınır.
 
@@ -174,9 +174,9 @@ Her adım bitince mevcut kural geçerlidir: `cargo build`, `cargo test`, `cargo 
 Framework olarak konumlandırmanın ilk adımı. Ad ve komut yapısı repo, ikili, Docker imajı, kurulum betiği, CI ve her belgeye dokunur; bu yüzden diğer yeni fazlardan **önce** yapılır. Eski adlar bir sürüm boyunca alias olarak kalır, mevcut siteler kırılmaz.
 
 - [x] 12.1 Ad kararı: **Typeset**. Depo `efe-clk/typeset`, ikili `typeset`, Typst paketi `@typeset/web`, imaj `ghcr.io/efe-clk/typeset`. "framework" sözcüğü README ve depo açıklamasında durur, adın içinde değil
-- [ ] 12.2 Ad çakışma denetimi: crates.io `typeset`, Typst Universe `typeset`, GitHub org `typeset`, `typeset.dev`; dolu olan varsa yalnızca o alan için alternatif ad alanı (ikili ve repo adı değişmez)
+- [x] 12.2 Ad çakışma denetimi: crates.io `typeset`, Typst Universe `typeset`, GitHub org `typeset`, `typeset.dev`; dolu olan varsa yalnızca o alan için alternatif ad alanı (ikili ve repo adı değişmez). Sonuç: [docs/decisions/12-name-check.md](docs/decisions/12-name-check.md); engel yok, yalnızca alan adı açık (Faz 18'e kadar gerekmez)
 - [ ] 12.3 Crate'ler yeniden adlandırılır: `tfw-html` → `typeset-html`, `tfw-typst` → `typeset-typst`, `tfw-site` → `typeset-site`, `tfw-assets` → `typeset-assets`, `tfw-server` → `typeset-server`, `tfw-cli` → `typeset-cli`; `TfwWorld` → `TypesetWorld`; `tfw_html::guard` → `typeset_html::guard`; `TEST_TFW_CRASH` → `TEST_TYPESET_CRASH`; bütün testler yeşil kalır
-- [ ] 12.4 CLI gruplu yapıya taşınır (çıkış kodları 0/1/2/3 ve `--format json` aynen):
+- [ ] 12.4 CLI gruplu yapıya taşınır (çıkış kodları 0/1/2 ve `--format json` aynen):
   - Yaşam döngüsü (düz): `create <klasör>`, `dev`, `build`, `preview`, `check`
   - İçerik: `new page <yol> [--collection]`, `new collection <yol>`
   - Paket ve tema: `add <npm> [-D]`, `add theme <...>`, `remove <...>`, `upgrade theme <...>`, `install`, `vendor`
@@ -238,10 +238,10 @@ TypeScript, TSX ve npm (Preact/React/Solid) Faz 9'da tam. Eksik olan, etkileşim
 - [ ] 16.2 Koleksiyon şemaları: `site.toml`'da koleksiyon başına frontmatter tür/zorunluluk/izinli değer kısıtları; ihlal dosya ve satırla hata; şemadan TypeScript tür tanımı üretilir
 - [ ] 16.3 Veriden sayfa üretimi: `[pages.from_data]` (veri dosyası + şablon `.typ` + slug alanı); slug, dil ve sayfalama mevcut kurallarla; çakışma denetiminde
 - [ ] 16.4 Gelişmiş sorgular: `pages()` filtre + sıralama + sınır; ilgili yazılar (ortak taksonomi terimine göre); seriler (`series` frontmatter, önceki/sonraki bağlantıları)
-- [ ] 16.5 Dil başına menüler: `site.toml` `[menus.<dil>]` (6.1'deki açık not: `en` sayfaları da `tr` menüsünü gösteriyor)
-- [ ] 16.6 Belgeler, showcase örnekleri; "önbellekli = temiz derleme" testine veri dosyası, şema ve menü değişiklikleri eklenir
+- [x] 16.5 Dil başına menüler: zaten var (`[lang.<dil>] menu.<ad>`, 6.1; `docs/configuration.md`). Yeni iş yok
+- [ ] 16.6 Belgeler, showcase örnekleri; "önbellekli = temiz derleme" testine veri dosyası ve şema değişiklikleri eklenir
 
-**Çıkış kriteri:** Veri dosyalarından sayfa üretiliyor, koleksiyonlar şemayla denetleniyor, dil başına menüler çalışıyor; artımlı derleme temiz derlemeyle aynı.
+**Çıkış kriteri:** Veri dosyalarından sayfa üretiliyor, koleksiyonlar şemayla denetleniyor; artımlı derleme temiz derlemeyle aynı.
 
 ## Faz 17 — Kararlılık ve 1.0
 
@@ -252,9 +252,9 @@ Faz 8 ve 11'in denetimleri yeni parçalara uygulanır; public yüzey dondurulur;
 - [ ] 17.3 Public yüzey dondurulur (13.1 envanteri 1.0 yüzeyi olur); yüzey değişikliğini yakalayan anlık görüntü testi (`@typeset/web` işlevleri, `site.toml` şeması, CLI `--help` çıktısı)
 - [ ] 17.4 Uyumluluk politikası (`docs/compatibility.md`): 1.0+ SemVer; minor/patch'te kırıcı değişiklik yok; kırıcı = major + geçiş rehberi + en az bir major süre uyarılı eski yol; Typst sürüm yükseltmesi minor (çıktı değişirse belirtilir)
 - [ ] 17.5 Yönetişim: `CONTRIBUTING.md`, issue/PR şablonları, `SECURITY.md`; lisans (MIT/Apache-2.0) README ve ARCHITECTURE'da tutarlı
-- [ ] 17.6 Belge tutarlılığı: ARCHITECTURE "Taslak (onay bekliyor)" → onaylı; KR-11 yeni haliyle; depo durumu çelişkisi; `content.md`'deki `#set text` ve sayfa dili notları; tüm `tfw` → Typeset
+- [ ] 17.6 Belge tutarlılığı: tüm `tfw` → Typeset; Faz 13–16'nın getirdikleri belgelerde (ARCHITECTURE durum başlığı, depo adı, KR-11 notu ve `content.md`'deki sayfa dili notu 11.12.2026'da düzeltildi)
 - [ ] 17.7 Hız: FOG-2 (1.000 sayfada kaydet→yenile < 300 ms) kancalar, tema ve island'larla korunuyor; V-1 varsayımı 5.000 sayfada ölçülür, sonuç belgeye
-- [ ] 17.8 `main2` → `main` birleştirilir; sürüm 1.0.0, GitHub Release, imaj `:1` ve `:latest`
+- [ ] 17.8 Sürüm 1.0.0, GitHub Release, imaj `:1` ve `:latest`
 
 **Çıkış kriteri:** Public yüzey dondurulmuş, uyumluluk politikası yazılı, belgeler tutarlı, 1.0.0 yayında.
 

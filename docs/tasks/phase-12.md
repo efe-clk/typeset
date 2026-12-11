@@ -1,12 +1,11 @@
 # Faz 12 — Ad ve CLI: tfw → Typeset (12.3–12.9)
 
-Ortak kurallar: [README.md](README.md). İş `main2` dalında.
+Ortak kurallar: [README.md](README.md). İş `main` dalında.
 
 ## Bağlam
 
 - Karar (sahibi, 09.12.2026): proje adı **Typeset**. Depo `efe-clk/typeset`, ikili `typeset`, Typst paketi `@typeset/web`, imaj `ghcr.io/efe-clk/typeset`.
-- 12.2 (ad çakışma denetimi) tamam: `docs/decisions/12-ad-denetimi.md`. crates.io'da `typeset` adı başka bir projede; workspace `publish = false` olduğu için engel değil, crate adları `typeset-*` önekli olur. `PLAN.md`'de 12.2 kutusu henüz işaretli değil: ilk commit'te işaretle.
-- `docs/decisions/12-ad-denetimi.md` dosya adı Türkçe (CLAUDE.md kuralına aykırı): `docs/decisions/12-name-check.md` olarak yeniden adlandır.
+- 12.2 (ad çakışma denetimi) tamam: [`docs/decisions/12-name-check.md`](../decisions/12-name-check.md). crates.io'da `typeset` adı başka bir projede; workspace `publish = false` olduğu için engel değil, crate adları `typeset-*` önekli olur.
 - 12.7'nin büyük kısmı zaten yapılmış (`ci.yml` ve `dist-workspace.toml` yalnızca Linux).
 
 ## Adımlar
@@ -37,7 +36,7 @@ Clap `#[command(name = "typeset")]`, ikili adı `typeset`.
 | Araçlar | `util render <dosya.typ>` | `render` |
 | | `util highlight-css` | `highlight-css` |
 
-- [ ] Çıkış kodları ve `--format json` aynen korunur. Not: `main.rs`'in başındaki yorum 0/1/2 diyor, `PLAN.md` 5.10 çıkış kodu 3'ten söz ediyor; koddaki gerçek durumu belgeyle eşitle
+- [ ] Çıkış kodları ve `--format json` aynen korunur. Kodda ve `docs/commands.md`'de 0/1/2 (denetlendi, 11.12.2026)
 - [ ] `add theme` ve `upgrade theme` Faz 14'te gelir; şimdi boş iskelet eklenmez
 
 ### 12.5 Yeni komutlar

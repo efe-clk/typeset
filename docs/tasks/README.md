@@ -15,7 +15,7 @@ Faz 18 (İngilizce belgeler, belge sitesi) isteğe bağlıdır; ihtiyaç doğunc
 
 ## Ortak kurallar
 
-- Bütün iş `main2` dalında yapılır. `main`'e dokunulmaz; birleştirme Faz 17 sonunda, sahibinin onayıyla.
+- Bütün iş `main` dalında yapılır (11.12.2026'dan beri; ayrı `main2` dalı bırakıldı).
 - `CLAUDE.md` geçerlidir: yeni faza başlamadan önce sahibine sorulur; kod ve commit mesajları İngilizce, belgeler Türkçe, dosya ve klasör adları İngilizce.
 - Her alt adımdan sonra kalite kapıları temiz geçer, küçük bir commit atılır ve `PLAN.md`'deki ilgili kutu işaretlenir:
 
@@ -32,5 +32,5 @@ cargo fmt --check
 ## Claude Code'a nasıl verilir
 
 ```text
-main2 dalına geç. docs/tasks/phase-12.md dosyasını oku ve 12.3'ten başlayarak adımları sırayla uygula. Her alt adımdan sonra kalite kapılarını çalıştır, commit at, PLAN.md kutusunu işaretle ve bana tek satırla ne bittiğini söyle.
+docs/tasks/phase-12.md dosyasını oku ve 12.3'ten başlayarak adımları sırayla uygula. Her alt adımdan sonra kalite kapılarını çalıştır, commit at, PLAN.md kutusunu işaretle ve bana tek satırla ne bittiğini söyle.
 ```

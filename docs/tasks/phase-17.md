@@ -1,6 +1,6 @@
 # Faz 17 — Kararlılık ve 1.0
 
-Ortak kurallar: [README.md](README.md). Önkoşul: Faz 16. **Etiket push'u ve `main2` → `main` birleştirmesi sahibinin onayı olmadan yapılmaz.**
+Ortak kurallar: [README.md](README.md). Önkoşul: Faz 16. **Etiket push'u sahibinin onayı olmadan yapılmaz.**
 
 ## Bağlam
 
@@ -39,8 +39,7 @@ Faz 8 ve 11'in yaklaşımı (çökme yalıtımı, `proptest`, "dev = temiz derle
 
 ### 17.6 Belge tutarlılığı
 
-- [ ] `docs/ARCHITECTURE.md`: durum "Taslak (onay bekliyor)" → onaylı; KR-11 yeni hali; depo durumu tek ifade; kalan `tfw` adları
-- [ ] `docs/content.md`: `#set text` girişindeki ifade ile tablonun çelişkisi; "sayfa dili Faz 6'da" notu (6.1 bitti)
+- [ ] `docs/ARCHITECTURE.md`: kalan `tfw` adları; KR-11'in Faz 13'te yazılan kanca bölümü (durum başlığı, depo adı, KR-11 notu ve `content.md`'deki çelişkiler 11.12.2026'da düzeltildi)
 - [ ] Bütün `docs/` bağlantı ve çapa denetimi (5.10'daki yöntemle)
 
 ### 17.7 Ölçek ve hız
@@ -52,7 +51,7 @@ Faz 8 ve 11'in yaklaşımı (çökme yalıtımı, `proptest`, "dev = temiz derle
 
 - [ ] `version = "1.0.0"`, CHANGELOG
 - [ ] Docker imajı etiketleri `:1`, `:1.0`, `:1.0.0`, `:latest` (`docker.yml`)
-- [ ] Sahibine sor: `main2` → `main` birleştirme (PR ile) ve `v1.0.0` etiketi
+- [ ] Sahibine sor: `v1.0.0` etiketi
 
 ## Ek denetim
 

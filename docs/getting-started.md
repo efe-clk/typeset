@@ -5,13 +5,13 @@
 Hazır programlar Linux (x86_64, ARM64) içindir. Kurmak için terminalde:
 
 ```sh
-curl --proto '=https' --tlsv1.2 -LsSf https://github.com/efe-clk/typst-for-web/releases/latest/download/tfw-cli-installer.sh | sh
+curl --proto '=https' --tlsv1.2 -LsSf https://github.com/efe-clk/typeset/releases/latest/download/tfw-cli-installer.sh | sh
 ```
 
 Betik makinenize uygun programı indirir, `~/.tfw/bin` klasörüne koyar ve bu klasörü yola ekler. Yeni bir terminal açıp `tfw --version` ile denetleyin.
 
 - **Güncellemek:** aynı komutu yeniden çalıştırın; en son sürüm kurulur.
-- **Elle kurmak:** [Sürümler](https://github.com/efe-clk/typst-for-web/releases) sayfasındaki arşivden `tfw` programını çıkarıp yoldaki bir klasöre koyun. Her arşivin yanında doğrulama için `.sha256` dosyası vardır.
+- **Elle kurmak:** [Sürümler](https://github.com/efe-clk/typeset/releases) sayfasındaki arşivden `tfw` programını çıkarıp yoldaki bir klasöre koyun. Her arşivin yanında doğrulama için `.sha256` dosyası vardır.
 - **Lisanslar:** Arşivlerdeki `THIRD-PARTY.md` ve `FONTS.md`, `tfw`'nin içindeki kütüphanelerin ve fontların lisanslarıdır.
 - **Neyin değiştiği:** [CHANGELOG.md](../CHANGELOG.md).
 
@@ -23,8 +23,8 @@ Henüz yayınlanmamış değişiklikleri denemek için:
 2. Depoyu indirip `tfw`'yi kurun:
 
    ```sh
-   git clone https://github.com/efe-clk/typst-for-web
-   cd typst-for-web
+   git clone https://github.com/efe-clk/typeset
+   cd typeset
    cargo install --path crates/tfw-cli --locked
    ```
 
