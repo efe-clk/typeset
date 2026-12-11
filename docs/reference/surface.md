@@ -202,7 +202,7 @@ Ayrıntı: [İçerik yazmak](../content.md#frontmatter-alanları). Listede olmay
 
 | Ad | Tür | Ne işe yarar | Durum |
 |---|---|---|---|
-| `site` | sözlük | `site.toml`'dan site bilgileri | kararlı |
+| `site` | sözlük | `site.toml`'dan site bilgileri; `site.theme` temanın adı, sürümü ve ayarları | kararlı |
 | `page` | işlev | Bu sayfanın bilgileri: `page()` | kararlı |
 | `pages` | işlev | Bütün sayfalar: `pages()` | kararlı |
 | `collection` | işlev | Koleksiyonun sıralı sayfaları | kararlı |
@@ -225,6 +225,7 @@ Ayrıntı: [Şablonlar ve temalar](../templates.md), genişletme kuralları: [Ş
 | Ad | Ne içerir | Durum |
 |---|---|---|
 | `site` | Site bilgileri, sayfanın dilinde | kararlı |
+| `theme` | Temanın adı, sürümü, ayarları (`options`) ve ayar stil dosyasının adresi (`css`) | kararlı |
 | `page` | Sayfanın bilgileri, HTML'i, içindekiler, SEO bilgileri | kararlı |
 | `pages` | Bütün sayfalar | kararlı |
 | `lang` | Sayfanın dili | kararlı |

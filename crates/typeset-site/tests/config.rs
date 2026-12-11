@@ -380,3 +380,15 @@ fn theme_as_a_table_with_options() {
     assert_eq!(config.theme.as_deref(), Some("docs"));
     assert_eq!(config.theme_options["accent"].as_str(), Some("#000"));
 }
+
+#[test]
+fn a_profile_changes_one_theme_setting() {
+    let text = format!(
+        "{MINIMAL}\n[theme]\nname = \"docs\"\n\n[theme.options]\naccent = \"#000\"\nside = \"left\"\n\n\
+         [env.development.theme.options]\naccent = \"#fff\"\n"
+    );
+    let config = Config::parse(&text, &options("development")).unwrap();
+    assert_eq!(config.theme.as_deref(), Some("docs"));
+    assert_eq!(config.theme_options["accent"].as_str(), Some("#fff"));
+    assert_eq!(config.theme_options["side"].as_str(), Some("left"));
+}

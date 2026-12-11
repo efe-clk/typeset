@@ -210,7 +210,7 @@ Satır içi denklemler metnin çizgisine oturur; blok denklemler ortalanır, num
 
 | Ad | Ne verir |
 |---|---|
-| `site` | `site.toml`'dan `title`, `author`, `base_url`, `default_lang`, `languages`, `menus`, `extra`, `taxonomies` |
+| `site` | `site.toml`'dan `title`, `author`, `base_url`, `default_lang`, `languages`, `menus`, `extra`, `taxonomies`; `theme` (temanın `name`, `version` ve ayarları `options`; tema yoksa `none`) |
 | `page()` | Bu sayfanın bilgileri |
 | `pages()` | Bütün sayfalar, adres sırasıyla |
 | `collection("yazilar")` | Bir koleksiyonun sıralı sayfaları, sayfanın dilinde |

@@ -62,6 +62,7 @@ Bir betik yalnızca bazı sayfalarda gerekiyorsa (bir grafik, bir harita) şablo
   ```
 
   Sayfada o adla veri yoksa `data()` hata fırlatır. Worker'larda sayfa olmadığı için kullanılamaz.
+- Aynı modül temanın ayarlarını da verir, temanın şemasından gelen türleriyle: `import { theme } from "typeset"`; `theme.options.sidebar`. Site tema kullanmıyorsa `theme` `null`'dır ([Temalar](themes.md#ayarları-kullanmak)).
 - Betik sayfanın bir öğesini doldurabilir; Typst'in `html` modülüyle ona bir `id` verin. Betik çalışmazsa içindeki kalır:
 
   ```typst

@@ -87,22 +87,22 @@ default = true
 
 Faz 16 (koleksiyon şemaları, veri dosyası şemaları) aynı motoru kullanır. Bu yüzden ayrı bir modül olarak, temaya özel olmadan yazılır.
 
-- [ ] `typeset-site/src/schema.rs` türleri:
+- [x] `typeset-site/src/schema.rs` türleri:
   - Basit türler: `string`, `int`, `float`, `bool`, `color`, `url`, `date`, `datetime`, `enum`
   - Dosya: `image` (dosya var mı denetlenir)
   - Liste ve nesne: `list<T>`, `object` (iç alanlarla)
-- [ ] Kısıtlar: `required`, `default`, `min`/`max`, `pattern` (regex), `values`, `deprecated = "mesaj"`, `renamed_from = "eski_ad"`.
-- [ ] Hata iletileri: alan yolu (`options.colors.accent`), beklenen ve verilen tür, dosya ve satır; yazım hatası için "bunu mu demek istediniz" önerisi.
-- [ ] `[theme.options]` şemaya göre denetlenir:
+- [x] Kısıtlar: `required`, `default`, `min`/`max`, `pattern` (regex), `values`, `deprecated = "mesaj"`, `renamed_from = "eski_ad"`.
+- [x] Hata iletileri: alan yolu (`options.colors.accent`), beklenen ve verilen tür, dosya ve satır; yazım hatası için "bunu mu demek istediniz" önerisi.
+- [x] `[theme.options]` şemaya göre denetlenir:
   - Eksik ayar varsayılanı alır.
   - Bilinmeyen ayar hata verir.
   - `renamed_from` ile eski ad uyarıyla kabul edilir.
-- [ ] Ayarların okunduğu yerler:
+- [x] Ayarların okunduğu yerler:
   - Şablonlarda `theme.options.<ad>`; ayrıca `theme.name` ve `theme.version`.
   - Typst'te `site.theme.options` (`@typeset/web`).
   - TypeScript'te `import { theme } from "typeset"`, türleriyle (`env.d.ts`'e eklenir).
-- [ ] `css = "--ad"` taşıyan ayarlar `:root { … }` olarak üretilen küçük bir CSS dosyasına yazılır (adı içerik özetiyle) ve `typeset/head.html` onu bağlar. Satır içi `<style>` kullanılmaz: CSP `style-src 'self'` buna izin vermiyor.
-- [ ] `[env.<profil>]` içinde `theme.options` da ezilebilir (bugünkü profil kuralıyla).
+- [x] `css = "--ad"` taşıyan ayarlar `:root { … }` olarak üretilen küçük bir CSS dosyasına yazılır (adı içerik özetiyle) ve `typeset/head.html` onu bağlar. Satır içi `<style>` kullanılmaz: CSP `style-src 'self'` buna izin vermiyor.
+- [x] `[env.<profil>]` içinde `theme.options` da ezilebilir (bugünkü profil kuralıyla).
 
 ### 14.3 Katmanlar ve kalıtım
 

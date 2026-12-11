@@ -83,6 +83,9 @@ pub(crate) struct Settings<'a> {
     pub minify: bool,
     /// `import.meta.env`, by name.
     pub env: &'a BTreeMap<String, serde_json::Value>,
+    /// `theme` of the `typeset` module, and its TypeScript type.
+    pub theme: &'a serde_json::Value,
+    pub theme_types: &'a str,
     pub type_check: TypeCheck,
     /// Source maps in the scripts, inline: the browser shows the line of
     /// the `.ts` file (`typeset dev`).
@@ -193,7 +196,7 @@ pub(crate) fn compile(
     let files = [
         ("tsconfig.json", compiler),
         ("tsconfig.bundle.json", bundler),
-        ("env.d.ts", env_types(settings.env)),
+        ("env.d.ts", env_types(settings.env, settings.theme_types)),
     ];
     // The same inputs give the same scripts: `typeset dev` does not compile
     // them again when only pages changed, nor `typeset build` when only pages
@@ -459,6 +462,7 @@ fn cache_key(
     add(serde_json::to_string(settings.env)
         .unwrap_or_default()
         .as_bytes());
+    add(settings.theme.to_string().as_bytes());
     for script in scripts {
         add(script.logical.as_bytes());
         add(script.shown.as_bytes());
@@ -734,8 +738,8 @@ fn compiled_name(path: &str) -> String {
     path.to_owned()
 }
 
-/// The types of `import.meta.env`, for `tsc`.
-fn env_types(env: &BTreeMap<String, serde_json::Value>) -> String {
+/// The types of `import.meta.env` and of the `typeset` module, for `tsc`.
+fn env_types(env: &BTreeMap<String, serde_json::Value>, theme_types: &str) -> String {
     let mut text = String::from(
         "// The values typeset gives scripts (`[scripts.env]` in site.toml and its own).\n\
          interface ImportMetaEnv {\n",
@@ -748,7 +752,8 @@ fn env_types(env: &BTreeMap<String, serde_json::Value>) -> String {
         };
         text += &format!("  readonly {name}: {kind};\n");
     }
-    text + "}\ninterface ImportMeta {\n  readonly env: ImportMetaEnv;\n}\n" + TYPESET_MODULE_TYPES
+    text + "}\ninterface ImportMeta {\n  readonly env: ImportMetaEnv;\n}\n"
+        + &TYPESET_MODULE_TYPES.replace("THEME_TYPES", theme_types)
 }
 
 /// The types of the `typeset` module scripts can import ([`TypesetModule`]).
@@ -760,6 +765,11 @@ declare module "typeset" {
    * JSON. Throws if the page has no data by that name.
    */
   export function data<T = unknown>(name: string): T;
+  /**
+   * The site's theme: its name, version and settings (`[theme.options]`
+   * of site.toml, defaults filled in); `null` if the site has none.
+   */
+  export const theme: THEME_TYPES;
 }
 "#;
 
@@ -776,9 +786,11 @@ const TYPESET_MODULE: &str = r#"export function data(name) {
 /// The id of the `typeset` module in the bundle.
 const TYPESET_MODULE_ID: &str = "\0typeset";
 
-/// Gives scripts the `typeset` module ([`TYPESET_MODULE`]).
+/// Gives scripts the `typeset` module ([`TYPESET_MODULE`], then `theme`).
 #[derive(Debug)]
-struct TypesetModule;
+struct TypesetModule {
+    code: String,
+}
 
 impl Plugin for TypesetModule {
     fn name(&self) -> Cow<'static, str> {
@@ -799,7 +811,7 @@ impl Plugin for TypesetModule {
 
     async fn load(&self, _ctx: SharedLoadPluginContext, args: &HookLoadArgs<'_>) -> HookLoadReturn {
         Ok((args.id == TYPESET_MODULE_ID).then(|| HookLoadOutput {
-            code: TYPESET_MODULE.into(),
+            code: self.code.as_str().into(),
             ..HookLoadOutput::default()
         }))
     }
@@ -886,6 +898,7 @@ fn bundle(
         .collect();
     let work = work.to_owned();
     let minify = settings.minify;
+    let module = format!("{TYPESET_MODULE}export const theme = {};\n", settings.theme);
     // In the maps, a file is named by its address in the site
     // (`/assets/js/main.ts`, `/node_modules/x/index.js`).
     let source_maps = settings.source_maps.then(|| SourceNames {
@@ -926,7 +939,7 @@ fn bundle(
                 .enable_all()
                 .build()
                 .map_err(|err| format!("cannot start the bundler: {err}"))?;
-            runtime.block_on(generate(&work, &names, minify, define, source_maps))
+            runtime.block_on(generate(module, &work, &names, minify, define, source_maps))
         })
         .unwrap_or_else(|crash| Err(format!("{crash}; {}", typeset_html::guard::REPORT)))
     });
@@ -935,6 +948,7 @@ fn bundle(
 }
 
 async fn generate(
+    module: String,
     work: &Path,
     names: &BTreeMap<String, String>,
     minify: bool,
@@ -945,7 +959,7 @@ async fn generate(
         Arc::new(Pluginable::new(Workers {
             out: work.join("out"),
         })),
-        Arc::new(Pluginable::new(TypesetModule)),
+        Arc::new(Pluginable::new(TypesetModule { code: module })),
     ];
     let mut sourcemap = None;
     let mut sourcemap_path_transform = None;

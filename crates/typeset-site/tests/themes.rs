@@ -244,3 +244,70 @@ fn a_bad_setting_in_theme_toml_names_its_line() {
         "{err}"
     );
 }
+
+#[test]
+fn settings_reach_templates_pages_and_css() {
+    let dir = site_with(
+        "[theme]\nname = \"docs\"\n\n[theme.options]\naccent = \"#0F766E\"\n",
+        &[
+            WITH_OPTIONS,
+            (
+                "content/index.typ",
+                "#import \"@typeset/web:0.1.0\": site\n= Home\nSide #site.theme.options.sidebar\n",
+            ),
+            (
+                "themes/docs/templates/page.html",
+                "<!DOCTYPE html><html><head>{% include \"typeset/head.html\" %}</head><body>\
+                 <p id=\"t\">{{ theme.name }} {{ theme.version }} {{ theme.options.accent }}</p>\
+                 {{ page.content }}</body></html>",
+            ),
+        ],
+    );
+    let site = Site::load(dir.path(), &options()).unwrap();
+    let build = site.build();
+    assert!(build.succeeded(), "{:#?}", build.errors);
+    let output = dir.path().join("out");
+    build
+        .output
+        .as_ref()
+        .unwrap()
+        .write(&site, &output)
+        .unwrap();
+    let html = fs::read_to_string(output.join("index.html")).unwrap();
+    assert!(
+        html.contains("<p id=\"t\">docs 1.0.0 #0F766E</p>"),
+        "{html}"
+    );
+    assert!(html.contains("Side left"), "{html}");
+    let css_link = html
+        .split("<link rel=\"stylesheet\" href=\"")
+        .nth(1)
+        .and_then(|rest| rest.split('"').next())
+        .unwrap();
+    assert!(css_link.starts_with("/assets/typeset/theme."), "{css_link}");
+    let css = fs::read_to_string(output.join(css_link.trim_start_matches('/'))).unwrap();
+    assert_eq!(css, "html:root{--accent:#0F766E}\n");
+}
+
+#[test]
+fn no_css_settings_no_stylesheet() {
+    let dir = site(&[
+        PAGE,
+        (
+            "themes/docs/templates/page.html",
+            "<!DOCTYPE html><html><head>{% include \"typeset/head.html\" %}</head><body>{{ page.content }}</body></html>",
+        ),
+    ]);
+    let site = Site::load(dir.path(), &options()).unwrap();
+    let build = site.build();
+    assert!(build.succeeded(), "{:#?}", build.errors);
+    let output = dir.path().join("out");
+    build
+        .output
+        .as_ref()
+        .unwrap()
+        .write(&site, &output)
+        .unwrap();
+    let html = fs::read_to_string(output.join("index.html")).unwrap();
+    assert!(!html.contains("assets/typeset/theme."), "{html}");
+}

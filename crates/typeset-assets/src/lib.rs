@@ -64,6 +64,11 @@ pub struct Options {
     pub scripts_minify: Option<bool>,
     /// `import.meta.env` of the scripts, by name.
     pub scripts_env: BTreeMap<String, serde_json::Value>,
+    /// `theme` of the `typeset` module: the site's theme and its settings
+    /// (`null` without one).
+    pub scripts_theme: serde_json::Value,
+    /// The TypeScript type of `scripts_theme`; `null` if empty.
+    pub scripts_theme_types: String,
     /// Where downloaded npm packages are kept; `~/.cache/typeset/npm` if unset.
     pub npm_cache: Option<PathBuf>,
     /// What TypeScript's type errors are.
@@ -273,6 +278,12 @@ pub fn process(root: &Path, dirs: &[PathBuf], options: &Options) -> (Assets, Vec
             ),
             minify: options.scripts_minify.unwrap_or(options.minify),
             env: &options.scripts_env,
+            theme: &options.scripts_theme,
+            theme_types: if options.scripts_theme_types.is_empty() {
+                "null"
+            } else {
+                &options.scripts_theme_types
+            },
             type_check: options.type_check,
             source_maps: options.scripts_source_maps,
             cache: options

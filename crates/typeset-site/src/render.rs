@@ -110,8 +110,10 @@ struct Job<'a> {
 
 /// The context keys whose values [`Shared`] holds: hashed once per build
 /// for [`Renders`], not per page.
-const SHARED_KEYS: [&str; 7] = [
+const SHARED_KEYS: [&str; 8] = [
     "site",
+    // Part of `site`.
+    "theme",
     "pages",
     "collections",
     "taxonomies",
@@ -205,6 +207,7 @@ struct Shared {
 /// `in_static`: whether `static/` has a file for a URL.
 pub(crate) fn render(
     config: &Config,
+    theme: Option<&crate::theme::Theme>,
     templates: &Templates,
     compilation: &Compilation,
     now: &str,
@@ -347,7 +350,7 @@ pub(crate) fn render(
             .map(|lang| {
                 (
                     lang.clone(),
-                    Value::from(Serde(data::site_value(config, lang))),
+                    Value::from(Serde(data::site_value(config, theme, lang))),
                 )
             })
             .collect(),
@@ -839,6 +842,14 @@ fn render_job(
 
     let mut context = BTreeMap::from([
         ("site", shared.site.get(&lang).cloned().unwrap_or_default()),
+        (
+            "theme",
+            shared
+                .site
+                .get(&lang)
+                .and_then(|site| site.get_attr("theme").ok())
+                .unwrap_or_default(),
+        ),
         ("page", Value::from(fields)),
         ("pages", shared.pages.clone()),
         (

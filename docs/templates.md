@@ -136,7 +136,8 @@ Böylece `typeset`'e eklenen yeni SEO özellikleri temanıza kendiliğinden geli
 
 | Ad | İçinde ne var |
 |---|---|
-| `site` | `title`, `author`, `base_url`, `default_lang`, `languages`, `menus`, `extra`, `taxonomies`; `title` ve `menus` sayfanın dilindekilerdir |
+| `site` | `title`, `author`, `base_url`, `default_lang`, `languages`, `menus`, `extra`, `taxonomies`, `theme`; `title` ve `menus` sayfanın dilindekilerdir |
+| `theme` | Temanın `name`, `version`, ayarları (`theme.options.accent`) ve `css` (ayarlardan üretilen stil dosyasının adresi; `typeset/head.html` yükler); tema yoksa boş ([Temalar](themes.md#ayarları-kullanmak)) |
 | `page` | `title`, `url`, `permalink` (tam adres), `date`, `updated`, `summary`, `authors`, `lang`, `terms` ve `term_links` (taksonomiye göre: `page.term_links.tags` → `name`, `url`), `translation_key`, `translations` (öteki dillerdeki sürümler: `lang`, `url`, `title`), `alternates` (`hreflang` için bütün diller), `frontmatter` (serbest alanlar dahil), `content` (sayfanın HTML'i), `toc` (başlıklar), `canonical`, `seo`, `json_ld`, `pdf` (sayfanın PDF sürümünün adresi; yoksa boş), `math` (sayfada MathML varsa matematik fontunun ve stilinin adresi: `font`, `css`; `typeset/head.html` bunları yükler) |
 | `pages` | Bütün sayfalar (her biri `page` gibi; `content` hariç) |
 | `lang` | Sayfanın dili |

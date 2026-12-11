@@ -115,3 +115,24 @@ Kuralı olmayan bir ayar yalnızca türüyle yazılabilir: `subtitle = "string"`
 | `css` | Ayarın değeri bu CSS özel özelliği olarak da verilir (ör. `--accent`); yalnızca tek değerli ayarlarda |
 
 Temayı güncellerken bir ayarın adını değiştirdiyseniz `renamed_from` yazın; siteler bozulmaz, yalnızca uyarı alır.
+
+### Ayarları kullanmak
+
+Site ayarı yazmasa da her ayar bir değerle gelir: sitenin yazdığı, yoksa varsayılan, o da yoksa boş (`none`/`null`).
+
+| Nerede | Nasıl |
+|---|---|
+| Şablonlar | `{{ theme.options.accent }}`; ayrıca `theme.name`, `theme.version` |
+| Typst sayfaları | `#import "@typeset/web:0.1.0": site` → `#site.theme.options.accent` |
+| TypeScript | `import { theme } from "typeset"` → `theme.options.accent`; türler temanın şemasından gelir, yanlış kullanım tür hatası verir |
+| CSS | `css = "--accent"` yazılmış ayarlar `var(--accent)` olarak kullanılır |
+
+`css` yazılmış ayarlar Typeset'in ürettiği küçük bir stil dosyasına yazılır (`/assets/typeset/theme.<özet>.css`) ve `typeset/head.html` onu yükler. Dosya `html:root` seçicisini kullanır; temanın kendi CSS'inde `:root` içinde verdiği varsayılanlardan her zaman üstündür:
+
+```css
+/* temanın CSS'i: Typeset dosyası yoksa bu değer kullanılır */
+:root { --accent: #6B3FE7; }
+a { color: var(--accent); }
+```
+
+Değerler CSS'e güvenli yazılır: renkler ve sayılar olduğu gibi, `true`/`false` `1`/`0` olarak, metinler tırnak içinde.

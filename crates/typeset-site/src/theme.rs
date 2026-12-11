@@ -178,7 +178,8 @@ impl Theme {
     }
 
     /// The settings that become CSS custom properties (`css = "--name"`
-    /// in `theme.toml`): property name and value, sorted by name.
+    /// in `theme.toml`): property name and CSS value, sorted by name.
+    /// Settings without a value are left out.
     pub fn css_properties(&self) -> Vec<(String, String)> {
         let Some(manifest) = &self.manifest else {
             return Vec::new();
@@ -189,16 +190,42 @@ impl Theme {
             .iter()
             .filter_map(|(name, field)| {
                 let property = field.extra.get("css")?.as_str()?;
-                let value = match self.options.get(name)? {
-                    serde_json::Value::Null => return None,
-                    serde_json::Value::String(text) => text.clone(),
-                    other => other.to_string(),
-                };
+                let value = css_value(&field.kind, self.options.get(name)?)?;
                 Some((property.to_owned(), value))
             })
             .collect();
         properties.sort();
         properties
+    }
+
+    /// The TypeScript type of `theme` in the `typeset` module of scripts:
+    /// its settings typed by the theme's schema.
+    pub fn typescript_type(&self) -> String {
+        let options = match &self.manifest {
+            Some(manifest) => typescript_object(&manifest.options, 1),
+            None => "{}".to_owned(),
+        };
+        format!(
+            "{{\n    readonly name: string;\n    readonly version: string | null;\n    \
+             readonly css: string | null;\n    readonly options: {options};\n  }}"
+        )
+    }
+
+    /// The stylesheet of [`Theme::css_properties`] and its file name
+    /// (`theme.<hash>.css`), if there are any. `html:root` wins over a
+    /// theme's own `:root` defaults, whatever their order.
+    pub fn css_file(&self) -> Option<(String, Vec<u8>)> {
+        let properties = self.css_properties();
+        if properties.is_empty() {
+            return None;
+        }
+        let body: Vec<String> = properties
+            .iter()
+            .map(|(property, value)| format!("{property}:{value}"))
+            .collect();
+        let css = format!("html:root{{{}}}\n", body.join(";")).into_bytes();
+        let name = format!("theme.{}.css", &typeset_typst::content_hash(&css)[..10]);
+        Some((name, css))
     }
 
     /// A warning if the theme says it does not work with this version of
@@ -378,6 +405,84 @@ impl fmt::Display for Theme {
     }
 }
 
+/// A schema's fields as a TypeScript object type; a field with neither a
+/// default nor `required` may be `null`.
+fn typescript_object(schema: &Schema, depth: usize) -> String {
+    if schema.fields.is_empty() {
+        return "{}".to_owned();
+    }
+    let indent = "  ".repeat(depth + 2);
+    let mut text = String::from("{\n");
+    for (name, field) in &schema.fields {
+        let mut kind = typescript_kind(&field.kind, depth + 1);
+        // An object always has its fields, even without a value.
+        if field.default.is_none() && !field.required && !matches!(field.kind, Kind::Object(_)) {
+            kind.push_str(" | null");
+        }
+        text += &format!(
+            "{indent}readonly {}: {kind};\n",
+            serde_json::Value::from(name.as_str())
+        );
+    }
+    text + &"  ".repeat(depth + 1) + "}"
+}
+
+fn typescript_kind(kind: &Kind, depth: usize) -> String {
+    match kind {
+        Kind::Int { .. } | Kind::Float { .. } => "number".into(),
+        Kind::Bool => "boolean".into(),
+        Kind::Enum(values) => values
+            .iter()
+            .map(|value| serde_json::Value::from(value.as_str()).to_string())
+            .collect::<Vec<_>>()
+            .join(" | "),
+        Kind::List { items, .. } => format!("readonly ({})[]", typescript_kind(items, depth)),
+        Kind::Object(schema) => typescript_object(schema, depth),
+        Kind::String { .. }
+        | Kind::Color
+        | Kind::Url
+        | Kind::Date
+        | Kind::Datetime
+        | Kind::Image => "string".into(),
+    }
+}
+
+/// A setting's value in CSS: colours and numbers as they are, `true` as
+/// `1`, simple words as they are, other text quoted.
+fn css_value(kind: &Kind, value: &serde_json::Value) -> Option<String> {
+    Some(match (kind, value) {
+        (_, serde_json::Value::Null) => return None,
+        (_, serde_json::Value::Bool(b)) => if *b { "1" } else { "0" }.to_owned(),
+        (_, serde_json::Value::Number(n)) => n.to_string(),
+        (Kind::Color, serde_json::Value::String(color)) => color.clone(),
+        (Kind::Enum(_), serde_json::Value::String(word))
+            if word
+                .chars()
+                .all(|c| c.is_ascii_alphanumeric() || c == '-' || c == '_') =>
+        {
+            word.clone()
+        }
+        (_, serde_json::Value::String(text)) => {
+            let mut quoted = String::from("\"");
+            for c in text.chars() {
+                match c {
+                    '"' | '\\' => {
+                        quoted.push('\\');
+                        quoted.push(c);
+                    }
+                    '\n' => quoted.push_str("\\a "),
+                    '<' => quoted.push_str("\\3c "),
+                    c if c.is_control() => {}
+                    c => quoted.push(c),
+                }
+            }
+            quoted.push('"');
+            quoted
+        }
+        _ => return None,
+    })
+}
+
 /// Line and column (1-based) of a byte offset.
 fn line_column(text: &str, offset: usize) -> (usize, usize) {
     let before = &text[..offset.min(text.len())];
@@ -490,5 +595,63 @@ default = "#6B3FE7"
         let warning = theme("<0.1").compatibility_warning().unwrap();
         assert!(warning.starts_with("themes/docs/theme.toml: "), "{warning}");
         assert!(warning.contains("<0.1"), "{warning}");
+    }
+
+    #[test]
+    fn css_values_are_safe() {
+        let text = Kind::String {
+            pattern: None,
+            min: None,
+            max: None,
+        };
+        let css = |kind: &Kind, value: serde_json::Value| css_value(kind, &value);
+        assert_eq!(css(&Kind::Color, "#fff".into()).unwrap(), "#fff");
+        assert_eq!(
+            css(
+                &Kind::Int {
+                    min: None,
+                    max: None
+                },
+                3.into()
+            )
+            .unwrap(),
+            "3"
+        );
+        assert_eq!(css(&Kind::Bool, true.into()).unwrap(), "1");
+        assert_eq!(
+            css(&Kind::Enum(vec!["wide".into()]), "wide".into()).unwrap(),
+            "wide"
+        );
+        assert_eq!(
+            css(&text, "a \"b\" \\ </style>\n".into()).unwrap(),
+            r#""a \"b\" \\ \3c /style>\a ""#
+        );
+        assert_eq!(css(&text, serde_json::Value::Null), None);
+    }
+
+    #[test]
+    fn typescript_types_follow_the_schema() {
+        let manifest = parse(&format!(
+            "{MINIMAL}[options]\ntitle = \"string\"\nside = {{ type = \"enum\", values = [\"left\", \"right\"], default = \"left\" }}\n\
+             links = {{ type = \"list\", items = \"url\", default = [] }}\n\
+             box = {{ type = \"object\", fields = {{ n = {{ type = \"int\", default = 1 }} }} }}\n"
+        ))
+        .unwrap();
+        let theme = Theme {
+            name: "docs".into(),
+            dir: PathBuf::from("themes/docs"),
+            manifest: Some(manifest),
+            options: serde_json::Map::new(),
+        };
+        let types = theme.typescript_type();
+        for line in [
+            r#"readonly "title": string | null;"#,
+            r#"readonly "side": "left" | "right";"#,
+            r#"readonly "links": readonly (string)[];"#,
+            r#"readonly "n": number;"#,
+        ] {
+            assert!(types.contains(line), "{line}\n{types}");
+        }
+        assert!(!types.contains(r#""box": {} | null"#), "{types}");
     }
 }

@@ -362,6 +362,7 @@ impl Site {
         let mut rendering = self.in_pool(|| {
             render::render(
                 &self.config,
+                self.theme.as_ref(),
                 &self.templates,
                 compilation,
                 &self.now,
@@ -399,6 +400,12 @@ impl Site {
         if rendering.pages.iter().any(|page| page.math) {
             rendering.assets.extend(crate::math::FILES.assets());
         }
+        if let Some((name, css)) = self.theme.as_ref().and_then(crate::theme::Theme::css_file) {
+            rendering.assets.push(SiteAsset {
+                url: format!("/{}/{name}", crate::math::DIR),
+                data: css.into(),
+            });
+        }
         let static_robots = static_dir.join(sitemap::ROBOTS).exists();
         rendering.files.extend(sitemap::generate(
             &self.config,
@@ -428,7 +435,7 @@ impl Site {
         let sites: HashMap<&str, Arc<str>> = config
             .languages
             .iter()
-            .map(|lang| (lang.as_str(), data::site(config, lang)))
+            .map(|lang| (lang.as_str(), data::site(config, self.theme.as_ref(), lang)))
             .collect();
         // Pages that read `site` are compiled again when any language's
         // changes.
@@ -1034,6 +1041,12 @@ impl Site {
             online: !self.offline,
             scripts_minify: scripts.minify,
             scripts_env: env,
+            scripts_theme: data::theme_value(&self.config, self.theme.as_ref()),
+            scripts_theme_types: self
+                .theme
+                .as_ref()
+                .map(crate::theme::Theme::typescript_type)
+                .unwrap_or_default(),
             npm_cache: None,
             type_check: match (scripts.typecheck, self.dev) {
                 (Typecheck::Off, _) => typeset_assets::TypeCheck::Off,

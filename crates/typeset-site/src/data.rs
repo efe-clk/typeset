@@ -14,6 +14,7 @@ use crate::collections::Collection;
 use crate::config::Config;
 use crate::site::IndexEntry;
 use crate::taxonomies::{self, Taxonomy};
+use crate::theme::Theme;
 
 /// The path of `base_url` without the trailing `/`: `""` or `/blog`.
 pub(crate) fn base_path(config: &Config) -> &str {
@@ -21,13 +22,29 @@ pub(crate) fn base_path(config: &Config) -> &str {
 }
 
 /// `site` in Typst, for pages in `lang`.
-pub(crate) fn site(config: &Config, lang: &str) -> Arc<str> {
-    site_value(config, lang).to_string().into()
+pub(crate) fn site(config: &Config, theme: Option<&Theme>, lang: &str) -> Arc<str> {
+    site_value(config, theme, lang).to_string().into()
+}
+
+/// `site.theme`: the theme's name, version, settings and the URL of the
+/// stylesheet of its CSS settings (or `null`); `null` without a theme.
+pub(crate) fn theme_value(config: &Config, theme: Option<&Theme>) -> Value {
+    match theme {
+        None => Value::Null,
+        Some(theme) => json!({
+            "name": theme.name,
+            "version": theme.manifest.as_ref().map(|m| m.version.to_string()),
+            "options": theme.options,
+            "css": theme.css_file().map(|(name, _)| {
+                format!("{}/{}/{name}", base_path(config), crate::math::DIR)
+            }),
+        }),
+    }
 }
 
 /// `site` in Typst and templates, for pages in `lang`: the language's
 /// title and menus.
-pub(crate) fn site_value(config: &Config, lang: &str) -> Value {
+pub(crate) fn site_value(config: &Config, theme: Option<&Theme>, lang: &str) -> Value {
     json!({
         "title": config.title(lang),
         "author": config.author,
@@ -43,6 +60,7 @@ pub(crate) fn site_value(config: &Config, lang: &str) -> Value {
         }).collect::<serde_json::Map<String, Value>>(),
         "taxonomies": config.taxonomies.keys().collect::<Vec<_>>(),
         "extra": config.extra,
+        "theme": theme_value(config, theme),
     })
 }
 
