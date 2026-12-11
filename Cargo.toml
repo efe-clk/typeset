@@ -69,6 +69,10 @@ syntect = { version = "5.3", default-features = false, features = ["parsing", "h
 two-face = { version = "0.4", default-features = false, features = ["syntect-fancy"] }
 thiserror = "2"
 toml = "1"
+# Schemas (typeset-site): `pattern` of a field, and "did you mean" for
+# unknown keys. Both were already in the tree through other crates.
+regex = "1"
+strsim = "0.11"
 # Templates. `preserve_order` keeps frontmatter fields in written order.
 minijinja = { version = "3.1", features = ["serde", "json", "loop_controls", "preserve_order"] }
 # Percent-decoding of URLs in the link check (already used by `url`).

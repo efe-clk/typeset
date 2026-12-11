@@ -25,6 +25,7 @@ pub mod pdf;
 pub mod render;
 pub mod reuse;
 pub mod route;
+pub mod schema;
 pub mod search;
 mod seo;
 pub mod site;
