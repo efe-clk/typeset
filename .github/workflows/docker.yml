@@ -92,9 +92,11 @@ jobs:
           set -euo pipefail
           docker run --rm typeset:test --version | grep -F "${{ steps.tags.outputs.version }}"
           # typeset writes next to the output folder first, so a folder is
-          # mounted above it.
+          # mounted above it. The site is a writable copy: its build hook
+          # writes under .typeset/.
           mkdir -p "$RUNNER_TEMP/work"
-          docker run --rm -v "$PWD/examples/showcase:/site:ro" -v "$RUNNER_TEMP/work:/work" \
+          cp -r examples/showcase "$RUNNER_TEMP/site"
+          docker run --rm -v "$RUNNER_TEMP/site:/site" -v "$RUNNER_TEMP/work:/work" \
             typeset:test build --root /site --out /work/dist --strict --offline --no-cache
           test -f "$RUNNER_TEMP/work/dist/index.html"
           docker run --rm --entrypoint cat typeset:test /usr/share/typeset/Caddyfile > /dev/null
