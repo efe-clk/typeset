@@ -1,6 +1,33 @@
 # Değişiklikler
 
-`tfw`'nin her sürümünde neyin değiştiği. Sürümler [SemVer](https://semver.org/lang/tr/) ile numaralanır; 1.0'a kadar küçük sürümler (0.2, 0.3…) kırıcı olabilir, öyleyse geçiş notu buradadır.
+Typeset'in (0.4'e kadar adı `tfw`) her sürümünde neyin değiştiği. Sürümler [SemVer](https://semver.org/lang/tr/) ile numaralanır; 1.0'a kadar küçük sürümler (0.2, 0.3…) kırıcı olabilir, öyleyse geçiş notu buradadır.
+
+## 0.5.0 - 2026-12-11
+
+### Kırıcı değişiklikler
+
+- Programın adı **`typeset`** oldu (proje: Typeset). Eski adların hepsi 0.6'ya kadar çalışıyor, her biri yeni adı söyleyen bir uyarıyla; 0.6'da kalkıyorlar.
+- Docker imajı artık `ghcr.io/efe-clk/typeset`. Eski `ghcr.io/efe-clk/tfw` imajı yeni sürüm almıyor.
+- Komutlar gruplandı: `new <klasör>` → `create <klasör>`, `new-page` → `new page`, `new-page --collection` → `new collection`, `render` → `util render`, `highlight-css` → `util highlight-css`.
+
+### Geçiş
+
+Bir sitede yapılacaklar (hepsi isteğe bağlı: yapılmazsa site yine derlenir, yalnızca uyarı çıkar):
+
+1. **Program:** Yükleyiciyi yeniden çalıştırın (README'deki `curl … | sh`); program `~/.typeset/bin`'e kurulur. Eski `~/.tfw/bin` ve `~/.cache/tfw` klasörleri silinebilir (TypeScript ve npm paketleri bir kez yeniden indirilir). Betiklerde ve CI'da `tfw` yerine `typeset` yazın.
+2. **Docker:** Sitenin `Dockerfile`'ında `ghcr.io/efe-clk/tfw:0.4` yerine `ghcr.io/efe-clk/typeset:0.5`; `RUN tfw build` yerine `RUN typeset build`; `/usr/share/tfw/Caddyfile` yerine `/usr/share/typeset/Caddyfile`.
+3. **Typst:** `#import "@tfw/web:0.1.0"` yerine `#import "@typeset/web:0.1.0"`. Uyarı eski içe aktarmanın satırını gösterir.
+4. **Ortam değişkenleri:** `TFW_ENV`, `TFW_BASE_URL`, `TFW_<AYAR>` yerine `TYPESET_ENV`, `TYPESET_BASE_URL`, `TYPESET_<AYAR>` (ör. Coolify'daki derleme değişkeni). İkisi birden verilirse `TYPESET_` kazanır. Betiklerde `import.meta.env.TFW_ENV` yerine `import.meta.env.TYPESET_ENV`.
+5. **Şablonlar:** `{% include "tfw/head.html" %}` ve `"tfw/search.html"` yerine `"typeset/head.html"` ve `"typeset/search.html"`.
+6. **Önbellek:** `.tfw/` klasörü ilk komutta kendiliğinden `.typeset/` olur. `.gitignore`'a `/.typeset/` ekleyin; `tsconfig.json`'daki `.tfw/scripts/env.d.ts`'i `.typeset/scripts/env.d.ts` yapın.
+
+Ayrıntılı liste: [docs/commands.md](docs/commands.md#eski-adlar-06ya-kadar).
+
+### Özellikler
+
+- `typeset preview`: derlenmiş `dist/` klasörünü yayındaki gibi gösterir: eski adresler 301 ile yönlenir, olmayan sayfalar kendi dilinin 404 sayfasını gösterir.
+- `typeset info`: program, Typst, TypeScript ve rolldown sürümlerini, hedef sistemi ve önbellek klasörlerini yazar (`--format json` ile JSON). Hata bildirirken eklemek için.
+- `typeset dev --open` tarayıcıyı yalnızca `xdg-open` ile açıyor (program yalnızca Linux içindir).
 
 ## 0.4.0 - 2026-12-07
 

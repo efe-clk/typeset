@@ -73,8 +73,8 @@ Komut yapısı burada; ikili ve clap adı `typeset`'e 12.6'da, `tfw` yönlendiri
 
 ### 12.9 Sürüm hazırlığı (yayınlama yok)
 
-- [ ] `Cargo.toml` `version = "0.5.0"`
-- [ ] `CHANGELOG.md` `## 0.5.0 - <tarih>`: kırıcı değişiklik; tek sayfalık geçiş rehberi (ikili, imaj, `@typeset/web`, ortam değişkenleri, komut adları, `.typeset/`)
+- [x] `Cargo.toml` `version = "0.5.0"`
+- [x] `CHANGELOG.md` `## 0.5.0 - <tarih>`: kırıcı değişiklik; tek sayfalık geçiş rehberi (ikili, imaj, `@typeset/web`, ortam değişkenleri, komut adları, `.typeset/`)
 - [ ] `v0.5.0` etiketi atılmaz; sahibine sorulur
 
 ## Ek denetim

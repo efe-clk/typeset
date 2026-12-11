@@ -187,7 +187,7 @@ Framework olarak konumlandırmanın ilk adımı. Ad ve komut yapısı repo, ikil
 - [x] 12.6 Geriye uyumluluk (bir minor sürüm boyunca): ikili adı `typeset` olur, `tfw` ikilisi `typeset`'e yönlendirir ve bir kez uyarır; eski komut adları (`new`, `new-page`, `render`, `highlight-css`) gizli alias + uyarı; `@tfw/web` içe aktarımı çalışır + uyarı; `TFW_ENV`/`TFW_BASE_URL` okunur, `TYPESET_*` önceliklidir; `.tfw/` önbelleği ilk çalıştırmada `.typeset/`'e taşınır
 - [x] 12.7 CI'dan macOS ve Windows işleri ile `cargo-dist`'in Linux dışı hedefleri kaldırılır (8.5 kararının tamamlanması); hedefler yalnızca `x86_64-unknown-linux-gnu` ve `aarch64-unknown-linux-gnu`
 - [x] 12.8 Altyapı yeni adla: `Dockerfile`, `docker/`, `dist-workspace.toml`, kurulum betikleri, `.github/workflows/`, `deploy/Caddyfile`, `CLAUDE.md`, `docs/`, `examples/showcase` (gömülü `tfw/head.html` → `typeset/head.html`, eski ad bir sürüm alias); `ghcr.io/efe-clk/tfw` son kez mevcut sürümle etiketlenir ve README'de yeni imaja yönlendirilir
-- [ ] 12.9 Sürüm 0.5.0 (kırıcı: ad). CHANGELOG'da tek sayfalık geçiş rehberi: ikili adı, imaj adı, `@typeset/web`, ortam değişkenleri, komut adları
+- [ ] 12.9 Sürüm 0.5.0 (kırıcı: ad). CHANGELOG'da tek sayfalık geçiş rehberi: ikili adı, imaj adı, `@typeset/web`, ortam değişkenleri, komut adları — hazır (11.12.2026): sürüm ve CHANGELOG commit'lendi; `v0.5.0` etiketi sahibin onayını bekliyor
 
 **Çıkış kriteri:** Her yerde Typeset adı ve yeni CLI; eski adlar alias olarak çalışıp uyarı veriyor; kurulum betiği ve Docker yeni adla kuruyor; showcase `--strict` temiz; belgeler tutarlı.
 
