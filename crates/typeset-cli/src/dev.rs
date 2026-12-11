@@ -61,8 +61,8 @@ fn show(event: Event<'_>, open: bool) {
             }
             format!("serving the site at {url} (Ctrl+C to stop)\n")
         }
-        Event::LoadFailed(message) => {
-            report::diagnostics(&[typeset_typst::Diagnostic::error(message)]);
+        Event::LoadFailed(errors) => {
+            report::diagnostics(errors);
             "the site could not be loaded; still serving the last good version\n".into()
         }
         Event::SearchFailed(message) => {

@@ -177,9 +177,9 @@ Faz 16 (koleksiyon şemaları, veri dosyası şemaları) aynı motoru kullanır.
 
 ### 14.7 `typeset dev` ile tema
 
-- [ ] Tema dosyaları izlenir. Şablon, varlık ve i18n değişikliği bugünkü site katmanı gibi yenilenir.
-- [ ] `[theme.options]` değişikliğinde yalnızca etkilenen çıktılar yenilenir (önbellek anahtarına ayarların özeti girer).
-- [ ] `theme.toml` hatası dev'i durdurmaz; hata ekranında gösterilir.
+- [x] Tema dosyaları izlenir. Şablon, varlık ve i18n değişikliği bugünkü site katmanı gibi yenilenir.
+- [x] `[theme.options]` değişikliğinde yalnızca etkilenen çıktılar yenilenir (önbellek anahtarına ayarların özeti girer).
+- [x] `theme.toml` hatası dev'i durdurmaz; hata ekranında gösterilir.
 
 ### 14.8 Referans temalar
 

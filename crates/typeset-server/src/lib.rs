@@ -9,9 +9,10 @@
 //! - HTML pages get a small script that listens to `/__typeset/events`
 //!   (Server-Sent Events) and reloads the page. It exists only here, never in
 //!   `typeset build`.
-//! - When only stylesheets changed (the changed files are `.css`, and the
-//!   output differs only in CSS files and the `<link>` tags of pages that
-//!   load them), browsers are told `css` instead: the script swaps the
+//! - When only stylesheets changed (the changed files are `.css`, or
+//!   `site.toml` and `theme.toml` with a theme's settings, and the output
+//!   differs only in CSS files and the `<link>` tags of pages that load
+//!   them), browsers are told `css` instead: the script swaps the
 //!   stylesheets without reloading, so the page keeps its scroll position.
 //! - The search index is not waited for: a rebuild is served with the last
 //!   index, and the new one replaces it once Pagefind is done
@@ -23,6 +24,7 @@
 
 use std::collections::HashMap;
 use std::convert::Infallible;
+use std::ffi::OsStr;
 use std::net::{SocketAddr, TcpListener};
 use std::path::{Component, Path, PathBuf};
 use std::sync::mpsc;
@@ -43,11 +45,13 @@ use tokio::sync::broadcast;
 use tokio_stream::StreamExt;
 use tokio_stream::wrappers::BroadcastStream;
 use typeset_site::build::Build;
-use typeset_site::config::Override;
+use typeset_site::config::{CONFIG_FILE, Override};
 use typeset_site::output::{DEFAULT_OUT_DIR, OutputFile};
 use typeset_site::reuse::Reuse;
 use typeset_site::search::{PendingSearch, is_search_file};
 use typeset_site::site::{SearchIndex, SiteAsset};
+use typeset_site::templates::THEMES_DIR;
+use typeset_site::theme::THEME_FILE;
 use typeset_site::{Site, SiteOptions};
 
 mod preview;
@@ -86,7 +90,7 @@ pub enum Event<'a> {
     },
     /// The site could not be loaded (`site.toml`, templates, ...), or its
     /// build crashed.
-    LoadFailed(&'a str),
+    LoadFailed(&'a [typeset_typst::Diagnostic]),
     /// The search index of the served site could not be made.
     SearchFailed(&'a str),
 }
@@ -240,13 +244,19 @@ fn is_source(root: &Path, path: &Path) -> bool {
     let Ok(relative) = path.strip_prefix(root) else {
         return false;
     };
-    match relative.components().next() {
-        Some(Component::Normal(first)) => {
-            let first = first.to_string_lossy();
-            !first.starts_with('.') && first != DEFAULT_OUT_DIR && first != "target"
-        }
-        _ => false,
+    let mut components = relative.components();
+    let Some(Component::Normal(first)) = components.next() else {
+        return false;
+    };
+    let hidden = |name: &OsStr| name.to_string_lossy().starts_with('.');
+    // A theme may be a repository of its own: `themes/docs/.git/`.
+    if first == THEMES_DIR
+        && let Some(Component::Normal(inner)) = components.nth(1)
+        && hidden(inner)
+    {
+        return false;
     }
+    !hidden(first) && first != DEFAULT_OUT_DIR && first != "target"
 }
 
 /// How long after a build hook ends its file changes may still arrive.
@@ -275,9 +285,9 @@ fn rebuild(
     let site = match Site::load(root, &options) {
         Ok(site) => site,
         Err(err) => {
-            let message = err.to_string();
-            fail(state, &[typeset_typst::Diagnostic::error(message.clone())]);
-            report(Event::LoadFailed(&message));
+            let errors = err.diagnostics(root);
+            fail(state, &errors);
+            report(Event::LoadFailed(&errors));
             return Vec::new();
         }
     };
@@ -290,9 +300,9 @@ fn rebuild(
     let mut build = match build {
         Ok(build) => build,
         Err(error) => {
-            let message = error.message.clone();
-            fail(state, &[*error]);
-            report(Event::LoadFailed(&message));
+            let errors = [*error];
+            fail(state, &errors);
+            report(Event::LoadFailed(&errors));
             return Vec::new();
         }
     };
@@ -311,10 +321,7 @@ fn rebuild(
             .expect("not poisoned")
             .replace(files.clone());
         *state.errors.write().expect("not poisoned") = None;
-        let css_changed = !changed.is_empty()
-            && changed
-                .iter()
-                .all(|path| path.extension().is_some_and(|ext| ext == "css"));
+        let css_changed = !changed.is_empty() && changed.iter().all(|path| may_be_style(path));
         // After errors, reloading also takes their panel away.
         let message = match last {
             Some(last) if css_changed && !had_errors && styles_only(&last, &files) => {
@@ -339,6 +346,15 @@ fn rebuild(
     // Keep the memory of Typst's caches in check between builds.
     comemo::evict(10);
     std::mem::take(&mut build.hook_windows)
+}
+
+/// Whether a changed file (relative to the site) may change nothing but
+/// stylesheets: one itself, or where a theme's settings are (`css =
+/// "--accent"`). What it did change is up to [`styles_only`].
+fn may_be_style(path: &Path) -> bool {
+    path.extension().is_some_and(|ext| ext == "css")
+        || path == Path::new(CONFIG_FILE)
+        || (path.starts_with(THEMES_DIR) && path.ends_with(THEME_FILE))
 }
 
 /// Whether `new` differs from `old` only in stylesheets: CSS files, and in
@@ -720,5 +736,11 @@ mod tests {
         assert!(!is_source(root, Path::new("/site/.git/index")));
         assert!(!is_source(root, Path::new("/site/.dist.tmp/x")));
         assert!(!is_source(root, Path::new("/elsewhere/a.typ")));
+        assert!(is_source(root, Path::new("/site/themes/docs/theme.toml")));
+        assert!(is_source(
+            root,
+            Path::new("/site/themes/docs/static/.well-known/x")
+        ));
+        assert!(!is_source(root, Path::new("/site/themes/docs/.git/index")));
     }
 }

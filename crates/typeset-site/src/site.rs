@@ -75,6 +75,46 @@ pub enum LoadError {
     ThemeOptions(Vec<String>),
 }
 
+impl LoadError {
+    /// Every problem as a diagnostic of its own, with the line it is on
+    /// where the message names one (`themes/docs/theme.toml:4:1: …`).
+    /// `root` is the site's folder.
+    pub fn diagnostics(&self, root: &Path) -> Vec<Diagnostic> {
+        let messages = match self {
+            Self::Content(errors) => errors.iter().map(ToString::to_string).collect(),
+            Self::Templates(errors) | Self::ThemeOptions(errors) => errors.clone(),
+            Self::Config(_) | Self::Environment(_) | Self::Theme(_) => vec![self.to_string()],
+        };
+        messages
+            .into_iter()
+            .map(|message| located(root, &message).unwrap_or_else(|| Diagnostic::error(message)))
+            .collect()
+    }
+}
+
+/// `<file>:<line>:<column>: <message>` as a diagnostic that shows the line.
+fn located(root: &Path, message: &str) -> Option<Diagnostic> {
+    let mut parts = message.splitn(4, ':');
+    let file = parts.next()?;
+    let line: usize = parts.next()?.parse().ok()?;
+    let column: usize = parts.next()?.parse().ok()?;
+    let rest = parts.next()?.trim_start();
+    let text = std::fs::read_to_string(root.join(file)).ok()?;
+    let line_text = text.lines().nth(line.checked_sub(1)?)?.to_owned();
+    if column == 0 || column > line_text.chars().count() + 1 {
+        return None;
+    }
+    let mut diagnostic = Diagnostic::error(rest);
+    diagnostic.location = Some(SourceLocation {
+        file: file.to_owned(),
+        line,
+        column,
+        line_text,
+        length: 1,
+    });
+    Some(diagnostic)
+}
+
 impl fmt::Display for LoadError {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         match self {

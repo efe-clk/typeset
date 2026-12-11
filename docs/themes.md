@@ -292,6 +292,16 @@ typeset theme new belge
 
 Bu komut küçük ama çalışan bir tema oluşturur: kimliği ve iki örnek ayarıyla `theme.toml`, Typeset'in kendi şablonlarını genişleten `base.html` ve `page.html`, bir CSS dosyası, Türkçe ve İngilizce sözcükler, bir README. Sitenin klasöründe çalıştırırsanız tema `themes/belge/`'ye yazılır ve `typeset dev` ile hemen denenebilir.
 
+### `typeset dev` ile çalışmak
+
+`typeset dev` temanın bütün dosyalarını, genişlettiği temalarınkiyle birlikte izler:
+
+- Şablon, sözcük, betik, görsel ya da `typst/lib.typ` değişince sayfa yenilenir.
+- CSS dosyası değişince ya da yalnızca CSS'e giden bir ayar (`css = "--…"`) `site.toml`'da veya `theme.toml`'da değişince sayfa yenilenmez, yeni stil yerine konur: renkleri denerken sayfa kaldığı yerde durur.
+- `theme.toml`'daki bir hata sunucuyu durdurmaz: dosya ve satır sayfanın üstünde gösterilir, düzeltene kadar sitenin son çalışan hâli sunulur.
+
+Temayı kendi deposunda geliştiriyorsanız klasörünü siteye bağlayabilirsiniz (`ln -s ~/belge themes/belge`); oradaki değişiklikler de izlenir.
+
 ### Yayımlamadan önce denetlemek
 
 ```sh

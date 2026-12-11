@@ -515,6 +515,8 @@ sequenceDiagram
 
 **Hata durumları:** Derleme hatasında sunucu son başarılı sürümü sunmaya devam eder, tarayıcıda hata ekranı gösterilir; düzeltilince ekran kendiliğinden kapanır. İzleyici olay kaçırırsa (ör. git checkout) → tam yeniden tarama.
 
+**Tema (14.7):** Site klasörünün tamamı izlendiği için tema dosyaları (bağlanmış klasörler dahil) da izlenir; tema klasörünün gizli dosyaları (`themes/<ad>/.git/`) yok sayılır. `site.toml` ya da `theme.toml` değişip çıktı yalnızca CSS'te farklıysa `css` olayı gider (karar dosya adına değil, iki çıktının karşılaştırmasına dayanır). Değişen bir ayar yalnızca `site`'ı okuyan sayfaları yeniden derler: sayfa önbelleği `site`'ın özetini yalnızca onu okuyan sayfanın kaydında tutar. Yükleme hataları (`LoadError::diagnostics`) dosya, satır ve satırın metniyle hata ekranına gider.
+
 ### 9.3 Tek sayfanın Typst derlemesi
 
 1. `TypesetWorld` bu sayfa için `main` dosyasını ayarlar (fontlar ve paketler paylaşılır, `comemo` önbelleği sayfalar arasında ortaktır).

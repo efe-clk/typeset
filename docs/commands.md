@@ -31,7 +31,7 @@ Yeni bir koleksiyon oluşturur: `content/<yol>/_collection.toml` ve koleksiyonu 
 
 ## `typeset dev`
 
-Siteyi bilgisayarınızda sunar. Her kayıtta yeniden derler, tarayıcıyı yeniler ve hataları sayfanın üstünde gösterir. Yalnızca CSS dosyası değiştiyse sayfa yenilenmez: yeni stil yerine konur, sayfa kaldığı yerde durur. Diske bir şey yazmaz. Varsayılan profili `development`'tır.
+Siteyi bilgisayarınızda sunar. Her kayıtta yeniden derler, tarayıcıyı yeniler ve hataları sayfanın üstünde gösterir. Yalnızca CSS dosyası değiştiyse sayfa yenilenmez: yeni stil yerine konur, sayfa kaldığı yerde durur. [Temanın](themes.md) dosyaları ve ayarları da izlenir. Diske bir şey yazmaz. Varsayılan profili `development`'tır.
 
 | Seçenek | Ne yapar |
 |---|---|

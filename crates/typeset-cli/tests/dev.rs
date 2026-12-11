@@ -384,3 +384,130 @@ fn save_to_reload_p95_is_under_300_ms() {
     );
     assert!(p95 < Duration::from_millis(300), "p95 {p95:?}");
 }
+
+/// 14.7: the theme's files and settings, and the theme it extends, are
+/// followed like the site's own; a mistake in `theme.toml` is shown with its
+/// line and the server goes on.
+#[test]
+fn a_theme_and_its_settings_are_followed() {
+    let dir = tempfile::tempdir().unwrap();
+    let write = |path: &str, text: &str| {
+        let path = dir.path().join(path);
+        fs::create_dir_all(path.parent().unwrap()).unwrap();
+        fs::write(path, text).unwrap();
+    };
+    let site_toml = |accent: &str, note: &str| {
+        format!(
+            "schema_version = 1\ntitle = \"T\"\nbase_url = \"https://example.com/\"\n\n\
+             [theme]\nname = \"docs\"\n\n[theme.options]\naccent = \"{accent}\"\nnote = \"{note}\"\n"
+        )
+    };
+    let theme_toml = "schema_version = 1\nname = \"docs\"\nversion = \"1.0.0\"\nextends = \"base\"\n\n\
+         [options.accent]\ntype = \"color\"\ndefault = \"#111111\"\ncss = \"--accent\"\n\n\
+         [options.note]\ntype = \"string\"\ndefault = \"\"\n";
+    write("site.toml", &site_toml("#222222", "one"));
+    write("themes/docs/theme.toml", theme_toml);
+    write("themes/docs/typst/lib.typ", "#let greet() = [Helper one]\n");
+    write(
+        "themes/base/theme.toml",
+        "schema_version = 1\nname = \"base\"\nversion = \"1.0.0\"\n",
+    );
+    let base = |word: &str| {
+        format!(
+            "<!DOCTYPE html>\n<html lang=\"en\"><head><title>t</title>\
+             {{% include \"typeset/head.html\" %}}</head><body>{word} {{{{ t(\"hi\") }}}} \
+             [{{{{ theme.options.note }}}}] {{% block main %}}{{% endblock %}}</body></html>\n"
+        )
+    };
+    write("themes/base/templates/base.html", &base("Frame-one"));
+    write("themes/base/i18n/en.toml", "hi = \"Hi-one\"\n");
+    write(
+        "content/index.typ",
+        "#import \"@typeset/theme:0.1.0\": greet\n#greet()",
+    );
+
+    let server = Server::start(dir.path());
+    let home = || server.get("/").1;
+    for text in ["Frame-one", "Hi-one", "[one]", "Helper one"] {
+        assert!(home().contains(text), "{text}: {}", home());
+    }
+    let mut events = server.events();
+    std::thread::sleep(Duration::from_millis(200));
+
+    // Templates and words of the theme below, helpers of this one.
+    write("themes/base/templates/base.html", &base("Frame-two"));
+    wait_for_event(&mut events, "reload");
+    assert!(home().contains("Frame-two"), "{}", home());
+    write("themes/base/i18n/en.toml", "hi = \"Hi-two\"\n");
+    wait_for_event(&mut events, "reload");
+    assert!(home().contains("Hi-two"), "{}", home());
+    write("themes/docs/typst/lib.typ", "#let greet() = [Helper two]\n");
+    wait_for_event(&mut events, "reload");
+    assert!(home().contains("Helper two"), "{}", home());
+
+    // A setting that is only a CSS property changes the styles in place.
+    write("site.toml", &site_toml("#333333", "one"));
+    wait_for_event(&mut events, "css");
+    let page = home();
+    let css = page
+        .split("href=\"")
+        .map(|rest| rest.split('"').next().unwrap())
+        .find(|href| href.contains("/theme."))
+        .unwrap();
+    assert!(server.get(css).1.contains("#333333"), "{css}");
+    // One a template shows reloads the page.
+    write("site.toml", &site_toml("#333333", "two"));
+    let mut events = server.events();
+    wait_for_event(&mut events, "reload");
+    assert!(home().contains("[two]"), "{}", home());
+
+    // A mistake in theme.toml: the last good version stays.
+    write(
+        "themes/docs/theme.toml",
+        &format!("colour = 1\n{theme_toml}"),
+    );
+    let errors = wait_for_event(&mut events, "errors");
+    assert!(
+        errors.contains("\"file\":\"themes/docs/theme.toml\"")
+            && errors.contains("\"line_text\":\"colour = 1\""),
+        "{errors}"
+    );
+    server.wait_for("still serving the last good version");
+    assert!(home().contains("[two]"), "{}", home());
+    write("themes/docs/theme.toml", theme_toml);
+    wait_for_event(&mut events, "reload");
+}
+
+/// A theme worked on in its own folder, linked into the site.
+#[cfg(unix)]
+#[test]
+fn a_linked_theme_is_followed() {
+    let dir = tempfile::tempdir().unwrap();
+    let site = dir.path().join("site");
+    let theme = dir.path().join("docs");
+    fs::create_dir_all(site.join("content")).unwrap();
+    fs::create_dir_all(site.join("themes")).unwrap();
+    fs::create_dir_all(theme.join("templates")).unwrap();
+    fs::write(
+        site.join("site.toml"),
+        "schema_version = 1\ntitle = \"T\"\nbase_url = \"https://example.com/\"\ntheme = \"docs\"\n",
+    )
+    .unwrap();
+    fs::write(site.join("content/index.typ"), "Home").unwrap();
+    fs::write(
+        theme.join("theme.toml"),
+        "schema_version = 1\nname = \"docs\"\nversion = \"1.0.0\"\n",
+    )
+    .unwrap();
+    let page = theme.join("templates/page.html");
+    fs::write(&page, "Linked-one {{ page.content }}").unwrap();
+    std::os::unix::fs::symlink(&theme, site.join("themes/docs")).unwrap();
+
+    let server = Server::start(&site);
+    assert!(server.get("/").1.contains("Linked-one"));
+    let mut events = server.events();
+    std::thread::sleep(Duration::from_millis(200));
+    fs::write(&page, "Linked-two {{ page.content }}").unwrap();
+    wait_for_event(&mut events, "reload");
+    assert!(server.get("/").1.contains("Linked-two"));
+}

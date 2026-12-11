@@ -128,3 +128,55 @@ fn only_changed_pages_are_rendered_again() {
     fs::remove_file(root.join("content/news/a.typ")).unwrap();
     rebuild(root, &reuse);
 }
+
+/// 14.7: a changed theme setting compiles again only the pages that read
+/// the site's settings; the rest comes from the page cache.
+#[test]
+fn a_theme_setting_compiles_only_the_pages_that_read_it() {
+    let dir = tempfile::tempdir().unwrap();
+    let root = dir.path();
+    let site_toml = |accent: &str| {
+        format!(
+            "schema_version = 1\ntitle = \"T\"\nbase_url = \"https://example.com/\"\n\n\
+             [theme]\nname = \"docs\"\noptions = {{ accent = \"{accent}\" }}\n\n\
+             [build]\nsearch = false\n"
+        )
+    };
+    write(root, "site.toml", &site_toml("#111111"));
+    write(
+        root,
+        "themes/docs/theme.toml",
+        "schema_version = 1\nname = \"docs\"\nversion = \"1.0.0\"\n\n[options.accent]\ntype = \"color\"\n",
+    );
+    write(root, "content/a.typ", "A");
+    write(root, "content/b.typ", "B");
+    write(
+        root,
+        "content/index.typ",
+        "#import \"@typeset/web:0.1.0\": site\n#site.theme.options.accent",
+    );
+    let build = || {
+        let options = SiteOptions {
+            config: LoadOptions {
+                default_profile: "production".into(),
+                ..LoadOptions::default()
+            },
+            offline: true,
+            cache: true,
+            ..SiteOptions::default()
+        };
+        let build = Site::load(root, &options).unwrap().build();
+        assert!(build.succeeded(), "{:#?}", build.errors);
+        let output = build.output.unwrap();
+        let OutputFile::Page { html, .. } = &output.files["index.html"] else {
+            panic!()
+        };
+        (build.cached, html.to_string())
+    };
+    assert_eq!(build().0, 0);
+    assert_eq!(build().0, 3);
+    write(root, "site.toml", &site_toml("#222222"));
+    let (cached, html) = build();
+    assert_eq!(cached, 2);
+    assert!(html.contains("#222222"), "{html}");
+}
