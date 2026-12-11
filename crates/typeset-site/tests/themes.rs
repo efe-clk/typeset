@@ -311,3 +311,220 @@ fn no_css_settings_no_stylesheet() {
     let html = fs::read_to_string(output.join("index.html")).unwrap();
     assert!(!html.contains("assets/typeset/theme."), "{html}");
 }
+
+/// Builds the site and writes it to `out/`; panics on errors.
+fn build_to(dir: &tempfile::TempDir) -> std::path::PathBuf {
+    let site = Site::load(dir.path(), &options()).unwrap();
+    let build = site.build();
+    assert!(build.succeeded(), "{:#?}", build.errors);
+    let output = dir.path().join("out");
+    build
+        .output
+        .as_ref()
+        .unwrap()
+        .write(&site, &output)
+        .unwrap();
+    output
+}
+
+fn load_error(dir: &tempfile::TempDir) -> String {
+    Site::load(dir.path(), &options())
+        .err()
+        .unwrap()
+        .to_string()
+}
+
+const BASE_TOML: (&str, &str) = (
+    "themes/base/theme.toml",
+    "schema_version = 1\nname = \"base\"\nversion = \"1.0.0\"\n\n\
+     [options.accent]\ntype = \"color\"\ndefault = \"#111111\"\n\n\
+     [options.wide]\ntype = \"bool\"\ndefault = false\n",
+);
+const DOCS_TOML: (&str, &str) = (
+    "themes/docs/theme.toml",
+    "schema_version = 1\nname = \"docs\"\nversion = \"1.0.0\"\nextends = \"base\"\n\n\
+     [options.accent]\ntype = \"color\"\ndefault = \"#222222\"\n",
+);
+
+#[test]
+fn a_theme_builds_on_the_one_it_extends() {
+    let dir = site(&[
+        PAGE,
+        BASE_TOML,
+        DOCS_TOML,
+        (
+            "themes/base/templates/page.html",
+            "<!DOCTYPE html><html><head><title>t</title></head><body>{% block main %}BASE{% endblock %} \
+             {{ t(\"hello\") }} {{ theme.options.accent }} {{ theme.options.wide }}</body></html>",
+        ),
+        (
+            "themes/docs/templates/page.html",
+            "{% extends \"@theme:base/page.html\" %}{% block main %}DOCS {{ page.content }}{% endblock %}",
+        ),
+        (
+            "themes/base/i18n/en.toml",
+            "hello = \"base hello\"\nbye = \"base bye\"\n",
+        ),
+        ("themes/docs/i18n/en.toml", "hello = \"docs hello\"\n"),
+        ("themes/base/static/a.txt", "base a"),
+        ("themes/base/static/b.txt", "base b"),
+        ("themes/docs/static/b.txt", "docs b"),
+        ("themes/base/static/c.txt", "base c"),
+        ("static/c.txt", "site c"),
+    ]);
+    let site = Site::load(dir.path(), &options()).unwrap();
+    let theme = site.theme.as_ref().unwrap();
+    assert_eq!(theme.parents.len(), 1);
+    assert_eq!(theme.options["accent"], "#222222");
+    assert_eq!(theme.options["wide"], false);
+    let out = build_to(&dir);
+    let html = fs::read_to_string(out.join("index.html")).unwrap();
+    assert!(html.contains("DOCS"), "{html}");
+    assert!(!html.contains("BASE"), "{html}");
+    assert!(html.contains("docs hello #222222 False"), "{html}");
+    let read = |name: &str| fs::read_to_string(out.join(name)).unwrap();
+    assert_eq!(read("a.txt"), "base a");
+    assert_eq!(read("b.txt"), "docs b");
+    assert_eq!(read("c.txt"), "site c");
+}
+
+#[test]
+fn assets_come_from_the_nearest_layer() {
+    let dir = site(&[
+        PAGE,
+        BASE_TOML,
+        DOCS_TOML,
+        (
+            "themes/base/templates/page.html",
+            "<!DOCTYPE html><html><head><title>t</title></head><body>{{ page.content }}</body></html>",
+        ),
+        ("themes/base/assets/a.css", "a{color:red}"),
+        ("themes/base/assets/b.css", "b{width:1px}"),
+        ("themes/docs/assets/b.css", "b{width:2px}"),
+        ("themes/base/assets/c.css", "c{width:1px}"),
+        ("assets/c.css", "c{width:3px}"),
+    ]);
+    let site = Site::load(dir.path(), &options()).unwrap();
+    let build = site.build();
+    assert!(build.succeeded(), "{:#?}", build.errors);
+    let files = &build.output.as_ref().unwrap().files;
+    let read = |name: &str| {
+        let (_, file) = files
+            .iter()
+            .find(|(path, _)| path.starts_with(&format!("assets/{name}.")))
+            .unwrap_or_else(|| panic!("assets/{name} is published"));
+        let typeset_site::output::OutputFile::Data(data) = file else {
+            panic!()
+        };
+        String::from_utf8(data.to_vec()).unwrap()
+    };
+    assert!(read("a").contains("red"));
+    assert!(read("b").contains("2px"), "{}", read("b"));
+    assert!(read("c").contains("3px"), "{}", read("c"));
+}
+
+#[test]
+fn theme_typst_helpers_are_a_package() {
+    let dir = site(&[
+        BASE_TOML,
+        DOCS_TOML,
+        ("themes/base/typst/lib.typ", "#let hello = [Merhaba]\n"),
+        (
+            "themes/docs/typst/lib.typ",
+            "#import \"@typeset/theme-base:0.1.0\": hello\n#let hi = [Selam]\n",
+        ),
+        (
+            "content/index.typ",
+            "#import \"@typeset/theme:0.1.0\": hello, hi\n= Home\n#hello #hi\n",
+        ),
+    ]);
+    let out = build_to(&dir);
+    let html = fs::read_to_string(out.join("index.html")).unwrap();
+    assert!(html.contains("Merhaba Selam"), "{html}");
+
+    let dir = site(&[(
+        "content/index.typ",
+        "#import \"@typeset/theme:0.1.0\": hello\n= Home\n",
+    )]);
+    let site = Site::load(dir.path(), &options()).unwrap();
+    let build = site.build();
+    let errors: Vec<_> = build.errors.iter().map(|e| e.message.clone()).collect();
+    assert!(
+        errors
+            .iter()
+            .any(|e| e.contains("the site's theme has no Typst helpers")),
+        "{errors:#?}"
+    );
+}
+
+#[test]
+fn extending_errors_name_the_line() {
+    let dir = site(&[
+        PAGE,
+        (
+            "themes/docs/theme.toml",
+            "schema_version = 1\nname = \"docs\"\nversion = \"1.0.0\"\nextends = \"nope\"\n",
+        ),
+    ]);
+    let err = load_error(&dir);
+    assert!(
+        err.starts_with("themes/docs/theme.toml:4:1: `extends`: the theme `nope` does not exist"),
+        "{err}"
+    );
+
+    let dir = site(&[
+        PAGE,
+        DOCS_TOML,
+        (
+            "themes/base/theme.toml",
+            "schema_version = 1\nname = \"base\"\nversion = \"1.0.0\"\nextends = \"docs\"\n",
+        ),
+    ]);
+    let err = load_error(&dir);
+    assert!(err.starts_with("themes/base/theme.toml:4:1: "), "{err}");
+    assert!(
+        err.contains("in a circle: `docs` → `base` → `docs`"),
+        "{err}"
+    );
+
+    let theme = |name: &str, parent: &str| {
+        (
+            format!("themes/{name}/theme.toml"),
+            format!(
+                "schema_version = 1\nname = \"{name}\"\nversion = \"1.0.0\"\nextends = \"{parent}\"\n"
+            ),
+        )
+    };
+    let files = [
+        theme("docs", "b"),
+        theme("b", "c"),
+        theme("c", "d"),
+        ("themes/d/x".into(), String::new()),
+    ];
+    let files: Vec<(&str, &str)> = files
+        .iter()
+        .map(|(a, b)| (a.as_str(), b.as_str()))
+        .chain([PAGE])
+        .collect();
+    let dir = site(&files);
+    let err = load_error(&dir);
+    assert!(err.contains("at most 3 themes can be stacked"), "{err}");
+}
+
+#[test]
+fn an_extending_theme_cannot_change_a_settings_type() {
+    let dir = site(&[
+        PAGE,
+        BASE_TOML,
+        (
+            "themes/docs/theme.toml",
+            "schema_version = 1\nname = \"docs\"\nversion = \"1.0.0\"\nextends = \"base\"\n\n\
+             [options.accent]\ntype = \"string\"\n",
+        ),
+    ]);
+    let err = load_error(&dir);
+    assert!(
+        err.starts_with("themes/docs/theme.toml:7:1: `options.accent` is a `string`, but the theme it extends has it as a `color`"),
+        "{err}"
+    );
+}

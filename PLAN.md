@@ -210,7 +210,7 @@ Framework'ü statik site üretecinden ayıran şey genişletilebilirliktir. KR-1
 
 - [x] 14.1 Tema paketi `theme.toml`: ad, sürüm, uyumlu Typeset aralığı, `extends`, diller, npm bağımlılıkları, ayar şeması; tema şablon, varlık, i18n, static, data ve Typst yardımcıları taşır; tema kanca tanımlayamaz
 - [x] 14.2 Ortak şema motoru (`schema.rs`, Faz 16 da kullanır) ve `[theme.options]`: tür denetimi, konumlu hatalar, `renamed_from`/`deprecated`; ayarlar şablonda, Typst'te, TypeScript'te ve CSS değişkeni olarak okunur
-- [ ] 14.3 Katmanlar ve kalıtım: site > tema > üst tema > gömülü, her katman türü için tek sıra; `@theme:<ad>/…` şablon adları
+- [x] 14.3 Katmanlar ve kalıtım: site > tema > üst tema > gömülü, her katman türü için tek sıra; `@theme:<ad>/…` şablon adları
 - [ ] 14.4 `typeset theme add|list|remove` ve `typeset create --theme`: git, yerel klasör, arşiv; `typeset.lock` (commit + BLAKE3 özeti); arşiv güvenliği; elle değişiklik algılama
 - [ ] 14.5 `typeset theme upgrade` (fark, sitenin ezdiği dosyalarda değişenler, ayar şeması geçişi, `--dry-run`/`--yes`) ve `typeset theme eject`
 - [ ] 14.6 Tema yazarı araçları: `typeset theme new`, `typeset theme check` (şema, şablonlar, örnek siteyle `--strict`, HTML ve erişilebilirlik), `typeset theme info`

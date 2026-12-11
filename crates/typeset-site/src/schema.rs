@@ -839,6 +839,24 @@ fn joined(path: &[String], name: &str) -> Vec<String> {
     path
 }
 
+/// The name of a type, as written in a schema: `color`, `list`, ….
+pub fn kind_name(kind: &Kind) -> &'static str {
+    match kind {
+        Kind::String { .. } => "string",
+        Kind::Int { .. } => "int",
+        Kind::Float { .. } => "float",
+        Kind::Bool => "bool",
+        Kind::Color => "color",
+        Kind::Url => "url",
+        Kind::Date => "date",
+        Kind::Datetime => "datetime",
+        Kind::Enum(_) => "enum",
+        Kind::Image => "image",
+        Kind::List { .. } => "list",
+        Kind::Object(_) => "object",
+    }
+}
+
 /// A TOML value as JSON: dates and times become their text.
 pub fn json_from_toml(value: &toml::Value) -> Value {
     match value {

@@ -42,6 +42,10 @@ pub struct EnvironmentOptions {
     pub now: Option<i64>,
     /// How equations are shown.
     pub math: MathOutput,
+    /// The site's theme packages: `@typeset/<name>:0.1.0` is served from
+    /// the folder (relative to `root`, with `lib.typ` in it). `theme` is the
+    /// site's theme, `theme-<name>` each theme by its name.
+    pub theme_packages: Vec<(String, PathBuf)>,
 }
 
 /// How equations are shown on pages.
@@ -66,6 +70,7 @@ impl EnvironmentOptions {
             packages: PackageOptions::standard(&root),
             now: None,
             math: MathOutput::default(),
+            theme_packages: Vec::new(),
             root,
         }
     }
@@ -99,6 +104,8 @@ pub struct Environment {
     font_summary: FontSummary,
     package_options: PackageOptions,
     math: MathOutput,
+    /// [`EnvironmentOptions::theme_packages`].
+    themes: Arc<[(String, PathBuf)]>,
 }
 
 /// Which fonts an [`Environment`] has, for `typeset doctor`.
@@ -146,9 +153,11 @@ impl Environment {
         fonts.extend(embedded);
 
         let packages = Arc::new(Packages::new(&options.packages));
+        let themes: Arc<[(String, PathBuf)]> = options.theme_packages.clone().into();
         let loader = Loader {
             project: root.clone(),
             packages: packages.clone(),
+            themes: themes.clone(),
         };
 
         Ok(Self {
@@ -159,6 +168,7 @@ impl Environment {
             packages,
             time,
             fingerprint: fingerprint(options),
+            themes,
             font_summary: summary,
             package_options: options.packages.clone(),
             math: options.math,
@@ -204,7 +214,11 @@ impl Environment {
         let root = match id.root() {
             VirtualRoot::Project => self.root.path().to_owned(),
             VirtualRoot::Package(spec) if crate::typeset_pkg::is_built_in(&spec.namespace) => {
-                return None;
+                let dir = crate::typeset_pkg::theme_package(spec, &self.themes).ok()??;
+                if id.vpath().get_without_slash() == "typst.toml" {
+                    return None;
+                }
+                self.root.path().join(dir)
             }
             VirtualRoot::Package(spec) => self.packages.obtain(spec).ok()?.path().to_owned(),
         };
@@ -243,6 +257,9 @@ fn fingerprint(options: &EnvironmentOptions) -> String {
     }
     add(&format!("system fonts: {}", options.system_fonts));
     add(&format!("math: {:?}", options.math));
+    for (name, dir) in &options.theme_packages {
+        add(&format!("theme package: {name}={}", dir.display()));
+    }
     for dir in &options.font_dirs {
         let mut files = Vec::new();
         list_files(dir, &mut files);
@@ -282,6 +299,7 @@ fn list_files(dir: &Path, out: &mut Vec<PathBuf>) {
 struct Loader {
     project: SandboxRoot,
     packages: Arc<Packages>,
+    themes: Arc<[(String, PathBuf)]>,
 }
 
 impl FileLoader for Loader {
@@ -289,7 +307,20 @@ impl FileLoader for Loader {
         match id.root() {
             VirtualRoot::Project => self.project.load(id.vpath()),
             VirtualRoot::Package(spec) if crate::typeset_pkg::is_built_in(&spec.namespace) => {
-                crate::typeset_pkg::load(spec, id.vpath())
+                match crate::typeset_pkg::theme_package(spec, &self.themes)? {
+                    // A theme's helpers are a folder with `lib.typ`; the
+                    // package manifest is made here.
+                    Some(_) if id.vpath().get_without_slash() == "typst.toml" => {
+                        Ok(crate::typeset_pkg::theme_manifest(spec))
+                    }
+                    Some(dir) => {
+                        let path = dir.join(id.vpath().get_without_slash());
+                        let vpath = VirtualPath::new(crate::typeset_pkg::slash(&path))
+                            .map_err(|_| typst_library::diag::FileError::AccessDenied)?;
+                        self.project.load(&vpath)
+                    }
+                    None => crate::typeset_pkg::load(spec, id.vpath()),
+                }
             }
             VirtualRoot::Package(spec) => self.packages.obtain(spec)?.load(id.vpath()),
         }

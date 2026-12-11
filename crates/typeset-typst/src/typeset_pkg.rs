@@ -44,6 +44,57 @@ pub(crate) fn web_spec() -> PackageSpec {
     "@typeset/web:0.1.0".parse().expect("a valid package spec")
 }
 
+/// The version of the theme packages (`@typeset/theme:0.1.0`).
+pub(crate) const THEME_VERSION: &str = "0.1.0";
+
+/// The folder (relative to the site root) a theme package is served from,
+/// if `spec` names one: `@typeset/theme` or `@typeset/theme-<name>`.
+/// `themes` are [`crate::EnvironmentOptions::theme_packages`].
+pub(crate) fn theme_package<'a>(
+    spec: &PackageSpec,
+    themes: &'a [(String, std::path::PathBuf)],
+) -> FileResult<Option<&'a std::path::Path>> {
+    let name = spec.name.as_str();
+    if name != "theme" && !name.starts_with("theme-") {
+        return Ok(None);
+    }
+    let Some((_, dir)) = themes.iter().find(|(n, _)| n == name) else {
+        let message = if name == "theme" {
+            "the site's theme has no Typst helpers: a theme gives them in `typst/lib.typ`"
+                .to_owned()
+        } else {
+            format!(
+                "there is no theme `{}` with Typst helpers (`typst/lib.typ`) among the site's theme \
+                 and the themes it extends",
+                &name["theme-".len()..]
+            )
+        };
+        return Err(FileError::Other(Some(message.into())));
+    };
+    if spec.version.to_string() != THEME_VERSION {
+        return Err(FileError::Other(Some(
+            format!(
+                "theme packages have the version {THEME_VERSION}: `@typeset/{name}:{THEME_VERSION}`"
+            )
+            .into(),
+        )));
+    }
+    Ok(Some(dir))
+}
+
+/// The `typst.toml` of a theme package.
+pub(crate) fn theme_manifest(spec: &PackageSpec) -> Bytes {
+    Bytes::from_string(format!(
+        "[package]\nname = \"{}\"\nversion = \"{THEME_VERSION}\"\nentrypoint = \"lib.typ\"\n",
+        spec.name
+    ))
+}
+
+/// A path with `/` separators, from the root.
+pub(crate) fn slash(path: &std::path::Path) -> String {
+    format!("/{}", path.to_string_lossy().replace('\\', "/"))
+}
+
 /// Loads a file of a built-in package.
 pub(crate) fn load(spec: &PackageSpec, vpath: &VirtualPath) -> FileResult<Bytes> {
     let version = spec.version.to_string();

@@ -31,7 +31,7 @@ use crate::reuse::{Renders, Reuse};
 use crate::search::PendingSearch;
 use crate::seo::{self, ImageRef};
 use crate::taxonomies::{self, Taxonomy};
-use crate::templates::{THEMES_DIR, Templates};
+use crate::templates::Templates;
 use crate::{data, links, route, sitemap};
 
 /// The stack size of the threads that compile pages.
@@ -301,8 +301,12 @@ impl Site {
             crate::config::Math::Mathml => typeset_typst::MathOutput::MathMl,
             crate::config::Math::Svg => typeset_typst::MathOutput::Svg,
         };
+        if let Some(theme) = &theme {
+            env_options.theme_packages = crate::theme::typst_packages(root, theme);
+        }
         let env = Environment::new(&env_options).map_err(LoadError::Environment)?;
-        let templates = Templates::load(root, &config).map_err(LoadError::Templates)?;
+        let templates =
+            Templates::load(root, &config, theme.as_ref()).map_err(LoadError::Templates)?;
         Ok(Self {
             root: root.to_owned(),
             config,
@@ -357,8 +361,15 @@ impl Site {
         reuse: Option<&Reuse>,
     ) -> Rendering {
         let renders = reuse.map(Renders::start);
-        let static_dir = self.root.join(crate::output::STATIC_DIR);
-        let in_static = |url: &str| static_dir.join(url.trim_start_matches('/')).is_file();
+        let static_dirs = self.static_dirs();
+        let in_static = |url: &str| {
+            static_dirs.iter().any(|dir| {
+                self.root
+                    .join(dir)
+                    .join(url.trim_start_matches('/'))
+                    .is_file()
+            })
+        };
         let mut rendering = self.in_pool(|| {
             render::render(
                 &self.config,
@@ -406,7 +417,9 @@ impl Site {
                 data: css.into(),
             });
         }
-        let static_robots = static_dir.join(sitemap::ROBOTS).exists();
+        let static_robots = static_dirs
+            .iter()
+            .any(|dir| self.root.join(dir).join(sitemap::ROBOTS).exists());
         rendering.files.extend(sitemap::generate(
             &self.config,
             &rendering.pages,
@@ -745,7 +758,7 @@ impl Site {
             lang: Some(page.source.lang.clone()),
         };
         if config.build.og_images {
-            let template = crate::og::template(&self.root, config);
+            let template = crate::og::template(&self.root, self.theme.as_ref());
             let made: Vec<_> = pages
                 .par_iter()
                 .filter(|page| page.meta.image.is_none() && !route::is_not_found(&page.source))
@@ -900,7 +913,7 @@ impl Site {
         // PDF versions of pages.
         let pdf_started = Instant::now();
         if want_pdf {
-            let template = crate::pdf::template(&self.root, config);
+            let template = crate::pdf::template(&self.root, self.theme.as_ref());
             let made: Vec<_> = pages
                 .par_iter()
                 .zip(&page_links)
@@ -1020,12 +1033,33 @@ impl Site {
             .collect()
     }
 
+    /// The `static/` folders, relative to the root: the site's, then its
+    /// theme's and those it extends. A file in an earlier one wins.
+    pub(crate) fn static_dirs(&self) -> Vec<PathBuf> {
+        let mut dirs = vec![PathBuf::from(crate::output::STATIC_DIR)];
+        if let Some(theme) = &self.theme {
+            dirs.extend(
+                theme
+                    .dirs()
+                    .into_iter()
+                    .map(|dir| dir.join(crate::output::STATIC_DIR)),
+            );
+        }
+        dirs
+    }
+
     /// Processes the theme's and the site's `assets/` folders.
     fn process_assets(&self) -> (typeset_assets::Assets, Vec<Diagnostic>, Vec<Diagnostic>) {
-        let mut dirs = Vec::new();
-        if let Some(theme) = &self.config.theme {
-            dirs.push(Path::new(THEMES_DIR).join(theme).join(ASSETS_DIR));
-        }
+        // The farthest theme first: a later folder's file wins.
+        let mut dirs: Vec<PathBuf> = self
+            .theme
+            .as_ref()
+            .map(crate::theme::Theme::dirs)
+            .unwrap_or_default()
+            .into_iter()
+            .rev()
+            .map(|dir| dir.join(ASSETS_DIR))
+            .collect();
         dirs.push(PathBuf::from(ASSETS_DIR));
         let scripts = &self.config.scripts;
         let mut env = scripts.env.clone();

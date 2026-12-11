@@ -15,9 +15,11 @@ Temaları kurmak, güncellemek ve ayarlamak için komutlar (`typeset theme …`)
 ```text
 themes/default/
   theme.toml      temanın kimliği (aşağıda)
-  templates/      şablonlar
+  templates/      şablonlar (paylaşım görseli için og.typ, PDF için pdf.typ da burada)
   assets/         CSS, TypeScript, yazı tipleri, görseller
   i18n/           arayüz sözcükleri (tr.toml, en.toml…)
+  static/         olduğu gibi kopyalanan dosyalar (favicon, robots.txt…)
+  typst/lib.typ   sayfaların içe aktarabildiği Typst yardımcıları
 ```
 
 ## `theme.toml`
@@ -46,7 +48,7 @@ preact = "^10.24"
 | `version` | evet | Temanın sürümü, `1.2.0` biçiminde |
 | `typeset` | hayır | Temanın çalıştığı Typeset sürümleri, ör. `">=0.6, <1.0"`. Kullanılan Typeset bunun dışındaysa derleme uyarı verir, `--strict`'te hata |
 | `description`, `license`, `authors`, `homepage` | hayır | Tanıtım bilgileri |
-| `extends` | hayır | Bu temanın üstüne kurulduğu başka bir tema (okunur; etkisi yapım aşamasında) |
+| `extends` | hayır | Bu temanın üstüne kurulduğu başka bir tema ([aşağıda](#başka-bir-temayı-genişletmek)) |
 | `languages` | hayır | `i18n/`'de sözcükleri olan diller |
 | `npm` | hayır | Temanın betiklerinin içe aktardığı npm paketleri ve sürüm aralıkları (okunur; kurulumda kullanılması yapım aşamasında) |
 | `options` | hayır | Temanın ayarları (aşağıda) |
@@ -136,3 +138,49 @@ a { color: var(--accent); }
 ```
 
 Değerler CSS'e güvenli yazılır: renkler ve sayılar olduğu gibi, `true`/`false` `1`/`0` olarak, metinler tırnak içinde.
+
+## Başka bir temayı genişletmek
+
+Bir tema, başka bir temayı baştan yazmadan değiştirebilir: `theme.toml`'a `extends` yazar, yalnızca farklı olan dosyaları koyar.
+
+```toml
+# themes/docs/theme.toml
+schema_version = 1
+name = "docs"
+version = "0.1.0"
+extends = "base"
+```
+
+Genişletilen tema da `themes/` altında olmalıdır. En fazla 3 tema üst üste kurulabilir (site → `docs` → `base` → bir tane daha); temalar birbirini çember hâlinde genişletemez. İkisi de derlemeyi durdurur ve `extends` satırını gösterir.
+
+**Hangi dosya kullanılır.** Bir dosya önce sitede, sonra temada, sonra genişlettiği temada, en son Typeset'in gömülü dosyalarında aranır; ilk bulunan kullanılır. Bu sıra şablonlar, `assets/`, `i18n/` sözcükleri (anahtar anahtar), `static/`, `og.typ` ve `pdf.typ` için aynıdır.
+
+**Ayarlar.** Tema, genişlettiği temanın ayarlarını devralır; yeni ayar ekleyebilir, var olan bir ayarın varsayılanını, adını (`label`) ya da `css` özelliğini değiştirebilir. Bir ayarın türünü değiştiremez: bu, o ayarı kullanan şablonları bozardı ve derlemeyi durdurur.
+
+**Şablonları genişletmek.** `@theme/<ad>` bütün tema zincirinin şablonudur: sitenin şablonu bunu genişletir. Bir tema, genişlettiği temanın şablonunu ise adıyla genişletir: `@theme:<tema>/<ad>`.
+
+```jinja
+{# themes/docs/templates/page.html #}
+{% extends "@theme:base/page.html" %}
+{% block main %}<nav class="sidebar">…</nav>{{ super() }}{% endblock %}
+```
+
+Burada `@theme/page.html` yazılamaz: o, `docs`'un kendi `page.html`'ine çıkar, yani şablon kendini genişletmeye çalışır.
+
+## Temanın Typst yardımcıları
+
+Tema, sayfaların kullanabileceği Typst işlevlerini `typst/lib.typ`'de verir:
+
+```typst
+// themes/docs/typst/lib.typ
+#let note(body) = block(fill: luma(240), inset: 8pt, body)
+```
+
+Sayfa bunu bir paket gibi içe aktarır:
+
+```typst
+#import "@typeset/theme:0.1.0": note
+#note[Bu bir not.]
+```
+
+`@typeset/theme:0.1.0`, etkin temanın `typst/lib.typ`'sidir; temada yoksa genişlettiği temalardan bu dosyası olan ilkininki. Zincirdeki belirli bir temanınkini almak için `@typeset/theme-<tema>:0.1.0` yazılır (`@typeset/theme-base:0.1.0`). `lib.typ` `typst/` klasöründeki başka dosyaları da içe aktarabilir. Bu dosyalar değişince onları kullanan sayfalar yeniden derlenir.

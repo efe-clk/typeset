@@ -61,7 +61,7 @@ Bir temayı ya da gömülü şablonları değiştirmenin kararlı yolları şunl
 {% endblock %}
 ```
 
-Böylece tema güncellendiğinde sitenin şablonu da güncellemeyi alır. `@theme/<ad>` yalnızca temanın kendi şablonudur; `@typeset/<ad>` de `typeset`'in gömülü şablonudur (`@typeset/page.html`).
+Böylece tema güncellendiğinde sitenin şablonu da güncellemeyi alır. `@theme/<ad>` temanın şablonudur (tema başka bir temayı genişletiyorsa, en yakın katmandaki); `@theme:<tema>/<ad>` adı verilen temanın kendi şablonudur ([Temalar](themes.md#başka-bir-temayı-genişletmek)); `@typeset/<ad>` de `typeset`'in gömülü şablonudur (`@typeset/page.html`).
 
 **Gömülü parçaları değiştirmek.** `typeset/head.html` (SEO etiketleri) ve `typeset/search.html` (arama kutusu) da aynı adla ezilebilir. Gömülüyü atmadan yanına bir şey eklemek için onu `@typeset/` adıyla içeri alın:
 

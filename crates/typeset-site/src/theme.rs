@@ -28,6 +28,9 @@ pub const THEME_FILE: &str = "theme.toml";
 /// understands.
 pub const SCHEMA_VERSION: u32 = 1;
 
+/// How many themes can be stacked: the site's and two it builds on.
+pub const MAX_DEPTH: usize = 3;
+
 /// The version of typeset a theme's `typeset` range is checked against.
 const TYPESET_VERSION: &str = env!("CARGO_PKG_VERSION");
 
@@ -43,6 +46,11 @@ pub struct Theme {
     /// The site's settings for the theme, checked, with defaults filled
     /// in ([`Theme::apply_options`]).
     pub options: serde_json::Map<String, serde_json::Value>,
+    /// The themes this one is built on (`extends`), the closest first.
+    pub parents: Vec<Theme>,
+    /// The settings the theme takes: its own `[options]` over those of the
+    /// themes it extends.
+    pub schema: Schema,
 }
 
 /// A theme's `theme.toml`.
@@ -109,8 +117,116 @@ pub enum ThemeError {
 }
 
 impl Theme {
-    /// Loads the theme `name` of the site in `root`.
+    /// Loads the theme `name` of the site in `root`, with the themes it
+    /// extends.
     pub fn load(root: &Path, name: &str) -> Result<Self, ThemeError> {
+        let mut chain = vec![Self::load_one(root, name)?];
+        loop {
+            let child = chain
+                .last()
+                .expect("the chain starts with the site's theme");
+            let Some(parent) = child.manifest.as_ref().and_then(|m| m.extends.clone()) else {
+                break;
+            };
+            let names = || {
+                chain
+                    .iter()
+                    .map(|theme| format!("`{}`", theme.name))
+                    .chain([format!("`{parent}`")])
+                    .collect::<Vec<_>>()
+                    .join(" → ")
+            };
+            let message = if chain.iter().any(|theme| theme.name == parent) {
+                Some(format!(
+                    "`extends`: the themes extend each other in a circle: {}",
+                    names()
+                ))
+            } else if chain.len() == MAX_DEPTH {
+                Some(format!(
+                    "`extends`: at most {MAX_DEPTH} themes can be stacked: {}",
+                    names()
+                ))
+            } else {
+                None
+            };
+            let loaded = match message {
+                Some(message) => Err(message),
+                None => Self::load_one(root, &parent).map_err(|err| match err {
+                    ThemeError::Missing { dir, .. } => format!(
+                        "`extends`: the theme `{parent}` does not exist; expected the folder `{}`",
+                        slash(&dir)
+                    ),
+                    other => other.to_string(),
+                }),
+            };
+            match loaded {
+                Ok(theme) => chain.push(theme),
+                Err(message) => {
+                    let path = child.dir.join(THEME_FILE);
+                    let location = std::fs::read_to_string(root.join(&path))
+                        .ok()
+                        .and_then(|text| schema::locate(&text, &["extends".to_owned()]));
+                    return Err(ThemeError::Invalid {
+                        path,
+                        location,
+                        message,
+                    });
+                }
+            }
+        }
+        // The settings: the farthest theme's first, each closer one's over them.
+        let mut schema = Schema::default();
+        for theme in chain.iter().rev() {
+            let Some(manifest) = &theme.manifest else {
+                continue;
+            };
+            for (name, field) in &manifest.options.fields {
+                if let Some(base) = schema.fields.iter_mut().find(|(n, _)| n == name) {
+                    let (old, new) = (
+                        schema::kind_name(&base.1.kind),
+                        schema::kind_name(&field.kind),
+                    );
+                    if old != new {
+                        let path = theme.dir.join(THEME_FILE);
+                        let key = ["options".to_owned(), name.clone(), "type".to_owned()];
+                        let location = std::fs::read_to_string(root.join(&path))
+                            .ok()
+                            .and_then(|text| schema::locate(&text, &key));
+                        return Err(ThemeError::Invalid {
+                            path,
+                            location,
+                            message: format!(
+                                "`options.{name}` is a `{new}`, but the theme it extends has it as a `{old}`; \
+                                 a theme can change a setting's default, not its type"
+                            ),
+                        });
+                    }
+                    base.1 = field.clone();
+                } else {
+                    schema.fields.push((name.clone(), field.clone()));
+                }
+            }
+        }
+        schema.fields.sort_by(|a, b| a.0.cmp(&b.0));
+        let mut theme = chain.remove(0);
+        theme.parents = chain;
+        theme.schema = schema;
+        Ok(theme)
+    }
+
+    /// The theme and the themes it extends, the site's theme first.
+    pub fn chain(&self) -> impl Iterator<Item = &Theme> {
+        std::iter::once(self).chain(&self.parents)
+    }
+
+    /// The folders of [`Theme::chain`], relative to the site root, the
+    /// site's theme first: a file in an earlier one wins.
+    pub fn dirs(&self) -> Vec<&Path> {
+        self.chain().map(|theme| theme.dir.as_path()).collect()
+    }
+
+    /// Loads one theme, without the themes it extends.
+    fn load_one(root: &Path, name: &str) -> Result<Self, ThemeError> {
         let dir = Path::new(THEMES_DIR).join(name);
         if !root.join(&dir).is_dir() {
             return Err(ThemeError::Missing {
@@ -129,6 +245,8 @@ impl Theme {
             dir,
             manifest,
             options: serde_json::Map::new(),
+            parents: Vec::new(),
+            schema: Schema::default(),
         })
     }
 
@@ -148,25 +266,30 @@ impl Theme {
                 .unwrap_or_default();
             format!("{CONFIG_FILE}{location}: `{}`", full.join("."))
         };
-        let Some(manifest) = &self.manifest else {
+        if self.schema.fields.is_empty() {
             if options.is_empty() {
                 return (Vec::new(), Vec::new());
             }
+            let why = if self.manifest.is_none() && self.parents.is_empty() {
+                format!(" (it has no `{THEME_FILE}`)")
+            } else {
+                String::new()
+            };
             return (
                 vec![format!(
-                    "{}: the theme `{}` has no settings (it has no `{THEME_FILE}`)",
+                    "{}: the theme `{}` has no settings{why}",
                     at(&[]),
                     self.name
                 )],
                 Vec::new(),
             );
-        };
+        }
         let serde_json::Value::Object(values) =
             schema::json_from_toml(&toml::Value::Table(options.clone()))
         else {
             unreachable!("a table becomes an object")
         };
-        let checked = manifest.options.check(&values, &Context::default());
+        let checked = self.schema.check(&values, &Context::default());
         self.options = checked.value;
         let messages = |issues: Vec<schema::Issue>| {
             issues
@@ -181,11 +304,8 @@ impl Theme {
     /// in `theme.toml`): property name and CSS value, sorted by name.
     /// Settings without a value are left out.
     pub fn css_properties(&self) -> Vec<(String, String)> {
-        let Some(manifest) = &self.manifest else {
-            return Vec::new();
-        };
-        let mut properties: Vec<(String, String)> = manifest
-            .options
+        let mut properties: Vec<(String, String)> = self
+            .schema
             .fields
             .iter()
             .filter_map(|(name, field)| {
@@ -201,10 +321,7 @@ impl Theme {
     /// The TypeScript type of `theme` in the `typeset` module of scripts:
     /// its settings typed by the theme's schema.
     pub fn typescript_type(&self) -> String {
-        let options = match &self.manifest {
-            Some(manifest) => typescript_object(&manifest.options, 1),
-            None => "{}".to_owned(),
-        };
+        let options = typescript_object(&self.schema, 1);
         format!(
             "{{\n    readonly name: string;\n    readonly version: string | null;\n    \
              readonly css: string | null;\n    readonly options: {options};\n  }}"
@@ -228,9 +345,17 @@ impl Theme {
         Some((name, css))
     }
 
+    /// A warning for each theme of [`Theme::chain`] that says it does not
+    /// work with this version of typeset.
+    pub fn compatibility_warnings(&self) -> Vec<String> {
+        self.chain()
+            .filter_map(Theme::compatibility_warning)
+            .collect()
+    }
+
     /// A warning if the theme says it does not work with this version of
     /// typeset.
-    pub fn compatibility_warning(&self) -> Option<String> {
+    fn compatibility_warning(&self) -> Option<String> {
         let range = self.manifest.as_ref()?.typeset.as_ref()?;
         let version = Version::parse(TYPESET_VERSION).ok()?;
         (!range.satisfies(&version)).then(|| {
@@ -242,6 +367,27 @@ impl Theme {
             )
         })
     }
+}
+
+/// The folder of a theme's Typst helpers, with `lib.typ` in it.
+pub const TYPST_DIR: &str = "typst";
+
+/// The Typst packages of a site's themes (see
+/// [`typeset_typst::EnvironmentOptions::theme_packages`]): `theme-<name>`
+/// for every theme of the chain with `typst/lib.typ`, and `theme` for the
+/// first of them.
+pub fn typst_packages(root: &Path, theme: &Theme) -> Vec<(String, PathBuf)> {
+    let mut packages = Vec::new();
+    for theme in theme.chain() {
+        let dir = theme.dir.join(TYPST_DIR);
+        if root.join(&dir).join("lib.typ").is_file() {
+            if packages.is_empty() {
+                packages.push(("theme".to_owned(), dir.clone()));
+            }
+            packages.push((format!("theme-{}", theme.name), dir));
+        }
+    }
+    packages
 }
 
 impl Manifest {
@@ -587,6 +733,8 @@ default = "#6B3FE7"
             dir: PathBuf::from("themes/docs"),
             options: serde_json::Map::new(),
             manifest: Some(parse(&format!("{MINIMAL}typeset = \"{range}\"\n")).unwrap()),
+            parents: Vec::new(),
+            schema: Schema::default(),
         };
         assert_eq!(
             theme(&format!("={TYPESET_VERSION}")).compatibility_warning(),
@@ -640,8 +788,10 @@ default = "#6B3FE7"
         let theme = Theme {
             name: "docs".into(),
             dir: PathBuf::from("themes/docs"),
+            schema: manifest.options.clone(),
             manifest: Some(manifest),
             options: serde_json::Map::new(),
+            parents: Vec::new(),
         };
         let types = theme.typescript_type();
         for line in [

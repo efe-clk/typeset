@@ -13,11 +13,9 @@
 
 use std::collections::{BTreeMap, HashMap};
 use std::fs;
-use std::path::Path;
+use std::path::{Path, PathBuf};
 
-use crate::config::Config;
 use crate::site::slash_path;
-use crate::templates::THEMES_DIR;
 
 /// The folder with the words, in a site and in a theme.
 pub const I18N_DIR: &str = "i18n";
@@ -63,16 +61,18 @@ impl I18n {
         hasher.update(format!("{languages:?}{:?}", self.built_in).as_bytes());
     }
 
-    /// Reads typeset's words, then the theme's and the site's. Reports every
+    /// Reads typeset's words, then the themes' (`theme_dirs`: the site's
+    /// theme first, then those it extends) and the site's. Reports every
     /// broken file.
-    pub fn load(root: &Path, config: &Config) -> Result<Self, Vec<String>> {
+    pub fn load(root: &Path, theme_dirs: &[&Path]) -> Result<Self, Vec<String>> {
         let mut i18n = Self::built_in();
         let mut errors = Vec::new();
 
-        let mut layers = Vec::new();
-        if let Some(theme) = &config.theme {
-            layers.push(Path::new(THEMES_DIR).join(theme).join(I18N_DIR));
-        }
+        let mut layers: Vec<PathBuf> = theme_dirs
+            .iter()
+            .rev()
+            .map(|dir| dir.join(I18N_DIR))
+            .collect();
         layers.push(Path::new(I18N_DIR).to_owned());
         for layer in layers {
             let Ok(entries) = fs::read_dir(root.join(&layer)) else {

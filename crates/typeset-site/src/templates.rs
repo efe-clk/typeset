@@ -40,6 +40,7 @@ use url::Url;
 use crate::config::Config;
 use crate::data;
 use crate::i18n::I18n;
+use crate::theme::Theme;
 
 /// The site's templates folder.
 pub const TEMPLATES_DIR: &str = "templates";
@@ -61,6 +62,8 @@ pub(crate) const INTEGRITY_VAR: &str = "__typeset_integrity";
 
 /// The name prefix of the theme's templates.
 pub const THEME_PREFIX: &str = "@theme/";
+/// The name prefix of one theme's own templates: `@theme:default/page.html`.
+pub const THEME_NAMED_PREFIX: &str = "@theme:";
 /// The name prefix of the built-in templates.
 pub const BUILT_IN_PREFIX: &str = "@typeset/";
 
@@ -97,7 +100,7 @@ pub struct Templates {
 
 impl Templates {
     /// Loads and compiles all templates. Reports every broken template.
-    pub fn load(root: &Path, config: &Config) -> Result<Self, Vec<String>> {
+    pub fn load(root: &Path, config: &Config, theme: Option<&Theme>) -> Result<Self, Vec<String>> {
         let mut sources: BTreeMap<String, (String, String)> = BUILT_IN
             .iter()
             .map(|(name, source)| {
@@ -115,27 +118,26 @@ impl Templates {
             );
         }
         let mut errors = Vec::new();
-        let i18n = Arc::new(I18n::load(root, config).unwrap_or_else(|i18n_errors| {
+        let theme_dirs = theme.map(Theme::dirs).unwrap_or_default();
+        let i18n = Arc::new(I18n::load(root, &theme_dirs).unwrap_or_else(|i18n_errors| {
             errors.extend(i18n_errors);
             I18n::default()
         }));
 
-        let mut layers = Vec::new();
-        let mut theme_layer = None;
-        if let Some(theme) = &config.theme {
-            let dir = Path::new(THEMES_DIR).join(theme);
-            if !root.join(&dir).is_dir() {
-                return Err(vec![format!(
-                    "the theme `{theme}` does not exist; expected the folder `{}`",
-                    slash_path(&dir)
-                )]);
-            }
-            theme_layer = Some(dir.join(TEMPLATES_DIR));
-            layers.push(dir.join(TEMPLATES_DIR));
-        }
-        layers.push(PathBuf::from(TEMPLATES_DIR));
+        // Lowest first: the farthest theme a theme extends, …, the site's
+        // theme, the site. With each theme layer, the name of its theme.
+        let mut layers: Vec<(PathBuf, Option<&str>)> = theme
+            .map(|theme| {
+                theme
+                    .chain()
+                    .map(|t| (t.dir.join(TEMPLATES_DIR), Some(t.name.as_str())))
+                    .collect::<Vec<_>>()
+            })
+            .unwrap_or_default();
+        layers.reverse();
+        layers.push((PathBuf::from(TEMPLATES_DIR), None));
         let mut warnings = Vec::new();
-        for layer in layers {
+        for (layer, theme_name) in layers {
             if !root.join(&layer).is_dir() {
                 continue;
             }
@@ -155,9 +157,13 @@ impl Templates {
                          release; use the documented values and functions (docs/reference/surface.md)"
                     ));
                 }
-                if Some(&layer) == theme_layer.as_ref() {
+                if let Some(theme_name) = theme_name {
                     sources.insert(
                         format!("{THEME_PREFIX}{name}"),
+                        (source.clone(), origin.clone()),
+                    );
+                    sources.insert(
+                        format!("{THEME_NAMED_PREFIX}{theme_name}/{name}"),
                         (source.clone(), origin.clone()),
                     );
                 }

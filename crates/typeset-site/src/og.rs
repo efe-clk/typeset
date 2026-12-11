@@ -20,8 +20,7 @@ use std::sync::Arc;
 use typeset_typst::{Diagnostic, Environment, SiteData, content_hash};
 
 use crate::cache::{Cache, Made};
-use crate::config::Config;
-use crate::templates::{TEMPLATES_DIR, THEMES_DIR};
+use crate::templates::TEMPLATES_DIR;
 
 /// The folder of the images, relative to `base_url`.
 pub const OG_DIR: &str = "og";
@@ -30,16 +29,15 @@ pub const TEMPLATE: &str = "og.typ";
 
 /// The site's template, else its theme's (relative to the site root);
 /// `None` means the built-in one.
-pub(crate) fn template(root: &Path, config: &Config) -> Option<PathBuf> {
+pub(crate) fn template(root: &Path, theme: Option<&crate::theme::Theme>) -> Option<PathBuf> {
     let site = Path::new(TEMPLATES_DIR).join(TEMPLATE);
-    let theme = config.theme.as_ref().map(|theme| {
-        Path::new(THEMES_DIR)
-            .join(theme)
-            .join(TEMPLATES_DIR)
-            .join(TEMPLATE)
-    });
+    let themes = theme
+        .map(crate::theme::Theme::dirs)
+        .unwrap_or_default()
+        .into_iter()
+        .map(|dir| dir.join(TEMPLATES_DIR).join(TEMPLATE));
     std::iter::once(site)
-        .chain(theme)
+        .chain(themes)
         .find(|path| root.join(path).is_file())
 }
 

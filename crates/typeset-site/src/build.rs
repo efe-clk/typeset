@@ -104,7 +104,9 @@ impl Site {
         warnings.extend(
             self.theme
                 .as_ref()
-                .and_then(crate::theme::Theme::compatibility_warning)
+                .map(crate::theme::Theme::compatibility_warnings)
+                .unwrap_or_default()
+                .into_iter()
                 .map(Diagnostic::warning),
         );
         warnings.extend(

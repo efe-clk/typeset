@@ -56,7 +56,7 @@ Ayrıntı: [Komutlar](../commands.md).
 | `assets/` | CSS, TypeScript, yazı tipleri; işlenir ve özetli adla yayınlanır | kararlı |
 | `static/` | Olduğu gibi kopyalanır | kararlı |
 | `i18n/` | Arayüz sözcükleri | kararlı |
-| `themes/<ad>/` | Temalar (`theme.toml`, `templates/`, `assets/`, `i18n/`) | kararlı |
+| `themes/<ad>/` | Temalar (`theme.toml`, `templates/`, `assets/`, `i18n/`, `static/`, `typst/lib.typ`) | kararlı |
 | `fonts/` | Typst'in kullanacağı yazı tipleri | kararlı |
 | `vendor/packages/` | Siteyle saklanan Typst paketleri | kararlı |
 | `package.json`, `package-lock.json`, `node_modules/` | Betiklerin npm paketleri | kararlı |
@@ -216,6 +216,13 @@ Ayrıntı: [İçerik yazmak](../content.md#frontmatter-alanları). Listede olmay
 | `pdf-template` | işlev | Gömülü PDF düzeni (`pdf.typ` için) | kararlı |
 | `_` ile başlayan adlar | | Paketin kendi yardımcıları | iç |
 
+### Temanın Typst yardımcıları
+
+| Paket | Ne verir | Durum |
+|---|---|---|
+| `@typeset/theme:0.1.0` | Etkin temanın (ya da genişlettiği temalardan `typst/lib.typ`'si olan ilkinin) `typst/lib.typ`'si | kararlı |
+| `@typeset/theme-<tema>:0.1.0` | Adı verilen temanın `typst/lib.typ`'si; yalnızca sitenin tema zincirindeki temalar | kararlı |
+
 ## Şablonlar
 
 Ayrıntı: [Şablonlar ve temalar](../templates.md), genişletme kuralları: [Şablonları genişletmek](../templates.md#şablonları-genişletmek).
@@ -257,7 +264,8 @@ Ayrıntı: [Şablonlar ve temalar](../templates.md), genişletme kuralları: [Ş
 | `base.html`, `page.html`, `collection.html`, `taxonomy.html`, `term.html`, `404.html` | Gömülü şablonlar; site ya da tema aynı adla ezer | kararlı (ad ve blokları); içeriği iç |
 | `typeset/head.html` | `<head>`'in SEO bölümü | kararlı (ad); içeriği iç |
 | `typeset/search.html` | Arama kutusu | kararlı (ad); içeriği iç |
-| `@theme/<ad>` | Temanın kendi şablonu (sitedeki aynı adlı şablon onu genişletebilir) | kararlı |
+| `@theme/<ad>` | Temanın şablonu; tema başka bir temayı genişletiyorsa onlarınki de (sitedeki aynı adlı şablon onu genişletebilir) | kararlı |
+| `@theme:<tema>/<ad>` | Adı verilen temanın kendi şablonu: bir tema, genişlettiği temanın şablonunu böyle genişletir | kararlı |
 | `@typeset/<ad>` | Gömülü şablon ya da parça (`@typeset/typeset/head.html`) | kararlı |
 | `base.html`'in blokları: `head`, `main` | Gömülü şablonları genişletmek | kararlı |
 | `@` ile başlayan şablon adları | `typeset`'e ayrılmış | kararlı |

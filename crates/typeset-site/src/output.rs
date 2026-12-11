@@ -133,20 +133,28 @@ impl Output {
             );
         }
         let mut errors = Vec::new();
-        let static_dir = site.root.join(STATIC_DIR);
-        if static_dir.is_dir() {
-            match static_files(&static_dir) {
+        // The site's `static/` over its themes': the first folder with a
+        // file wins.
+        let mut statics: BTreeMap<String, (PathBuf, String)> = BTreeMap::new();
+        for dir in site.static_dirs() {
+            let full = site.root.join(&dir);
+            if !full.is_dir() {
+                continue;
+            }
+            let shown = crate::site::slash_path(&dir);
+            match static_files(&full) {
                 Ok(files) => {
                     for (relative, path) in files {
-                        add(
-                            relative.clone(),
-                            OutputFile::Copy(path),
-                            format!("{STATIC_DIR}/{relative}"),
-                        );
+                        statics
+                            .entry(relative.clone())
+                            .or_insert_with(|| (path, format!("{shown}/{relative}")));
                     }
                 }
-                Err(err) => errors.push(Diagnostic::error(format!("{STATIC_DIR}: {err}"))),
+                Err(err) => errors.push(Diagnostic::error(format!("{shown}: {err}"))),
             }
+        }
+        for (relative, (path, origin)) in statics {
+            add(relative, OutputFile::Copy(path), origin);
         }
 
         for (path, users) in &sources {

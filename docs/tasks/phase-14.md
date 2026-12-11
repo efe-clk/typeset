@@ -70,7 +70,7 @@ type = "bool"
 default = true
 ```
 
-- [ ] Temanın içeriği (bugün okunanlar: `templates/`, `assets/`, `i18n/`; diğerleri 14.3'te katmanlara eklenir):
+- [ ] Temanın içeriği (okunanlar: `templates/`, `assets/`, `i18n/`, `static/`, `typst/`; `data/` Faz 16'da):
   - `templates/` (`og.typ` ve `pdf.typ` dahil)
   - `assets/` (CSS, TypeScript, yazı tipleri)
   - `i18n/`, `static/`, `typst/` (karar 3)
@@ -106,18 +106,18 @@ Faz 16 (koleksiyon şemaları, veri dosyası şemaları) aynı motoru kullanır.
 
 ### 14.3 Katmanlar ve kalıtım
 
-- [ ] Sıra: site > tema > (üst tema > …) > gömülü varsayılan.
+- [x] Sıra: site > tema > (üst tema > …) > gömülü varsayılan.
   - Her katman türü (şablon, varlık, i18n, static, data, typst, `og.typ`/`pdf.typ`) aynı sırayla çözülür.
-  - Tek bir modül (`layers.rs`) tüm sırayı tutar; `templates.rs`, `i18n.rs` ve `site.rs` onu kullanır.
-- [ ] `extends`:
+  - Sırayı tek yer tutar: `Theme::dirs()` (ayrı bir `layers.rs` gerekmedi); şablonlar, i18n, varlıklar, static, `og.typ`/`pdf.typ` ve Typst paketleri onu kullanır. `data` katmanı Faz 16'da eklenir.
+- [x] `extends`:
   - En fazla 3 kat; döngü varsa iki temayı adıyla gösteren hata.
-  - Üst tema da kurulu olmalı, kilitte ayrı satır olarak durur.
+  - Üst tema da kurulu olmalı (kilitteki ayrı satırı 14.4'te).
   - Ayar şemaları birleşir: alt tema bir ayarın varsayılanını değiştirebilir, türünü değiştiremez.
-- [ ] Şablon adları:
+- [x] Şablon adları:
   - `@theme/x.html` etkin temanınki.
   - `@theme:<ad>/x.html` belirli bir katmanınki: alt tema, üst temanın şablonunu genişletirken bunu kullanır.
   - `@typeset/x.html` gömülü olanı.
-- [ ] Her katman türü için öncelik testi, kalıtımlı ve kalıtımsız.
+- [x] Her katman türü için öncelik testi, kalıtımlı ve kalıtımsız.
 
 ### 14.4 Kurulum ve kilit dosyası
 
