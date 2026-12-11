@@ -47,6 +47,7 @@ impl Server {
             .arg(root)
             .env("NO_COLOR", "1")
             .env_remove("TFW_ENV")
+            .env_remove("TYPESET_ENV")
             .stderr(Stdio::piped())
             .spawn()
             .unwrap();

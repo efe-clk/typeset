@@ -94,3 +94,24 @@ fn old_content_commands() {
     ));
     assert!(site.join("content/notes/_collection.toml").is_file());
 }
+
+#[test]
+fn old_variables_warn() {
+    let dir = tempfile::tempdir().unwrap();
+    let out = Command::new(env!("CARGO_BIN_EXE_typeset"))
+        .arg("--version")
+        .env("NO_COLOR", "1")
+        .env("TFW_ENV", "production")
+        .current_dir(dir.path())
+        .output()
+        .unwrap();
+    assert_eq!(out.status.code(), Some(0));
+    assert!(
+        stderr(&out).starts_with(
+            "warning: environment variables starting with `TFW_` were renamed to `TYPESET_` \
+             (set: `TFW_ENV`)"
+        ),
+        "{}",
+        stderr(&out)
+    );
+}

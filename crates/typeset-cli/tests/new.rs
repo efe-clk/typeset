@@ -11,6 +11,7 @@ fn tfw(dir: &Path, args: &[&str]) -> Output {
         .env("NO_COLOR", "1")
         .env("SOURCE_DATE_EPOCH", "1796083200") // 2026-12-01
         .env_remove("TFW_ENV")
+        .env_remove("TYPESET_ENV")
         .output()
         .unwrap()
 }

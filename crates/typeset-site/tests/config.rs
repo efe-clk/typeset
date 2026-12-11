@@ -136,6 +136,31 @@ fn precedence_option_over_variable_over_profile() {
     assert_eq!(config.base_url.as_str(), "http://localhost:1111/");
 }
 
+/// `TYPESET_*` variables, and the old `TFW_*` ones until 0.6: the new name
+/// wins when both are set.
+#[test]
+fn new_variable_names_win_over_old_ones() {
+    let mut options = options("production");
+    options.vars = vec![
+        ("TYPESET_ENV".into(), "development".into()),
+        ("TFW_ENV".into(), "staging".into()),
+        ("TYPESET_TITLE".into(), "New".into()),
+        ("TFW_TITLE".into(), "Old".into()),
+        ("TFW_BUILD__SEARCH".into(), "false".into()),
+    ];
+    let config = Config::parse(FULL, &options).unwrap();
+    assert_eq!(config.profile, "development");
+    assert_eq!(config.title, "New");
+    assert!(!config.build.search);
+
+    options.vars = vec![("TYPESET_BUILD__MINFY".into(), "true".into())];
+    let message = error(MINIMAL, &options);
+    assert!(
+        message.starts_with("environment variable TYPESET_BUILD__MINFY: unknown field `minfy`"),
+        "{message}"
+    );
+}
+
 #[test]
 fn unknown_key_is_an_error_with_position() {
     let text = format!("{MINIMAL}\n[build]\nminfy = false\n");

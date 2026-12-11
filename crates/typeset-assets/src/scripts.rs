@@ -746,6 +746,10 @@ fn env_types(env: &BTreeMap<String, serde_json::Value>) -> String {
             serde_json::Value::Number(_) => "number",
             _ => "string",
         };
+        if name == "TFW_ENV" {
+            // Editors strike it through.
+            text += "  /** @deprecated Use `TYPESET_ENV`; `TFW_ENV` is removed in 0.6. */\n";
+        }
         text += &format!("  readonly {name}: {kind};\n");
     }
     text + "}\ninterface ImportMeta {\n  readonly env: ImportMetaEnv;\n}\n" + TFW_MODULE_TYPES

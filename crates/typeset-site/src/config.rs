@@ -5,8 +5,9 @@
 //! 1. defaults,
 //! 2. `site.toml`,
 //! 3. the selected profile, `[env.<name>]` in `site.toml`,
-//! 4. environment variables: `TFW_BASE_URL`, `TFW_BUILD__MINIFY`, ... (`__`
-//!    separates table levels),
+//! 4. environment variables: `TYPESET_BASE_URL`, `TYPESET_BUILD__MINIFY`, ...
+//!    (`__` separates table levels); the old prefix `TFW_` still works
+//!    (until 0.6), and `TYPESET_` wins over it,
 //! 5. command-line options.
 //!
 //! Every layer is checked on its own, so an error names the layer that
@@ -26,14 +27,16 @@ pub const CONFIG_FILE: &str = "site.toml";
 /// The only `schema_version` this version of tfw understands.
 pub const SCHEMA_VERSION: u32 = 1;
 
-/// Environment variables starting with this prefix set configuration keys.
-const VAR_PREFIX: &str = "TFW_";
+/// Environment variables starting with one of these prefixes set
+/// configuration keys: the old one first, so the new one wins.
+pub const VAR_PREFIXES: &[&str] = &["TFW_", "TYPESET_"];
 
-/// Environment variables with the prefix that are not configuration keys.
-const RESERVED_VARS: &[&str] = &["TFW_ENV"];
+/// The variables that choose the profile, the old one first, so the new one
+/// wins; they are not configuration keys.
+const ENV_VARS: &[&str] = &["TFW_ENV", "TYPESET_ENV"];
 
-/// The profiles of tfw's own commands (`typeset build`, `typeset dev`): they can be
-/// chosen with `--env` or `TFW_ENV` even when `site.toml` does not define
+/// The profiles of typeset's own commands (`typeset build`, `typeset dev`): they can be
+/// chosen with `--env` or `TYPESET_ENV` even when `site.toml` does not define
 /// them.
 const BUILT_IN_PROFILES: &[&str] = &["production", "development"];
 
@@ -294,7 +297,7 @@ pub enum Typecheck {
 }
 
 /// Names `import.meta.env` always has; `[scripts.env]` cannot set them.
-pub const SCRIPT_ENV_NAMES: &[&str] = &["TFW_ENV", "DEV", "BASE_URL"];
+pub const SCRIPT_ENV_NAMES: &[&str] = &["TYPESET_ENV", "TFW_ENV", "DEV", "BASE_URL"];
 
 /// A feed format.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Deserialize, serde::Serialize)]
@@ -371,14 +374,14 @@ impl Override {
 /// What, besides `site.toml`, decides the configuration.
 #[derive(Debug, Clone, Default)]
 pub struct LoadOptions {
-    /// The profile chosen on the command line, if any. Otherwise `TFW_ENV`
-    /// decides, then `default_profile`.
+    /// The profile chosen on the command line, if any. Otherwise
+    /// `TYPESET_ENV` (or the old `TFW_ENV`) decides, then `default_profile`.
     pub profile: Option<String>,
     /// The profile of the command when nothing else chooses one, e.g.
     /// `production` for `typeset build`. It need not exist in `site.toml`.
     pub default_profile: String,
-    /// The process environment (`std::env::vars()`); only `TFW_*` variables
-    /// are used.
+    /// The process environment (`std::env::vars()`); only `TYPESET_*` and
+    /// `TFW_*` variables are used.
     pub vars: Vec<(String, String)>,
     /// Command-line options, in order.
     pub overrides: Vec<Override>,
@@ -396,7 +399,7 @@ pub enum ConfigError {
     #[error("{origin}{}: {message}", location.map(|(l, c)| format!(":{l}:{c}")).unwrap_or_default())]
     Invalid {
         /// Where the bad setting comes from: `site.toml`, `[env.production]
-        /// in site.toml`, `environment variable TFW_X` or `option --x`.
+        /// in site.toml`, `environment variable TYPESET_X` or `option --x`.
         origin: String,
         /// Line and column (1-based) in `site.toml`, if known.
         location: Option<(usize, usize)>,
@@ -468,9 +471,15 @@ impl Config {
                 .find(|(key, _)| key == name)
                 .map(|(_, value)| value.clone())
         };
-        let (profile, explicit) = match (&options.profile, var("TFW_ENV")) {
+        let env_var = ENV_VARS
+            .iter()
+            .rev()
+            .find_map(|name| Some((*name, var(name)?)));
+        let (profile, explicit) = match (&options.profile, env_var) {
             (Some(profile), _) => (profile.clone(), Some("option --env".to_owned())),
-            (None, Some(profile)) => (profile, Some("environment variable TFW_ENV".to_owned())),
+            (None, Some((name, profile))) => {
+                (profile, Some(format!("environment variable {name}")))
+            }
             (None, None) => (options.default_profile.clone(), None),
         };
         match profiles.remove(&profile) {
@@ -492,17 +501,22 @@ impl Config {
 
         // Environment variables, then command-line options, one at a time so
         // that an error names its source.
-        let mut vars: Vec<&(String, String)> = options
+        let mut vars: Vec<(usize, &str, &str, &str)> = options
             .vars
             .iter()
-            .filter(|(key, _)| {
-                key.starts_with(VAR_PREFIX) && !RESERVED_VARS.contains(&key.as_str())
+            .filter(|(name, _)| !ENV_VARS.contains(&name.as_str()))
+            .filter_map(|(name, value)| {
+                let (order, rest) = VAR_PREFIXES
+                    .iter()
+                    .enumerate()
+                    .find_map(|(order, prefix)| Some((order, name.strip_prefix(prefix)?)))?;
+                Some((order, rest, name.as_str(), value.as_str()))
             })
             .collect();
         vars.sort();
-        for (name, value) in vars {
+        for (_, rest, name, value) in vars {
             let origin = format!("environment variable {name}");
-            let key = name[VAR_PREFIX.len()..].to_lowercase().replace("__", ".");
+            let key = rest.to_lowercase().replace("__", ".");
             let table =
                 keyed(&key, parse_var(value)).map_err(|m| ConfigError::invalid(&origin, m))?;
             layered = merged(&layered, &table);

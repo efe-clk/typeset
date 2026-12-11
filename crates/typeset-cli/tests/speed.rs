@@ -120,6 +120,7 @@ fn build(root: &Path) -> (Duration, serde_json::Value) {
         .args(["build", "--offline", "--format", "json", "--root"])
         .arg(root)
         .env_remove("TFW_ENV")
+        .env_remove("TYPESET_ENV")
         .output()
         .unwrap();
     let took = started.elapsed();

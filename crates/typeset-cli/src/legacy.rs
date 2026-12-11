@@ -51,6 +51,28 @@ pub(crate) fn rewrite(mut args: Vec<OsString>) -> (Vec<OsString>, Vec<String>) {
     (args, warnings)
 }
 
+/// The warning for environment variables with the old prefix, `TFW_`, if
+/// any is set; `names` are the names of the process environment.
+pub(crate) fn env_warning(names: impl IntoIterator<Item = String>) -> Option<String> {
+    let mut old: Vec<String> = names
+        .into_iter()
+        .filter(|name| name.starts_with("TFW_"))
+        .collect();
+    if old.is_empty() {
+        return None;
+    }
+    old.sort();
+    let names = old
+        .iter()
+        .map(|name| format!("`{name}`"))
+        .collect::<Vec<_>>()
+        .join(", ");
+    Some(format!(
+        "environment variables starting with `TFW_` were renamed to `TYPESET_` (set: {names}); \
+         the old names stop working in 0.6, and `TYPESET_` wins when both are set"
+    ))
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -102,6 +124,22 @@ mod tests {
         assert_eq!(
             run(&["highlight-css"]),
             (vec!["util".into(), "highlight-css".into()], 1)
+        );
+    }
+
+    #[test]
+    fn old_variables_warn_once() {
+        let vars = |names: &[&str]| {
+            names
+                .iter()
+                .map(|name| (*name).to_owned())
+                .collect::<Vec<_>>()
+        };
+        assert_eq!(env_warning(vars(&["TYPESET_ENV", "PATH"])), None);
+        let warning = env_warning(vars(&["TFW_ENV", "PATH", "TFW_BASE_URL"])).unwrap();
+        assert!(
+            warning.contains("(set: `TFW_BASE_URL`, `TFW_ENV`)"),
+            "{warning}"
         );
     }
 

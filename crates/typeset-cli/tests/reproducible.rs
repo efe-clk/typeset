@@ -30,6 +30,7 @@ fn build(out: &Path, extra: &[&str]) -> BTreeMap<String, Vec<u8>> {
         .env("SOURCE_DATE_EPOCH", NOW)
         .env("NO_COLOR", "1")
         .env_remove("TFW_ENV")
+        .env_remove("TYPESET_ENV")
         .output()
         .unwrap();
     let stderr = String::from_utf8(output.stderr).unwrap();

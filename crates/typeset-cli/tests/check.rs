@@ -10,6 +10,7 @@ fn tfw(dir: &Path, args: &[&str]) -> Output {
         .current_dir(dir)
         .env("NO_COLOR", "1")
         .env_remove("TFW_ENV")
+        .env_remove("TYPESET_ENV")
         .output()
         .unwrap()
 }

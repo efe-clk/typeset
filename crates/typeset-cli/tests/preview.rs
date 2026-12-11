@@ -12,6 +12,7 @@ fn tfw(args: &[&str]) -> std::process::Output {
         .args(args)
         .env("NO_COLOR", "1")
         .env_remove("TFW_ENV")
+        .env_remove("TYPESET_ENV")
         .output()
         .unwrap()
 }

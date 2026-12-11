@@ -12,6 +12,7 @@ fn tfw(dir: &Path, home: &Path, args: &[&str]) -> Output {
         .current_dir(dir)
         .env("NO_COLOR", "1")
         .env_remove("TFW_ENV")
+        .env_remove("TYPESET_ENV")
         .env("XDG_DATA_HOME", home.join("data"))
         .env("XDG_CACHE_HOME", home.join("cache"))
         .output()

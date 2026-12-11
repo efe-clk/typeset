@@ -95,8 +95,10 @@ pub(crate) const EXIT_SETUP: u8 = 2;
 
 fn main() -> ExitCode {
     let (args, warnings) = legacy::rewrite(std::env::args_os().collect());
-    for warning in warnings {
-        report::warning(&warning);
+    let env_warning =
+        legacy::env_warning(std::env::vars_os().filter_map(|(name, _)| name.into_string().ok()));
+    for warning in warnings.iter().chain(&env_warning) {
+        report::warning(warning);
     }
     let cli = Cli::parse_from(args);
     match cli.command {

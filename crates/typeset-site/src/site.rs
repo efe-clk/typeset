@@ -965,6 +965,8 @@ impl Site {
         dirs.push(PathBuf::from(ASSETS_DIR));
         let scripts = &self.config.scripts;
         let mut env = scripts.env.clone();
+        env.insert("TYPESET_ENV".into(), self.config.profile.clone().into());
+        // The old name, until 0.6.
         env.insert("TFW_ENV".into(), self.config.profile.clone().into());
         env.insert("DEV".into(), (self.config.profile == "development").into());
         env.insert(
