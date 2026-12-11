@@ -40,10 +40,15 @@ designed or built in this repo; only a generic example site lives here.
   and equations MathML cannot express, fall back to `layout_frame` + `typst-svg` (inline SVG).
 - All `typst-*` crates are pinned with `=x.y.z` (currently `=0.15.1`). Upgrades are deliberate,
   separate changes. Only `typeset-typst` may depend on `typst-*`; no Typst type leaks out of it.
-- **No plugin system.** `typeset` is one comprehensive program: every feature is built in and toggled
-  in `site.toml`. Never add loading of external code (Rust/WASM/script plugins). Internal traits
-  (`ElementHandler`, `Pass`, `Generator`) are for code organization only. Typst's own `plugin()`
-  keeps working because it is part of the Typst language.
+- **No in-process plugins.** `typeset` is one comprehensive program: every feature is built in and
+  toggled in `site.toml`. Never load external code into the process (Rust, WASM, dynamic libraries,
+  script plugins). The only extension points are (1) the documented stable surface
+  (`docs/reference/surface.md`: `@typeset/web`, template API, `site.toml` schema, frontmatter, folder
+  layout, exit codes, environment variables) and (2) build hooks: `[hooks]` in `site.toml` run as
+  separate processes, without a shell, talk to typeset only through files and `TYPESET_*` variables,
+  and never see its internal data. Internal traits (`ElementHandler`, `Pass`, `Generator`) are for
+  code organization only. Typst's own `plugin()` keeps working because it is part of the Typst
+  language.
 
 ## Layout
 
