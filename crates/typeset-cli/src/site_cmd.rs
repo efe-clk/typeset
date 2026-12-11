@@ -22,7 +22,7 @@ pub(crate) struct SiteArgs {
     root: Option<PathBuf>,
 
     /// Configuration profile: `[env.<name>]` in `site.toml`.
-    /// Defaults to `TFW_ENV`, then `production` (`development` for `typeset dev`).
+    /// Defaults to `TYPESET_ENV`, then `production` (`development` for `typeset dev`).
     #[arg(long)]
     env: Option<String>,
 
@@ -50,9 +50,13 @@ pub(crate) struct SiteArgs {
     #[arg(long, short)]
     jobs: Option<usize>,
 
-    /// Compile every page, without the page cache in `.tfw/cache/`.
+    /// Compile every page, without the page cache in `.typeset/cache/`.
     #[arg(long)]
     no_cache: bool,
+
+    /// Do not run the build hooks of `[hooks]` in `site.toml`.
+    #[arg(long)]
+    no_hooks: bool,
 
     /// Fail on warnings too, not only on errors (for CI).
     #[arg(long)]
@@ -80,7 +84,7 @@ pub(crate) struct CheckArgs {
     site: SiteArgs,
 
     /// Also check links to other sites (needs the network; working links
-    /// are remembered for a day in `.tfw/cache/`).
+    /// are remembered for a day in `.typeset/cache/`).
     #[arg(long)]
     external: bool,
 }
@@ -138,6 +142,8 @@ pub(crate) fn site_options(
         jobs: args.jobs,
         cache: !args.no_cache,
         dev: false,
+        hooks: !args.no_hooks,
+        changed: None,
     };
     Ok((root, options))
 }

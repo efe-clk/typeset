@@ -66,6 +66,21 @@ Ayrıntı: [Komutlar](../commands.md).
 | `dist/` | Çıktı | kararlı |
 | `.typeset/` | Önbellek ve çalışma dosyaları; içeriği | iç |
 
+## Kancalar
+
+Ayrıntı: [Yapılandırma: `[hooks]`](../configuration.md#hooks). Typeset bir kancaya yalnızca şu değişkenleri ve dosyaları verir; kanca ondan başka bir şey görmez.
+
+| Ad | Ne içerir | Durum |
+|---|---|---|
+| `TYPESET_ROOT` | Sitenin klasörü (mutlak yol); kanca orada çalışır | kararlı |
+| `TYPESET_OUT` | Kancanın yazacağı boş klasör: içindekiler sitenin çıktısına eklenir | kararlı |
+| `TYPESET_DIST` | Yalnızca `post_build`: derlenmiş sitenin bir kopyası (salt okunur sayın) | kararlı |
+| `TYPESET_BASE_URL` | Yayın adresi | kararlı |
+| `TYPESET_ENV` | Profilin adı | kararlı |
+| `TYPESET_DEV` | `typeset dev`'de `1`, değilse `0` | kararlı |
+| `TYPESET_CHANGED` | `typeset dev`'de değişen dosyaların listesi (satır başına bir yol); ilk derlemede ve `typeset dev` dışında boş | kararlı |
+| `--no-hooks` | Kancaları çalıştırmadan derler | kararlı |
+
 ## `site.toml`
 
 Ayrıntı: [Yapılandırma](../configuration.md). Her ayar profille (`[env.<ad>]`) ve ortam değişkeniyle de verilebilir.
@@ -115,6 +130,10 @@ Ayrıntı: [Yapılandırma](../configuration.md). Her ayar profille (`[env.<ad>]
 | `scripts.env` | tablo | `import.meta.env` değerleri | kararlı |
 | `scripts.typecheck` | `"auto"`/`"always"`/`"off"` | Tür denetimi | kararlı |
 | `scripts.integrity` | `true`/`false` | SRI öznitelikleri | kararlı |
+| `hooks` | tablo | Derleme kancaları | kararlı |
+| `hooks.pre_build` | komut dizisi | Derlemeden önce çalışan kancalar | kararlı |
+| `hooks.post_build` | komut dizisi | Derlemeden sonra çalışan kancalar | kararlı |
+| `hooks.timeout` | tam sayı (saniye) | Bir kancanın en uzun süresi | kararlı |
 | `extra` | tablo | Serbest değerler | kararlı |
 | `env` | tablo | Profiller: `[env.<ad>]` | kararlı |
 

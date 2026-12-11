@@ -145,17 +145,17 @@ pub fn serve(mut options: DevOptions, report: Reporter) -> Result<(), String> {
     };
 
     // The first build, before serving.
-    rebuild(&options.root, &site_options, &state, &report, &[]);
+    let mut hook_windows = rebuild(&options.root, &site_options, &state, &report, &[]);
 
     // Rebuild when files change.
-    let (changes, received) = mpsc::channel::<Vec<PathBuf>>();
+    let (changes, received) = mpsc::channel::<Vec<(PathBuf, Instant)>>();
     let root = options.root.clone();
     let mut debouncer = new_debouncer(
         Duration::from_millis(100),
         None,
         move |result: DebounceEventResult| {
             let Ok(events) = result else { return };
-            let paths: Vec<PathBuf> = events
+            let paths: Vec<(PathBuf, Instant)> = events
                 .iter()
                 .filter(|event| {
                     matches!(
@@ -163,9 +163,9 @@ pub fn serve(mut options: DevOptions, report: Reporter) -> Result<(), String> {
                         EventKind::Create(_) | EventKind::Modify(_) | EventKind::Remove(_)
                     )
                 })
-                .flat_map(|event| event.paths.iter())
-                .filter(|path| is_source(&root, path))
-                .cloned()
+                .flat_map(|event| event.paths.iter().map(|path| (path, event.time)))
+                .filter(|(path, _)| is_source(&root, path))
+                .map(|(path, time)| (path.clone(), time))
                 .collect();
             if !paths.is_empty() {
                 let _ = changes.send(paths);
@@ -181,20 +181,29 @@ pub fn serve(mut options: DevOptions, report: Reporter) -> Result<(), String> {
         let report = report.clone();
         let root = options.root.clone();
         std::thread::spawn(move || {
-            while let Ok(mut changed) = received.recv() {
+            while let Ok(mut events) = received.recv() {
                 // Take every change that arrived meanwhile.
                 while let Ok(more) = received.try_recv() {
-                    changed.extend(more);
+                    events.extend(more);
                 }
-                // Show paths relative to the site.
-                for path in &mut changed {
-                    if let Ok(relative) = path.strip_prefix(&root) {
-                        *path = relative.to_owned();
-                    }
+                // Files the build hooks wrote into the site must not start
+                // another build, or a hook writing into `content/` would
+                // rebuild forever.
+                let mut changed: Vec<PathBuf> = events
+                    .into_iter()
+                    .filter(|(_, time)| !during_hooks(*time, &hook_windows))
+                    .map(|(path, _)| match path.strip_prefix(&root) {
+                        // Show paths relative to the site.
+                        Ok(relative) => relative.to_owned(),
+                        Err(_) => path,
+                    })
+                    .collect();
+                if changed.is_empty() {
+                    continue;
                 }
                 changed.sort();
                 changed.dedup();
-                rebuild(&root, &site_options, &state, &report, &changed);
+                hook_windows = rebuild(&root, &site_options, &state, &report, &changed);
             }
         });
     }
@@ -225,7 +234,7 @@ pub fn serve(mut options: DevOptions, report: Reporter) -> Result<(), String> {
     Ok(())
 }
 
-/// Whether a changed path can affect the site: not the output, tfw's cache,
+/// Whether a changed path can affect the site: not the output, typeset's cache,
 /// version control or other hidden folders.
 fn is_source(root: &Path, path: &Path) -> bool {
     let Ok(relative) = path.strip_prefix(root) else {
@@ -240,22 +249,36 @@ fn is_source(root: &Path, path: &Path) -> bool {
     }
 }
 
+/// How long after a build hook ends its file changes may still arrive.
+const HOOK_MARGIN: Duration = Duration::from_millis(500);
+
+/// Whether a file change seen at `time` came while a build hook ran.
+fn during_hooks(time: Instant, windows: &[(Instant, Instant)]) -> bool {
+    windows
+        .iter()
+        .any(|&(start, end)| start <= time && time <= end + HOOK_MARGIN)
+}
+
 /// Loads and builds the site; serves the result if it has no errors.
+/// Returns when the build hooks ran.
 fn rebuild(
     root: &Path,
     options: &SiteOptions,
     state: &AppState,
     report: &Reporter,
     changed: &[PathBuf],
-) {
+) -> Vec<(Instant, Instant)> {
     let started = Instant::now();
-    let site = match Site::load(root, options) {
+    let mut options = options.clone();
+    // The first build has no changed files: the hooks see everything as new.
+    options.changed = (!changed.is_empty()).then(|| changed.to_vec());
+    let site = match Site::load(root, &options) {
         Ok(site) => site,
         Err(err) => {
             let message = err.to_string();
             fail(state, &[typeset_typst::Diagnostic::error(message.clone())]);
             report(Event::LoadFailed(&message));
-            return;
+            return Vec::new();
         }
     };
     // A crash outside the guarded Typst calls must not end the rebuild
@@ -270,7 +293,7 @@ fn rebuild(
             let message = error.message.clone();
             fail(state, &[*error]);
             report(Event::LoadFailed(&message));
-            return;
+            return Vec::new();
         }
     };
     let served = build.succeeded();
@@ -315,6 +338,7 @@ fn rebuild(
     });
     // Keep the memory of Typst's caches in check between builds.
     comemo::evict(10);
+    std::mem::take(&mut build.hook_windows)
 }
 
 /// Whether `new` differs from `old` only in stylesheets: CSS files, and in

@@ -52,6 +52,7 @@ Siteyi `dist/` klasörüne derler. Hata varsa hiçbir şey yazmaz ve çıkış k
 | `--out <klasör>` | Çıktı klasörü (varsayılan `dist`) |
 | `--offline` | Hiç paket indirmez |
 | `--no-cache` | Önbelleği kullanmadan bütün sayfaları derler |
+| `--no-hooks` | `[hooks]`'taki derleme kancalarını çalıştırmaz |
 | `-j <sayı>` | Aynı anda kaç sayfa derleneceği (varsayılan işlemci sayısı). Bellek azsa düşürün |
 | `--strict` | Uyarılar da derlemeyi başarısız sayar |
 | `--timings` | Hangi aşamanın ve hangi sayfaların ne kadar sürdüğünü gösterir |

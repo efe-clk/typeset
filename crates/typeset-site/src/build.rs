@@ -6,6 +6,7 @@ use std::time::{Duration, Instant};
 
 use typeset_typst::Diagnostic;
 
+use crate::hooks;
 use crate::output::Output;
 use crate::reuse::Reuse;
 use crate::search::PendingSearch;
@@ -30,6 +31,10 @@ pub struct Build {
     /// The search index still to be made, with [`SearchIndex::Later`]: the
     /// output has the last index's files meanwhile.
     pub pending_search: Option<PendingSearch>,
+    /// When build hooks ran: `typeset dev` ignores the changes they made to
+    /// the site meanwhile, so that a hook writing into the site does not
+    /// start the next build.
+    pub hook_windows: Vec<(Instant, Instant)>,
 }
 
 /// How long a build took, for `--timings`.
@@ -58,6 +63,21 @@ impl Site {
     /// [`Site::build`], with the search index made as `search` says, and
     /// using what the last build left in `reuse` ([`crate::reuse`]).
     pub fn build_with(&self, search: SearchIndex, reuse: Option<&Reuse>) -> Build {
+        let mut hook_windows: Vec<(Instant, Instant)> = self.pre_build.window.into_iter().collect();
+        if !self.pre_build.errors.is_empty() {
+            // The site may lack what the hook was to make: nothing is built.
+            return Build {
+                output: None,
+                errors: self.pre_build.errors.clone(),
+                warnings: Vec::new(),
+                excluded: Vec::new(),
+                cached: 0,
+                external_links: BTreeMap::new(),
+                timings: Timings::default(),
+                pending_search: None,
+                hook_windows,
+            };
+        }
         let compilation = self.compile();
         let mut timings = compilation.timings.clone();
         let started = Instant::now();
@@ -76,7 +96,30 @@ impl Site {
         let mut warnings = compilation.warnings.clone();
         let mut external = BTreeMap::new();
         let output = match Output::plan(self, &compilation, &rendering) {
-            Ok(output) => {
+            Ok(mut output) => {
+                // What the hooks write joins the output before the links are
+                // checked: pages may link to it, and its pages are checked.
+                errors.extend(hooks::add_files(
+                    &mut output,
+                    &self.pre_build,
+                    hooks::Stage::PreBuild,
+                ));
+                if self.hooks && errors.is_empty() {
+                    let started = Instant::now();
+                    let context = hooks::Context {
+                        root: &self.root,
+                        config: &self.config,
+                        dev: self.dev,
+                        changed: self.changed.as_deref(),
+                    };
+                    let ran = hooks::run(hooks::Stage::PostBuild, &context, Some(&output));
+                    hook_windows.extend(ran.window);
+                    errors.extend(ran.errors.iter().cloned());
+                    errors.extend(hooks::add_files(&mut output, &ran, hooks::Stage::PostBuild));
+                    if ran.window.is_some() {
+                        timings.phases.push(("post_build hooks", started.elapsed()));
+                    }
+                }
                 let checks = output.check(self, &compilation);
                 errors.extend(checks.errors);
                 warnings.extend(checks.warnings);
@@ -100,6 +143,7 @@ impl Site {
             cached: compilation.cached,
             timings,
             pending_search,
+            hook_windows,
         }
     }
 }

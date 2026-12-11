@@ -68,6 +68,7 @@ fn site_toml_keys_are_listed() {
         ("feeds", "[feeds]\nzzz = 1\n"),
         ("seo", "[seo]\nzzz = 1\n"),
         ("scripts", "[scripts]\nzzz = 1\n"),
+        ("hooks", "[hooks]\nzzz = 1\n"),
         ("lang.<dil>", "[lang.en]\nzzz = 1\n"),
         ("taxonomies.<ad>", "[taxonomies.tags]\nzzz = 1\n"),
         (

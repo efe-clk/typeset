@@ -183,6 +183,31 @@ API_URL = "http://localhost:8080"
 
 Derleyici ayarları `site.toml`'da değil, sitenin kökündeki `tsconfig.json`'dadır (editörler de onu okur).
 
+## `[hooks]`
+
+Derleme kancaları: derlemeden önce ya da sonra çalışan kendi programlarınız (bir betik, bir derlenmiş araç, `node` ya da `python` ile çalışan bir dosya). Her kanca ayrı bir süreçtir; kabuk (`sh`) kullanılmaz, Typeset'in içine hiçbir şey yüklenmez. Kanca Typeset'le yalnızca dosyalar ve `TYPESET_*` değişkenleri üzerinden konuşur ([liste](reference/surface.md#kancalar)).
+
+```toml
+[hooks]
+pre_build = ["scripts/fetch-data.sh"]
+post_build = [["node", "scripts/stats.mjs"], "scripts/check-links"]
+timeout = 60
+```
+
+| Anahtar | Varsayılan | Ne işe yarar |
+|---|---|---|
+| `pre_build` | `[]` | Sayfalar derlenmeden önce, yazılış sırasıyla çalışan kancalar |
+| `post_build` | `[]` | Site hatasız derlendikten sonra, dosyalar yazılmadan önce çalışan kancalar. Derlenmiş siteyi `TYPESET_DIST` klasöründe görür |
+| `timeout` | `60` | Bir kancanın en çok kaç saniye çalışabileceği; aşan kanca durdurulur ve derleme hatayla biter |
+
+Her kanca ya bir program (`"scripts/build.sh"`) ya da program ve argümanlarıdır (`["node", "scripts/stats.mjs"]`). İçinde `/` olan bir yol sitenin klasörüne göredir; olmayan bir ad (`node`) `PATH`'te aranır. Betiğin çalıştırılabilir olması gerekir (`chmod +x`).
+
+- Kanca `TYPESET_OUT` klasörüne ne yazarsa sitenin çıktısına eklenir: `TYPESET_OUT/stats.json` → `dist/stats.json`. `.html` dosyaları sayfa sayılır: bağlantıları denetlenir (Typeset onları küçültmez). Typeset'in kendi ürettiği bir dosyanın üzerine yazmak hatadır.
+- Bir kanca başarısız olursa (sıfır olmayan çıkış kodu, zaman aşımı) derleme durur ve hiçbir dosya yazılmaz; hata mesajında kancanın stderr'e yazdığı son satırlar görünür. Sonraki kancalar çalışmaz.
+- `typeset dev`'de kancalar her yeniden derlemede çalışır; `TYPESET_CHANGED` hangi dosyaların değiştiğini söyler. Kanca çalışırken sitenin klasörüne yazdığı dosyalar yeni bir derleme başlatmaz.
+- `--no-hooks` kancaları atlar. Profille de ayarlanabilir: `[env.development.hooks]` ile `typeset dev`'de başka kancalar çalıştırılabilir.
+- `typeset doctor` ve `typeset vendor` kancaları çalıştırmaz.
+
 ## `[extra]`
 
 Şablonlarda kullanmak istediğiniz serbest değerler: `{{ site.extra.github }}`. Typst'ten de okunur: `site.extra.github`.

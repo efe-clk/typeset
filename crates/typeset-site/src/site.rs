@@ -23,6 +23,7 @@ use crate::cache::{Cache, Details};
 use crate::collections::{self, Collection, CollectionDef};
 use crate::config::{Config, ConfigError, LoadOptions, Typecheck};
 use crate::discover::{Content, DiscoverError, Source, discover};
+use crate::hooks;
 use crate::meta::PageMeta;
 use crate::passes::{self, TocEntry};
 use crate::render::{self, Rendering};
@@ -49,11 +50,17 @@ pub struct SiteOptions {
     pub now: Option<i64>,
     /// How many pages to compile at once; `None` uses every CPU core.
     pub jobs: Option<usize>,
-    /// Use the page cache in `.tfw/cache/` (see [`crate::cache`]).
+    /// Use the page cache in `.typeset/cache/` (see [`crate::cache`]).
     pub cache: bool,
     /// Building for `typeset dev`: type errors in scripts are warnings, unless
     /// `[scripts] typecheck = "always"`.
     pub dev: bool,
+    /// Run the build hooks of `[hooks]` ([`crate::hooks`]); off for
+    /// `--no-hooks` and for commands that do not build.
+    pub hooks: bool,
+    /// The files changed since the last build of `typeset dev`, relative to
+    /// the site, for the hooks (`TYPESET_CHANGED`).
+    pub changed: Option<Vec<PathBuf>>,
 }
 
 /// Why a site could not be loaded.
@@ -98,11 +105,17 @@ pub struct Site {
     jobs: Option<usize>,
     pub(crate) use_cache: bool,
     /// Built for `typeset dev` ([`SiteOptions::dev`]).
-    dev: bool,
+    pub(crate) dev: bool,
     /// Never download (packages, TypeScript).
     offline: bool,
     /// The current time in UTC, `YYYY-MM-DDTHH:MM:SS`, for future pages.
     now: String,
+    /// Run the `post_build` hooks ([`SiteOptions::hooks`]).
+    pub(crate) hooks: bool,
+    /// For the `post_build` hooks: [`SiteOptions::changed`].
+    pub(crate) changed: Option<Vec<PathBuf>>,
+    /// What the `pre_build` hooks did, before the site was read.
+    pub(crate) pre_build: hooks::Ran,
 }
 
 /// Why a page is left out of the site.
@@ -239,6 +252,18 @@ impl Site {
     /// Loads `site.toml`, finds the pages and prepares Typst.
     pub fn load(root: &Path, options: &SiteOptions) -> Result<Self, LoadError> {
         let config = Config::load(root, &options.config).map_err(LoadError::Config)?;
+        // Before the site is read: a hook may make files it reads.
+        let pre_build = if options.hooks {
+            let context = hooks::Context {
+                root,
+                config: &config,
+                dev: options.dev,
+                changed: options.changed.as_deref(),
+            };
+            hooks::run(hooks::Stage::PreBuild, &context, None)
+        } else {
+            hooks::Ran::default()
+        };
         let content = discover(root, &config).map_err(LoadError::Content)?;
         let collection_defs = collections::load(root, &content).map_err(LoadError::Content)?;
         let mut env_options = EnvironmentOptions::new(root);
@@ -262,6 +287,9 @@ impl Site {
             offline: options.offline,
             use_cache: options.cache,
             dev: options.dev,
+            hooks: options.hooks,
+            changed: options.changed.clone(),
+            pre_build,
             now: utc_timestamp(options.now.unwrap_or_else(|| {
                 std::time::SystemTime::now()
                     .duration_since(std::time::UNIX_EPOCH)

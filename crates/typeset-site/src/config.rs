@@ -71,6 +71,7 @@ pub struct Config {
     pub feeds: Feeds,
     pub seo: Seo,
     pub scripts: Scripts,
+    pub hooks: Hooks,
     /// Free values for templates and pages (`[extra]`).
     pub extra: serde_json::Map<String, serde_json::Value>,
 }
@@ -296,6 +297,63 @@ pub enum Typecheck {
     Off,
 }
 
+/// Build hooks, `[hooks]`: programs the site runs before and after a
+/// build, each as a separate process (KR-11, [`crate::hooks`]).
+#[derive(Debug, Clone, PartialEq, Eq, Deserialize)]
+#[serde(deny_unknown_fields, default)]
+pub struct Hooks {
+    /// Run before the site is read.
+    pub pre_build: Vec<HookCommand>,
+    /// Run after a build without errors, before the output is checked.
+    pub post_build: Vec<HookCommand>,
+    /// Seconds each hook may run.
+    pub timeout: u64,
+}
+
+impl Default for Hooks {
+    fn default() -> Self {
+        Self {
+            pre_build: Vec::new(),
+            post_build: Vec::new(),
+            timeout: 60,
+        }
+    }
+}
+
+/// A hook: a program (`"scripts/a.sh"`), or a program with its arguments
+/// (`["scripts/a.sh", "--json"]`). No shell reads it.
+#[derive(Debug, Clone, PartialEq, Eq, Deserialize)]
+#[serde(untagged)]
+pub enum HookCommand {
+    Program(String),
+    WithArgs(Vec<String>),
+}
+
+impl HookCommand {
+    /// The program and its arguments; the program is empty only in a
+    /// configuration that failed validation.
+    pub fn parts(&self) -> (&str, &[String]) {
+        match self {
+            Self::Program(program) => (program, &[]),
+            Self::WithArgs(parts) => match parts.split_first() {
+                Some((program, args)) => (program, args),
+                None => ("", &[]),
+            },
+        }
+    }
+}
+
+impl fmt::Display for HookCommand {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        let (program, args) = self.parts();
+        f.write_str(program)?;
+        for arg in args {
+            write!(f, " {arg}")?;
+        }
+        Ok(())
+    }
+}
+
 /// Names `import.meta.env` always has; `[scripts.env]` cannot set them.
 pub const SCRIPT_ENV_NAMES: &[&str] = &["TYPESET_ENV", "TFW_ENV", "DEV", "BASE_URL"];
 
@@ -339,6 +397,8 @@ struct Raw {
     seo: Seo,
     #[serde(default)]
     scripts: Scripts,
+    #[serde(default)]
+    hooks: Hooks,
     #[serde(default)]
     extra: Table,
     // Checked separately; present here so that it is not an unknown key.
@@ -774,6 +834,19 @@ fn validate(raw: Raw, profile: String) -> Result<Config, String> {
         }
     }
 
+    for command in raw.hooks.pre_build.iter().chain(&raw.hooks.post_build) {
+        if command.parts().0.trim().is_empty() {
+            return Err(
+                "hooks: a hook must name a program, like \"scripts/a.sh\" or \
+                 [\"scripts/a.sh\", \"--json\"]"
+                    .into(),
+            );
+        }
+    }
+    if raw.hooks.timeout == 0 {
+        return Err("hooks: `timeout` must be at least 1 (seconds)".into());
+    }
+
     let extra = match serde_json::to_value(&raw.extra) {
         Ok(serde_json::Value::Object(map)) => map,
         _ => return Err("`extra` cannot be converted to JSON".into()),
@@ -795,6 +868,7 @@ fn validate(raw: Raw, profile: String) -> Result<Config, String> {
         feeds,
         seo,
         scripts: raw.scripts,
+        hooks: raw.hooks,
         extra,
     })
 }

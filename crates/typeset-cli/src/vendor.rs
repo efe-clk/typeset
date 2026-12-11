@@ -16,7 +16,7 @@ pub(crate) struct VendorArgs {
     root: Option<PathBuf>,
 
     /// Configuration profile: `[env.<name>]` in `site.toml`.
-    /// Defaults to `TFW_ENV`, then `production`.
+    /// Defaults to `TYPESET_ENV`, then `production`.
     #[arg(long)]
     env: Option<String>,
 
