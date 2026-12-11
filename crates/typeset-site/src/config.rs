@@ -950,7 +950,7 @@ fn theme_setting(value: Option<&Value>) -> Result<(Option<String>, Table), Strin
 }
 
 /// A safe name for folders and URLs.
-pub(crate) fn is_name(name: &str) -> bool {
+pub fn is_name(name: &str) -> bool {
     !name.is_empty()
         && name
             .chars()

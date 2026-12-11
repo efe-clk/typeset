@@ -123,6 +123,31 @@ Temanın bir dosyasını (`templates/page.html`, `assets/css/style.css`…) site
 |---|---|
 | `--extend` | Şablonu kopyalamak yerine temanınkini genişleten (`{% extends "@theme/…" %}`) boş bir şablon yazar; temanın blok adlarını da listeler |
 
+## `typeset theme new <ad>`
+
+Üzerinde çalışmaya başlanacak bir tema oluşturur: `theme.toml`, Typeset'in şablonlarını genişleten iki şablon, bir CSS dosyası, Türkçe ve İngilizce sözcükler, README. Bir sitenin klasöründe `themes/<ad>/`'ye, başka yerde `<ad>/`'ye yazar. Ayrıntı: [Temalar](themes.md#tema-yazmak).
+
+| Seçenek | Ne yapar |
+|---|---|
+| `--root <klasör>` | Temanın oluşturulacağı klasör |
+
+## `typeset theme check [tema]`
+
+Bir temayı yayımlamadan önce denetler. `tema`, temanın klasörü ya da `themes/`'teki adıdır; yazılmazsa bulunulan klasör. Ne denetlediği: [Temalar](themes.md#yayımlamadan-önce-denetlemek). Hata ya da uyarı varsa çıkış kodu `1`'dir.
+
+| Seçenek | Ne yapar |
+|---|---|
+| `--offline` | npm paketi ve TypeScript derleyicisi indirmez |
+
+## `typeset theme info [tema]`
+
+Temanın ayarlarını tablo olarak yazar: ad, tür, varsayılan, açıklama. Genişlettiği temaların ayarları da tabloya girer. Tablo temanın README'sine yapıştırılabilir.
+
+| Seçenek | Ne yapar |
+|---|---|
+| `--format json` | Tablo yerine, ayarların bütün bilgileriyle bir JSON nesnesi |
+| `--lang tr` | Tablodaki açıklamaların dili (varsayılan, temanın ilk dili) |
+
 ## `typeset info`
 
 `typeset`, Typst, TypeScript ve rolldown sürümlerini, programın derlendiği hedefi ve önbellek klasörlerini gösterir. Hata bildirirken eklemek için. `--format json` aynı bilgiyi tek satır JSON olarak yazar.

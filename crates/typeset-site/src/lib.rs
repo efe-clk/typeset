@@ -35,6 +35,8 @@ pub mod sitemap;
 pub mod taxonomies;
 pub mod templates;
 pub mod theme;
+pub mod theme_check;
+pub mod theme_info;
 pub mod translations;
 pub mod upgrade;
 pub mod vendor;

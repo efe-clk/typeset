@@ -1,0 +1,22 @@
+# The theme's identity and settings. Check it with `typeset theme check`.
+schema_version = 1
+name = "{name}"
+version = "0.1.0"
+typeset = "{typeset}"
+description = "A theme for typeset sites"
+license = "MIT"
+languages = ["en", "tr"]
+
+# Settings a site can change in `[theme.options]` of its `site.toml`.
+[options.accent]
+type = "color"
+default = "#3b5bdb"
+label = { en = "Accent colour", tr = "Vurgu rengi" }
+description = { en = "The colour of links", tr = "Bağlantıların rengi" }
+css = "--accent"
+
+[options.show_home_link]
+type = "bool"
+default = true
+label = { en = "Home link", tr = "Ana sayfa bağlantısı" }
+description = { en = "A link to the home page below every page", tr = "Her sayfanın altında ana sayfaya bağlantı" }

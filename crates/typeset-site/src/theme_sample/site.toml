@@ -1,0 +1,19 @@
+schema_version = 1
+title = "Sample site"
+author = "Ada Example"
+base_url = "https://example.com/"
+
+[menu]
+main = [
+  { title = "Posts", url = "/posts/" },
+  { title = "Elements", url = "/elements/" },
+]
+
+[taxonomies]
+tags = { feed = true, paginate = 2, title = "Tags" }
+
+[build]
+minify = false
+search = true
+og_images = true
+pdf = true

@@ -11,7 +11,7 @@
 //!   other missing word (month names included) is an error.
 //! - `months.long` and `months.short` are lists of the twelve month names.
 
-use std::collections::{BTreeMap, HashMap};
+use std::collections::{BTreeMap, BTreeSet, HashMap};
 use std::fs;
 use std::path::{Path, PathBuf};
 
@@ -143,6 +143,27 @@ impl I18n {
         candidates
             .into_iter()
             .find_map(|code| self.languages.get(code)?.get(key))
+    }
+
+    /// The words `lang` lacks, of `used` and of every word any language
+    /// has, month names aside. Falling back to English counts as lacking.
+    pub(crate) fn missing(&self, lang: &str, used: &BTreeSet<String>) -> Vec<String> {
+        let primary = lang.split('-').next().unwrap_or(lang);
+        let has = |key: &String| {
+            [lang, primary].iter().any(|code| {
+                self.languages
+                    .get(*code)
+                    .is_some_and(|w| w.contains_key(key))
+            })
+        };
+        let keys: BTreeSet<&String> = self
+            .languages
+            .values()
+            .flat_map(BTreeMap::keys)
+            .chain(used)
+            .filter(|key| !key.starts_with("months.") && !has(key))
+            .collect();
+        keys.into_iter().cloned().collect()
     }
 
     /// The text `key` in `lang`.

@@ -4,7 +4,7 @@
 with the crates it applies to. The fonts built into `typeset` are listed in
 `FONTS.md`.
 
-- Apache License 2.0: 396 crates
+- Apache License 2.0: 397 crates
 - MIT License: 210 crates
 - Unicode License v3: 32 crates
 - ISC License: 29 crates
@@ -7090,6 +7090,7 @@ Used by:
 - [svgtypes 0.16.2](https://github.com/linebender/svgtypes)
 - [syn 1.0.109](https://github.com/dtolnay/syn)
 - [tar 0.4.46](https://github.com/composefs/tar-rs)
+- [tempfile 3.27.0](https://github.com/Stebalien/tempfile)
 - [tendril 0.5.1](https://github.com/servo/html5ever)
 - [thread_local 1.1.10](https://github.com/Amanieu/thread_local-rs)
 - [toml 0.5.11](https://github.com/toml-rs/toml)

@@ -6647,6 +6647,7 @@ version = "0.6.1"
 dependencies = [
  "blake3",
  "flate2",
+ "html5ever",
  "image",
  "insta",
  "minijinja",

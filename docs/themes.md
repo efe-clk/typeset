@@ -283,3 +283,35 @@ Sayfa bunu bir paket gibi içe aktarır:
 ```
 
 `@typeset/theme:0.1.0`, etkin temanın `typst/lib.typ`'sidir; temada yoksa genişlettiği temalardan bu dosyası olan ilkininki. Zincirdeki belirli bir temanınkini almak için `@typeset/theme-<tema>:0.1.0` yazılır (`@typeset/theme-base:0.1.0`). `lib.typ` `typst/` klasöründeki başka dosyaları da içe aktarabilir. Bu dosyalar değişince onları kullanan sayfalar yeniden derlenir.
+
+## Tema yazmak
+
+```sh
+typeset theme new belge
+```
+
+Bu komut küçük ama çalışan bir tema oluşturur: kimliği ve iki örnek ayarıyla `theme.toml`, Typeset'in kendi şablonlarını genişleten `base.html` ve `page.html`, bir CSS dosyası, Türkçe ve İngilizce sözcükler, bir README. Sitenin klasöründe çalıştırırsanız tema `themes/belge/`'ye yazılır ve `typeset dev` ile hemen denenebilir.
+
+### Yayımlamadan önce denetlemek
+
+```sh
+typeset theme check          # temanın klasöründe
+typeset theme check belge    # sitenin klasöründe, themes/belge
+```
+
+Komut temayı geçici bir klasöre kopyalar ve şunlara bakar:
+
+- `theme.toml` ve ayar tanımları geçerli mi.
+- Şablonlar doğru yazılmış mı; kullandıkları her `theme.options.…` ayarı `theme.toml`'da var mı.
+- `languages`'taki her dilde bütün sözcükler var mı. Temanın bir dilde tanımladığı, şablonların `t("…")` ile kullandığı ve Typeset'in kendi sözcükleri sayılır; Typeset'inkiler Türkçe ve İngilizce hazır gelir, başka bir dilde tema verir. Ay adlarına bakılmaz.
+- Şablonlar Typeset'in iç adlarını (`__…`) kullanıyor mu.
+- Örnek bir site bu temayla sorunsuz derleniyor mu. Sitede başlıklar, listeler, kod, matematik, tablo, görsel, dipnot, sayfalanan bir koleksiyon, etiketler, arama, PDF ve paylaşım görselleri vardır; temanın her dilinde derlenir.
+- Örnek sitenin HTML'i geçerli mi (yanlış kapanan etiket, iki kez kullanılan `id`), erişilebilirlik sorunu ya da kırık bağlantı var mı.
+
+Uyarılar da denetimi başarısız sayar. Zorunlu ayarlara örnek bir değer konur; `pattern`'i olan zorunlu bir ayara değer uydurulamazsa örnek site derlenmez ve bu söylenir.
+
+Tema başka bir temayı genişletiyorsa o tema yanındaki klasörde aranır: `belge/` için `../base/`.
+
+### Ayar tablosu
+
+`typeset theme info belge` ayarların tablosunu yazar; temanın README'sine yapıştırabilirsiniz. Açıklamalar `theme.toml`'daki `description`'dan, o yoksa `label`'dan gelir. `--lang tr` dilini seçer, `--format json` makinenin okuyacağı biçimde verir.

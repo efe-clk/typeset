@@ -348,19 +348,38 @@ fn escape_attribute(text: &str) -> String {
         .replace('>', "&gt;")
 }
 
+/// The contents of the `{{ … }}` and `{% … %}` tags of a template, each with
+/// its byte offset. Comments are left out.
+pub(crate) fn tags(source: &str) -> Vec<(usize, &str)> {
+    let mut tags = Vec::new();
+    let mut at = 0;
+    while let Some(found) = source[at..].find('{') {
+        let start = at + found + 1;
+        let close = match source[start..].chars().next() {
+            Some('{') => "}}",
+            Some('%') => "%}",
+            Some('#') => "#}",
+            _ => {
+                at = start;
+                continue;
+            }
+        };
+        let content = start + 1;
+        let end = source[content..]
+            .find(close)
+            .map_or(source.len(), |found| content + found);
+        if close != "#}" {
+            tags.push((content, &source[content..end]));
+        }
+        at = end;
+    }
+    tags
+}
+
 /// The internal names (`__…`) used in the tags of a template.
 fn internal_names(source: &str) -> std::collections::BTreeSet<String> {
     let mut names = std::collections::BTreeSet::new();
-    let mut rest = source;
-    while let Some(start) = rest.find(['{']) {
-        rest = &rest[start + 1..];
-        let close = match rest.chars().next() {
-            Some('{') => "}}",
-            Some('%') => "%}",
-            _ => continue,
-        };
-        let end = rest.find(close).unwrap_or(rest.len());
-        let tag = &rest[1..end];
+    for (_, tag) in tags(source) {
         let bytes = tag.as_bytes();
         let mut i = 0;
         while let Some(found) = tag[i..].find("__") {
@@ -372,7 +391,6 @@ fn internal_names(source: &str) -> std::collections::BTreeSet<String> {
             }
             i = at + len.max(2);
         }
-        rest = &rest[end..];
     }
     names
 }

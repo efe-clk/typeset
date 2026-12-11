@@ -13,6 +13,7 @@ mod preview;
 mod render;
 mod report;
 mod site_cmd;
+mod theme_author;
 mod theme_cmd;
 mod vendor;
 
@@ -95,6 +96,13 @@ enum ThemeCommand {
     Upgrade(theme_cmd::UpgradeArgs),
     /// Copy a theme's file into the site, to change it there.
     Eject(theme_cmd::EjectArgs),
+    /// Create a new theme to start from.
+    New(theme_author::NewArgs),
+    /// Check a theme before publishing it: its settings, templates and
+    /// words, and a sample site built with it.
+    Check(theme_author::CheckArgs),
+    /// Show a theme's settings, as a table for its README or as JSON.
+    Info(theme_author::InfoArgs),
 }
 
 /// `util`: tools.
@@ -126,6 +134,9 @@ fn main() -> ExitCode {
         Command::Theme(ThemeCommand::Remove(args)) => theme_cmd::remove(&args),
         Command::Theme(ThemeCommand::Upgrade(args)) => theme_cmd::upgrade(&args),
         Command::Theme(ThemeCommand::Eject(args)) => theme_cmd::eject(&args),
+        Command::Theme(ThemeCommand::New(args)) => theme_author::new(&args),
+        Command::Theme(ThemeCommand::Check(args)) => theme_author::check(&args),
+        Command::Theme(ThemeCommand::Info(args)) => theme_author::info(&args),
         Command::Add(args) => npm_cmd::add(&args),
         Command::Remove(args) => npm_cmd::remove(&args),
         Command::Install(args) => npm_cmd::install(&args),

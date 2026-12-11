@@ -236,7 +236,7 @@ fn new_content(path: &str, root: Option<&PathBuf>, collection: bool) -> ExitCode
 }
 
 /// Writes a new file, creating its folders.
-fn write_new(path: &Path, text: &str) -> Result<(), String> {
+pub(crate) fn write_new(path: &Path, text: &str) -> Result<(), String> {
     if let Some(dir) = path.parent() {
         fs::create_dir_all(dir)
             .map_err(|err| format!("cannot create `{}`: {err}", dir.display()))?;

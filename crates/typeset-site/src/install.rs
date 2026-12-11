@@ -441,7 +441,7 @@ fn download(url: &str) -> Result<Vec<u8>, String> {
 
 /// What has been written so far, against [`MAX_BYTES`] and [`MAX_FILES`].
 #[derive(Default)]
-struct Limits {
+pub(crate) struct Limits {
     bytes: u64,
     files: usize,
 }
@@ -466,7 +466,7 @@ impl Limits {
 }
 
 /// Copies the folder `from` to `to`, without `.git`. Links are refused.
-fn copy_dir(from: &Path, to: &Path, limits: &mut Limits) -> Result<(), String> {
+pub(crate) fn copy_dir(from: &Path, to: &Path, limits: &mut Limits) -> Result<(), String> {
     let fail = |err: io::Error| format!("cannot copy `{}`: {err}", from.display());
     fs::create_dir_all(to).map_err(fail)?;
     for entry in fs::read_dir(from).map_err(fail)? {
@@ -574,8 +574,8 @@ pub(crate) fn read_manifest(dir: &Path) -> Result<(Manifest, toml::Table), Strin
     let path = dir.join(THEME_FILE);
     let text =
         fs::read_to_string(&path).map_err(|err| format!("cannot read `{THEME_FILE}`: {err}"))?;
-    let raw: toml::Table =
-        toml::from_str(&text).map_err(|err| format!("{THEME_FILE}: {}", err.message()))?;
+    // A file that is not TOML fails below, with its line.
+    let raw: toml::Table = toml::from_str(&text).unwrap_or_default();
     let name = raw
         .get("name")
         .and_then(toml::Value::as_str)

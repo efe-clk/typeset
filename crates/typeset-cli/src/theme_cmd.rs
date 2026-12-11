@@ -391,11 +391,11 @@ fn ask(yes: bool, question: &str) -> bool {
 }
 
 /// A message for the user, on stderr.
-fn say(message: &str) {
+pub(crate) fn say(message: &str) {
     let _ = writeln!(anstream::stderr().lock(), "{message}");
 }
 
-fn failed(message: &str) -> ExitCode {
+pub(crate) fn failed(message: &str) -> ExitCode {
     report::diagnostics(&[typeset_typst::Diagnostic::error(message.to_owned())]);
     ExitCode::from(EXIT_FAILED)
 }

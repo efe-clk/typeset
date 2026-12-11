@@ -23,6 +23,7 @@ Ayrıntı: [Komutlar](../commands.md).
 | `typeset new page <yol>`, `typeset new collection <yol>` | Yeni sayfa, yeni koleksiyon | kararlı |
 | `typeset theme add <kaynak>`, `theme list`, `theme remove <ad>` | Temaları kurmak, listelemek, kaldırmak | kararlı |
 | `typeset theme upgrade <ad>`, `theme eject <ad> <dosya>` | Temayı güncellemek, temanın dosyasını siteye almak | kararlı |
+| `typeset theme new <ad>`, `theme check [tema]`, `theme info [tema] [--format md\|json]` | Tema yazarı araçları: iskelet, denetim, ayar tablosu | kararlı |
 | `typeset add`, `remove`, `install`, `vendor` | npm ve Typst paketleri | kararlı |
 | `typeset info [--format json]` | Sürümler, hedef, önbellekler | kararlı |
 | `typeset doctor`, `typeset clean` | Denetim, temizlik | kararlı |

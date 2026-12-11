@@ -1,0 +1,8 @@
+{# A page: typeset's own, with a link to the home page below it. #}
+{% extends "@typeset/page.html" %}
+{% block main %}
+{{ super() }}
+{% if theme.options.show_home_link and page.url != home %}
+<p class="home-link"><a href="{{ home }}">{{ t("back_home") }}</a></p>
+{% endif %}
+{% endblock %}

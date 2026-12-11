@@ -1,0 +1,5 @@
+{# The frame of every page: typeset's own, with the theme's stylesheet. #}
+{% extends "@typeset/base.html" %}
+{% block head %}
+<link rel="stylesheet" href="{{ asset("css/main.css") }}">
+{% endblock %}

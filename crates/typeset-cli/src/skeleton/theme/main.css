@@ -1,0 +1,25 @@
+:root {
+  --accent: #3b5bdb;
+  color-scheme: light dark;
+}
+
+body {
+  max-width: 44rem;
+  margin: 0 auto;
+  padding: 1rem;
+  font: 1.0625rem/1.6 system-ui, sans-serif;
+}
+
+a {
+  color: var(--accent);
+}
+
+img,
+svg {
+  max-width: 100%;
+  height: auto;
+}
+
+pre {
+  overflow-x: auto;
+}

@@ -165,3 +165,60 @@ fn themes_are_upgraded_and_ejected() {
         text(&out)
     );
 }
+
+#[test]
+fn new_themes_pass_the_check_and_work() {
+    let dir = tempfile::tempdir().unwrap();
+    let out = typeset(dir.path(), &["theme", "new", "mine"]);
+    assert_eq!(out.status.code(), Some(0), "{}", text(&out));
+    let mine = dir.path().join("mine");
+    let out = typeset(&mine, &["theme", "check", "--offline"]);
+    assert_eq!(out.status.code(), Some(0), "{}", text(&out));
+    assert!(
+        text(&out).contains("0 errors, 0 warnings"),
+        "{}",
+        text(&out)
+    );
+
+    // The table in the README is the one `theme info` prints.
+    let out = typeset(&mine, &["theme", "info"]);
+    let table = String::from_utf8(out.stdout).unwrap();
+    let readme = fs::read_to_string(mine.join("README.md")).unwrap();
+    assert!(readme.contains(&table), "{table}\n{readme}");
+
+    let out = typeset(dir.path(), &["theme", "new", "mine"]);
+    assert_eq!(out.status.code(), Some(2), "{}", text(&out));
+    let out = typeset(dir.path(), &["theme", "new", "../x"]);
+    assert_eq!(out.status.code(), Some(2), "{}", text(&out));
+
+    // In a site, it goes into `themes/`, and `check` finds it by name.
+    let out = typeset(dir.path(), &["create", "site"]);
+    assert_eq!(out.status.code(), Some(0), "{}", text(&out));
+    let site = dir.path().join("site");
+    let out = typeset(&site, &["theme", "new", "own"]);
+    assert_eq!(out.status.code(), Some(0), "{}", text(&out));
+    assert!(site.join("themes/own/theme.toml").is_file());
+    let out = typeset(&site, &["theme", "info", "own", "--format", "json"]);
+    let json: serde_json::Value = serde_json::from_slice(&out.stdout).unwrap();
+    assert_eq!(json["name"], "own");
+    fs::write(
+        site.join("themes/own/templates/extra.html"),
+        "{{ theme.options.acent }}",
+    )
+    .unwrap();
+    let out = typeset(&site, &["theme", "check", "own", "--offline"]);
+    assert_eq!(out.status.code(), Some(1), "{}", text(&out));
+    assert!(
+        text(&out).contains("did you mean `accent`"),
+        "{}",
+        text(&out)
+    );
+}
+
+#[test]
+fn the_example_theme_passes_the_check() {
+    let theme =
+        Path::new(env!("CARGO_MANIFEST_DIR")).join("../../examples/showcase/themes/default");
+    let out = typeset(&theme, &["theme", "check"]);
+    assert_eq!(out.status.code(), Some(0), "{}", text(&out));
+}

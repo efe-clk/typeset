@@ -165,15 +165,15 @@ Faz 16 (koleksiyon şemaları, veri dosyası şemaları) aynı motoru kullanır.
 
 ### 14.6 Tema yazarı araçları
 
-- [ ] `typeset theme new <ad>`: iskelet tema. İçinde `theme.toml`, `base.html` (`@typeset/base.html`'i genişletir), bir CSS, bir i18n dosyası ve README.
-- [ ] `typeset theme check [<klasör>]` (yayımlamadan önce):
+- [x] `typeset theme new <ad>`: iskelet tema. İçinde `theme.toml`, `base.html` (`@typeset/base.html`'i genişletir), bir CSS, bir i18n dosyası ve README.
+- [x] `typeset theme check [<klasör>]` (yayımlamadan önce):
   - `theme.toml` ve şema geçerli mi.
   - Her şablon ayrışıyor mu.
   - Şablonlarda kullanılan `theme.options.x` şemada var mı.
   - `__` iç değerlere erişim (13.5 uyarısı).
   - Gömülü örnek içerikle (her öğe türünü içeren küçük bir site) `--strict` derleme, HTML doğrulama ve erişilebilirlik denetimi (`a11y.rs`).
   - `languages`'taki her dil için i18n anahtarları eksiksiz mi.
-- [ ] `typeset theme info <ad> [--format md|json]`: ayar tablosu (ad, tür, varsayılan, açıklama). Tema README'sine yapıştırılabilir.
+- [x] `typeset theme info <ad> [--format md|json]`: ayar tablosu (ad, tür, varsayılan, açıklama). Tema README'sine yapıştırılabilir.
 
 ### 14.7 `typeset dev` ile tema
 

@@ -1,0 +1,5 @@
+title = "Posts"
+sort_by = "date"
+order = "desc"
+paginate = 2
+feed = true

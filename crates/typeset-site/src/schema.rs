@@ -823,7 +823,7 @@ fn describe(value: &Value) -> String {
 }
 
 /// `; did you mean `x`?` for the closest known name, if one is close.
-fn suggestion(name: &str, known: &[&str]) -> String {
+pub(crate) fn suggestion(name: &str, known: &[&str]) -> String {
     known
         .iter()
         .map(|candidate| (strsim::jaro_winkler(name, candidate), candidate))
