@@ -1,0 +1,6 @@
+---
+source: crates/typeset-typst/tests/elements.rs
+expression: render(path)
+input_file: crates/typeset-typst/tests/elements/scripts.typ
+---
+<p>Before.</p><script data-tfw-script="js/chart.ts"></script><script type="application/json" id="tfw-data-chart">{"points":[1,2.5,-3],"label":"Sales \u0026 \u003c/script\u003e \u003c!– x –\u003e","when":"2026-12-01","nothing":null,"nested":{"ok":true}}</script><script type="application/json" id="tfw-data-empty">[]</script><p>After.</p>

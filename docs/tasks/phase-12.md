@@ -12,13 +12,13 @@ Ortak kurallar: [README.md](README.md). İş `main` dalında.
 
 ### 12.3 Crate yeniden adlandırma (davranış değişmez)
 
-- [ ] `crates/tfw-{html,typst,site,assets,server,cli}` → `crates/typeset-*` (`git mv` ile, geçmiş korunsun)
-- [ ] Kök `Cargo.toml`: `[workspace.dependencies]` iç crate adları ve yolları; `repository = "https://github.com/efe-clk/typeset"`
-- [ ] Bütün `use tfw_*` / `tfw_*::` → `typeset_*`; `TfwWorld` → `TypesetWorld`; `TEST_TFW_CRASH` → `TEST_TYPESET_CRASH`
-- [ ] `tests/architecture.rs`: "yalnızca `typeset-typst` `typst-*`'a bağımlı olabilir" kuralı yeni adla
-- [ ] `insta` anlık görüntüleri: yalnızca ad kaynaklı farklar kabul edilir; içerik farkı çıkarsa dur ve incele
-- [ ] `licenses/THIRD-PARTY.md` yeniden üretilir (`licenses/about.toml`'daki komut)
-- [ ] Bu adımda ikili adı `tfw` kalabilir; ikili ve komutlar 12.4'te
+- [x] `crates/tfw-{html,typst,site,assets,server,cli}` → `crates/typeset-*` (`git mv` ile, geçmiş korunsun)
+- [x] Kök `Cargo.toml`: `[workspace.dependencies]` iç crate adları ve yolları; `repository = "https://github.com/efe-clk/typeset"`
+- [x] Bütün `use tfw_*` / `tfw_*::` → `typeset_*`; `TfwWorld` → `TypesetWorld`; `TEST_TFW_CRASH` → `TEST_TYPESET_CRASH`
+- [x] `tests/architecture.rs`: "yalnızca `typeset-typst` `typst-*`'a bağımlı olabilir" kuralı yeni adla
+- [x] `insta` anlık görüntüleri: yalnızca ad kaynaklı farklar kabul edilir; içerik farkı çıkarsa dur ve incele
+- [x] `licenses/THIRD-PARTY.md` yeniden üretilir (`licenses/about.toml`'daki komut)
+- [x] Bu adımda ikili adı `tfw` kalabilir; ikili ve komutlar 12.4'te
 
 ### 12.4 CLI gruplu yapı (`crates/typeset-cli/src/main.rs`)
 
@@ -57,8 +57,8 @@ Clap `#[command(name = "typeset")]`, ikili adı `typeset`.
 
 ### 12.7 Linux-only'nin tamamlanması
 
-- [ ] `crates/typeset-cli/src/dev.rs` `open_browser`: yalnızca `xdg-open`; macOS (`open`) ve Windows (`cmd /C start`) dalları silinir
-- [ ] Kalan `cfg(windows)` / `cfg(target_os = "macos")` dalları gözden geçirilir; zararsız olanlara (ör. yol ayırıcı dönüşümü) dokunulmaz
+- [x] `crates/typeset-cli/src/dev.rs` `open_browser`: yalnızca `xdg-open`; macOS (`open`) ve Windows (`cmd /C start`) dalları silinir
+- [x] Kalan `cfg(windows)` / `cfg(target_os = "macos")` dalları gözden geçirilir; zararsız olanlara (ör. yol ayırıcı dönüşümü) dokunulmaz
 
 ### 12.8 Altyapı yeni adla
 

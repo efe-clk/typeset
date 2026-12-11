@@ -2,10 +2,10 @@
 # Puts TypeScript's compiler for each architecture of the tfw image into
 # docker/context/<arch>/typescript/, where docker/tfw.Dockerfile copies it
 # from. The version, URLs and SHA-512 checksums are read from
-# crates/tfw-assets/src/typescript.rs, so they are only written there.
+# crates/typeset-assets/src/typescript.rs, so they are only written there.
 set -euo pipefail
 cd "$(dirname "$0")/.."
-source=crates/tfw-assets/src/typescript.rs
+source=crates/typeset-assets/src/typescript.rs
 version=$(grep -oP 'pub const VERSION: &str = "\K[^"]+' "$source")
 for pair in amd64:x64 arm64:arm64; do
   arch=${pair%%:*}

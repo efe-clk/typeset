@@ -19,7 +19,7 @@ COPY . .
 RUN --mount=type=cache,target=/usr/local/cargo/registry \
     --mount=type=cache,target=/src/target \
     find crates -name '*.rs' -exec touch {} + \
-    && cargo build --release --locked -j "$JOBS" -p tfw-cli \
+    && cargo build --release --locked -j "$JOBS" -p typeset-cli \
     && cp target/release/tfw /usr/local/bin/tfw
 
 FROM tfw AS site

@@ -1,0 +1,45 @@
+[package]
+name = "typeset-typst"
+description = "The only crate that talks to Typst: world, compilation, content-to-HTML conversion."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+repository.workspace = true
+license.workspace = true
+
+[lints]
+workspace = true
+
+[dependencies]
+typeset-html.workspace = true
+typst-library.workspace = true
+typst-syntax.workspace = true
+typst-eval.workspace = true
+typst-realize.workspace = true
+typst-layout.workspace = true
+typst-svg.workspace = true
+typst-render.workspace = true
+typst-pdf.workspace = true
+typst-html.workspace = true
+typst-assets.workspace = true
+unicode-math-class.workspace = true
+typst-utils.workspace = true
+typst-kit.workspace = true
+comemo.workspace = true
+ecow.workspace = true
+blake3.workspace = true
+roxmltree.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+syntect.workspace = true
+thiserror.workspace = true
+two-face.workspace = true
+ureq.workspace = true
+
+[dev-dependencies]
+proptest.workspace = true
+insta.workspace = true
+scraper.workspace = true
+serde_json.workspace = true
+tempfile.workspace = true

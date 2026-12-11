@@ -41,8 +41,8 @@ jobs:
             arch=${pair%%:*}
             target=${pair#*:}
             mkdir -p "docker/context/$arch"
-            tar -xJf "target/distrib/tfw-cli-$target.tar.xz" \
-              -C "docker/context/$arch" --strip-components=1 "tfw-cli-$target/tfw"
+            tar -xJf "target/distrib/typeset-cli-$target.tar.xz" \
+              -C "docker/context/$arch" --strip-components=1 "typeset-cli-$target/tfw"
           done
           ls -l docker/context/*/tfw
 

@@ -1,0 +1,8 @@
+---
+source: crates/typeset-typst/tests/elements.rs
+assertion_line: 17
+expression: render(path)
+input_file: crates/typeset-typst/tests/elements/image.typ
+---
+<img src="/assets/shape.svg" alt="A teal rectangle" width="40" height="20" loading="lazy" decoding="async"><img src="/assets/pixel.png" width="3" height="2" loading="lazy" decoding="async"><p>Inline <img src="/assets/pixel.png" alt="dot" width="3" height="2" loading="lazy" decoding="async"> in text.</p><img src="/_tfw/generated/77f05b5257b06ed8.svg" alt="Generated" width="40" height="20" loading="lazy" decoding="async"><img src="/_tfw/generated/dd9ed69e80b74a64.svg" alt="A PDF page" width="40" height="20" loading="lazy" decoding="async"><img src="/_tfw/generated/340b66025535aba9.png" alt="Raw pixels" width="1" height="1" loading="lazy" decoding="async">
+--- warning (3:2): image has no alternative text

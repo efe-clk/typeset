@@ -1,0 +1,399 @@
+//! The phase 4 acceptance test for the page cache: after every kind of
+//! change to a site, a build that uses the cache gives exactly what a clean
+//! build gives — every output byte, every error and every warning.
+//!
+//! And its phase 11 twin (11.3) for `tfw dev`: builds that keep the
+//! renders in memory ([`Reuse`]) and make the search index later, as
+//! `tfw dev` does, serve exactly what a clean build gives.
+
+use std::collections::BTreeMap;
+use std::fs;
+use std::path::{Path, PathBuf};
+
+use typeset_site::build::Build;
+use typeset_site::output::OutputFile;
+use typeset_site::reuse::Reuse;
+use typeset_site::search::is_search_file;
+use typeset_site::site::{SearchIndex, SiteAsset};
+use typeset_site::{LoadOptions, Site, SiteOptions};
+
+/// 2027-01-01: after every date in the blog.
+const NOW: i64 = 1_798_761_600;
+
+fn copy(from: &Path, to: &Path) {
+    fs::create_dir_all(to).unwrap();
+    for entry in fs::read_dir(from).unwrap() {
+        let entry = entry.unwrap();
+        let target = to.join(entry.file_name());
+        if entry.path().is_dir() {
+            copy(&entry.path(), &target);
+        } else {
+            fs::copy(entry.path(), target).unwrap();
+        }
+    }
+}
+
+/// The options of `tfw build` (`dev` false) or `tfw dev`.
+fn options(cache: bool, dev: bool) -> SiteOptions {
+    SiteOptions {
+        config: LoadOptions {
+            default_profile: if dev { "development" } else { "production" }.into(),
+            ..LoadOptions::default()
+        },
+        // Only to download TypeScript the first time.
+        offline: false,
+        now: Some(NOW),
+        cache,
+        dev,
+        ..SiteOptions::default()
+    }
+}
+
+fn load(root: &Path, options: &SiteOptions) -> Site {
+    Site::load(root, options).unwrap_or_else(|err| panic!("{err}"))
+}
+
+fn build(root: &Path, cache: bool) -> Build {
+    load(root, &options(cache, false)).build()
+}
+
+/// Every output file's bytes.
+fn bytes(files: &BTreeMap<String, OutputFile>) -> BTreeMap<String, Vec<u8>> {
+    files
+        .iter()
+        .map(|(path, file)| {
+            let bytes = match file {
+                OutputFile::Page { html, .. } => html.as_bytes().to_vec(),
+                OutputFile::Data(data) => data.to_vec(),
+                OutputFile::Copy(source) => fs::read(source).unwrap(),
+            };
+            (path.clone(), bytes)
+        })
+        .collect()
+}
+
+fn messages(diags: &[typeset_typst::Diagnostic]) -> Vec<String> {
+    diags.iter().map(|d| format!("{d:?}")).collect()
+}
+
+/// Everything a build produced: every output file's bytes, the errors and
+/// the warnings.
+fn everything(build: &Build) -> (BTreeMap<String, Vec<u8>>, Vec<String>, Vec<String>) {
+    let files = build
+        .output
+        .as_ref()
+        .map(|output| bytes(&output.files))
+        .unwrap_or_default();
+    (files, messages(&build.errors), messages(&build.warnings))
+}
+
+/// Requires the same files, byte for byte.
+fn same_files(step: &str, got: &BTreeMap<String, Vec<u8>>, clean: &BTreeMap<String, Vec<u8>>) {
+    assert_eq!(
+        got.keys().collect::<Vec<_>>(),
+        clean.keys().collect::<Vec<_>>(),
+        "{step}: different files"
+    );
+    for (path, bytes) in clean {
+        assert!(
+            got[path] == *bytes,
+            "{step}: `{path}` differs\n--- got:\n{}\n--- clean:\n{}",
+            String::from_utf8_lossy(&got[path]),
+            String::from_utf8_lossy(bytes)
+        );
+    }
+}
+
+/// Builds with and without the cache and requires the same result; returns
+/// how many pages came from the cache.
+fn check(root: &Path, step: &str) -> u64 {
+    let cached = build(root, true);
+    let clean = build(root, false);
+    let (cached_files, cached_errors, cached_warnings) = everything(&cached);
+    let (clean_files, clean_errors, clean_warnings) = everything(&clean);
+    same_files(step, &cached_files, &clean_files);
+    assert_eq!(cached_errors, clean_errors, "{step}: errors");
+    assert_eq!(cached_warnings, clean_warnings, "{step}: warnings");
+    assert_eq!(clean.cached, 0);
+    cached.cached
+}
+
+/// What `tfw dev` keeps between builds: the renders, and what it serves.
+#[derive(Default)]
+struct Dev {
+    reuse: Reuse,
+    served: BTreeMap<String, OutputFile>,
+}
+
+impl Dev {
+    /// Builds as `tfw dev` does after a change and requires that what it
+    /// then serves, once the search index is made, is what a clean build
+    /// gives; a failed build must fail the same way. Returns how many
+    /// pages were rendered from memory.
+    fn check(&mut self, root: &Path, step: &str) -> usize {
+        let site = load(root, &options(true, true));
+        let previous: Vec<SiteAsset> = self
+            .served
+            .iter()
+            .filter(|(path, _)| is_search_file(path))
+            .filter_map(|(path, file)| match file {
+                OutputFile::Data(data) => Some(SiteAsset {
+                    url: format!("/{path}"),
+                    data: data.clone(),
+                }),
+                _ => None,
+            })
+            .collect();
+        let mut built = site.build_with(SearchIndex::Later(previous), Some(&self.reuse));
+        let clean = load(root, &options(false, true)).build_with(SearchIndex::Now, None);
+        assert_eq!(
+            messages(&built.errors),
+            messages(&clean.errors),
+            "{step}: errors"
+        );
+        assert_eq!(
+            messages(&built.warnings),
+            messages(&clean.warnings),
+            "{step}: warnings"
+        );
+        if !built.succeeded() {
+            return self.reuse.reused();
+        }
+        let mut served = built.output.take().unwrap().files;
+        // The index made later replaces the one served meanwhile.
+        if let Some(pending) = built.pending_search.take() {
+            let index = pending.run().unwrap();
+            served.retain(|path, _| !is_search_file(path));
+            for asset in index {
+                served.insert(
+                    asset.url.trim_start_matches('/').to_owned(),
+                    OutputFile::Data(asset.data),
+                );
+            }
+        }
+        same_files(step, &bytes(&served), &everything(&clean).0);
+        self.served = served;
+        self.reuse.reused()
+    }
+}
+
+/// A change to the site at a root.
+type Change = Box<dyn Fn(&Path)>;
+
+fn edit(root: &Path, path: &str, change: impl FnOnce(String) -> String) {
+    let path = root.join(path);
+    let text = fs::read_to_string(&path).unwrap();
+    fs::write(&path, change(text)).unwrap();
+}
+
+/// The blog test site in `dir`, with a page that reads the site settings,
+/// a stylesheet and a script.
+fn blog(dir: &Path) -> PathBuf {
+    let root: PathBuf = dir.join("blog");
+    copy(
+        &Path::new(env!("CARGO_MANIFEST_DIR")).join("../../tests/sites/blog"),
+        &root,
+    );
+    // A page that reads the site settings and may be cached, so that a
+    // change of the settings must invalidate it.
+    fs::write(
+        root.join("content/kunye.typ"),
+        "#import \"@tfw/web:0.1.0\": site\n#metadata((title: \"Künye\"))<frontmatter>\n\
+         #site.title — #site.extra.author",
+    )
+    .unwrap();
+    fs::create_dir_all(root.join("assets/css")).unwrap();
+    fs::write(root.join("assets/css/site.css"), "p { margin: 7px }\n").unwrap();
+    fs::create_dir_all(root.join("assets/js")).unwrap();
+    fs::write(
+        root.join("assets/js/main.ts"),
+        "const name: string = \"blog\";\ndocument.title += name;\n",
+    )
+    .unwrap();
+    root
+}
+
+/// Every kind of change, in order.
+fn steps() -> Vec<(&'static str, Change)> {
+    vec![
+        (
+            "a page changes",
+            Box::new(|root| edit(root, "content/hakkinda.typ", |t| t + "\nYeni paragraf.\n")),
+        ),
+        (
+            "an imported helper changes",
+            Box::new(|root| {
+                edit(root, "content/_lib.typ", |t| {
+                    t.replace("*Not:*", "*Dikkat:*")
+                })
+            }),
+        ),
+        (
+            "an image changes",
+            Box::new(|root| {
+                edit(root, "content/haberler/logo.svg", |t| {
+                    t.replace("2d6a4f", "b5179e")
+                })
+            }),
+        ),
+        (
+            "a page is added",
+            Box::new(|root| {
+                fs::write(
+                    root.join("content/haberler/yeni.typ"),
+                    "#metadata((title: \"Yeni\", date: datetime(year: 2026, month: 12, day: 1), \
+                     tags: \"Typst\"))<frontmatter>\nYeni haber.",
+                )
+                .unwrap();
+            }),
+        ),
+        (
+            "a page is removed",
+            Box::new(|root| fs::remove_file(root.join("content/haberler/ucuncu.typ")).unwrap()),
+        ),
+        (
+            "a page is renamed",
+            Box::new(|root| {
+                fs::rename(
+                    root.join("content/haberler/kod.typ"),
+                    root.join("content/haberler/kod-ornegi.typ"),
+                )
+                .unwrap();
+            }),
+        ),
+        (
+            "the site settings change",
+            Box::new(|root| {
+                edit(root, "site.toml", |t| {
+                    t.replace("Deneme Blogu", "Yeni Ad")
+                        .replace("Deneme Yazarı", "Yeni Yazar")
+                })
+            }),
+        ),
+        (
+            "a template changes",
+            Box::new(|root| {
+                edit(root, "templates/post.html", |t| {
+                    t.replace("class=\"meta\"", "class=\"info\"")
+                })
+            }),
+        ),
+        (
+            "a collection's settings change",
+            Box::new(|root| {
+                edit(root, "content/haberler/_collection.toml", |t| {
+                    t.replace("paginate = 2", "paginate = 1")
+                })
+            }),
+        ),
+        (
+            "a page becomes a draft",
+            Box::new(|root| {
+                edit(root, "content/haberler/ilk-haber.typ", |t| {
+                    t.replace(
+                        "categories: \"genel\",",
+                        "categories: \"genel\",\n  draft: true,",
+                    )
+                })
+            }),
+        ),
+        (
+            "a page breaks",
+            Box::new(|root| edit(root, "content/hakkinda.typ", |t| t + "\n#let x =\n")),
+        ),
+        (
+            "the page is fixed",
+            Box::new(|root| {
+                edit(root, "content/hakkinda.typ", |t| {
+                    t.replace("\n#let x =\n", "\n")
+                })
+            }),
+        ),
+        (
+            "an English page changes",
+            Box::new(|root| {
+                edit(root, "content/en/news/hello.typ", |t| {
+                    t.replace("first", "very first")
+                })
+            }),
+        ),
+        (
+            "a stylesheet changes",
+            Box::new(|root| edit(root, "assets/css/site.css", |t| t.replace("7px", "9px"))),
+        ),
+        (
+            "a script changes",
+            Box::new(|root| {
+                edit(root, "assets/js/main.ts", |t| {
+                    t.replace("\"blog\"", "\"blog!\"")
+                })
+            }),
+        ),
+        (
+            "a script breaks",
+            Box::new(|root| {
+                edit(root, "assets/js/main.ts", |t| {
+                    t + "\nconst n: number = \"x\";\n"
+                })
+            }),
+        ),
+        (
+            "the script is fixed",
+            Box::new(|root| {
+                edit(root, "assets/js/main.ts", |t| {
+                    t.replace("\nconst n: number = \"x\";\n", "")
+                })
+            }),
+        ),
+        (
+            "a taxonomy gets a title",
+            Box::new(|root| {
+                edit(root, "site.toml", |t| {
+                    t.replace(
+                        "tags = { paginate = 2, feed = true }",
+                        "tags = { paginate = 2, feed = true, title = { tr = \"Etiketler\", en = \"Tags\" } }",
+                    )
+                })
+            }),
+        ),
+    ]
+}
+
+#[test]
+fn cached_builds_equal_clean_builds_after_every_change() {
+    let dir = tempfile::tempdir().unwrap();
+    let root = blog(dir.path());
+    let root = root.as_path();
+
+    // The first build fills the cache; the second uses it.
+    assert_eq!(check(root, "first build"), 0);
+    let all = check(root, "nothing changed");
+    assert!(all >= 7, "the cache was not used: {all} pages");
+
+    for (step, change) in steps() {
+        change(root);
+        check(root, step);
+        // And again, now that the cache has seen the change.
+        let reused = check(root, &format!("{step} (again)"));
+        assert!(reused > 0, "{step}: the cache was not used");
+    }
+}
+
+#[test]
+fn dev_builds_equal_clean_builds_after_every_change() {
+    let dir = tempfile::tempdir().unwrap();
+    let root = blog(dir.path());
+    let root = root.as_path();
+    let mut dev = Dev::default();
+
+    assert_eq!(dev.check(root, "first build"), 0);
+    let all = dev.check(root, "nothing changed");
+    assert!(all >= 7, "nothing was rendered from memory: {all} pages");
+
+    for (step, change) in steps() {
+        change(root);
+        dev.check(root, step);
+        let reused = dev.check(root, &format!("{step} (again)"));
+        assert!(reused > 0, "{step}: nothing was rendered from memory");
+    }
+}

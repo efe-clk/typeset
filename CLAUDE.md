@@ -8,7 +8,7 @@ Guidance for Claude when working in this repository.
 It is shared infrastructure for all of the owner's sites. Real sites (e.g. romlab.dev) are **not**
 designed or built in this repo; only a generic example site lives here.
 
-- Architecture and decisions: `docs/ARCHITECTURE.md` (read it before touching `tfw-typst`).
+- Architecture and decisions: `docs/ARCHITECTURE.md` (read it before touching `typeset-typst`).
 - Roadmap and progress: `PLAN.md`. Tick boxes as steps are finished.
 
 ## Working with the owner
@@ -39,7 +39,7 @@ designed or built in this repo; only a generic example site lives here.
 - Math becomes MathML Core, written from Typst's math IR (`convert/mathml.rs`). Unsupported elements,
   and equations MathML cannot express, fall back to `layout_frame` + `typst-svg` (inline SVG).
 - All `typst-*` crates are pinned with `=x.y.z` (currently `=0.15.1`). Upgrades are deliberate,
-  separate changes. Only `tfw-typst` may depend on `typst-*`; no Typst type leaks out of it.
+  separate changes. Only `typeset-typst` may depend on `typst-*`; no Typst type leaks out of it.
 - **No plugin system.** `tfw` is one comprehensive program: every feature is built in and toggled
   in `site.toml`. Never add loading of external code (Rust/WASM/script plugins). Internal traits
   (`ElementHandler`, `Pass`, `Generator`) are for code organization only. Typst's own `plugin()`
@@ -48,13 +48,13 @@ designed or built in this repo; only a generic example site lives here.
 ## Layout
 
 ```text
-crates/tfw-html     Typst-independent HTML DOM IR, safe serializer, pass infrastructure
-crates/tfw-typst    the only crate using typst-*: World, compile loop, converter, SVG, highlight
-crates/tfw-site     config, routing, site index, two-pass build, templates, generators, cache
-crates/tfw-assets   CSS processing, image variants, fingerprinting
-crates/tfw-server   `tfw dev`: axum, file watching, live reload
-crates/tfw-cli      the `tfw` binary
-examples/showcase   generic example site exercising every feature
+crates/typeset-html    Typst-independent HTML DOM IR, safe serializer, pass infrastructure
+crates/typeset-typst   the only crate using typst-*: World, compile loop, converter, SVG, highlight
+crates/typeset-site    config, routing, site index, two-pass build, templates, generators, cache
+crates/typeset-assets  CSS processing, image variants, fingerprinting
+crates/typeset-server  `tfw dev`: axum, file watching, live reload
+crates/typeset-cli     the `tfw` binary
+examples/showcase      generic example site exercising every feature
 ```
 
 ## Quality gates (every step)

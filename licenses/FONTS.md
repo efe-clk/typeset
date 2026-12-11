@@ -4,7 +4,7 @@
 Serif, New Computer Modern, New Computer Modern Math, DejaVu Sans Mono and
 the PDF standard font substitutes), so pages look the same on every machine.
 It also publishes New Computer Modern Math, unchanged, as a WOFF2 file for
-pages with MathML (`crates/tfw-site/assets/math/`).
+pages with MathML (`crates/typeset-site/assets/math/`).
 
 Their licenses, as `typst-assets` gives them (its `NOTICE` file):
 

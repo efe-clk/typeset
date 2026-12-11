@@ -1,0 +1,41 @@
+---
+source: crates/typeset-typst/tests/elements.rs
+expression: render(path)
+input_file: crates/typeset-typst/tests/elements/layout.typ
+---
+<div style="background-color: #ebebeb; border-radius: 4pt; padding: 8pt">
+<p>A shaded block.</p>
+</div>
+<div style="border: 1pt solid currentColor; padding: 4pt 1em; width: 50%">
+<p>A black border follows the text colour.</p>
+</div>
+<div style="border-left: 3pt solid #3366cc; padding: 0 0 0 1em">
+<p>A coloured left border.</p>
+</div>
+<div style="border: 0.5pt dashed #ff4136; width: calc(50% + 1em); height: 56.693pt">
+<p>Dashed.</p>
+</div>
+<p>A <span style="display: inline-block; background-color: #ffdc00; padding: 2pt">highlighted box</span> and a <span style="display: inline-block; width: 3em">sized</span> one.</p>
+<div class="stack" style="display: flex; flex-direction: row; gap: 1em">
+<div>
+<p>One</p>
+</div>
+<div>
+<p>Two</p>
+</div>
+<div>
+<p>Three</p>
+</div>
+</div>
+<div class="stack" style="display: flex; flex-direction: column">
+<div>
+<p>Top</p>
+</div>
+<div>
+<p>Bottom</p>
+</div>
+</div>
+<p>A placed note stays in the flow.</p>
+<div style="padding: 0 0 0 2em">
+<p>Padded on the left.</p>
+</div>

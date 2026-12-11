@@ -53,7 +53,7 @@ jobs:
       - uses: actions/cache@v6
         with:
           path: ~/.cache/tfw/typescript
-          key: typescript-${{ hashFiles('crates/tfw-assets/src/typescript.rs') }}
+          key: typescript-${{ hashFiles('crates/typeset-assets/src/typescript.rs') }}
 
       - name: Format
         run: cargo fmt --check
@@ -61,7 +61,7 @@ jobs:
       - name: Build
         run: cargo build --all-targets --locked
 
-      # Includes the showcase site (`crates/tfw-cli/tests/showcase.rs`): it
+      # Includes the showcase site (`crates/typeset-cli/tests/showcase.rs`): it
       # must build with `--strict`, without errors or warnings.
       - name: Test
         run: cargo test --locked --no-fail-fast

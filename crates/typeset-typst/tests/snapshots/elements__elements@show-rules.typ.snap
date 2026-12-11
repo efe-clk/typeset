@@ -1,0 +1,8 @@
+---
+source: crates/typeset-typst/tests/elements.rs
+assertion_line: 17
+expression: render(path)
+input_file: crates/typeset-typst/tests/elements/show-rules.typ
+---
+<p>A [bold] word about <em>Typst</em>.</p>
+<h2 id="heading"><span style="color: #ff4136">Heading</span></h2>

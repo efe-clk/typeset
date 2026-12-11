@@ -1,0 +1,8 @@
+---
+source: crates/typeset-typst/tests/elements.rs
+assertion_line: 17
+expression: render(path)
+input_file: crates/typeset-typst/tests/elements/smartquote.typ
+---
+<p>“Double” and ‘single’ quotes, it’s 5′ tall.</p>
+<p><span lang="de">„Deutsch“ und ‚einfach‘.</span></p>

@@ -1,0 +1,18 @@
+---
+source: crates/typeset-typst/tests/elements.rs
+expression: render(path)
+input_file: crates/typeset-typst/tests/elements/outline.typ
+---
+<nav class="toc" role="doc-toc">
+<h2 id="contents">Contents</h2>
+<ol>
+<li><a href="#giris-bolumu"><span class="prefix">1.</span> Giriş Bölümü</a><ol>
+<li><a href="#alt-baslik"><span class="prefix">1.1.</span> Alt başlık</a></li>
+</ol>
+</li>
+<li><a href="#conclusion"><span class="prefix">2.</span> Sonuç</a></li>
+</ol>
+</nav>
+<h2 id="giris-bolumu"><span class="heading-number">1.</span> Giriş Bölümü</h2>
+<h3 id="alt-baslik"><span class="heading-number">1.1.</span> Alt başlık</h3>
+<h2 id="conclusion"><span class="heading-number">2.</span> Sonuç</h2>

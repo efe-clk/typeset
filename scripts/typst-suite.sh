@@ -41,4 +41,4 @@ if [ ! -d "$dir/packages" ]; then
 fi
 
 TFW_TYPST_SUITE="$(pwd)/$dir" TFW_TYPST_SUITE_FILTER="${1:-}" \
-    cargo test --locked -p tfw-typst --test typst_suite -- --ignored --nocapture
+    cargo test --locked -p typeset-typst --test typst_suite -- --ignored --nocapture

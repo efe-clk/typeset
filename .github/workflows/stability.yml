@@ -67,8 +67,8 @@ jobs:
       - uses: Swatinem/rust-cache@v2
 
       # The results go to the job's summary; one over its limit
-      # (crates/tfw-cli/tests/speed.rs) fails the job.
+      # (crates/typeset-cli/tests/speed.rs) fails the job.
       - name: Measure
-        run: cargo test --release --locked -p tfw-cli --test speed -- --ignored --nocapture
+        run: cargo test --release --locked -p typeset-cli --test speed -- --ignored --nocapture
         env:
           SPEED_TEST_CHECK: 1

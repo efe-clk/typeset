@@ -1,0 +1,55 @@
+---
+source: crates/typeset-typst/tests/elements.rs
+expression: render(path)
+input_file: crates/typeset-typst/tests/elements/enum.typ
+---
+<ol>
+<li>one</li>
+<li>two</li>
+</ol>
+<ol start="5">
+<li>five</li>
+<li>six</li>
+</ol>
+<ol reversed="">
+<li>c</li>
+<li>b</li>
+<li>a</li>
+</ol>
+<ol>
+<li value="3">explicit three</li>
+<li value="7">explicit seven</li>
+</ol>
+<ol type="a">
+<li>alpha</li>
+<li>beta</li>
+</ol>
+<ol start="4" type="I">
+<li>four</li>
+<li>five</li>
+</ol>
+<ol>
+<li style="list-style-type: 'a) '">paren</li>
+<li style="list-style-type: 'b) '">paren two</li>
+</ol>
+<ol reversed="">
+<li style="list-style-type: '(2) '">two</li>
+<li style="list-style-type: '(1) '">one</li>
+</ol>
+<ol>
+<li style="list-style-type: '1. '">
+<p>outer</p>
+<ol>
+<li style="list-style-type: '1.a. '">inner</li>
+<li style="list-style-type: '1.b. '">inner two</li>
+</ol>
+</li>
+<li style="list-style-type: '2. '">outer two</li>
+</ol>
+<ol>
+<li style="list-style-type: 'Step 1: '">first</li>
+<li style="list-style-type: 'Step 2: '">second “quoted”</li>
+</ol>
+<ol>
+<li style="list-style-type: 'it\'s 1 '">apostrophe</li>
+</ol>

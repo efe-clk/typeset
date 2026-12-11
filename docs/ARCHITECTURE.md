@@ -100,7 +100,7 @@
 - [KS-7] Arama ve PDF kesin özelliklerdir; hangi fazda geleceği önemli değildir.
 - [KS-8] Çok dillilik `tfw`'nin genel bir özelliğidir; belirli bir sitenin dil kararından bağımsızdır.
 - [KS-9] Bu depoda gerçek bir site (ör. romlab.dev) tasarlanmaz veya üretilmez. Yalnızca aracın tüm özelliklerini gösteren genel bir örnek site (`examples/showcase/`) ve onun teması bulunur.
-  - 5.7: `examples/showcase/` iki dilli (tr, en) örnek sitedir; her özellik bir sayfadadır (hangi özelliğin nerede olduğu `examples/showcase/README.md`'de). `themes/default/` teması her siteye uyar: açık/koyu şema, WCAG AA karşıtlığı (kod renkleri dahil), Türkçe/İngilizce arayüz metinleri, değiştirilebilir CSS parçaları (`_site.css` boş kanca). `crates/tfw-cli/tests/showcase.rs` siteyi `--strict` ile (hatasız, uyarısız) ve geliştirme profiliyle derler.
+  - 5.7: `examples/showcase/` iki dilli (tr, en) örnek sitedir; her özellik bir sayfadadır (hangi özelliğin nerede olduğu `examples/showcase/README.md`'de). `themes/default/` teması her siteye uyar: açık/koyu şema, WCAG AA karşıtlığı (kod renkleri dahil), Türkçe/İngilizce arayüz metinleri, değiştirilebilir CSS parçaları (`_site.css` boş kanca). `crates/typeset-cli/tests/showcase.rs` siteyi `--strict` ile (hatasız, uyarısız) ve geliştirme profiliyle derler.
 
 **Varsayımlar**
 
@@ -114,13 +114,13 @@
 
 ## 6. Mimariye genel bakış
 
-Mimari stil: **katmanlı, pipeline biçiminde modüler monolit.** Tek ikili dosya (`tfw`), içeride sınırları net crate'ler. Veri tek yönde akar: kaynak → Typst derleme → HTML IR → dönüşüm geçişleri → şablon → çıktı. Typst'e bağımlı olan **tek** crate `tfw-typst`tir; diğer her şey Typst sürümünden bağımsızdır (KR-1, KR-2).
+Mimari stil: **katmanlı, pipeline biçiminde modüler monolit.** Tek ikili dosya (`tfw`), içeride sınırları net crate'ler. Veri tek yönde akar: kaynak → Typst derleme → HTML IR → dönüşüm geçişleri → şablon → çıktı. Typst'e bağımlı olan **tek** crate `typeset-typst`tir; diğer her şey Typst sürümünden bağımsızdır (KR-1, KR-2).
 
 ```mermaid
 flowchart TD
-    src["content/ · templates/ · assets/ · static/ · site.toml"] --> site["tfw-site<br/>keşif, yönlendirme, orkestrasyon"]
-    site --> typ["tfw-typst<br/>World + derleme + dönüştürücü"]
-    typ --> ir["tfw-html<br/>DOM IR"]
+    src["content/ · templates/ · assets/ · static/ · site.toml"] --> site["typeset-site<br/>keşif, yönlendirme, orkestrasyon"]
+    site --> typ["typeset-typst<br/>World + derleme + dönüştürücü"]
+    typ --> ir["typeset-html<br/>DOM IR"]
     typ --> svg["SVG yedeği<br/>typst-layout + typst-svg"]
     svg --> ir
     ir --> passes["Dönüşüm geçişleri<br/>anchor, dipnot, görsel, bağlantı"]
@@ -128,14 +128,14 @@ flowchart TD
     site --> idx["Site indeksi<br/>koleksiyon, taksonomi"]
     idx --> typ
     idx --> tpl
-    site --> assets["tfw-assets<br/>CSS, görsel, fingerprint"]
+    site --> assets["typeset-assets<br/>CSS, görsel, fingerprint"]
     tpl --> out["dist/"]
     assets --> out
     site --> gen["Üreteçler<br/>feed, sitemap, arama, OG"]
     gen --> out
     cache[(".tfw/cache")] <--> site
-    cli["tfw-cli"] --> site
-    cli --> server["tfw-server<br/>axum, canlı yenileme"]
+    cli["typeset-cli"] --> site
+    cli --> server["typeset-server<br/>axum, canlı yenileme"]
     server --> site
 ```
 
@@ -162,15 +162,15 @@ flowchart TD
 
 ## 7. Bileşenler
 
-### 7.1 tfw-html (HTML ara katmanı)
+### 7.1 typeset-html (HTML ara katmanı)
 
 - **Sorumluluk:** Typst'ten bağımsız HTML veri modeli (DOM IR), güvenli serileştirme, IR üzerinde çalışan dönüşüm geçişleri (pass) altyapısı.
 - **Arayüzler:** `Node` (`Element`, `Text`, `Raw`, `Comment`), `Element { tag, attrs, children }`, `fn serialize(&Node, &SerializeOptions) -> String`, `trait Pass { fn run(&self, doc: &mut Document, cx: &PassContext) }`.
-- **İç yapı:** Etiket ve öznitelik adları doğrulanır; metin ve öznitelik değerleri serileştirmede **her zaman** kaçışlanır (escape). XSS ancak açıkça işaretlenmiş `Raw` düğümüyle mümkündür. Void elemanlar (`<img>`, `<br>`) ve boşluk duyarlı elemanlar (`<pre>`) kurallara göre yazılır. Küçültme (5.1c) serileştiricinin değil, bitmiş sayfanın (şablon dahil) işidir: `tfw_html::minify`, `build.minify` açıksa her sayfaya uygulanır. Kurallar: yorumlar silinir; metindeki boşluk dizileri tek boşluk olur; blok ve üst veri etiketlerinin (`p`, `div`, `li`, `head` içeriği, tablo parçaları …) yanındaki yalnızca boşluktan oluşan metin silinir; satır içi öğeler arasındaki boşluk tek boşluk olarak kalır; `pre`, `code`, `textarea`, `script`, `style` içeriği ve etiketlerin içi (öznitelikler) olduğu gibi kalır. Bedel: `display: inline-block` yapılmış bir blok öğesinin yanındaki boşluk (görünür aralık) kaybolur; temalar flex/grid kullanır. Kabul testi: deneme blogunun her sayfası küçültülmüş ve küçültülmemiş hâlde aynı öğe ağacını, öznitelikleri, metni ve `pre`/`code` içeriğini verir (`crates/tfw-site/tests/minify.rs`).
+- **İç yapı:** Etiket ve öznitelik adları doğrulanır; metin ve öznitelik değerleri serileştirmede **her zaman** kaçışlanır (escape). XSS ancak açıkça işaretlenmiş `Raw` düğümüyle mümkündür. Void elemanlar (`<img>`, `<br>`) ve boşluk duyarlı elemanlar (`<pre>`) kurallara göre yazılır. Küçültme (5.1c) serileştiricinin değil, bitmiş sayfanın (şablon dahil) işidir: `typeset_html::minify`, `build.minify` açıksa her sayfaya uygulanır. Kurallar: yorumlar silinir; metindeki boşluk dizileri tek boşluk olur; blok ve üst veri etiketlerinin (`p`, `div`, `li`, `head` içeriği, tablo parçaları …) yanındaki yalnızca boşluktan oluşan metin silinir; satır içi öğeler arasındaki boşluk tek boşluk olarak kalır; `pre`, `code`, `textarea`, `script`, `style` içeriği ve etiketlerin içi (öznitelikler) olduğu gibi kalır. Bedel: `display: inline-block` yapılmış bir blok öğesinin yanındaki boşluk (görünür aralık) kaybolur; temalar flex/grid kullanır. Kabul testi: deneme blogunun her sayfası küçültülmüş ve küçültülmemiş hâlde aynı öğe ağacını, öznitelikleri, metni ve `pre`/`code` içeriğini verir (`crates/typeset-site/tests/minify.rs`).
 - **Bağımlılıklar:** Yok (yalnızca `ecow` / `serde`).
 - **Değiştirilebilirlik:** Çıktı biçimini tek noktada toplar. İleride başka bir çıktı (ör. EPUB/XHTML) yalnızca serileştirici seçeneğidir.
 
-### 7.2 tfw-typst (Typst entegrasyonu)
+### 7.2 typeset-typst (Typst entegrasyonu)
 
 - **Sorumluluk:** Typst'e dokunan tek crate. `World`, kendi `Routines` tablosu, kendi `Output` tipi ve derleme döngüsü, realize edilmiş Content → DOM IR dönüştürücü, SVG yedeği, kod renklendirme, frontmatter okuma, tanılama, `@tfw/web` sanal paketi.
 - **Arayüzler (dışa):**
@@ -182,13 +182,13 @@ flowchart TD
       pub fn render_pdf(&self, req: &PageRequest) -> Result<Vec<u8>>;
   }
   pub struct PageResult {
-      pub body: tfw_html::Document, pub frontmatter: serde_json::Map<String, serde_json::Value>,
+      pub body: typeset_html::Document, pub frontmatter: serde_json::Map<String, serde_json::Value>,
       pub toc: Vec<TocEntry>, pub footnotes: Vec<..>, pub assets: Vec<AssetRef>,
       pub links: Vec<LinkRef>, pub deps: Vec<Dependency>, pub diagnostics: Vec<Diagnostic>,
   }
   ```
 - **İç yapı:**
-  - `world.rs`: `TfwWorld`. Dosya erişimi proje köküyle sınırlı (`FsRoot`), font deposu (gömülü + `fonts/` + isteğe bağlı sistem), paketler (`typst-kit` Universe + yerel `vendor/` + sanal `@tfw`). Her dosya erişimi `deps` listesine kaydedilir (artımlı derleme için). `today()` = derleme tarihi (`SOURCE_DATE_EPOCH` desteklenir, FOG-4).
+  - `world.rs`: `TypesetWorld`. Dosya erişimi proje köküyle sınırlı (`FsRoot`), font deposu (gömülü + `fonts/` + isteğe bağlı sistem), paketler (`typst-kit` Universe + yerel `vendor/` + sanal `@tfw`). Her dosya erişimi `deps` listesine kaydedilir (artımlı derleme için). `today()` = derleme tarihi (`SOURCE_DATE_EPOCH` desteklenir, FOG-4).
   - `routines.rs`: `ROUTINES` (native kurallar: `typst_layout::register` (Paged, SVG yedeği için) + kendi Html kurallarımız).
   - `rules.rs`: Html hedefi için satır içi işaretleme kuralları (aşağıdaki not).
   - `engine.rs`: `WebDocument: Output` (`Target::Html`), stabilize olana dek en fazla 5 tur derleme döngüsü, `ElementIntrospector` tabanlı introspector.
@@ -197,10 +197,10 @@ flowchart TD
   - `highlight.rs`, `frontmatter.rs` (Typst `Value` → JSON; `datetime` → ISO 8601), `diag.rs`.
   - `image.rs` (6.3): `Environment::render_og_image`. Şablon aynı derleme döngüsüyle (`compile_impl::<PagedDocument>`, `Target::Paged`) dizilir, ilk sayfası `typst-render` ile PNG'ye çevrilir. Varsayılan sayfa 600 × 315 pt'dir, 2 piksel/pt ile 1200 × 630 piksel olur. Gömülü şablon `@tfw/web` paketinin `og.typ` dosyasıdır.
   - `tfw_pkg/`: `@tfw/web` paketinin Typst kaynakları (`include_str!` ile gömülü), sürümlü.
-- **Bağımlılıklar:** `typst-*` (`=0.15.1`; 6.3'ten beri PNG için `typst-render` de), `tfw-html`.
+- **Bağımlılıklar:** `typst-*` (`=0.15.1`; 6.3'ten beri PNG için `typst-render` de), `typeset-html`.
 - **Değiştirilebilirlik:** Typst güncellemesi yalnızca bu crate'i etkiler. Dışarıya Typst tipi sızdırılmaz (`PageResult` tamamen kendi tiplerimiz).
 
-### 7.3 tfw-site (site motoru)
+### 7.3 typeset-site (site motoru)
 
 - **Sorumluluk:** Yapılandırma, içerik keşfi, URL yönlendirme, site indeksi, iki geçişli derleme orkestrasyonu, dönüşüm geçişlerinin uygulanması, şablon render, üreteçler (feed, sitemap, robots, yönlendirmeler, 404, arama, OG), bağlantı denetimi, artımlı önbellek, çıktı yazımı.
 - **Arayüzler:** `Site::load(root, &Options) -> Result<Site>`, `Site::build(&mut self, &BuildOptions) -> BuildReport`, `Site::rebuild(&mut self, changed: &[PathBuf]) -> BuildReport` (dev için).
@@ -216,19 +216,19 @@ flowchart TD
       - Aynı URL'ye farklı içerikli iki dosya düşerse hata verilir.
     - `page-link` çözümü.
     - İçindekiler (`toc`): `id`'li başlıklardan iç içe liste; `<nav>` içindekiler (outline'ın kendi başlığı) atlanır.
-    - Başlık `id`'leri ve dipnotlar dönüştürücüde üretilir. Sayfadaki SVG'lerde tekrar eden tanımlar (içerik özetinden adlandırıldıkları için aynı `id` = aynı tanım) `tfw-typst`'te sayfa sonunda silinir.
+    - Başlık `id`'leri ve dipnotlar dönüştürücüde üretilir. Sayfadaki SVG'lerde tekrar eden tanımlar (içerik özetinden adlandırıldıkları için aynı `id` = aynı tanım) `typeset-typst`'te sayfa sonunda silinir.
     - `rel="noopener"` eklenmez: yalnızca `target="_blank"` ile anlamlıdır ve modern tarayıcılar bunu zaten uygular; `tfw` `target` koymaz.
     - Sonra eklenenler: `srcset` ve görsel varyantları (5.1b), küçültme (`minify`, 5.1c, bitmiş sayfada), kırık iç bağlantı denetimi (3.10).
   - `templates.rs`: minijinja ortamı, tema + site katmanları, filtreler (`date`, `url`, `asset`, `t` (çeviri), `markdownify` yok).
   - `feeds.rs` (5.2): Atom, RSS 2.0 ve JSON Feed; `sitemap.rs` (5.3): `sitemap.xml` ve `robots.txt` (kurallar §10.2'de). Üretilen dosyalar (`GeneratedFile`) sayfalarla birlikte çıktı planına girer. `seo.rs` (5.4): Open Graph, Twitter kartları, JSON-LD; `aliases.rs` (5.5): yönlendirme sayfaları ve `_redirects.caddy`; gömülü `404.html` şablonu (5.5). `search.rs` (6.2): Pagefind arama indeksi. `og.rs` (6.3): Open Graph görselleri. `pdf.rs` (6.5): sayfaların PDF sürümleri; `math.rs` (6.4): matematik fontu ve stili.
   - `cache.rs`: `.tfw/cache/` (§8.2).
-- **Bağımlılıklar:** `tfw-typst`, `tfw-html`, `tfw-assets`, `minijinja`, `rayon`.
+- **Bağımlılıklar:** `typeset-typst`, `typeset-html`, `typeset-assets`, `minijinja`, `rayon`.
 - **Değiştirilebilirlik:** Geçişler ve üreteçler, kod içinde düzen için trait arkasında durur; bu bir iç yapıdır, dışarıya eklenti arayüzü olarak açılmaz (KR-11). Şablon motoru `trait Renderer` arkasındadır.
 
-### 7.4 tfw-assets (varlık hattı)
+### 7.4 typeset-assets (varlık hattı)
 
 - **Sorumluluk:** `assets/` içindeki CSS'i işleme (küçültme, nesting, `@import` birleştirme), görselleri yeniden boyutlandırma ve AVIF üretme, içerik özetli dosya adları (`style.3f9a1c2b7d.css`) ve `asset()` eşleme tablosu.
-- **Arayüzler:** `tfw_assets::process(root, dirs, &Options) -> (Assets, Vec<AssetError>)`; `Assets::files` mantıksal yol (`css/style.css`) → `Published { path, data }`. Typst'ten bağımsızdır; hatalar `AssetError { file, position, message }` olarak döner, `tfw-site` bunları konumlu `Diagnostic`'e çevirir.
+- **Arayüzler:** `typeset_assets::process(root, dirs, &Options) -> (Assets, Vec<AssetError>)`; `Assets::files` mantıksal yol (`css/style.css`) → `Published { path, data }`. Typst'ten bağımsızdır; hatalar `AssetError { file, position, message }` olarak döner, `typeset-site` bunları konumlu `Diagnostic`'e çevirir.
 - **Kurallar (5.1a):**
   - Klasörler sırayla okunur: önce temanın `themes/<tema>/assets/`'i, sonra sitenin `assets/`'i; aynı mantıksal yoldaki dosyada site kazanır.
   - Her dosya `assets/<yol>/<ad>.<10 haneli blake3>.<uzantı>` olarak yayınlanır; HTML ile birlikte `Cache-Control: immutable` ile sunulabilir.
@@ -250,9 +250,9 @@ flowchart TD
   - `import.meta.env` (9.4): değerler `site.toml`'un `[scripts] env`'i (profille değişebilir) ve tfw'ninkiler (`TFW_ENV` = profil, `DEV` = profil `development` mi, `BASE_URL` = sitenin yolu, `/` ile biter). `rolldown`'un `define`'ı hem `import.meta.env.AD`'ı hem `import.meta.env`'in tamamını değerle değiştirir; böylece `if (import.meta.env.DEV)` dalları atılır. Türleri `env.d.ts` olarak üretilir (`ImportMetaEnv`). `[scripts] minify` yalnızca betikleri etkiler; yazılmazsa `[build] minify`.
   - npm paketleri (9.5): `tsc` ve `rolldown` paketleri `.tfw/scripts/`'ten yukarı doğru arayarak sitenin `node_modules/`'unda bulur (`.tfw/` sitenin içinde). `rolldown` `Platform::Browser` ile `exports`'un `browser` koşulunu ve `browser` alanını seçer, CommonJS'i ESM'e çevirir. `process.env.NODE_ENV` `define` ile `"production"` (`DEV`'de `"development"`) olur. Paketlerin lisans yorumları koddan atılır (`rolldown`'un varsayılanı); bunun yerine paketlerdeki her modülün paket klasörü (`…/node_modules/<ad>` ya da `@kapsam/ad`) bulunur, adı, sürümü, `license` alanı ve `LICENSE*`/`LICENCE*`/`COPYING*`/`NOTICE*` dosyaları `assets/scripts-licenses.txt`'e yazılır (bir parça olarak, özetsiz kalıcı adla).
   - npm kurucusu (`npm.rs`, 9.5): npm'in kendi kilit dosyası `package-lock.json` (sürüm 3; 2 de okunur) okunur ve yazılır, böylece npm ile tfw aynı ağacı kurar. Çözme: kökün `dependencies`, `devDependencies`, `optionalDependencies`, `peerDependencies`'i sırayla, sonra her paketin bağımlılıkları genişlik öncelikli; sürüm, eski kilitte olup aralığa uyan, yoksa `latest` uyuyorsa o, yoksa uyan en büyük (`nodejs-semver`, npm'in aralık kuralları). Yerleştirme Node'un arama kuralıyla: bağımlı paketin klasöründen köke doğru ilk görünen aynı adlı paket uyuyorsa kullanılır; uymuyorsa çakışmanın bir altındaki en üst boş yere (gerekirse bağımlının kendi `node_modules/`'una). Peer'ler isteyen paketin yanına (üst klasörüne) konur; isteğe bağlı peer'ler eklenmez. `dev`/`optional` bayrakları sonradan, kökten erişilebilirlikle hesaplanır. `os`/`cpu` kilitte kalır; bu makineye uymayan paket kurulmaz. git, dosya, URL ve `npm:` takma ad bağımlılıkları desteklenmez (açık hata).
-  - Tür denetimi (9.6): `Options::type_check` (`TypeCheck::Errors`/`Warnings`/`Off`), `tfw-site` bunu `[scripts] typecheck` (`auto`/`always`/`off`) ve `SiteOptions::dev`'den seçer: `auto` `tfw check`/`build`'de hata, `tfw dev`'de uyarı. `Off`'ta `tsc --noCheck` çalışır. `Warnings`'te `tsc` normal çalışır (hata olsa da yazar, `noEmitOnError` atılmıştır); hata varsa bir kez daha `--noCheck --noEmit` ile çalışır: orada da kalan hatalar (sözdizimi, bulunamayan dosya) hatadır ve hiçbir şey yayınlanmaz, yoksa ilk çalışmanın hataları `Assets::warnings` olur ve betikler paketlenir. Çalışma klasörü mutlak yoldur (göreli `--root`'ta `rolldown` `tsconfig.bundle.json`'u bulamıyordu). Düzenleyiciler için `env.d.ts` her derlemede `.tfw/scripts/`'te durur; `tfw new`'in yazdığı `tsconfig.json` onu `include` eder. tfw'nin Docker imajı `tsc`'yi `/usr/local/share/tfw/typescript/<sürüm>/`'e koyar (`docker/typescript.sh`, sürüm, adres ve özetleri `typescript.rs`'ten okur).
+  - Tür denetimi (9.6): `Options::type_check` (`TypeCheck::Errors`/`Warnings`/`Off`), `typeset-site` bunu `[scripts] typecheck` (`auto`/`always`/`off`) ve `SiteOptions::dev`'den seçer: `auto` `tfw check`/`build`'de hata, `tfw dev`'de uyarı. `Off`'ta `tsc --noCheck` çalışır. `Warnings`'te `tsc` normal çalışır (hata olsa da yazar, `noEmitOnError` atılmıştır); hata varsa bir kez daha `--noCheck --noEmit` ile çalışır: orada da kalan hatalar (sözdizimi, bulunamayan dosya) hatadır ve hiçbir şey yayınlanmaz, yoksa ilk çalışmanın hataları `Assets::warnings` olur ve betikler paketlenir. Çalışma klasörü mutlak yoldur (göreli `--root`'ta `rolldown` `tsconfig.bundle.json`'u bulamıyordu). Düzenleyiciler için `env.d.ts` her derlemede `.tfw/scripts/`'te durur; `tfw new`'in yazdığı `tsconfig.json` onu `include` eder. tfw'nin Docker imajı `tsc`'yi `/usr/local/share/tfw/typescript/<sürüm>/`'e koyar (`docker/typescript.sh`, sürüm, adres ve özetleri `typescript.rs`'ten okur).
   - `tfw dev` (9.7): `compile` girdilerinin özetini (tfw ve TypeScript sürümleri, ayarlar, betik dosyaları, çözülmüş iki `tsconfig`, kök ve `node_modules/` kilit dosyaları; `blake3`) çalışma klasörü başına bellekte tutar; özet aynıysa önceki sonuç döner, `tsc` ve `rolldown` çalışmaz (yalnızca site ayarları için iki kısa `tsc` çağrısı kalır). `tsc` çalıştırılamadıysa sonuç saklanmaz. Kaynak haritaları (`Options::scripts_source_maps`, yalnızca `tfw dev`): `tsc --sourceMap --inlineSources`, `TscMaps` eklentisinin `load` kancası her `out/` dosyasını haritasıyla (kaynaklar mutlak yola çevrilmiş) `rolldown`'a verir, `rolldown` zinciri birleştirir ve haritayı betiğin içine yazar (`SourceMapType::Inline`); `sourcemap_path_transform` kaynakları sitedeki adlarıyla yazar (`/assets/js/main.ts`, `/themes/t/assets/…`, `/node_modules/…`). `Workers`'ın `transform`'u değişikliğini `string_wizard` (rolldown'un MagicString'i) ile haritalı yapar; haritasız dönüş zinciri o dosya için koparıyordu. Kilit dosyaları içerikleri değişmedikçe yeniden yazılmaz: her derlemede yazılan `node_modules/.package-lock.json` `tfw dev`'i sonsuz yeniden derlemeye sokuyordu (9.5 hatası).
-  - Sayfaya özel betikler (9.8): `@tfw/web`'in `script(path)` ve `data(name, value)`'su `raw-html` gibi etiketli `metadata` işaretleridir (`tfw-script`, `tfw-data`). Dönüştürücü `script`'i yer tutucuya (`<script data-tfw-script="js/x.ts">`, `tfw_typst::SCRIPT_ATTR`), `data`'yı `<script type="application/json" id="tfw-data-<ad>">`'a çevirir: değer frontmatter'ın serbest alanları gibi JSON'a döner (`frontmatter::json`), `<`, `>`, `&` JSON kaçışlarıyla yazılır (betik içinde hiçbir şey çözülmez, `</script>` erken kapatamaz); ad sayfada bir kez. Frontmatter'ın `scripts`'i (metin dizisi) sayfa gövdesinin sonuna yer tutucu ekler. `tfw-site` (`passes::scripts`, `root_relative`'den önce) yer tutucuları yayınlanan betiğe ve parçalarının `modulepreload`'larına çevirir, aynı betiği ikinci kez eklemez, olmayan betiği sayfanın hatası yapar; beslemeler betikleri ve önyüklemeleri atar (`passes::without_scripts`). Betikler veriyi `tfw` modülüyle okur: `TfwModule` eklentisi `"tfw"`'yi sanal modüle (`\0tfw`) çözer; türleri `env.d.ts`'te (`declare module "tfw"`).
+  - Sayfaya özel betikler (9.8): `@tfw/web`'in `script(path)` ve `data(name, value)`'su `raw-html` gibi etiketli `metadata` işaretleridir (`tfw-script`, `tfw-data`). Dönüştürücü `script`'i yer tutucuya (`<script data-tfw-script="js/x.ts">`, `typeset_typst::SCRIPT_ATTR`), `data`'yı `<script type="application/json" id="tfw-data-<ad>">`'a çevirir: değer frontmatter'ın serbest alanları gibi JSON'a döner (`frontmatter::json`), `<`, `>`, `&` JSON kaçışlarıyla yazılır (betik içinde hiçbir şey çözülmez, `</script>` erken kapatamaz); ad sayfada bir kez. Frontmatter'ın `scripts`'i (metin dizisi) sayfa gövdesinin sonuna yer tutucu ekler. `typeset-site` (`passes::scripts`, `root_relative`'den önce) yer tutucuları yayınlanan betiğe ve parçalarının `modulepreload`'larına çevirir, aynı betiği ikinci kez eklemez, olmayan betiği sayfanın hatası yapar; beslemeler betikleri ve önyüklemeleri atar (`passes::without_scripts`). Betikler veriyi `tfw` modülüyle okur: `TfwModule` eklentisi `"tfw"`'yi sanal modüle (`\0tfw`) çözer; türleri `env.d.ts`'te (`declare module "tfw"`).
   - Güvenlik ve tekrarlanabilirlik (9.9): `[scripts] integrity` (`Options::scripts_integrity`) her giriş betiği ve `.js` parçası için SHA-384'ü (`Assets::integrity`, çıktıdaki yola göre) hesaplatır; şablonun `script()`'i (gizli `__tfw_integrity` değişkeni, adrese göre) ve `passes::scripts` betiğe ve `modulepreload`'lara `integrity` yazar. `import()` parçalarına ve worker'lara SRI verilemez (import map'in `integrity`'si satır içi betik ister, CSP'ye aykırı). Çıktı yoldan bağımsızdır: modül adları `out/`'a göre, kaynak haritası adları siteye göre, lisanslar sıralı; aynı kaynakların iki ayrı klasörde aynı baytları verdiği test edilir. Disk önbelleği: `compile`'ın sonucu `.tfw/cache/scripts/<özet>.json`'da (kod ve parçalar base64) saklanır, yalnızca son sonuç kalır, geçici dosyaya yazılıp yeniden adlandırılır, bozuk dosya ıska sayılır; bellekteki önbellekten sonra bakılır. `--no-cache` kapatır. CSP'de değişiklik gerekmedi: betikler, worker'lar `'self'`, WebAssembly `'wasm-unsafe-eval'` (Pagefind için zaten vardı).
   - Belgeler, örnekler, tarayıcı testi (9.10): kullanıcı belgesi `docs/scripts.md`'de toplandı. Bir sayfada şablonun `script()`'i ile sayfa betiği aynı betiği ya da parçayı isteyebilir; şablondan sonra `passes::dedupe_scripts` işlenmiş HTML'de tfw'nin kendi yazdığı `<script type="module" src>` ve `<link rel="modulepreload">` etiketlerinin tekrarlarını atar (tam metin eşitliği; küçültmeden önce). Showcase'in teması kod kopyalama betiği, "TypeScript betikleri" bölümü `data()` + sayfa betiğiyle grafik taşır. `the_scripts_run_in_a_browser` showcase'i derler, `deploy/Caddyfile`'ın CSP başlığıyla küçük bir HTTP sunucusundan verir ve headless Chromium/Chrome'un `--dump-dom` çıktısında betiklerin çalıştığını denetler; tarayıcı yoksa yalnızca CI'da başarısız olur.
   - Kurulum: her paket `resolved` adresinden indirilir, `integrity` ile (SHA-512; çok eski paketlerde SHA-1) denetlenir ve `~/.cache/tfw/npm/<algoritma>-<özet>.tgz` olarak saklanır. Arşivden yalnızca düz dosyalar ve klasörler, ilk klasör (`package/`) atılarak çıkarılır; bağlantılar ve dışarı çıkan yollar atlanır. Kurulum betikleri hiç çalıştırılmaz. Kurulan, npm gibi `node_modules/.package-lock.json`'a yazılır; yalnızca orada kayıtlı paketler silinir, değişen bir paketin klasörü içindekilerle birlikte yeniden kurulur. İndirmeler `rayon` ile paralel.
@@ -269,7 +269,7 @@ flowchart TD
 - **Bağımlılıklar:** `lightningcss`, `image`, `ravif` (özellik bayrağı), `blake3`; TypeScript için `rolldown`, `rolldown_common`, `anyhow` (eklentinin hata türü), `nodejs-semver` (npm sürüm aralıkları), `sha1` ve `base64` (npm özetleri), `tokio`, `ureq`, `flate2`, `tar`, `sha2`, `dirs`.
 - **Değiştirilebilirlik:** Ağır bağımlılıklar bu crate'te izole; CSS motoru değişirse yalnızca burası etkilenir.
 
-### 7.5 tfw-server (geliştirme sunucusu)
+### 7.5 typeset-server (geliştirme sunucusu)
 
 - **Sorumluluk:** `tfw dev`: HTTP sunucusu, dosya izleme, değişiklikte `Site::rebuild`, canlı yenileme (Server-Sent Events), hata ekranı.
 - **İç yapı (4.2):**
@@ -285,7 +285,7 @@ flowchart TD
   - **Bellek:** Typst önbelleği her derlemeden sonra `comemo::evict(10)` ile sınırlanır.
   - **Hata ekranı (4.3):**
     - Hatalı derlemede `/__tfw/events` üzerinden `errors` olayı gider: dosya, satır, sütun, kod satırı, uzunluk, ipuçları (JSON). Hata varken bağlanan tarayıcı da önce bunu alır.
-    - İstemci betiği (`crates/tfw-server/src/client/live.js`) hataları sayfanın üstünde bir panelde gösterir.
+    - İstemci betiği (`crates/typeset-server/src/client/live.js`) hataları sayfanın üstünde bir panelde gösterir.
       - Panel Shadow DOM içindedir, sitenin CSS'inden etkilenmez.
       - Metinler `textContent` ile yazılır (HTML olarak yorumlanmaz).
       - `role="alertdialog"` taşır ve kapatılabilir.
@@ -293,10 +293,10 @@ flowchart TD
   - **Sonra gelecekler:**
     - Yalnızca etkilenen sayfaları derleme (4.4).
     - CSS değişikliğinde yalnızca stilin yenilenmesi (varlık hattıyla, Faz 5).
-- **Bağımlılıklar:** `axum`, `tokio`, `notify-debouncer-full`, `tfw-site`.
+- **Bağımlılıklar:** `axum`, `tokio`, `notify-debouncer-full`, `typeset-site`.
 - **Değiştirilebilirlik:** Tokio yalnızca bu crate'te; derleme yolu senkron kalır.
 
-### 7.6 tfw-cli
+### 7.6 typeset-cli
 
 - **Sorumluluk:** Komut satırı ayrıştırma, log/tanılama biçimi, çıkış kodları, `tfw new` iskeletleri (gömülü şablon site).
 - **Çıkış kodları:** `0` başarılı, `1` derleme hatası (`--strict` ile uyarı da), `2` yapılandırma/kullanım hatası. Kırık dış bağlantılar (`tfw check --external`) uyarıdır; ayrı bir çıkış kodu yoktur.
@@ -338,7 +338,7 @@ flowchart TD
   - Geçiş 1'de veri eksik olduğu için hata veren bir sayfa (ör. henüz `none` olan bir `date`'i biçimleyen) geçiş 2'de yeniden denenir. Orada derlenirse geçiş 2'nin indeksinde eksik kalmıştır: geçiş 3, indeksi okuyan sayfaları bu sayfayı da içeren indeksle bir kez daha derler. Frontmatter site verisine bağlı olamadığı için geçiş 3'ün indeksi kesindir; geçiş 3 yalnızca böyle bir sayfa varsa çalışır.
   - Frontmatter'ı iki geçiş arasında değişen sayfa hata verir (frontmatter site verisini kullanamaz, döngü olur).
 - **İç yapı:** Veriler paketin sanal JSON dosyalarından okunur (`data/site.json`, `data/page.json`, `data/index.json`; sayfaya göre değişen bu dosyalar paket önbelleğine girmez). İşaretleme (sınıf, ham HTML, SVG zorlama), Typst'in kararlı **etiket (label)** mekanizmasıyla yapılır: `[#block(body)#label("tfw-class:uyari")]`. Dönüştürücü bu etiketleri tanır. Typst'in iç API'sine dokunmaz.
-  - Paket dosyaları `crates/tfw-typst/src/tfw_pkg/` altında, ikili dosyaya gömülüdür. `@tfw` ad alanı ayrılmıştır: diskte ya da internette aranmaz, `vendor/` ile ezilemez.
+  - Paket dosyaları `crates/typeset-typst/src/tfw_pkg/` altında, ikili dosyaya gömülüdür. `@tfw` ad alanı ayrılmıştır: diskte ya da internette aranmaz, `vendor/` ile ezilemez.
   - Ayrılmış etiketler:
     - `tfw-class:<sınıflar>`: `block` → `<div class>`, `box` → `<span class>`.
     - `tfw-raw-html`: gövdedeki `metadata` metni olduğu gibi HTML'e yazılır.
@@ -380,7 +380,7 @@ erDiagram
 - **Çıktı:** `dist/`. Her derlemede atomik olarak yazılır: önce `dist.tmp/`, sonra yer değiştirme. Yarım kalmış bir derleme yayınlanmaz.
 - **Önbellek (4.4):**
   - **Yer ve biçim:** `.tfw/cache/pages/` (gitignore'da). Sayfa başına bir kayıt; `postcard` ile kodlanır. Dosya adı kaynak yolunun özetidir.
-  - **Bağımlılık kaydı:** `tfw-typst` derleme sırasında sayfanın okuduğu her dosyayı (kaynak, görsel, paket dosyası) diskteki yolu ve içeriğin BLAKE3 özetiyle kaydeder. Gömülü `@tfw` paketi programın parçasıdır, kaydedilmez.
+  - **Bağımlılık kaydı:** `typeset-typst` derleme sırasında sayfanın okuduğu her dosyayı (kaynak, görsel, paket dosyası) diskteki yolu ve içeriğin BLAKE3 özetiyle kaydeder. Gömülü `@tfw` paketi programın parçasıdır, kaydedilmez.
   - **Kayıt kullanılma koşulları:**
     - Ortam parmak izi aynı olmalıdır: `tfw` sürümü, çalıştırılabilir dosyanın boyutu ve değişme zamanı (yeniden derlenen `tfw` eski kayıtları kullanmaz), font klasörlerindeki dosyalar, sistem fontu seçeneği ve paket klasörleri.
     - Kaydedilen her dosyanın içeriği aynı olmalıdır (her dosya derleme başına bir kez özetlenir).
@@ -412,10 +412,10 @@ erDiagram
 
 ```mermaid
 sequenceDiagram
-    participant C as tfw-cli
-    participant S as tfw-site
-    participant T as tfw-typst
-    participant A as tfw-assets
+    participant C as typeset-cli
+    participant S as typeset-site
+    participant T as typeset-typst
+    participant A as typeset-assets
     participant D as dist
     C->>S: build(options)
     S->>S: site.toml + content/ keşfi
@@ -435,7 +435,7 @@ sequenceDiagram
     S-->>C: BuildReport (hatalar, uyarılar, süreler)
 ```
 
-**İskelet ve yeni sayfa** (4.1, `crates/tfw-cli/src/new.rs`):
+**İskelet ve yeni sayfa** (4.1, `crates/typeset-cli/src/new.rs`):
 
 - **`tfw new`:**
   - Boş ya da olmayan bir klasöre gömülü iskeleti yazar: `site.toml` (başlık klasör adından, `[env.development]` taslakları gösterir), ana sayfa, hakkında sayfası, bir yazı koleksiyonu ve ilk yazısı, `.gitignore` (`dist/`, `.tfw/`).
@@ -462,11 +462,11 @@ sequenceDiagram
   - Başka sunuculara ve `base_url` yolunun dışına giden http(s) bağlantıları derlemede denetlenmez, yalnızca toplanır (`Build::external_links`, `#parça` atılmış hâlde).
   - Aynı kırık hedef bir kez raporlanır; onu kullanan ilk üç sayfa ve kalan sayı gösterilir.
   - `tfw check` de bu denetimi yapar.
-- **Erişilebilirlik denetimi** (`crates/tfw-site/src/a11y.rs`, her derlemede, aynı ayrıştırmayla):
+- **Erişilebilirlik denetimi** (`crates/typeset-site/src/a11y.rs`, her derlemede, aynı ayrıştırmayla):
   - `<html lang>` yok ya da boş; `alt` özniteliği olmayan `img` (boş `alt` süs görseli sayılır, geçerlidir); başlık seviyesi atlaması (`h2` → `h4`; `role="heading" aria-level` dahil); metni, `aria-label`'ı, `title`'ı ya da `alt`'lı görseli olmayan bağlantı.
   - Uyarıdır, hata değildir (`--strict` ile başarısız sayılır). Aynı sorun bir kez, onu taşıyan sayfalarla raporlanır.
   - Typst `image()`'ından gelen `alt`'sız görseller derlemede kaynak konumuyla zaten uyarıldığından burada tekrar raporlanmaz.
-- **Dış bağlantı denetimi** (`tfw check --external`, `crates/tfw-site/src/external.rs`):
+- **Dış bağlantı denetimi** (`tfw check --external`, `crates/typeset-site/src/external.rs`):
   - Her dış bağlantı bir kez, 8 eşzamanlı istekle, 10 sn zaman aşımıyla sorulur: önce `HEAD`, başarısızsa `GET`; yönlendirmeler izlenir.
   - 400 ve üstü ya da ulaşılamayan sunucu uyarıdır. 401, 403 ve 429 genellikle "robot istemiyorum" anlamına geldiği için raporlanmaz.
   - Çalışan bağlantılar `.tfw/cache/links.json`'da bir gün hatırlanır; kırık ve belirsiz olanlar her seferinde yeniden sorulur. `--no-cache` hafızayı kullanmaz.
@@ -488,8 +488,8 @@ sequenceDiagram
 sequenceDiagram
     participant E as Editör
     participant W as Dosya izleyici
-    participant S as tfw-site
-    participant V as tfw-server
+    participant S as typeset-site
+    participant V as typeset-server
     participant B as Tarayıcı
     E->>W: sayfa.typ kaydedildi
     W->>S: rebuild([sayfa.typ]) (100 ms debounce)
@@ -507,7 +507,7 @@ sequenceDiagram
 **Bellekte tutulanlar (10.3):** `tfw dev` her değişiklikte siteyi yine baştan yükler ve derler; ama işin büyüğü tekrarlanmaz:
 
 - Sayfalar disk önbelleğinden gelir (dizini okuyan sayfalar da, §8.2); Typst'in `comemo` önbelleği süreç boyunca yaşar.
-- **Şablon sonuçları (`tfw_site::reuse::Reuse`):** Sunucu bir `Reuse` tutar ve her derlemeye verir. Her çıktı URL'sinin HTML'i, onu üreten girdilerin BLAKE3 özetiyle saklanır: ayarlar, bütün şablonların metni ve dil sözlükleri (`Templates::fingerprint`), bütün sayfa girdilerinin özeti, `site`, `assets`, `preload`, `integrity`, şablon adı, sayfanın listeleri ve sayfanın kendi bağlamı. Özet aynıysa şablon, betik tekilleştirme ve küçültme çalışmaz. Koleksiyon, taksonomi ve terim listeleri derleme başına bir kez şablon değerine çevrilir ve özetlenir. Saklananlar yalnızca son derlemenin sayfalarıdır. `tfw build` `Reuse` kullanmaz.
+- **Şablon sonuçları (`typeset_site::reuse::Reuse`):** Sunucu bir `Reuse` tutar ve her derlemeye verir. Her çıktı URL'sinin HTML'i, onu üreten girdilerin BLAKE3 özetiyle saklanır: ayarlar, bütün şablonların metni ve dil sözlükleri (`Templates::fingerprint`), bütün sayfa girdilerinin özeti, `site`, `assets`, `preload`, `integrity`, şablon adı, sayfanın listeleri ve sayfanın kendi bağlamı. Özet aynıysa şablon, betik tekilleştirme ve küçültme çalışmaz. Koleksiyon, taksonomi ve terim listeleri derleme başına bir kez şablon değerine çevrilir ve özetlenir. Saklananlar yalnızca son derlemenin sayfalarıdır. `tfw build` `Reuse` kullanmaz.
 - Sayfa başına işler (betikler, köke göre URL'ler, bağlantılar, içindekiler, beslemeler, bağlantı denetimi, site dizininin JSON'u) paralel yapılır; sayfaların HTML'i (`Arc<str>`) çıktıya ve arama dizinine kopyalanmadan geçer.
 
 Ölçüm (1000 yazılık site, `tests/speed.rs`): kaydetme→yenileme p95 0,97 s'den (8.4) 0,22 s'ye indi; yeniden derleme yaklaşık 90 ms, kalanı 100 ms debounce.
@@ -516,7 +516,7 @@ sequenceDiagram
 
 ### 9.3 Tek sayfanın Typst derlemesi
 
-1. `TfwWorld` bu sayfa için `main` dosyasını ayarlar (fontlar ve paketler paylaşılır, `comemo` önbelleği sayfalar arasında ortaktır).
+1. `TypesetWorld` bu sayfa için `main` dosyasını ayarlar (fontlar ve paketler paylaşılır, `comemo` önbelleği sayfalar arasında ortaktır).
 2. `typst_eval::eval` → `Content`.
 3. Döngü (≤ 5 tur): `realize(Document)` → dönüştürücü IR üretir ve `TagElem`'leri introspector'a besler → introspector stabil mi kontrol edilir.
 4. Frontmatter `query_label(<frontmatter>)` ile okunur; içindekiler başlıklardan, dipnotlar introspector'dan alınır.
@@ -541,7 +541,7 @@ tfw clean [--root] [--out dist]     dist/ (ve yarım kalmış derlemenin artıkl
 tfw doctor [--root] [--env] [--out dist]   Sayfaları derlemeden denetler: site.toml, içerik, şablonlar, çıktı klasörü, fontlar, paket klasörleri, önbellek
 ```
 
-`tfw vendor` (5.6, `crates/tfw-site/src/vendor.rs`):
+`tfw vendor` (5.6, `crates/typeset-site/src/vendor.rs`):
 
 - Bütün sayfaları önbelleksiz derler (taslaklar ve ileri tarihliler dahil; önbellekten gelen sayfa paket açmaz). Typst'in o sırada açtığı her paket, başka paketlerin içe aktardıkları da, kullanılmış sayılır. `@tfw` paketleri gömülüdür, kopyalanmaz.
 - Her paket Typst'in onu bulduğu yerden (indirme önbelleği, kullanıcının `@local` paketleri; `--offline` değilse eksikler Typst Universe'ten indirilir) `vendor/packages/<ad alanı>/<ad>/<sürüm>/`'e kopyalanır. Kopya önce geçici bir kardeş klasöre yazılır, sonra yeniden adlandırılır; yarım kalan kopya ortada kalmaz.
@@ -609,7 +609,7 @@ author = "..."
 base_url = "http://localhost:1111"
 ```
 
-Kurallar (`crates/tfw-site/src/config.rs`):
+Kurallar (`crates/typeset-site/src/config.rs`):
 
 - **Zorunlu alanlar:** `schema_version`, `title`, `base_url`. Dosya profiller olmadan da tek başına geçerli olmalıdır; profiller yalnızca üzerine yazar.
 - **`base_url`:** Mutlak bir `http(s)` adresi olmalıdır. Sorgu (`?`) ya da `#` içeremez. Sonuna `/` kendiliğinden eklenir.
@@ -657,7 +657,7 @@ Kurallar (`crates/tfw-site/src/config.rs`):
   - `_collection.toml` klasörü koleksiyon yapar.
   - Öteki dosyalar (görsel vb.) sayfa değildir; bir sayfa kullandığında yayınlanır.
 - **URL'ler:**
-  - Klasör ve dosya adları başlık `id`'leriyle aynı kuralla URL parçasına çevrilir (`tfw_html::slug`): `Ünlü Yazılar/İlk.typ` → `/unlu-yazilar/ilk/`.
+  - Klasör ve dosya adları başlık `id`'leriyle aynı kuralla URL parçasına çevrilir (`typeset_html::slug`): `Ünlü Yazılar/İlk.typ` → `/unlu-yazilar/ilk/`.
   - Harf ya da rakam içermeyen ad hata verir.
   - URL'ler `base_url`'e göredir; her zaman `/` ile başlar ve biter: `content/index.typ` → `/`, `content/haberler/index.typ` → `/haberler/`, `content/haberler/ilk.typ` → `/haberler/ilk/`.
 - **Çok dilli site** (`languages` birden fazlaysa):
@@ -1010,8 +1010,8 @@ count = "{n} yazı"                                      # {{ t("count", n=3) }}
 - **Karar ve gerekçe:** C. Typst'in derleme hattı açık arayüzlerle kurulu: `Output` trait'i dışarıdan implement edilebiliyor, `LibraryBuilder::from_routines` kendi native kural tablomuzu kabul ediyor, `realize` native kural bulamadığı elemanı olduğu gibi bırakıyor, `ElementIntrospectorBuilder` herkese açık. Böylece kullanıcının show/set kuralları uygulanmış, ama `heading`, `list` gibi semantik elemanları korunmuş içerik elde edilir.
   **Satır içi elemanlar (Faz 1.4'te bulundu):** Paragraf gruplaması yalnızca metin, boşluk, `box` gibi birkaç tipi paragrafta tutar; `strong`, `emph`, `link`, satır içi `raw` vb. paragrafı böler. typst-html bunu kendi HTML elemanına çevirerek çözer. Biz Html hedefi için kendi native kurallarımızı kaydederiz: satır içi semantik eleman, ayrılmış `tfw-inline` etiketli bir `box`'a, blok varyantı (`raw`/`equation`/`quote` blok) `tfw-block` etiketli bir `block`'a sarılır. `realize` kutunun içine girmediği için eleman dönüştürücüye kullanıcı kuralları uygulanmış haliyle ulaşır; dönüştürücü işareti açıp `<strong>` vb. üretir. (Elemanı kendi native kuralından aynen döndürmek `realize`'ı sonsuz döngüye sokar; sarmalama bunu da önler.) `tfw-` önekli etiketler tfw'ye ayrılmıştır. D, Typst'in show kurallarını, paketlerini ve `context`'i değerlendiremez (H-2'yi karşılamaz).
 - **Sonuçlar:** HTML çıktısı tamamen bizde. Bedel: dönüştürücünün yazımı ve bakımı. Typst'in `html.*` modülü kullanılamaz; yerine `@tfw/web` (KR-8) sunulur.
-- **Not (Faz 1.3'te doğrulandı):** `typst-realize`, `typst-html`'e derleme zamanında bağımlıdır; yalnızca `HtmlElem` tipini tanımak için. Bu tip yalnızca `html` modülüyle oluşturulabilir ve biz o modülü tanımlamadığımız için bu kod yolu hiç çalışmaz. Yani `typst-html` ikili dosyaya girer ama HTML üretiminde kullanılmaz. Bizim kodumuzun `typst-html`'i veya `typst` ön yüz crate'ini doğrudan kullanmadığını bir test denetler (`crates/tfw-typst/tests/architecture.rs`).
-- **Değişiklik (7.7, sahibin kararı):** Typst'in `html` modülü (`html.elem`, `html.frame`, `html.div` …) desteklenir. Modül ve öğe tanımları (`HtmlElem`, `FrameElem`) ile bir öğenin MathML olup olmadığını söyleyen `html_mathml_body` `typst-html`'den alınır: `typst-realize` paragraf gruplaması için zaten `HtmlElem`'i tanır, davranış Typst belgeleriyle birebir aynı olur. `typst-html`'in HTML üretimi ve show kuralları yine kullanılmaz; `HtmlElem`'i dönüştürücümüz yazar (`convert/html.rs`). Kütüphane `Feature::Html` ile kurulur (bu özellik yalnızca `html` modülünü ekler). İzin verilen adların listesini `tests/architecture.rs` denetler; yalnızca `tfw-typst` kullanabilir.
+- **Not (Faz 1.3'te doğrulandı):** `typst-realize`, `typst-html`'e derleme zamanında bağımlıdır; yalnızca `HtmlElem` tipini tanımak için. Bu tip yalnızca `html` modülüyle oluşturulabilir ve biz o modülü tanımlamadığımız için bu kod yolu hiç çalışmaz. Yani `typst-html` ikili dosyaya girer ama HTML üretiminde kullanılmaz. Bizim kodumuzun `typst-html`'i veya `typst` ön yüz crate'ini doğrudan kullanmadığını bir test denetler (`crates/typeset-typst/tests/architecture.rs`).
+- **Değişiklik (7.7, sahibin kararı):** Typst'in `html` modülü (`html.elem`, `html.frame`, `html.div` …) desteklenir. Modül ve öğe tanımları (`HtmlElem`, `FrameElem`) ile bir öğenin MathML olup olmadığını söyleyen `html_mathml_body` `typst-html`'den alınır: `typst-realize` paragraf gruplaması için zaten `HtmlElem`'i tanır, davranış Typst belgeleriyle birebir aynı olur. `typst-html`'in HTML üretimi ve show kuralları yine kullanılmaz; `HtmlElem`'i dönüştürücümüz yazar (`convert/html.rs`). Kütüphane `Feature::Html` ile kurulur (bu özellik yalnızca `html` modülünü ekler). İzin verilen adların listesini `tests/architecture.rs` denetler; yalnızca `typeset-typst` kullanabilir.
 
 ### KR-2: HTML ara katmanı (DOM IR) ve geçiş hattı
 
@@ -1033,7 +1033,7 @@ count = "{n} yazı"                                      # {{ t("count", n=3) }}
 - **Durum:** Kabul edildi
 - **Bağlam:** KS-2, H-3, FOG-9. Kullanılan arayüzler (`Routines`, `Engine`, `realize`, introspector) public ama kararlılık garantisi yok.
 - **Seçenekler:** A: `^0.15` (otomatik küçük güncelleme). B: `=0.15.1` + tek crate'te izolasyon + snapshot testleri.
-- **Karar ve gerekçe:** B. Typst'e dokunan tüm kod `tfw-typst`'te. Güncelleme süreci: ayrı dal → sürümleri yükselt → derle → snapshot farklarını incele → CHANGELOG. Typst yaklaşık 4–6 ayda bir küçük sürüm çıkarıyor; her yeni sürümün ilk yama sürümünden (`.1`) sonra bir ay içinde geçilir.
+- **Karar ve gerekçe:** B. Typst'e dokunan tüm kod `typeset-typst`'te. Güncelleme süreci: ayrı dal → sürümleri yükselt → derle → snapshot farklarını incele → CHANGELOG. Typst yaklaşık 4–6 ayda bir küçük sürüm çıkarıyor; her yeni sürümün ilk yama sürümünden (`.1`) sonra bir ay içinde geçilir.
 - **Sonuçlar:** Güncellemeler bilinçli ve görünür. Bedel: her Typst sürümünde küçük bir uyum işi.
 
 ### KR-4: İki geçişli, paralel, artımlı derleme
@@ -1099,7 +1099,7 @@ count = "{n} yazı"                                      # {{ t("count", n=3) }}
 - **Bağlam:** FG-21, H-5.
 - **Seçenekler:** A: `tiny_http` + WebSocket elle. B: `axum` 0.8 + SSE. C: typst-kit `http-server` özelliği.
 - **Karar ve gerekçe:** B. Tokio/axum ekosistemi fiilî standart ve uzun ömürlü; SSE tek yönlü yenileme için en basit standart yol. C'nin API'si typst-kit'in iç ihtiyaçlarına göre şekilleniyor ve hata ekranı gibi özellikler için yetersiz.
-- **Sonuçlar:** Tokio bağımlılığı yalnızca `tfw-server`'da.
+- **Sonuçlar:** Tokio bağımlılığı yalnızca `typeset-server`'da.
 
 ### KR-10: Kod renklendirme
 
@@ -1152,7 +1152,7 @@ count = "{n} yazı"                                      # {{ t("count", n=3) }}
 - **`tsc` nereden gelir:** tfw, sabitlenmiş sürümün (`7.0.2`) Linux paketini npm'in resmi deposundan ilk gerektiğinde indirir, koddaki sha512 özetiyle doğrular ve `~/.cache/tfw/typescript/<sürüm>/`'e açar (Typst paketlerinin indirilmesi gibi). tfw'nin Docker imajında hazır gelir; `--offline` derlemede yoksa hata, nasıl indirileceğini söyler. Sürüm yükseltmesi, Typst'inki gibi ayrı ve bilinçli bir değişikliktir.
 - **KR-11 ile ilişkisi:** `tsc` bir eklenti değildir: tfw'nin seçip sabitlediği, sitenin değiştiremediği bir araçtır; siteden kod yüklenmez. `rolldown`'un kendi iç eklentileri Rust kodudur ve tfw'nin içinde derlenir.
 - **Sonuçlar:**
-  - `tfw-assets`'e `rolldown` ve `rolldown_common` gelir (yaklaşık 800 bağımlılık satırı; temiz derleme ~1 dakika uzar). `rolldown_resolver` yeni `oxc_resolver` 11.25 ile derlenmiyor: `Cargo.lock`'ta `oxc_resolver` `rolldown`'un kendi kilit dosyasındaki `11.24.3`'te tutulur; `cargo update` bunu bozmamalı.
+  - `typeset-assets`'e `rolldown` ve `rolldown_common` gelir (yaklaşık 800 bağımlılık satırı; temiz derleme ~1 dakika uzar). `rolldown_resolver` yeni `oxc_resolver` 11.25 ile derlenmiyor: `Cargo.lock`'ta `oxc_resolver` `rolldown`'un kendi kilit dosyasındaki `11.24.3`'te tutulur; `cargo update` bunu bozmamalı.
   - `rolldown_common`, serde_json'ın `arbitrary_precision` özelliğini açıyor; Cargo özellikleri bütün programda birleştirdiği için şablonlar sayıları `{"$serde_json::private::Number": "1"}` olarak görüyor, Typst'in `json()`'ı da etkilenebiliyordu (9.2'de `collections` testleri yakaladı). Çözüm: `third_party/rolldown_common/` bu özellik olmadan 1.3.2'nin kopyası, kök `Cargo.toml`'da `[patch.crates-io]` ile; ayrıntı ve yükseltme adımları `third_party/rolldown_common/PATCHED.md`'de. JSON içe aktarmalarındaki sayılar f64 olarak okunur (JavaScript'in `JSON.parse`'ı gibi).
   - `tsc` sitenin `tsconfig.json`'unu (yoksa tfw'nin varsayılanını) uzatan, tfw'nin yazdığı bir `tsconfig` ile `.tfw/cache/scripts/`'e derler; `rolldown` oradan birleştirir. npm paketlerini (`node_modules`) ikisi de sitenin kökünden bulur.
   - `tsc`'nin hataları `dosya(satır,sütun): error TSxxxx: ...` biçimindedir; tfw bunları kendi hata biçimine çevirir.
@@ -1184,20 +1184,20 @@ count = "{n} yazı"                                      # {{ t("count", n=3) }}
 - **Yapılandırma:** §10.2. Öncelik: CLI > `TFW_*` ortam değişkeni > `[env.<ad>]` > `site.toml` > varsayılan. Bilinmeyen anahtar → hata (yazım hatası sessizce yutulmaz).
 - **Erişilebilirlik:** `<html lang>`, başlık sırası denetimi (h2'den h4'e atlama uyarısı), `alt`'sız görsel ve metinsiz bağlantı uyarısı (bitmiş HTML'de, şablonlar dahil), SVG'lerde `role="img"` + `aria-label`, dipnotlarda geri dönüş bağlantısı, "içeriğe atla" bağlantısı örnek temada.
 - **Test:**
-  - Birim: `tfw-html` serileştirme/kaçışlama (`proptest` ile rastgele girdiler), yönlendirme, yapılandırma.
+  - Birim: `typeset-html` serileştirme/kaçışlama (`proptest` ile rastgele girdiler), yönlendirme, yapılandırma.
   - Snapshot (`insta`): her eleman için `tests/elements/<eleman>.typ` → `.html`. Her snapshot ayrıca `html5ever` ile ayrıştırılıp hatasızlığı denetlenir.
   - Entegrasyon: `tests/sites/*` küçük siteler tam derlenir, `dist/` ağacı snapshot'lanır.
   - Özellik testleri: "önbellekli derleme = temiz derleme", "iki derleme bayt bayt aynı" (FOG-4).
   - Uçtan uca: `examples/showcase` CI'da derlenir, kırık bağlantı denetimi çalışır.
-  - Önbellek kabul testi (Faz 4): `tests/sites/blog`'un kopyasında art arda 13 tür değişiklik (içerik, yardımcı dosya, görsel, ekleme, silme, yeniden adlandırma, `site.toml`, şablon, koleksiyon ayarı, taslak, hata ve düzeltme, başka dil); her adımda önbellekli ve temiz derlemenin bütün çıktı baytları, hataları ve uyarıları aynı olmalıdır (`crates/tfw-site/tests/cached_equals_clean.rs`).
+  - Önbellek kabul testi (Faz 4): `tests/sites/blog`'un kopyasında art arda 13 tür değişiklik (içerik, yardımcı dosya, görsel, ekleme, silme, yeniden adlandırma, `site.toml`, şablon, koleksiyon ayarı, taslak, hata ve düzeltme, başka dil); her adımda önbellekli ve temiz derlemenin bütün çıktı baytları, hataları ve uyarıları aynı olmalıdır (`crates/typeset-site/tests/cached_equals_clean.rs`).
   - `tfw dev` kabul testi (Faz 11.3): aynı dosyada ikiz test, `tfw dev`'in yaptığı gibi derler (`dev`, geliştirme profili, önbellek, kalıcı `Reuse`, `SearchIndex::Later` ve ardından kurulup yerine konan arama dizini) ve sunulacak bütün dosyaları, hataları ve uyarıları aynı ayarlarla önbelleksiz temiz derlemeyle karşılaştırır. Değişiklik dizisi iki teste ortak; 11.3'te stil dosyası, betik (bozulup düzelen dahil) ve taksonomi başlığı adımları eklendi.
-  - Art arda kaydetmeler (Faz 11.4, `crates/tfw-cli/tests/dev.rs`): `quick_saves_end_in_what_a_clean_build_gives` 12 sayfalı sitede sabit bir sırayla 40 kaydetme yapar (0–150 ms arayla, biri sayfayı bozar), sonra önbellekte olamayacak bir son değişiklik; sessizleşince sunulan her sayfa (canlı yenileme betiği çıkarılarak), metin dosyası ve `pagefind-entry.json` sunucunun adresiyle yapılan temiz `tfw build`'inkiyle aynı olmalıdır. `an_older_search_index_never_replaces_newer_pages` uzun sayfalarla dizini yavaşlatır: ilk kaydetmenin dizini kurulurken ikinci kaydetme sunulur ve 4 saniye boyunca sayfa eski haline dönmemelidir. İkisi de sunucu kasıtlı bozularak (dizin hiç yerine konmaz / eski dizin yeniyi ezer) denendi.
-  - Hız testi (Faz 4, FOG-2): `tfw dev` deneme blogunun kopyasını sunarken bir sayfa 30 kez kaydedilir; kayıttan `reload` olayına kadar geçen sürenin p95'i 300 ms'nin altında olmalıdır. Makineye bağlı olduğu için yalnızca istenince çalışır: `cargo test --release -p tfw-cli --test dev -- --ignored --nocapture`. İlk ölçüm (hata ayıklama derlemesi, 02.12.2026): p50 126 ms, p95 129 ms; bunun 100 ms'si dosya izleyicinin bekleme süresi.
-  - Kabul testi: `tests/sites/blog` (Faz 3) hatasız/uyarısız derlenir, farklı iş parçacığı sayılarıyla bayt bayt aynı çıktı verir (`crates/tfw-cli/tests/reproducible.rs`).
-  - Çökme yalıtımı (Faz 8.1, 11.1): `tfw_html::guard::catch` bir paniği yakalar, ekrana basmaz, yeri ve "bildirin" notuyla o işin hatası yapar. Korunan işler: sayfa derleme, PDF, Open Graph görseli, şablon ve küçültme (sayfa başına), her CSS dosyası, her görselin küçük sürümleri (uyarı; görsel olduğu gibi yayınlanır), npm kurulumu, betik derlemesi ve birleştirici (kendi iş parçacığında), arama dizini (`tfw dev`'de arkada kurulduğunda da), `tfw dev`'in bütün yeniden derlemesi. Hata ayıklama derlemelerinde `TEST_TFW_CRASH=<metin>` açıklamasında o metin geçen korunan işi çökertir; `crates/tfw-cli/tests/crash.rs` her korumayı böyle dener.
-  - Rastgele girdi (Faz 8.2, `proptest`): `crates/tfw-typst/tests/random.rs` rastgele ve bozulmuş sayfaları derler (çökme yok, HTML'i tarayıcı aynı ağaç olarak kurar, iki derleme aynı); `crates/tfw-site/tests/random.rs` bozulmuş ve rastgele `site.toml`'lar ile rastgele frontmatter'la siteler kurar (çökme yok, çıktı klasörü dışına yazma yok); 11.2'den beri taksonomi başlıkları ve `[scripts]` anahtarları da. `crates/tfw-assets/tests/random.rs` (11.2) bozulmuş stil dosyaları, `tsconfig.json`'lar, TypeScript betikleri, rastgele betikler (içe aktarma, `import()`, Worker, JSON, WASM, döngüler; ara sıra hatalı satır) ve bozulmuş `package.json`/`package-lock.json` dener: çökme yok, iki çalıştırma aynı; `tsc` çalıştıran denemeler sekizde bir sayıda. Her CI'da 256 deneme, haftalık `stability.yml`'de 5000.
-  - Typst'in kendi testleri (Faz 8.3): `scripts/typst-suite.sh` sabitlenmiş Typst sürümünün test klasörünü ve `typst-dev-assets`'i `target/typst-suite`'e indirir, 3684 testin her birini tfw ile derler (`crates/tfw-typst/tests/typst_suite.rs`, normalde atlanır). Çökme ya da 120 saniyeyi aşan test başarısızlıktır; hatalar ve Typst'in beklenen çıktısı karşılaştırılmaz. Testlerin yardımcıları (`test`, `conifer`…) önlerine eklenen bir giriş bölümüyle tanımlanır. Haftalık `stability.yml`'de çalışır; ilk tarama (05.12.2026): 3684 test, çökme yok.
-  - Hız ölçümü (Faz 8.4): `crates/tfw-cli/tests/speed.rs` 1.000 yazılık bir site üretir (matematik, kod, tablo, etiketler, sayfalar arası bağlantı, her sayfanın içe aktardığı bir yardımcı dosya) ve `tfw build` ile temiz derlemeyi, değişiklik yokken önbellekli derlemeyi, tek sayfa ve ortak dosya değişince derlemeyi, `tfw dev`'de kaydet→yenile süresini ölçer. Yalnızca istenince çalışır: `cargo test --release -p tfw-cli --test speed -- --ignored --nocapture` (`SPEED_TEST_PAGES` sayfa sayısı). Haftalık `stability.yml`'de sonuçlar işin özetine yazılır; ölçülenin yaklaşık iki katı olan sınırları (`LIMITS`) aşan ölçüm işi başarısız kılar. İlk ölçüm (05.12.2026, release):
+  - Art arda kaydetmeler (Faz 11.4, `crates/typeset-cli/tests/dev.rs`): `quick_saves_end_in_what_a_clean_build_gives` 12 sayfalı sitede sabit bir sırayla 40 kaydetme yapar (0–150 ms arayla, biri sayfayı bozar), sonra önbellekte olamayacak bir son değişiklik; sessizleşince sunulan her sayfa (canlı yenileme betiği çıkarılarak), metin dosyası ve `pagefind-entry.json` sunucunun adresiyle yapılan temiz `tfw build`'inkiyle aynı olmalıdır. `an_older_search_index_never_replaces_newer_pages` uzun sayfalarla dizini yavaşlatır: ilk kaydetmenin dizini kurulurken ikinci kaydetme sunulur ve 4 saniye boyunca sayfa eski haline dönmemelidir. İkisi de sunucu kasıtlı bozularak (dizin hiç yerine konmaz / eski dizin yeniyi ezer) denendi.
+  - Hız testi (Faz 4, FOG-2): `tfw dev` deneme blogunun kopyasını sunarken bir sayfa 30 kez kaydedilir; kayıttan `reload` olayına kadar geçen sürenin p95'i 300 ms'nin altında olmalıdır. Makineye bağlı olduğu için yalnızca istenince çalışır: `cargo test --release -p typeset-cli --test dev -- --ignored --nocapture`. İlk ölçüm (hata ayıklama derlemesi, 02.12.2026): p50 126 ms, p95 129 ms; bunun 100 ms'si dosya izleyicinin bekleme süresi.
+  - Kabul testi: `tests/sites/blog` (Faz 3) hatasız/uyarısız derlenir, farklı iş parçacığı sayılarıyla bayt bayt aynı çıktı verir (`crates/typeset-cli/tests/reproducible.rs`).
+  - Çökme yalıtımı (Faz 8.1, 11.1): `typeset_html::guard::catch` bir paniği yakalar, ekrana basmaz, yeri ve "bildirin" notuyla o işin hatası yapar. Korunan işler: sayfa derleme, PDF, Open Graph görseli, şablon ve küçültme (sayfa başına), her CSS dosyası, her görselin küçük sürümleri (uyarı; görsel olduğu gibi yayınlanır), npm kurulumu, betik derlemesi ve birleştirici (kendi iş parçacığında), arama dizini (`tfw dev`'de arkada kurulduğunda da), `tfw dev`'in bütün yeniden derlemesi. Hata ayıklama derlemelerinde `TEST_TYPESET_CRASH=<metin>` açıklamasında o metin geçen korunan işi çökertir; `crates/typeset-cli/tests/crash.rs` her korumayı böyle dener.
+  - Rastgele girdi (Faz 8.2, `proptest`): `crates/typeset-typst/tests/random.rs` rastgele ve bozulmuş sayfaları derler (çökme yok, HTML'i tarayıcı aynı ağaç olarak kurar, iki derleme aynı); `crates/typeset-site/tests/random.rs` bozulmuş ve rastgele `site.toml`'lar ile rastgele frontmatter'la siteler kurar (çökme yok, çıktı klasörü dışına yazma yok); 11.2'den beri taksonomi başlıkları ve `[scripts]` anahtarları da. `crates/typeset-assets/tests/random.rs` (11.2) bozulmuş stil dosyaları, `tsconfig.json`'lar, TypeScript betikleri, rastgele betikler (içe aktarma, `import()`, Worker, JSON, WASM, döngüler; ara sıra hatalı satır) ve bozulmuş `package.json`/`package-lock.json` dener: çökme yok, iki çalıştırma aynı; `tsc` çalıştıran denemeler sekizde bir sayıda. Her CI'da 256 deneme, haftalık `stability.yml`'de 5000.
+  - Typst'in kendi testleri (Faz 8.3): `scripts/typst-suite.sh` sabitlenmiş Typst sürümünün test klasörünü ve `typst-dev-assets`'i `target/typst-suite`'e indirir, 3684 testin her birini tfw ile derler (`crates/typeset-typst/tests/typst_suite.rs`, normalde atlanır). Çökme ya da 120 saniyeyi aşan test başarısızlıktır; hatalar ve Typst'in beklenen çıktısı karşılaştırılmaz. Testlerin yardımcıları (`test`, `conifer`…) önlerine eklenen bir giriş bölümüyle tanımlanır. Haftalık `stability.yml`'de çalışır; ilk tarama (05.12.2026): 3684 test, çökme yok.
+  - Hız ölçümü (Faz 8.4): `crates/typeset-cli/tests/speed.rs` 1.000 yazılık bir site üretir (matematik, kod, tablo, etiketler, sayfalar arası bağlantı, her sayfanın içe aktardığı bir yardımcı dosya) ve `tfw build` ile temiz derlemeyi, değişiklik yokken önbellekli derlemeyi, tek sayfa ve ortak dosya değişince derlemeyi, `tfw dev`'de kaydet→yenile süresini ölçer. Yalnızca istenince çalışır: `cargo test --release -p typeset-cli --test speed -- --ignored --nocapture` (`SPEED_TEST_PAGES` sayfa sayısı). Haftalık `stability.yml`'de sonuçlar işin özetine yazılır; ölçülenin yaklaşık iki katı olan sınırları (`LIMITS`) aşan ölçüm işi başarısız kılar. İlk ölçüm (05.12.2026, release):
 
     | 1.000 yazı | GitHub (ubuntu-24.04) | 20 çekirdekli geliştirme makinesi |
     |---|---:|---:|
@@ -1226,7 +1226,7 @@ count = "{n} yazı"                                      # {{ t("count", n=3) }}
     - `gates` (Linux): `fmt`, derleme, test (örnek sitenin `--strict` derlemesi dahil), `clippy -D warnings`.
     - `deny`: `cargo deny check` (`deny.toml`): yalnızca izin verilen açık lisanslar, RustSec güvenlik bildirimleri ve geri çekilmiş sürümler hata, yalnızca crates.io. Bilinçli istisnalar gerekçesiyle `deny.toml`'da: `quick-xml` 0.38 (Typst'in kaynakça stilleri; yalnızca sitenin kendi dosyalarını okur, Typst yükseltmesiyle düzelir) ve `rkyv` 0.7 (lightningcss'in kaynak haritası bağımlılığı; tfw rkyv arşivi okumaz).
     - `docker`: imaj derlenir (GitHub Actions katman önbelleği), çalıştırılır ve denenir: 200, 404, takma ad 301'i, `_redirects.caddy`'nin yayımlanmadığı, CSP ve önbellek başlıkları.
-  - Yollar: hata ve uyarılarda sitenin içindeki yollar her sistemde `/` ile gösterilir (`tfw_site::site::slash_path`); sitenin dışındaki mutlak yollar sistemin biçimiyle kalır. `.gitattributes` metin dosyalarını her sistemde LF tutar; böylece Windows'ta da aynı baytlar derlenir ve karşılaştırılır.
+  - Yollar: hata ve uyarılarda sitenin içindeki yollar her sistemde `/` ile gösterilir (`typeset_site::site::slash_path`); sitenin dışındaki mutlak yollar sistemin biçimiyle kalır. `.gitattributes` metin dosyalarını her sistemde LF tutar; böylece Windows'ta da aynı baytlar derlenir ve karşılaştırılır.
   - Sürüm: etiket (`v0.x.y`) → `cargo-dist` ile hazır ikili dosyalar (private GitHub Releases) + private `ghcr.io/efe-clk/tfw` Docker imajı. Coolify private imajı kayıt defteri kimlik bilgisiyle çeker, ya da site Dockerfile'ı `tfw`'yi kaynaktan derler (varsayılan, ek ayar gerektirmez).
   - Site yayını: kökteki `Dockerfile` çok aşamalı: (1) `rust` imajında `tfw` derlenir (ya da hazır `tfw` imajı kullanılır), (2) `tfw build --env production`, (3) `caddy:2-alpine` imajına yalnızca `dist/` + `Caddyfile` kopyalanır. Coolify bu Dockerfile'ı doğrudan kullanır.
   - Uygulama (5.8): kökteki `Dockerfile` örnek siteyi derler (`--build-arg SITE=...` ile depodaki başka bir siteyi). Aşamalar: (1) `rust:1.99.1-slim-trixie` (sürüm `rust-toolchain.toml` ile aynı; BuildKit önbellek bağlamalarıyla `cargo build --release --locked -j 4`, `JOBS` ile değişir; önbellekteki `target/` kopyalanan kaynaklardan yeni olabileceği için `crates/` altındaki `.rs` dosyalarına önce `touch` yapılır, yoksa Cargo eski ikiliyi kullanır), (2) `tfw build --env production --out /dist`; `_redirects.caddy` yayın klasöründen çıkarılır (yoksa boş dosya), (3) `caddy:2.10-alpine`'a `dist/` → `/srv`, `deploy/Caddyfile`, yönlendirmeler `/etc/caddy/redirects.caddy`. `HEALTHCHECK` ana sayfayı ister.
@@ -1253,11 +1253,11 @@ count = "{n} yazı"                                      # {{ t("count", n=3) }}
 
 | ID | Risk | Olasılık / etki | Önlem |
 |---|---|---|---|
-| R-1 | Typst iç API'leri (`Routines`, `realize`, introspector) yeni sürümde değişir | Yüksek / Orta | KR-3: sabitleme, `tfw-typst` izolasyonu, snapshot testleri |
+| R-1 | Typst iç API'leri (`Routines`, `realize`, introspector) yeni sürümde değişir | Yüksek / Orta | KR-3: sabitleme, `typeset-typst` izolasyonu, snapshot testleri |
 | R-2 | Typst ileride native kuralları zorunlu kılar veya `Output` trait'ini kapatır | Düşük / Yüksek | O sürüme geçilmez; Typst ekibiyle iletişim; son çare `typst-html`'in kararlı hale gelen kısmına geçiş (KR-1 yeniden değerlendirilir) |
 | R-3 | `html.*` kullanan Universe paketleri çalışmaz | Orta / Düşük | Net hata mesajı; `@tfw/web` karşılıkları |
 | R-4 | Görsel stil kaybı yazarı şaşırtır | Orta / Düşük | Belgeleme, `tfw check` bilgisi, `class`/`as-svg` |
-| R-5 | `lightningcss` hâlâ `1.0.0-alpha` sürüm numarasında | Orta / Düşük | Tam sürüm sabitleme; yalnızca `tfw-assets`'te; gerekirse CSS işleme kapatılabilir (dosya olduğu gibi kopyalanır) |
+| R-5 | `lightningcss` hâlâ `1.0.0-alpha` sürüm numarasında | Orta / Düşük | Tam sürüm sabitleme; yalnızca `typeset-assets`'te; gerekirse CSS işleme kapatılabilir (dosya olduğu gibi kopyalanır) |
 | R-6 | Büyük derlemelerde bellek tükenmesi (makinede bir kez görüldü) | Orta / Orta | `comemo::evict`, `rayon` iş parçacığı sınırı (`--jobs`), Docker'da `-j` sınırı |
 | R-7 | Önbellek hatası eski içerik yayınlar | Düşük / Yüksek | Sürüm damgalı anahtarlar, "önbellekli = temiz" CI testi, `tfw build --no-cache` |
 | R-8 | Proje sahibi kodu okuyamadığı için gizli kalite sorunları | Orta / Orta | Katı CI kapıları, snapshot testleri, bu belge ve PLAN.md güncel tutulur |
@@ -1274,7 +1274,7 @@ count = "{n} yazı"                                      # {{ t("count", n=3) }}
 
 Her faz kendi içinde küçük adımlara bölünür (ayrıntı: `PLAN.md`). Her adımda `cargo build`, `cargo test`, `cargo clippy --all-targets -- -D warnings` temiz geçer ve commit atılır.
 
-1. **Faz 1 — Çekirdek dilim:** Workspace (6 crate), `tfw-html` IR + serileştirici, `TfwWorld`, derleme döngüsü, temel elemanlar (başlık, paragraf, vurgu, liste, bağlantı, kod), tanılama. `tfw build` tek bir `.typ` dosyasını HTML'e çevirir. — Bitti kriteri: snapshot testleri yeşil, prototipteki 5 doğrulama test olarak var.
+1. **Faz 1 — Çekirdek dilim:** Workspace (6 crate), `typeset-html` IR + serileştirici, `TypesetWorld`, derleme döngüsü, temel elemanlar (başlık, paragraf, vurgu, liste, bağlantı, kod), tanılama. `tfw build` tek bir `.typ` dosyasını HTML'e çevirir. — Bitti kriteri: snapshot testleri yeşil, prototipteki 5 doğrulama test olarak var.
 2. **Faz 2 — Tam eleman kapsamı:** Tablo, figür, görsel, alıntı, dipnot, içindekiler, çapraz referans, kaynakça, SVG yedeği, kod renklendirme, frontmatter, `@tfw/web` işaretleri. — Bitti kriteri: §10.5'teki her satırın snapshot testi var; HTML doğrulayıcısı hatasız.
 3. **Faz 3 — Site motoru:** `site.toml`, keşif ve yönlendirme, iki geçişli paralel derleme, site indeksi + `@tfw/web` veri API'si, koleksiyonlar, taksonomiler, sayfalama, taslaklar, şablonlar ve tema, `static/`, bağlantı denetimi, atomik yazım. — Bitti kriteri: `tests/sites/blog` tam derleniyor, iki derleme bayt bayt aynı.
 4. **Faz 4 — Geliştirici deneyimi:** `tfw new`, `tfw new-page`, `tfw dev` (canlı yenileme, hata ekranı), artımlı derleme ve disk önbelleği, `--timings`, `tfw check`, `tfw doctor`. — Bitti kriteri: kaydet → yenile p95 < 300 ms; "önbellekli = temiz" testi yeşil.

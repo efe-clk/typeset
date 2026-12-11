@@ -1,0 +1,7 @@
+---
+source: crates/typeset-typst/tests/elements.rs
+expression: render(path)
+input_file: crates/typeset-typst/tests/elements/paragraph.typ
+---
+<p>First paragraph with <strong>strong</strong>, <em>emphasis</em> and <strong><em>both</em></strong>.</p>
+<p>Second paragraph.<br>After a forced line break.</p>

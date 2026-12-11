@@ -19,7 +19,7 @@
 Linux'ta:
 
 ```sh
-curl --proto '=https' --tlsv1.2 -LsSf https://github.com/efe-clk/typst-for-web/releases/latest/download/tfw-cli-installer.sh | sh
+curl --proto '=https' --tlsv1.2 -LsSf https://github.com/efe-clk/typst-for-web/releases/latest/download/typeset-cli-installer.sh | sh
 ```
 
 Program `~/.tfw/bin` klasörüne kurulur. Docker kullanıyorsanız kurmanız gerekmez: `ghcr.io/efe-clk/tfw` imajı hazırdır (#link("/rehber/yayin/")[Yayına almak]).

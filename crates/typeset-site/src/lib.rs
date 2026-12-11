@@ -1,0 +1,40 @@
+//! Site engine.
+//!
+//! Loads `site.toml`, discovers content, assigns URLs, builds the site index,
+//! orchestrates the two-pass build and writes the output directory.
+
+mod a11y;
+pub mod aliases;
+pub mod build;
+pub mod cache;
+pub mod collections;
+pub mod config;
+mod data;
+pub mod discover;
+pub mod external;
+pub mod feeds;
+pub mod i18n;
+mod links;
+pub mod math;
+pub mod meta;
+pub mod og;
+pub mod output;
+pub mod passes;
+pub mod pdf;
+pub mod render;
+pub mod reuse;
+pub mod route;
+pub mod search;
+mod seo;
+pub mod site;
+pub mod sitemap;
+pub mod taxonomies;
+pub mod templates;
+pub mod translations;
+pub mod vendor;
+
+pub use config::{Config, ConfigError, LoadOptions};
+pub use render::{RenderedPage, Rendering};
+pub use site::{Compilation, LoadError, Site, SiteOptions};
+/// npm packages for the site's scripts (`tfw install`, `tfw add`).
+pub use typeset_assets::npm;

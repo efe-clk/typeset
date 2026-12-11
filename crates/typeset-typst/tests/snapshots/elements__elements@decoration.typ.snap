@@ -1,0 +1,8 @@
+---
+source: crates/typeset-typst/tests/elements.rs
+expression: render(path)
+input_file: crates/typeset-typst/tests/elements/decoration.typ
+---
+<p><span class="underline">under</span> <span class="overline">over</span> <s>struck</s> <mark>marked</mark></p>
+<p><span class="smallcaps">Small Caps</span> <span class="smallcaps all">ALL Caps</span> <span class="underline"><strong>bold</strong> inside</span></p>
+<p>H<sub>2</sub>O and x<sup>2</sup></p>

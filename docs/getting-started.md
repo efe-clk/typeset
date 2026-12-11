@@ -25,7 +25,7 @@ Henüz yayınlanmamış değişiklikleri denemek için:
    ```sh
    git clone https://github.com/efe-clk/typeset
    cd typeset
-   cargo install --path crates/tfw-cli --locked
+   cargo install --path crates/typeset-cli --locked
    ```
 
 İlk kurulum Typst'i de derlediği için birkaç dakika sürer ve çok bellek kullanır. Derleme bellek yetmediği için kesilirse `-j 2` ekleyerek yeniden deneyin. Güncellemek için depoda `git pull`, sonra aynı `cargo install` komutu.

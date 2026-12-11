@@ -6088,139 +6088,6 @@ dependencies = [
 ]
 
 [[package]]
-name = "tfw-assets"
-version = "0.4.0"
-dependencies = [
- "anyhow",
- "base64 0.22.1",
- "blake3",
- "dirs",
- "flate2",
- "image",
- "lightningcss",
- "nodejs-semver",
- "oxc_sourcemap",
- "proptest",
- "ravif",
- "rayon",
- "rolldown",
- "rolldown_common",
- "serde",
- "serde_json",
- "sha1",
- "sha2",
- "string_wizard",
- "tar",
- "tempfile",
- "tfw-html",
- "tokio",
- "ureq",
-]
-
-[[package]]
-name = "tfw-cli"
-version = "0.4.0"
-dependencies = [
- "anstream",
- "anstyle",
- "clap",
- "serde_json",
- "tempfile",
- "tfw-assets",
- "tfw-html",
- "tfw-server",
- "tfw-site",
- "tfw-typst",
-]
-
-[[package]]
-name = "tfw-html"
-version = "0.4.0"
-dependencies = [
- "proptest",
- "serde",
-]
-
-[[package]]
-name = "tfw-server"
-version = "0.4.0"
-dependencies = [
- "axum",
- "comemo",
- "notify-debouncer-full",
- "percent-encoding",
- "serde_json",
- "tfw-site",
- "tfw-typst",
- "tokio",
- "tokio-stream",
-]
-
-[[package]]
-name = "tfw-site"
-version = "0.4.0"
-dependencies = [
- "blake3",
- "flate2",
- "image",
- "insta",
- "minijinja",
- "pagefind",
- "percent-encoding",
- "postcard",
- "proptest",
- "rayon",
- "roxmltree 0.21.2",
- "scraper",
- "serde",
- "serde_json",
- "tempfile",
- "tfw-assets",
- "tfw-html",
- "tfw-typst",
- "thiserror 2.0.21",
- "tokio",
- "toml 1.2.3+spec-1.1.0",
- "unicode-normalization",
- "ureq",
- "url",
-]
-
-[[package]]
-name = "tfw-typst"
-version = "0.4.0"
-dependencies = [
- "blake3",
- "comemo",
- "ecow",
- "insta",
- "proptest",
- "roxmltree 0.21.2",
- "scraper",
- "serde",
- "serde_json",
- "syntect",
- "tempfile",
- "tfw-html",
- "thiserror 2.0.21",
- "two-face",
- "typst-assets",
- "typst-eval",
- "typst-html",
- "typst-kit",
- "typst-layout",
- "typst-library",
- "typst-pdf",
- "typst-realize",
- "typst-render",
- "typst-svg",
- "typst-syntax",
- "typst-utils",
- "unicode-math-class",
- "ureq",
-]
-
-[[package]]
 name = "thin-vec"
 version = "0.2.21"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -6701,6 +6568,139 @@ name = "typenum"
 version = "1.20.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "b6f5e870be6c3b371b77fe0ee0bafb859fa4964b4404c27de1d380043c4dda20"
+
+[[package]]
+name = "typeset-assets"
+version = "0.4.0"
+dependencies = [
+ "anyhow",
+ "base64 0.22.1",
+ "blake3",
+ "dirs",
+ "flate2",
+ "image",
+ "lightningcss",
+ "nodejs-semver",
+ "oxc_sourcemap",
+ "proptest",
+ "ravif",
+ "rayon",
+ "rolldown",
+ "rolldown_common",
+ "serde",
+ "serde_json",
+ "sha1",
+ "sha2",
+ "string_wizard",
+ "tar",
+ "tempfile",
+ "tokio",
+ "typeset-html",
+ "ureq",
+]
+
+[[package]]
+name = "typeset-cli"
+version = "0.4.0"
+dependencies = [
+ "anstream",
+ "anstyle",
+ "clap",
+ "serde_json",
+ "tempfile",
+ "typeset-assets",
+ "typeset-html",
+ "typeset-server",
+ "typeset-site",
+ "typeset-typst",
+]
+
+[[package]]
+name = "typeset-html"
+version = "0.4.0"
+dependencies = [
+ "proptest",
+ "serde",
+]
+
+[[package]]
+name = "typeset-server"
+version = "0.4.0"
+dependencies = [
+ "axum",
+ "comemo",
+ "notify-debouncer-full",
+ "percent-encoding",
+ "serde_json",
+ "tokio",
+ "tokio-stream",
+ "typeset-site",
+ "typeset-typst",
+]
+
+[[package]]
+name = "typeset-site"
+version = "0.4.0"
+dependencies = [
+ "blake3",
+ "flate2",
+ "image",
+ "insta",
+ "minijinja",
+ "pagefind",
+ "percent-encoding",
+ "postcard",
+ "proptest",
+ "rayon",
+ "roxmltree 0.21.2",
+ "scraper",
+ "serde",
+ "serde_json",
+ "tempfile",
+ "thiserror 2.0.21",
+ "tokio",
+ "toml 1.2.3+spec-1.1.0",
+ "typeset-assets",
+ "typeset-html",
+ "typeset-typst",
+ "unicode-normalization",
+ "ureq",
+ "url",
+]
+
+[[package]]
+name = "typeset-typst"
+version = "0.4.0"
+dependencies = [
+ "blake3",
+ "comemo",
+ "ecow",
+ "insta",
+ "proptest",
+ "roxmltree 0.21.2",
+ "scraper",
+ "serde",
+ "serde_json",
+ "syntect",
+ "tempfile",
+ "thiserror 2.0.21",
+ "two-face",
+ "typeset-html",
+ "typst-assets",
+ "typst-eval",
+ "typst-html",
+ "typst-kit",
+ "typst-layout",
+ "typst-library",
+ "typst-pdf",
+ "typst-realize",
+ "typst-render",
+ "typst-svg",
+ "typst-syntax",
+ "typst-utils",
+ "unicode-math-class",
+ "ureq",
+]
 
 [[package]]
 name = "typst-assets"

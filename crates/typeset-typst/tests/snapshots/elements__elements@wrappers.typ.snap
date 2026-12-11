@@ -1,0 +1,12 @@
+---
+source: crates/typeset-typst/tests/elements.rs
+expression: render(path)
+input_file: crates/typeset-typst/tests/elements/wrappers.typ
+---
+<p style="text-align: center">Centered text</p>
+<p>Inside a block</p>
+<div style="padding: 0 1em">
+<p>Padded</p>
+</div>
+<p>A boxed word.</p>
+<p>Content of a page block.</p>

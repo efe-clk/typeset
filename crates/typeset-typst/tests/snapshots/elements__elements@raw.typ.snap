@@ -1,0 +1,15 @@
+---
+source: crates/typeset-typst/tests/elements.rs
+expression: render(path)
+input_file: crates/typeset-typst/tests/elements/raw.typ
+---
+<p>Inline <code>code &lt;here&gt;</code> and <code class="language-rust hl-code"><span class="hl-source hl-rust">x</span></code>.</p>
+<pre class="hl-code"><code class="language-rust"><span class="hl-source hl-rust"><span class="hl-meta hl-function hl-rust"><span class="hl-meta hl-function hl-rust"><span class="hl-storage hl-type hl-function hl-rust">fn</span> </span><span class="hl-entity hl-name hl-function hl-rust">main</span></span><span class="hl-meta hl-function hl-rust"><span class="hl-meta hl-function hl-parameters hl-rust"><span class="hl-punctuation hl-section hl-parameters hl-begin hl-rust">(</span></span><span class="hl-meta hl-function hl-rust"><span class="hl-meta hl-function hl-parameters hl-rust"><span class="hl-punctuation hl-section hl-parameters hl-end hl-rust">)</span></span></span></span><span class="hl-meta hl-function hl-rust"> </span><span class="hl-meta hl-function hl-rust"><span class="hl-meta hl-block hl-rust"><span class="hl-punctuation hl-section hl-block hl-begin hl-rust">{</span>
+    <span class="hl-support hl-macro hl-rust">println!</span><span class="hl-meta hl-group hl-rust"><span class="hl-punctuation hl-section hl-group hl-begin hl-rust">(</span></span><span class="hl-meta hl-group hl-rust"><span class="hl-string hl-quoted hl-double hl-rust"><span class="hl-punctuation hl-definition hl-string hl-begin hl-rust">"</span>&lt;&amp;&gt;<span class="hl-punctuation hl-definition hl-string hl-end hl-rust">"</span></span></span><span class="hl-meta hl-group hl-rust"><span class="hl-punctuation hl-section hl-group hl-end hl-rust">)</span></span><span class="hl-punctuation hl-terminator hl-rust">;</span>
+</span><span class="hl-meta hl-block hl-rust"><span class="hl-punctuation hl-section hl-block hl-end hl-rust">}</span></span></span></span></code></pre>
+<pre><code>no language</code></pre>
+<pre class="hl-code"><code class="language-typ"><span class="hl-markup hl-heading hl-typst">= Title</span>
+<span class="hl-keyword hl-typst">#</span><span class="hl-keyword hl-typst">let</span> x <span class="hl-keyword hl-operator hl-typst">=</span> <span class="hl-constant hl-numeric hl-typst">1</span> <span class="hl-comment hl-typst">// comment</span></code></pre>
+<pre><code class="language-rust">let x = 1;</code></pre>
+<pre><code class="language-unknownlang">plain</code></pre>
+<pre class="hl-code"><code class="language-greet"><span class="hl-source hl-greet"><span class="hl-keyword hl-other hl-greet">hello</span> world</span></code></pre>

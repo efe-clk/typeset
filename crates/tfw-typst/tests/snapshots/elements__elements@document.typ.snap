@@ -1,9 +1,0 @@
----
-source: crates/tfw-typst/tests/elements.rs
-expression: render(path)
-input_file: crates/tfw-typst/tests/elements/document.typ
----
-<h1>The Document</h1>
-<p>Before the divider.</p>
-<hr>
-<p>After the divider.</p>

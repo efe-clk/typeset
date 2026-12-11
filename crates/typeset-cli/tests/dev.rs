@@ -1,0 +1,386 @@
+//! `tfw dev` end to end: serving, live reload and keeping the last good
+//! version.
+
+mod common;
+
+use std::fs;
+use std::path::Path;
+use std::process::Command;
+use std::time::{Duration, Instant};
+
+use common::{Server, wait_for_event};
+
+#[test]
+fn serves_reloads_and_keeps_the_last_good_version() {
+    let dir = tempfile::tempdir().unwrap();
+    fs::write(
+        dir.path().join("site.toml"),
+        "schema_version = 1\ntitle = \"T\"\nbase_url = \"https://example.com/blog/\"\n",
+    )
+    .unwrap();
+    fs::create_dir_all(dir.path().join("content/news")).unwrap();
+    fs::write(dir.path().join("content/index.typ"), "First version").unwrap();
+    fs::write(dir.path().join("content/news/a.typ"), "A").unwrap();
+    let draft = "#metadata((draft: true))<frontmatter>\nDraft";
+    fs::write(dir.path().join("content/draft.typ"), draft).unwrap();
+
+    let server = Server::start(dir.path());
+    let (status, home) = server.get("/");
+    assert_eq!(status, 200);
+    assert!(home.contains("<p>First version</p>"), "{home}");
+    // Served at the server's own address, with the reload script.
+    assert!(home.contains("<a href=\"/\">T</a>"), "{home}");
+    assert!(
+        home.contains("new EventSource(\"/__tfw/events\")"),
+        "{home}"
+    );
+    // Drafts are shown with --drafts (or a profile with `build.drafts`).
+    assert_eq!(server.get("/draft/").0, 200);
+    assert_eq!(server.get("/draft").0, 301);
+    assert_eq!(server.get("/missing/").0, 404);
+
+    // A change rebuilds the site and reloads browsers.
+    let mut events = server.events();
+    std::thread::sleep(Duration::from_millis(200));
+    fs::write(dir.path().join("content/index.typ"), "Second version").unwrap();
+    wait_for_event(&mut events, "reload");
+    server.wait_for("rebuilt after `content/index.typ` changed");
+    assert!(server.get("/").1.contains("<p>Second version</p>"));
+
+    // A broken page keeps the last good version and shows the errors.
+    fs::write(dir.path().join("content/index.typ"), "#let x =").unwrap();
+    let errors = wait_for_event(&mut events, "errors");
+    assert!(
+        errors.contains("\"message\":\"expected expression\""),
+        "{errors}"
+    );
+    assert!(
+        errors.contains("\"file\":\"content/index.typ\""),
+        "{errors}"
+    );
+    server.wait_for("still serving the last good version");
+    assert!(server.get("/").1.contains("<p>Second version</p>"));
+
+    // A browser that connects now gets the errors at once.
+    let mut late = server.events();
+    assert!(wait_for_event(&mut late, "errors").contains("expected expression"));
+
+    // Fixing the error reloads the page.
+    fs::write(dir.path().join("content/index.typ"), "Third version").unwrap();
+    wait_for_event(&mut late, "reload");
+    assert!(server.get("/").1.contains("<p>Third version</p>"));
+}
+
+#[test]
+fn the_search_index_follows_without_holding_the_reload() {
+    let dir = tempfile::tempdir().unwrap();
+    fs::write(
+        dir.path().join("site.toml"),
+        "schema_version = 1\ntitle = \"T\"\nbase_url = \"https://example.com/\"\n",
+    )
+    .unwrap();
+    fs::create_dir_all(dir.path().join("content")).unwrap();
+    fs::write(dir.path().join("content/index.typ"), "Home").unwrap();
+    fs::write(dir.path().join("content/a.typ"), "First words").unwrap();
+
+    let server = Server::start(dir.path());
+    let entry = "/pagefind/pagefind-entry.json";
+    let (status, before) = server.get(entry);
+    assert_eq!(status, 200, "{before}");
+
+    let mut events = server.events();
+    std::thread::sleep(Duration::from_millis(200));
+    fs::write(dir.path().join("content/a.typ"), "Other words").unwrap();
+    wait_for_event(&mut events, "reload");
+    assert!(server.get("/a/").1.contains("<p>Other words</p>"));
+    // The new index replaces the last one soon after.
+    let started = Instant::now();
+    while server.get(entry).1 == before {
+        assert!(
+            started.elapsed() < Duration::from_secs(30),
+            "the search index was not replaced"
+        );
+        std::thread::sleep(Duration::from_millis(50));
+    }
+    assert_eq!(server.get("/pagefind/pagefind-component-ui.js").0, 200);
+}
+
+#[test]
+fn a_stylesheet_change_swaps_the_styles_without_a_reload() {
+    let dir = tempfile::tempdir().unwrap();
+    let write = |path: &str, text: &str| {
+        let path = dir.path().join(path);
+        fs::create_dir_all(path.parent().unwrap()).unwrap();
+        fs::write(path, text).unwrap();
+    };
+    write(
+        "site.toml",
+        "schema_version = 1\ntitle = \"T\"\nbase_url = \"https://example.com/\"\n",
+    );
+    write(
+        "templates/base.html",
+        "<!DOCTYPE html>\n<html><head><link rel=\"stylesheet\" href=\"{{ asset('main.css') }}\">\
+         </head><body>{% block main %}{% endblock %}</body></html>\n",
+    );
+    write("assets/main.css", "p { margin: 3px; }\n");
+    write("content/index.typ", "Home");
+
+    let server = Server::start(dir.path());
+    let before = server.get("/").1;
+    let mut events = server.events();
+    std::thread::sleep(Duration::from_millis(200));
+    write("assets/main.css", "p { margin: 7px; }\n");
+    wait_for_event(&mut events, "css");
+    let after = server.get("/").1;
+    assert_ne!(before, after, "the page loads the new stylesheet");
+    let href = after
+        .split("href=\"")
+        .nth(1)
+        .unwrap()
+        .split('"')
+        .next()
+        .unwrap();
+    assert!(server.get(href).1.contains("7px"), "{href}");
+
+    // Anything else still reloads.
+    let mut events = server.events();
+    std::thread::sleep(Duration::from_millis(200));
+    write("content/index.typ", "Home again");
+    wait_for_event(&mut events, "reload");
+}
+
+/// The pages of the quick saves test.
+const PAGES: usize = 12;
+
+/// 11.4: saves in quick succession, many while a build or a search index
+/// is still being made, one of them breaking a page. Once it is quiet,
+/// `tfw dev` serves what a clean build of the last sources gives: every
+/// page, every text file and the search index.
+#[test]
+fn quick_saves_end_in_what_a_clean_build_gives() {
+    let dir = tempfile::tempdir().unwrap();
+    let root = dir.path().join("site");
+    fs::create_dir_all(root.join("content")).unwrap();
+    fs::write(
+        root.join("site.toml"),
+        "schema_version = 1\ntitle = \"T\"\nbase_url = \"https://example.com/\"\n",
+    )
+    .unwrap();
+    let page = |i: usize| root.join(format!("content/p{i}.typ"));
+    fs::write(root.join("content/index.typ"), "Home").unwrap();
+    for i in 0..PAGES {
+        fs::write(page(i), format!("= Page {i}\nFirst words of page {i}.")).unwrap();
+    }
+    let server = Server::start(&root);
+
+    // A fixed sequence of pages, texts and pauses (0 to 150 ms).
+    let mut seed: u32 = 11;
+    let mut next = move |below: u32| {
+        seed = seed.wrapping_mul(1_103_515_245).wrapping_add(12_345);
+        (seed >> 16) % below
+    };
+    for round in 0..40 {
+        let i = next(PAGES as u32) as usize;
+        let text = if round == 25 {
+            "= Broken\n#let x =".to_owned()
+        } else {
+            format!("= Page {i}\nRound {round}: words {}.", next(1000))
+        };
+        fs::write(page(i), text).unwrap();
+        std::thread::sleep(Duration::from_millis(u64::from(next(150))));
+    }
+    for i in 0..PAGES {
+        fs::write(page(i), format!("= Page {i}\nLast words of page {i}.")).unwrap();
+        std::thread::sleep(Duration::from_millis(u64::from(next(40))));
+    }
+    // A last change while those may still be indexed: pages no build had,
+    // so their index can only come from the background, not the cache.
+    std::thread::sleep(Duration::from_millis(150));
+    fs::write(page(0), "= Page 0\nThe very last words.").unwrap();
+    server.wait_until_quiet(Duration::from_secs(2));
+
+    // A clean build of the same sources, at the server's address.
+    let out = Command::new(env!("CARGO_BIN_EXE_tfw"))
+        .args([
+            "build",
+            "--offline",
+            "--drafts",
+            "--no-cache",
+            "--env",
+            "development",
+        ])
+        .args(["--base-url", &format!("http://{}/", server.address())])
+        .args(["--out"])
+        .arg(dir.path().join("dist"))
+        .current_dir(&root)
+        .env("NO_COLOR", "1")
+        .output()
+        .unwrap();
+    assert!(
+        out.status.success(),
+        "{}",
+        String::from_utf8_lossy(&out.stderr)
+    );
+    let dist = dir.path().join("dist");
+
+    // The search index is swapped in after the last reload.
+    let entry = "/pagefind/pagefind-entry.json";
+    let expected = fs::read_to_string(dist.join(&entry[1..])).unwrap();
+    let started = Instant::now();
+    while server.get(entry).1 != expected {
+        assert!(
+            started.elapsed() < Duration::from_secs(30),
+            "the search index is not the last sources' one"
+        );
+        std::thread::sleep(Duration::from_millis(100));
+    }
+    // And every page and text file is the clean build's.
+    let mut checked = 0;
+    let mut stack = vec![dist.clone()];
+    while let Some(folder) = stack.pop() {
+        for entry in fs::read_dir(folder).unwrap() {
+            let path = entry.unwrap().path();
+            if path.is_dir() {
+                if !path.ends_with("pagefind") {
+                    stack.push(path);
+                }
+                continue;
+            }
+            let text = matches!(
+                path.extension().and_then(|e| e.to_str()),
+                Some("html" | "xml" | "json" | "txt" | "css")
+            );
+            if !text {
+                continue;
+            }
+            let url = format!(
+                "/{}",
+                path.strip_prefix(&dist)
+                    .unwrap()
+                    .to_string_lossy()
+                    .replace('\\', "/")
+            );
+            let (status, mut served) = server.get(&url);
+            assert_eq!(status, 200, "{url}");
+            // The live reload script is added as the page is served.
+            if url.ends_with(".html")
+                && let Some(start) = served.rfind("<script>")
+            {
+                let end = served[start..].find("</script>\n").unwrap();
+                served.replace_range(start..start + end + "</script>\n".len(), "");
+            }
+            assert_eq!(served, fs::read_to_string(&path).unwrap(), "{url}");
+            checked += 1;
+        }
+    }
+    assert!(checked > PAGES, "only {checked} files");
+    assert!(server.get("/p0/").1.contains("The very last words."));
+    for i in 1..PAGES {
+        assert!(
+            server
+                .get(&format!("/p{i}/"))
+                .1
+                .contains(&format!("Last words of page {i}.")),
+            "page {i}"
+        );
+    }
+}
+
+/// 11.4: an index still being made for an older build must not replace
+/// a newer one, or the pages served with it. Long pages make the index
+/// slower than the next save's build.
+#[test]
+fn an_older_search_index_never_replaces_newer_pages() {
+    let dir = tempfile::tempdir().unwrap();
+    let root = dir.path();
+    fs::create_dir_all(root.join("content")).unwrap();
+    fs::write(
+        root.join("site.toml"),
+        "schema_version = 1\ntitle = \"T\"\nbase_url = \"https://example.com/\"\n",
+    )
+    .unwrap();
+    fs::write(root.join("content/index.typ"), "Home").unwrap();
+    let words = [
+        "alpha", "bravo", "charlie", "delta", "echo", "foxtrot", "golf", "hotel", "india",
+        "juliet", "kilo", "lima", "mike", "november", "oscar", "papa",
+    ];
+    for i in 0..60 {
+        let text: Vec<String> = (0..3000)
+            .map(|w| format!("{}{}", words[(i * 7 + w * 3) % words.len()], w % 97))
+            .collect();
+        fs::write(root.join(format!("content/p{i}.typ")), text.join(" ")).unwrap();
+    }
+    let server = Server::start(root);
+    let mut events = server.events();
+    std::thread::sleep(Duration::from_millis(200));
+
+    // The first save's index starts; the second save is built and served
+    // while it is still being made.
+    fs::write(root.join("content/a.typ"), "First save").unwrap();
+    wait_for_event(&mut events, "reload");
+    fs::write(root.join("content/a.typ"), "Second save").unwrap();
+    wait_for_event(&mut events, "reload");
+    let started = Instant::now();
+    while started.elapsed() < Duration::from_secs(4) {
+        let (status, page) = server.get("/a/");
+        assert_eq!(status, 200);
+        assert!(
+            page.contains("<p>Second save</p>"),
+            "an older build came back after {:?}",
+            started.elapsed()
+        );
+        std::thread::sleep(Duration::from_millis(20));
+    }
+}
+
+fn copy(from: &Path, to: &Path) {
+    fs::create_dir_all(to).unwrap();
+    for entry in fs::read_dir(from).unwrap() {
+        let entry = entry.unwrap();
+        let target = to.join(entry.file_name());
+        if entry.path().is_dir() {
+            copy(&entry.path(), &target);
+        } else {
+            fs::copy(entry.path(), target).unwrap();
+        }
+    }
+}
+
+/// The phase 4 target: from saving a page to the browser being told to
+/// reload, p95 under 300 ms on the example blog. Timing depends on the
+/// machine, so it runs only when asked:
+/// `cargo test --release -p typeset-cli --test dev -- --ignored --nocapture`.
+#[test]
+#[ignore = "measures speed; run with --release -- --ignored"]
+#[allow(clippy::print_stderr)] // the measurement is the point
+fn save_to_reload_p95_is_under_300_ms() {
+    let dir = tempfile::tempdir().unwrap();
+    let root = dir.path().join("blog");
+    copy(
+        &Path::new(env!("CARGO_MANIFEST_DIR")).join("../../tests/sites/blog"),
+        &root,
+    );
+    let server = Server::start(&root);
+    let page = root.join("content/hakkinda.typ");
+    let original = fs::read_to_string(&page).unwrap();
+    let mut events = server.events();
+    std::thread::sleep(Duration::from_millis(300));
+
+    let mut times = Vec::new();
+    for round in 0..30 {
+        let started = Instant::now();
+        fs::write(&page, format!("{original}\nDeğişiklik {round}.\n")).unwrap();
+        wait_for_event(&mut events, "reload");
+        times.push(started.elapsed());
+        // Let the watcher settle, as between two saves.
+        std::thread::sleep(Duration::from_millis(250));
+    }
+    times.sort();
+    let at = |q: f64| times[((times.len() as f64 * q).ceil() as usize - 1).min(times.len() - 1)];
+    let (p50, p95) = (at(0.5), at(0.95));
+    eprintln!(
+        "save → reload: p50 {p50:?}, p95 {p95:?}, max {:?}",
+        times.last().unwrap()
+    );
+    assert!(p95 < Duration::from_millis(300), "p95 {p95:?}");
+}
