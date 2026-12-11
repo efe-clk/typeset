@@ -15,12 +15,12 @@ Bu fazın ilk commit'i, CLAUDE.md'deki "No plugin system" paragrafını ve `docs
 
 ### 13.1 Public yüzey envanteri
 
-- [ ] `docs/reference/surface.md` (Türkçe): her satırda ad, tür, açıklama, `kararlı` / `iç`
+- [x] `docs/reference/surface.md` (Türkçe): her satırda ad, tür, açıklama, `kararlı` / `iç`
   - `@typeset/web` işlevleri
   - Şablon değişkenleri, minijinja filtre ve işlevleri
   - `site.toml` anahtarlarının tamamı (`crates/typeset-site/src/config.rs`), frontmatter alanları
   - Dizin düzeni, çıkış kodları, ortam değişkenleri, CLI komutları
-- [ ] Tutarlılık testi: `config.rs`'teki her anahtar belgede var mı (eksikse test kırılır). Tam üretim gerekmez
+- [x] Tutarlılık testi: `config.rs`'teki her anahtar belgede var mı (eksikse test kırılır). Tam üretim gerekmez. Yapılan: `typeset-site/tests/surface.rs`; adlar koddan (serde'nin bilinmeyen-alan mesajı, `frontmatter_fields()`, `lib.typ`) okunur; `_collection.toml` ve `@typeset/web` de denetlenir
 
 ### 13.2 Derleme kancaları
 

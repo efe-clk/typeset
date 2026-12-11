@@ -9,6 +9,7 @@
 5. [TypeScript betikleri](scripts.md): tema ve sayfa betikleri, Typst'ten betiğe veri, npm paketleri, tür denetimi.
 6. [Yayına almak](deploy.md): `dist/` klasörü, Docker ve Caddy, Coolify, ağsız derleme.
 7. [Komutlar](commands.md): her komut ve seçenekleri.
+8. [Açık yüzey](reference/surface.md): sitelerin ve temaların güvenebileceği her şeyin listesi (kararlı / iç).
 
 Örnek olarak [`examples/showcase/`](../examples/showcase/) sitesine bakın: her özellik orada bir sayfada kullanılır ve hangi özelliğin nerede olduğu [README'sinde](../examples/showcase/README.md) yazılıdır.
 

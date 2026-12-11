@@ -13,7 +13,7 @@ use typst_utils::PicoStr;
 
 /// What a known field must contain.
 #[derive(Clone, Copy)]
-enum Kind {
+pub(crate) enum Kind {
     /// A string; content is accepted and turned into plain text.
     Text,
     /// A `datetime` with a date.
@@ -25,7 +25,7 @@ enum Kind {
 }
 
 /// The fields the site engine uses, and what they must contain.
-const FIELDS: &[(&str, Kind)] = &[
+pub(crate) const FIELDS: &[(&str, Kind)] = &[
     ("title", Kind::Text),
     ("summary", Kind::Text),
     ("date", Kind::Date),

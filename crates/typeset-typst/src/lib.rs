@@ -27,8 +27,14 @@ pub use highlight::{highlight_css, highlight_themes};
 pub use image::{OG_HEIGHT, OG_WIDTH, PIXELS_PER_POINT, Rendered};
 pub use packages::{PackageOptions, UsedPackage};
 pub use pdf::PdfRequest;
-/// The Typst version `tfw` compiles with (the pinned `typst-*` crates).
+/// The Typst version typeset compiles with (the pinned `typst-*` crates).
 pub const TYPST_VERSION: &str = "0.15.1";
+
+/// The frontmatter fields the site engine reads and checks; other fields
+/// are free.
+pub fn frontmatter_fields() -> impl Iterator<Item = &'static str> {
+    frontmatter::FIELDS.iter().map(|(name, _)| *name)
+}
 
 pub use world::{
     Environment, EnvironmentError, EnvironmentOptions, FontSummary, MathOutput, SiteData,
