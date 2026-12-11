@@ -121,32 +121,33 @@ Faz 16 (koleksiyon şemaları, veri dosyası şemaları) aynı motoru kullanır.
 
 ### 14.4 Kurulum ve kilit dosyası
 
-- [ ] `typeset theme add <kaynak> [--name <ad>] [--yes]`. Kaynaklar:
+- [x] `typeset theme add <kaynak> [--yes]`. Kaynaklar:
+  - `--name` eklenmedi: temanın adı `theme.toml`'dan gelir ve klasör adıyla aynı olmak zorunda (14.1), farklı bir ad temayı bozar.
   - Git: `https://…`, `git@…`, `file://…`; `#ref` ile etiket, dal ya da commit.
     - Sistemdeki `git` kullanılır: `clone --depth 1`, sonra `checkout`.
     - Yeni bir Rust git bağımlılığı eklenmez; `git` yoksa açık bir hata verilir.
   - Yerel klasör.
   - `.tar.gz` (yerel ya da https; mevcut `ureq`).
-- [ ] Kurulum adımları:
+- [x] Kurulum adımları:
   1. Geçici klasöre indirilir.
   2. `theme.toml` doğrulanır.
   3. `typeset` sürüm aralığı denetlenir (uyumsuzsa hata).
   4. `themes/<ad>/`'ye taşınır (karar 1).
   5. `site.toml`'a `theme = "<ad>"` yazılır; onayla ya da `--yes` ile. Yorumlar korunur (`toml_edit`).
-- [ ] `[npm]` bağımlılıkları sitenin `package.json`'ıyla karşılaştırılır. Eksik olanlar listelenir ve `typeset add` ile eklenmesi önerilir (onayla).
-- [ ] Arşiv güvenliği:
+- [x] `[npm]` bağımlılıkları sitenin `package.json`'ıyla karşılaştırılır. Eksik olanlar listelenir ve `typeset add` ile eklenmesi önerilir (onayla).
+- [x] Arşiv güvenliği:
   - Yol kaçışı (`../`), mutlak yol ve sembolik bağlar reddedilir.
   - Boyut sınırı vardır (ör. 50 MB) ve dosya sayısı sınırı vardır.
-- [ ] `typeset.lock` (TOML, sıralı, tekrarlanabilir). Her tema için:
+- [x] `typeset.lock` (TOML, sıralı, tekrarlanabilir). Her tema için:
   - Ad, kaynak, istenen ref, çözülen commit.
   - Sürüm.
   - Dosya ağacının BLAKE3 özeti (yollar sıralı, içerikler dahil).
-- [ ] `typeset build` ve `typeset doctor` kilidi denetler:
+- [x] `typeset build` ve `typeset doctor` kilidi denetler:
   - Tema klasörünün özeti kilitle uyuşmuyorsa "tema dosyası elle değişmiş" uyarısı verilir, `--strict`'te hata.
   - Kilitte olup `themes/`'te olmayan tema hata verir ve `typeset theme add` ile nasıl kurulacağını söyler.
-- [ ] `typeset theme list`: kurulu temalar, sürümleri, kaynakları ve elle değişiklik olup olmadığı.
-- [ ] `typeset theme remove <ad>`: tema kullanımdaysa onay ister.
-- [ ] `typeset create --theme <kaynak>` aynı kurulum yolunu kullanır.
+- [x] `typeset theme list`: kurulu temalar, sürümleri, kaynakları ve elle değişiklik olup olmadığı.
+- [x] `typeset theme remove <ad>`: tema kullanımdaysa onay ister.
+- [x] `typeset create --theme <kaynak>` aynı kurulum yolunu kullanır.
 
 ### 14.5 Güncelleme
 

@@ -4,7 +4,7 @@
 with the crates it applies to. The fonts built into `typeset` are listed in
 `FONTS.md`.
 
-- Apache License 2.0: 394 crates
+- Apache License 2.0: 395 crates
 - MIT License: 210 crates
 - Unicode License v3: 32 crates
 - ISC License: 29 crates
@@ -2740,6 +2740,7 @@ Used by:
 - [serde_spanned 1.1.3](https://github.com/toml-rs/toml)
 - [toml 1.2.3+spec-1.1.0](https://github.com/toml-rs/toml)
 - [toml_datetime 1.1.3+spec-1.1.0](https://github.com/toml-rs/toml)
+- [toml_edit 0.25.21+spec-1.1.0](https://github.com/toml-rs/toml)
 - [toml_parser 1.1.7+spec-1.1.0](https://github.com/toml-rs/toml)
 - [toml_writer 1.2.0+spec-1.1.0](https://github.com/toml-rs/toml)
 

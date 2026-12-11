@@ -13,6 +13,7 @@ mod preview;
 mod render;
 mod report;
 mod site_cmd;
+mod theme_cmd;
 mod vendor;
 
 use std::path::PathBuf;
@@ -46,6 +47,9 @@ enum Command {
     /// Create a new page or collection in a site.
     #[command(subcommand)]
     New(NewCommand),
+    /// Install, list and remove themes (`themes/`, `typeset.lock`).
+    #[command(subcommand)]
+    Theme(ThemeCommand),
     /// Add npm packages to `package.json` and install them.
     Add(npm_cmd::AddArgs),
     /// Remove npm packages from `package.json` and `node_modules/`.
@@ -78,6 +82,17 @@ enum NewCommand {
     Collection(new::NewCollectionArgs),
 }
 
+/// `theme`: the site's themes.
+#[derive(Debug, Subcommand)]
+enum ThemeCommand {
+    /// Install a theme into `themes/` from git, a folder or a `.tar.gz`.
+    Add(theme_cmd::AddArgs),
+    /// List the installed themes, their versions and where they came from.
+    List(theme_cmd::ListArgs),
+    /// Remove an installed theme.
+    Remove(theme_cmd::RemoveArgs),
+}
+
 /// `util`: tools.
 #[derive(Debug, Subcommand)]
 enum UtilCommand {
@@ -102,6 +117,9 @@ fn main() -> ExitCode {
         Command::Preview(args) => preview::run(&args),
         Command::New(NewCommand::Page(args)) => new::new_page(&args),
         Command::New(NewCommand::Collection(args)) => new::new_collection(&args),
+        Command::Theme(ThemeCommand::Add(args)) => theme_cmd::add(&args),
+        Command::Theme(ThemeCommand::List(args)) => theme_cmd::list(&args),
+        Command::Theme(ThemeCommand::Remove(args)) => theme_cmd::remove(&args),
         Command::Add(args) => npm_cmd::add(&args),
         Command::Remove(args) => npm_cmd::remove(&args),
         Command::Install(args) => npm_cmd::install(&args),

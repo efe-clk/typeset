@@ -69,6 +69,9 @@ syntect = { version = "5.3", default-features = false, features = ["parsing", "h
 two-face = { version = "0.4", default-features = false, features = ["syntect-fancy"] }
 thiserror = "2"
 toml = "1"
+# Editing `site.toml` without losing its comments (`typeset theme add`).
+# Already in the tree through proc-macro-crate.
+toml_edit = "0.25"
 # Schemas (typeset-site): `pattern` of a field, and "did you mean" for
 # unknown keys. Both were already in the tree through other crates.
 regex = "1"

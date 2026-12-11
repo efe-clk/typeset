@@ -15,12 +15,13 @@ Ayrıntı: [Komutlar](../commands.md).
 
 | Ad | Ne yapar | Durum |
 |---|---|---|
-| `typeset create <klasör> [--lang]` | Yeni site | kararlı |
+| `typeset create <klasör> [--lang] [--theme]` | Yeni site | kararlı |
 | `typeset dev` | Yerel sunucu, canlı yenileme | kararlı |
 | `typeset build` | Siteyi `dist/`'e derler | kararlı |
 | `typeset check` | Derler, yazmaz | kararlı |
 | `typeset preview` | `dist/`'i yayındaki gibi sunar | kararlı |
 | `typeset new page <yol>`, `typeset new collection <yol>` | Yeni sayfa, yeni koleksiyon | kararlı |
+| `typeset theme add <kaynak>`, `theme list`, `theme remove <ad>` | Temaları kurmak, listelemek, kaldırmak | kararlı |
 | `typeset add`, `remove`, `install`, `vendor` | npm ve Typst paketleri | kararlı |
 | `typeset info [--format json]` | Sürümler, hedef, önbellekler | kararlı |
 | `typeset doctor`, `typeset clean` | Denetim, temizlik | kararlı |
@@ -57,6 +58,7 @@ Ayrıntı: [Komutlar](../commands.md).
 | `static/` | Olduğu gibi kopyalanır | kararlı |
 | `i18n/` | Arayüz sözcükleri | kararlı |
 | `themes/<ad>/` | Temalar (`theme.toml`, `templates/`, `assets/`, `i18n/`, `static/`, `typst/lib.typ`) | kararlı |
+| `typeset.lock` | Kurulan temaların kaynağı, sürümü ve dosya özeti (`typeset theme` yazar) | kararlı |
 | `fonts/` | Typst'in kullanacağı yazı tipleri | kararlı |
 | `vendor/packages/` | Siteyle saklanan Typst paketleri | kararlı |
 | `package.json`, `package-lock.json`, `node_modules/` | Betiklerin npm paketleri | kararlı |

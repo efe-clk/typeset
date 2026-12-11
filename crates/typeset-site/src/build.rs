@@ -109,6 +109,9 @@ impl Site {
                 .into_iter()
                 .map(Diagnostic::warning),
         );
+        let lock = crate::lock::check(&self.root);
+        errors.extend(lock.errors.into_iter().map(Diagnostic::error));
+        warnings.extend(lock.warnings.into_iter().map(Diagnostic::warning));
         warnings.extend(
             self.theme_warnings
                 .iter()

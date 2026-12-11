@@ -19,6 +19,7 @@ Yeni bir site oluşturur: `site.toml`, ana sayfa, hakkında sayfası, bir yazı 
 | Seçenek | Ne yapar |
 |---|---|
 | `--lang tr` | Sitenin dili; `tr` için örnek metinler Türkçe, diğerlerinde İngilizce (varsayılan `en`) |
+| `--theme <kaynak>` | Bir temayı kurar ve site onu kullanır; kaynak `typeset theme add`'deki gibi |
 
 ## `typeset new page <yol>`
 
@@ -87,13 +88,29 @@ Derlenmiş siteyi (`dist/`) bilgisayarınızda, sunucudaki Caddy'nin sunduğu gi
 
 Mutlak adresler (paylaşım kartları, kanonik adres, beslemeler) `base_url`'deki gerçek adresi gösterir; sayfalar arası bağlantılar yerelde çalışır.
 
+## `typeset theme add <kaynak>`
+
+Bir temayı `themes/<ad>/`'ye kurar ve `typeset.lock`'a yazar. Ayrıntı: [Temalar](themes.md#tema-kurmak).
+
+| Seçenek | Ne yapar |
+|---|---|
+| `--yes`, `-y` | Soruları evet diye geçer: site temayı kullanır, temanın istediği npm paketleri eklenir |
+
+## `typeset theme list`
+
+Kurulu temaları gösterir: adı, sürümü, nereden geldiği, sitenin kullandığı ve elle değiştirilmiş olanlar.
+
+## `typeset theme remove <ad>`
+
+Temayı `themes/`'ten ve `typeset.lock`'tan siler. Site ya da başka bir tema onu kullanıyorsa sorar; `--yes` sormadan siler.
+
 ## `typeset info`
 
 `typeset`, Typst, TypeScript ve rolldown sürümlerini, programın derlendiği hedefi ve önbellek klasörlerini gösterir. Hata bildirirken eklemek için. `--format json` aynı bilgiyi tek satır JSON olarak yazar.
 
 ## `typeset doctor`
 
-Sayfaları derlemeden kurulumu denetler ve gördüğünü anlatır: `site.toml`, içerik klasörü, şablonlar, çıktı klasörünün yazılabilirliği, fontlar, paket klasörleri, önbellek. Bir şey ters gittiğinde ilk bakılacak yer.
+Sayfaları derlemeden kurulumu denetler ve gördüğünü anlatır: `site.toml`, içerik klasörü, şablonlar, çıktı klasörünün yazılabilirliği, fontlar, paket klasörleri, önbellek, kurulu temaların `typeset.lock` ile uyuşup uyuşmadığı. Bir şey ters gittiğinde ilk bakılacak yer.
 
 ## `typeset util render <dosya.typ>`
 

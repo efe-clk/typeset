@@ -8,7 +8,74 @@ theme = "default"
 
 Site, temanın herhangi bir dosyasını kendi aynı yoldaki dosyasıyla ezebilir: sitenin `templates/page.html`'i temanınkinin yerine geçer ([Şablonlar](templates.md#şablonlar-nerede-aranır)).
 
-Temaları kurmak, güncellemek ve ayarlamak için komutlar (`typeset theme …`) yapım aşamasında; bu sayfa her adımla büyüyecek.
+Temalar `typeset theme add` ile kurulur ([aşağıda](#tema-kurmak)); güncelleme komutları yapım aşamasında.
+
+## Tema kurmak
+
+```sh
+typeset theme add https://github.com/ayse/belge.git#v1.2.0
+```
+
+Kaynak şunlardan biri olabilir:
+
+| Kaynak | Örnek |
+|---|---|
+| Git deposu; `#` sonrası etiket, dal ya da commit | `https://…/belge.git#v1.2.0`, `git@github.com:ayse/belge.git`, `file:///home/ayse/belge` |
+| Bilgisayardaki bir klasör | `../belge` |
+| `.tar.gz` dosyası ya da adresi | `belge-1.2.0.tar.gz`, `https://…/belge-1.2.0.tar.gz` |
+
+Git kaynakları için bilgisayarda `git` kurulu olmalıdır; yalnızca istenen sürüm indirilir, geçmişi indirilmez.
+
+Kurulum sırasında:
+
+1. Tema `.typeset/tmp/` altına indirilir.
+2. `theme.toml`'u denetlenir. Kurulacak temanın `theme.toml`'u olmalıdır, adı ve sürümü buradan alınır.
+3. Tema bu Typeset sürümüyle çalışmıyorsa (`typeset = "…"`) kurulmaz.
+4. Tema `themes/<ad>/`'ye taşınır ve `typeset.lock`'a yazılır. Aynı adla kurulu bir tema varsa önce onu kaldırmak gerekir.
+5. Typeset, sitenin bu temayı kullanmasını isteyip istemediğinizi sorar. Evet derseniz `site.toml`'a `theme = "<ad>"` yazar; dosyadaki yorumlar ve düzen korunur.
+6. Temanın betikleri sitenin `package.json`'unda olmayan npm paketleri istiyorsa (`[npm]`) bunlar listelenir. Typeset onları `typeset add` ile eklemeyi önerir.
+
+`--yes` bütün soruları evet diye geçer. Komut terminalden çalışmıyorsa ve `--yes` verilmemişse soru sorulmaz; Typeset hiçbir şeyi değiştirmez, yalnızca ne yapılacağını söyler.
+
+Tema başka bir temayı genişletiyorsa (`extends`), o temanın da ayrıca kurulması gerekir; Typeset bunu hatırlatır.
+
+**Arşivler güvenli açılır.** Klasörün dışına çıkan yollar (`../`), mutlak yollar ve bağlantılar (symlink) içeren bir arşiv kurulmaz. Bir tema en fazla 50 MB ve 10.000 dosya olabilir.
+
+### `typeset.lock`
+
+Kurulan her temanın nereden geldiğini, hangi sürümün kurulduğunu ve dosyalarının özetini tutar:
+
+```toml
+version = 1
+
+[[theme]]
+name = "belge"
+version = "1.2.0"
+source = "https://github.com/ayse/belge.git"
+ref = "v1.2.0"
+commit = "3f2a…"
+hash = "blake3:…"
+```
+
+`themes/` ve `typeset.lock` git'e eklenir. Böylece siteyi alan herkes aynı temayla derler. Bu dosyayı `typeset theme` komutları yazar; elle düzenlemeyin.
+
+`typeset build` ve `typeset doctor` her derlemede kilidi denetler:
+
+- Bir temanın dosyaları kurulduğundan beri değişmişse uyarı verirler; `--strict` ile bu bir hatadır. Temanın bir dosyasını değiştirmek için dosyanın kopyasını sitenin aynı yoluna koyun ([Şablonlar](templates.md#şablonlar-nerede-aranır)).
+- Kilitte olup `themes/`'te olmayan bir tema hatadır. Hata mesajı, temayı yeniden kuran `typeset theme add` komutunu da verir.
+
+Kilitte olmayan, elle `themes/`'e konmuş temalar da çalışır; bunlar denetlenmez.
+
+### Listelemek ve kaldırmak
+
+```sh
+typeset theme list
+typeset theme remove belge
+```
+
+`list` temaları sürümleri, kaynakları, sitenin hangisini kullandığı ve elle değişmiş olanlarla gösterir. `remove` temayı siler. Tema site ya da başka bir tema tarafından kullanılıyorsa önce sorar.
+
+Yeni bir site bir temayla da başlayabilir: `typeset create site --theme <kaynak>`.
 
 ## Bir temanın klasörü
 

@@ -356,9 +356,9 @@ impl Theme {
     /// A warning if the theme says it does not work with this version of
     /// typeset.
     fn compatibility_warning(&self) -> Option<String> {
-        let range = self.manifest.as_ref()?.typeset.as_ref()?;
-        let version = Version::parse(TYPESET_VERSION).ok()?;
-        (!range.satisfies(&version)).then(|| {
+        let manifest = self.manifest.as_ref()?;
+        let range = manifest.typeset.as_ref()?;
+        (!manifest.compatible()).then(|| {
             format!(
                 "{}: the theme `{}` works with typeset `{range}`, not with this version \
                  ({TYPESET_VERSION}); update the theme or typeset",
@@ -391,6 +391,15 @@ pub fn typst_packages(root: &Path, theme: &Theme) -> Vec<(String, PathBuf)> {
 }
 
 impl Manifest {
+    /// Whether the theme says it works with this version of typeset (or
+    /// says nothing).
+    pub fn compatible(&self) -> bool {
+        match (&self.typeset, Version::parse(TYPESET_VERSION)) {
+            (Some(range), Ok(version)) => range.satisfies(&version),
+            _ => true,
+        }
+    }
+
     /// Parses the text of the `theme.toml` of the theme in folder `folder`;
     /// `path` names the file in errors.
     pub fn parse(text: &str, folder: &str, path: &Path) -> Result<Self, ThemeError> {

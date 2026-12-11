@@ -185,6 +185,22 @@ fn check_site(report: &mut Report, root: &Path, args: &DoctorArgs) {
     }
     report.add(Level::Ok, "templates", "all templates compile");
 
+    let lock = typeset_site::lock::check(root);
+    for message in lock.errors {
+        report.add(Level::Error, "themes", message);
+    }
+    for message in lock.warnings {
+        report.add(Level::Warning, "themes", message);
+    }
+    if lock.matching > 0 {
+        report.add(
+            Level::Ok,
+            "themes",
+            plural(lock.matching, "theme matches", "themes match")
+                + &format!(" {}", typeset_site::lock::LOCK_FILE),
+        );
+    }
+
     match typeset_site::output::check_out(root, &args.out) {
         Ok(()) => report.add(
             Level::Ok,

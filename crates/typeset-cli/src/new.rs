@@ -20,6 +20,11 @@ pub(crate) struct CreateArgs {
     /// for `tr` and English otherwise.
     #[arg(long, default_value = "en")]
     lang: String,
+
+    /// Install a theme into the new site and use it: a git address, a
+    /// folder or a `.tar.gz` (as `typeset theme add` takes it).
+    #[arg(long)]
+    theme: Option<String>,
 }
 
 #[derive(Debug, clap::Args)]
@@ -122,6 +127,20 @@ pub(crate) fn create(args: &CreateArgs) -> ExitCode {
         let target = dir.join(path);
         if let Err(err) = write_new(&target, &text) {
             return report::setup_error(&err);
+        }
+    }
+    if let Some(source) = &args.theme {
+        let cwd = match crate::root(None) {
+            Ok(cwd) => cwd,
+            Err(message) => return report::setup_error(&message),
+        };
+        let installed = typeset_site::install::install(dir, source, &cwd).and_then(|installed| {
+            crate::theme_cmd::after_install(dir, &installed, true).map(|()| installed)
+        });
+        if let Err(message) = installed {
+            return report::setup_error(&format!(
+                "the site was created, but its theme could not be installed: {message}"
+            ));
         }
     }
     let message = format!(
