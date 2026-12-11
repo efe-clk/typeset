@@ -156,7 +156,7 @@ Faz 8'in denetimleri, Faz 9 ve 10'da eklenen parçalara (TypeScript, npm, arama 
 
 ---
 
-# Typeset: framework'e geçiş (Faz 12–18)
+# Typeset: framework'e geçiş (Faz 12–19)
 
 Karar (sahibi, 09.12.2026): tfw, **Typeset** adıyla, Rust ile yazılmış, Typst ile web sitesi üreten en gelişmiş ve en kapsamlı framework olacak. Depo `efe-clk/typeset` olarak yeniden adlandırıldı; kod ve belgeler henüz `tfw` adını kullanıyor (Faz 12'de değişir). Geliştirme `main` dalında yürür (11.12.2026: `main2` ile ayrı dal düzeni bırakıldı).
 
@@ -206,43 +206,48 @@ Framework'ü statik site üretecinden ayıran şey genişletilebilirliktir. KR-1
 
 ## Faz 14 — Tema ekosistemi
 
-Şu an tek `default` tema var ve klasör elle kopyalanıyor. Framework'ün tema kurulumu, sürümlemesi ve güncellemesi olmalı.
+Şu an tek `default` tema var ve klasör elle kopyalanıyor. Tema sürümlü, ayarlı, kalıtımlı, kurulabilir ve güncellenebilir bir paket olur. Ayrıntı: [docs/tasks/phase-14.md](docs/tasks/phase-14.md) (fazın başında sahibine sorulacak 3 karar orada).
 
-- [ ] 14.1 Tema paket biçimi: `theme.toml` (ad, sürüm, uyumlu Typeset sürüm aralığı, giriş şablonları, ayar şeması); tema şablon, varlık (CSS/TS), `i18n/` arayüz metinleri ve Typst yardımcıları içerebilir
-- [ ] 14.2 Tema ayarları: `site.toml` `[theme.options]`; şemaya göre tür denetimli (bilinmeyen anahtar = hata, konumlu); şablonlarda `theme.options`, Typst'te `@typeset/web` üzerinden okunur
-- [ ] 14.3 `typeset add theme <git-url | yerel yol | arşiv>` ve `typeset create --theme <...>`: tema `.typeset/themes/`'e kurulur; `typeset.lock` kaynağı ve içerik özetini kaydeder (tekrarlanabilirlik); Docker/CI'da kilitten kurulur
-- [ ] 14.4 `typeset upgrade theme <...>`: hangi şablon ve varlıkların değiştiği diff olarak gösterilir, sitenin ezdiği dosyalar ayrıca işaretlenir, onaysız yazılmaz (`--yes` ile otomatik)
-- [ ] 14.5 Öncelik sırası (site > tema > gömülü varsayılan) belgelenir ve testle sabitlenir; tema sürümü Typeset sürümüyle uyumsuzsa konumlu uyarı, `--strict`'te hata
-- [ ] 14.6 `default` paketlenmiş referans tema olur; farklı görsel dilde ikinci tema (belge sitesi teması) eklenir; ikisi de showcase'te `--strict` temiz derlenir
-- [ ] 14.7 Belgeler (`docs/themes.md`): tema yazma, ayar şeması, yayınlama (git deposu), kurma ve güncelleme
+- [ ] 14.1 Tema paketi `theme.toml`: ad, sürüm, uyumlu Typeset aralığı, `extends`, diller, npm bağımlılıkları, ayar şeması; tema şablon, varlık, i18n, static, data ve Typst yardımcıları taşır; tema kanca tanımlayamaz
+- [ ] 14.2 Ortak şema motoru (`schema.rs`, Faz 16 da kullanır) ve `[theme.options]`: tür denetimi, konumlu hatalar, `renamed_from`/`deprecated`; ayarlar şablonda, Typst'te, TypeScript'te ve CSS değişkeni olarak okunur
+- [ ] 14.3 Katmanlar ve kalıtım: site > tema > üst tema > gömülü, her katman türü için tek sıra; `@theme:<ad>/…` şablon adları
+- [ ] 14.4 `typeset theme add|list|remove` ve `typeset create --theme`: git, yerel klasör, arşiv; `typeset.lock` (commit + BLAKE3 özeti); arşiv güvenliği; elle değişiklik algılama
+- [ ] 14.5 `typeset theme upgrade` (fark, sitenin ezdiği dosyalarda değişenler, ayar şeması geçişi, `--dry-run`/`--yes`) ve `typeset theme eject`
+- [ ] 14.6 Tema yazarı araçları: `typeset theme new`, `typeset theme check` (şema, şablonlar, örnek siteyle `--strict`, HTML ve erişilebilirlik), `typeset theme info`
+- [ ] 14.7 `typeset dev` tema dosyalarını ve ayarlarını izler
+- [ ] 14.8 Referans temalar: `default` paketlenir, ikinci tema `docs` (belge sitesi), kalıtım örneği; hepsi `--strict` temiz
+- [ ] 14.9 Belgeler (`docs/themes.md`: kullanmak, yazmak, yayımlamak), yüzey başvurusu, CHANGELOG
 
-**Çıkış kriteri:** İki farklı site aynı çekirdeği farklı tema/sürümle kullanıyor; tema güncellemesi site override'larını bozmadan uygulanıyor.
+**Çıkış kriteri:** İki farklı site aynı çekirdeği farklı tema, sürüm ve ayarlarla kullanıyor; güncelleme site ezmelerini bozmadan uygulanıyor ve ne değiştiğini gösteriyor; kilitle derleme tekrarlanabilir.
 
-## Faz 15 — Bileşen modeli (island ergonomisi)
+## Faz 15 — Bileşen modeli (island'lar)
 
-TypeScript, TSX ve npm (Preact/React/Solid) Faz 9'da tam. Eksik olan, etkileşimli bir bileşeni bir yer tutucuya bağlamanın ergonomisi. Gerçek SSR/hydration kapsam dışı.
+TypeScript, TSX ve npm (Preact/React/Solid) Faz 9'da tam. Eksik olan, etkileşimli bir bileşeni sayfadaki bir yere bağlamanın kısa, standart ve denetimli yolu. Gerçek SSR/hydration kapsam dışı. Ayrıntı: [docs/tasks/phase-15.md](docs/tasks/phase-15.md).
 
-- [ ] 15.1 `@typeset/web` `island(script, props: (:), load: "load")`: Typst tarafında `<div data-island>` yer tutucusu (isteğe bağlı statik içerikle, betik yüklenmeden de anlamlı görünür) ve `props` → CSP uyumlu `<script type="application/json">` (çalıştırılan satır içi betik yok)
-- [ ] 15.2 Küçük Typeset runtime'ı (< 1 KB, TypeScript): DOM yüklenince island'ları bulur, betiğin `init(el, props)` dışa aktarımını çağırır; yalnızca island kullanan sayfaya eklenir; mevcut parça/`modulepreload` hattını kullanır
-- [ ] 15.3 Yükleme stratejileri: `load` (hemen), `visible` (IntersectionObserver), `idle` (requestIdleCallback), `media` (medya sorgusu); island argümanı ya da frontmatter ile
-- [ ] 15.4 İsteğe bağlı `mount` yardımcıları (`@typeset/islands/preact`, `/react`, `/solid`): bileşeni island'a bağlayan tek satır; türleriyle; kullanmayan siteye maliyeti sıfır
-- [ ] 15.5 Props tür denetimi: betiğin dışa aktardığı `Props` türüne göre `typeset check`, Typst'te verilen `props` değerini denetler; uyumsuzluk dosya ve satırla
-- [ ] 15.6 Belgeler (`docs/scripts.md`'ye bölüm), showcase'te `visible` ile yüklenen gerçek bir bileşen, Chromium'da uçtan uca test; CSP ihlali olmadığı denetlenir
+- [ ] 15.1 `island(script, props, load, body)` Typst'te ve şablonda; props CSP uyumlu JSON (paylaşılan props tek blok); hata konumu için çağrı satırını taşıma (ilk teknik risk)
+- [ ] 15.2 Runtime (< 1,5 KB gzip): `init(el, props, ctx)` sözleşmesi, temizleme, `AbortSignal`, hata yalıtımı, `data-island-ready`
+- [ ] 15.3 Yükleme stratejileri: `load`, `idle`, `visible`, `media(…)`, `interaction`, `manual`
+- [ ] 15.4 Çerçeve yardımcıları: `typeset/islands/preact|react|solid|element` (Web Components); kullanmayan siteye maliyet sıfır
+- [ ] 15.5 Props tür denetimi: betiğin `Props` türüne karşı, tek `tsc` çağrısında, Typst satırıyla
+- [ ] 15.6 Island'lar arası küçük olay kanalı (`channel`)
+- [ ] 15.7 `typeset dev`'de island sıcak yenileme (sayfa yenilenmeden yeniden bağlama)
+- [ ] 15.8 Betik raporu ve sayfa başına JS bütçesi (`[scripts] budget_kb`)
+- [ ] 15.9 Belgeler (`docs/islands.md`), showcase örnekleri, Chromium uçtan uca testleri (stratejiler, CSP, yardımcılar)
 
-**Çıkış kriteri:** Çekirdeğe dokunmadan, birkaç satırla TS/TSX bileşeni island olarak bağlanıyor, istenen stratejiyle yükleniyor ve props türü denetleniyor.
+**Çıkış kriteri:** Birkaç satırla TS/TSX bileşeni island olarak bağlanıyor, seçilen stratejiyle yükleniyor, props türü denetleniyor, dev'de sayfa yenilenmeden güncelleniyor; CSP ihlali yok.
 
-## Faz 16 — İçerik katmanı (veri ve koleksiyon gücü)
+## Faz 16 — İçerik katmanı (veri, şemalar, veriden sayfa, sorgular)
 
-"En kapsamlı" iddiasının içerik tarafı: veri dosyaları, şemalı koleksiyonlar ve veriden sayfa üretimi.
+"En kapsamlı" iddiasının içerik tarafı. Ayrıntı: [docs/tasks/phase-16.md](docs/tasks/phase-16.md).
 
-- [ ] 16.1 Veri dosyaları: `data/` altındaki TOML/JSON/YAML/CSV → Typst'te `data-file(ad)`, şablonlarda `data.ad`; bağımlılık kaydına girer (veri değişince yalnızca onu okuyan sayfalar derlenir)
-- [ ] 16.2 Koleksiyon şemaları: `site.toml`'da koleksiyon başına frontmatter tür/zorunluluk/izinli değer kısıtları; ihlal dosya ve satırla hata; şemadan TypeScript tür tanımı üretilir
-- [ ] 16.3 Veriden sayfa üretimi: `[pages.from_data]` (veri dosyası + şablon `.typ` + slug alanı); slug, dil ve sayfalama mevcut kurallarla; çakışma denetiminde
-- [ ] 16.4 Gelişmiş sorgular: `pages()` filtre + sıralama + sınır; ilgili yazılar (ortak taksonomi terimine göre); seriler (`series` frontmatter, önceki/sonraki bağlantıları)
-- [x] 16.5 Dil başına menüler: zaten var (`[lang.<dil>] menu.<ad>`, 6.1; `docs/configuration.md`). Yeni iş yok
-- [ ] 16.6 Belgeler, showcase örnekleri; "önbellekli = temiz derleme" testine veri dosyası ve şema değişiklikleri eklenir
+- [ ] 16.1 Veri dosyaları: `data/` (TOML/JSON/YAML/CSV, tema + site katmanı) → Typst `data-file()`, şablonda `data.<ad>`, TypeScript'te `typeset/data/<ad>` (türleriyle); bağımlılık izleme
+- [ ] 16.2 Şemalar: `_collection.toml` `[schema]` ve `data/<ad>.schema.toml`; `ref` (sayfa/veri başvurusu), `markup`; alan satırıyla hata; `typeset new page` şemadan iskelet; TypeScript türleri
+- [ ] 16.3 Veriden sayfa: `_from_data.toml` + `_item.typ`; üretilen sayfa her özelliği alır (dil, taksonomi, besleme, arama, OG, PDF, koleksiyon); öğe başına önbellek; 5.000 öğe ölçümü
+- [ ] 16.4 Sorgular ve ilişkiler: `pages(…)` filtre/sıralama/sınır, `group-by` arşivleri, ilgili yazılar, seriler (sıra, önceki/sonraki), koleksiyon önceki/sonraki, geri bağlantılar, okuma süresi
+- [ ] 16.5 Menüler: dil başına menüler zaten var (6.1); yeni: frontmatter'dan menüye ekleme, alt menüler, `active`
+- [ ] 16.6 Belgeler, showcase örnekleri; "önbellekli = temiz derleme" testine veri, şema, öğe ve seri değişiklikleri
 
-**Çıkış kriteri:** Veri dosyalarından sayfa üretiliyor, koleksiyonlar şemayla denetleniyor; artımlı derleme temiz derlemeyle aynı.
+**Çıkış kriteri:** Veri dosyaları Typst, şablon ve TypeScript'ten okunuyor; veriden sayfa üretiliyor; şemalar alan satırıyla hata veriyor; sorgular deterministik; artımlı derleme temiz derlemeyle aynı.
 
 ## Faz 17 — Kararlılık ve 1.0
 
@@ -268,3 +273,21 @@ Yalnızca Typeset dış kullanıcılara açılacaksa; ihtiyaç doğunca başlan�
 - [ ] 18.3 Typst Universe'te ayrı bir yardımcı paket gerekip gerekmediğine karar (gömülü `@typeset/web` yeterliyse yayınlanmaz)
 
 **Çıkış kriteri:** (Açılırsa) İngilizce belgeler ve canlı belge sitesi yayında.
+
+## Faz 19 — Yönetim paneli (`typeset admin`)
+
+Sahibin kararı (11.12.2026): gelişmiş, kapsamlı ve işlevsel bir web arayüzlü yönetim paneli; 06.12.2026'da bırakılan CMS fikrinin yerine geçer. Panel yerel çalışır, yalnızca sitenin dosyalarını ve git'i düzenler; çıktı yine statik site, veritabanı yok. Arayüz, sahibin isteğiyle `/awwwards-web-designer` skill'iyle tasarlanır ve yapılır. 1.0'dan sonra (1.x). Ayrıntı ve fazın başında sorulacak 3 karar: [docs/tasks/phase-19.md](docs/tasks/phase-19.md).
+
+- [ ] 19.1 Mimari: `typeset-admin` crate'i, sürümlü JSON API, gömülü arayüz (TypeScript + Preact, kendi rolldown hattımızla), güvenlik (yalnızca `127.0.0.1`, anahtar, CSRF, yol hapsi), dışarıdan değişiklikte çakışma ekranı; ARCHITECTURE'a yeni KR
+- [ ] 19.2 Tasarım (`/awwwards-web-designer`): tasarım dili, belirteçler, bileşen kütüphanesi, ana ekran taslakları, WCAG 2.2 AA; sahibin onayı
+- [ ] 19.3 Pano: derleme durumu, hatalar, sağlık (kırık bağlantı, erişilebilirlik, eksik çeviri, büyük görsel, JS bütçesi), git durumu, hızlı işlemler
+- [ ] 19.4 İçerik yönetimi: içerik ağacı, arama ve süzgeçler, oluştur/taşı/yeniden adlandır (eski adres `aliases`'a, bağlantılar güncellenir), toplu işlemler, zamanlama, çeviri matrisi
+- [ ] 19.5 Düzenleyici: CodeMirror 6 ile Typst, yazarken tanılar, kaydetmeden canlı önizleme ve kaydırma senkronu, tamamlama ve ekleme yardımcıları, şemadan frontmatter formu (iki yönlü), otomatik kayıt
+- [ ] 19.6 Medya kitaplığı: yükleme, kullanım yerleri, kullanılmayan dosyalar, varyant önizlemesi, alt metin denetimi
+- [ ] 19.7 Veri dosyaları (form/tablo), taksonomiler (yeniden adlandır/birleştir), menüler (sürükle-bırak); yorumlar korunarak yazım
+- [ ] 19.8 Ayarlar (`site.toml` formu + ham TOML), tema ayarları ve güncelleme, npm paketleri, kancalar
+- [ ] 19.9 Derleme, denetim, git (fark, commit, gönder, sayfa geçmişi, geri dönme) ve tek düğmeyle yayımlama (isteğe bağlı dağıtım webhook'u)
+- [ ] 19.10 Komut paleti, kısayollar, sekmeler, bildirimler, Türkçe/İngilizce arayüz, 5.000 sayfada hız
+- [ ] 19.11 Belgeler (`docs/admin.md`), API ve Chromium uçtan uca testleri, güvenlik gözden geçirmesi
+
+**Çıkış kriteri:** Sahibi terminal açmadan yazı oluşturup canlı önizlemeyle düzenleyebiliyor, görsel ekleyebiliyor, ayarları değiştirip siteyi denetleyip yayımlayabiliyor; panel yerel, güvenli, hızlı ve erişilebilir; paneli kullanmayan sitenin çıktısı değişmiyor.

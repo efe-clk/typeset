@@ -1,7 +1,7 @@
 # Typeset — Blueprint
 
 - **Durum:** Onaylandı (04.12.2026); uygulama sürüyor
-- **Sürüm:** 0.80
+- **Sürüm:** 0.81
 - **Tarih:** 11.12.2026
 - **Kapsam:** `typeset` aracının tamamı: Typst entegrasyonu, HTML üretimi, site motoru, varlık (asset) hattı, geliştirme sunucusu, dağıtım ve uzun vadeli bakım.
 - **Ad değişikliği (Faz 12, 0.5; 0.6):** Proje **Typeset**, program `typeset` oldu; crate'ler `typeset-*`, yerleşik paket `@typeset/web`, önbellek `.typeset/`, ortam değişkenleri `TYPESET_*`, Docker imajı `ghcr.io/efe-clk/typeset`, kurulum klasörü `~/.typeset/bin`. 0.5'te uyarıyla çalışan eski adlar 0.6'da kaldırıldı (sahibin kararı, 11.12.2026); eski ad (`tfw`) yalnızca revizyon geçmişinde ve CHANGELOG'un eski sürümlerinde geçer.
@@ -31,7 +31,7 @@
 
 **Kapsam dışı**
 
-- Yönetim paneli / CMS / WYSIWYG editör (içerik git ile yönetilir).
+- WYSIWYG editör ve sunucuda çalışan çok kullanıcılı CMS (içerik git ile yönetilir). Yerel yönetim paneli (`typeset admin`) Faz 19'da gelir; kararı o fazda yazılır.
 - Sunucu taraflı dinamik özellikler: yorum, form işleme, kullanıcı hesabı. Gerekirse üçüncü parti servisler şablona gömülür.
 - Typst'in sayfa düzenini (kenar boşlukları, sütunlar, sayfa numaraları) HTML'de birebir taklit etmek. Görünüm CSS'ten gelir (KR-5).
 - İstemci tarafı JavaScript framework'ü (React vb.). Çıktı JavaScript'siz çalışır; JS yalnızca isteğe bağlı özellikler (arama, dev modu) içindir.
@@ -1408,3 +1408,4 @@ Her faz kendi içinde küçük adımlara bölünür (ayrıntı: `PLAN.md`). Her 
 | 0.78 | 11.12.2026 | Faz 13 başlangıcı: KR-11'e sınır (kanca = ayrı süreç, kabuksuz, IR'ye erişim yok; TS kancaları sistemdeki Node.js/Bun/Deno ile) |
 | 0.79 | 11.12.2026 | 13.4: KR-14, TypeScript kancaları (`rolldown` + `tsc`, sistemdeki Node.js/Bun/Deno, `typeset/hooks` modülü); Docker imajı `node:26-trixie-slim` tabanlı |
 | 0.80 | 11.12.2026 | Eski adlar (`tfw` ikilisi, `@tfw/web`, `TFW_*`, `tfw/head.html`, `.tfw/`) kaldırıldı; iç adlar (`/assets/typeset/`, `data-typeset-script`, `typeset-data-<ad>`, betiklerin `"typeset"` modülü, `/__typeset/events`) yeni adla; belgede kalan eski adlar değişti |
+| 0.81 | 11.12.2026 | Sahibin kararı: yerel yönetim paneli (`typeset admin`) Faz 19 olarak plana girdi; kapsam dışı listesi buna göre daraltıldı (06.12.2026'da bırakılan CMS fikrinin yerine) |

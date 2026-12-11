@@ -1,15 +1,16 @@
-# Görev tanımları (Faz 12–17)
+# Görev tanımları (Faz 12–17, 19)
 
-Bu klasör, `PLAN.md`'deki Faz 12–17'nin Claude Code için adım adım görev tanımlarını içerir. Depoda Issues kapalı olduğu için görevler dosya olarak tutulur.
+Bu klasör, `PLAN.md`'deki Faz 12–17 ve 19'un Claude Code için adım adım görev tanımlarını içerir. Depoda Issues kapalı olduğu için görevler dosya olarak tutulur.
 
 | Sıra | Dosya | Konu | Önkoşul |
 |---|---|---|---|
 | 1 | [phase-12.md](phase-12.md) | Ad ve CLI: tfw → Typeset (12.3–12.9) | 12.1, 12.2 tamam |
 | 2 | [phase-13.md](phase-13.md) | Genişletme noktaları: kararlı yüzey + kancalar | Faz 12 |
 | 3 | [phase-14.md](phase-14.md) | Tema ekosistemi | Faz 13 |
-| 4 | [phase-15.md](phase-15.md) | Bileşen modeli: island ergonomisi | Faz 14 |
-| 5 | [phase-16.md](phase-16.md) | İçerik katmanı: veri, şemalar, veriden sayfa | Faz 15 |
+| 4 | [phase-15.md](phase-15.md) | Bileşen modeli: island'lar | Faz 13 (Faz 14'ten sonra yapılır) |
+| 5 | [phase-16.md](phase-16.md) | İçerik katmanı: veri, şemalar, veriden sayfa, sorgular | Faz 14 (ortak şema motoru) |
 | 6 | [phase-17.md](phase-17.md) | Kararlılık ve 1.0 | Faz 16 |
+| 7 | [phase-19.md](phase-19.md) | Yönetim paneli (`typeset admin`) | Faz 16 (1.0'dan sonra, 1.x) |
 
 Faz 18 (İngilizce belgeler, belge sitesi) isteğe bağlıdır; ihtiyaç doğunca görev tanımı yazılır.
 

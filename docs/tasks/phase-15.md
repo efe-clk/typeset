@@ -1,69 +1,200 @@
-# Faz 15 — Bileşen modeli: TypeScript island ergonomisi
+# Faz 15 — Bileşen modeli: island'lar
 
-Ortak kurallar: [README.md](README.md). Önkoşul: Faz 14.
+Ortak kurallar: [README.md](README.md). Önkoşul: Faz 13. Faz 14'ten bağımsızdır; tema şablonları island kullanabilsin diye ondan sonra yapılır.
 
 ## Bağlam ve sınır
 
-TS/TSX, npm, `script()`, `data()`, kod bölme ve `modulepreload` Faz 9'da tamam. Eksik olan: etkileşimli bir bileşeni sayfadaki bir yere bağlamanın kısa, standart yolu. **SSR/hydration yok**: yer tutucunun ilk HTML'i Typst'ten gelir, bileşen tarayıcıda bağlanır. CSP kuralı korunur: çalıştırılan satır içi betik yok (Faz 9.9).
+- Faz 9'da tamamlananlar:
+  - TS/TSX, npm, `script()`, `data()`.
+  - Kod bölme, `modulepreload`, tür denetimi (`tsc`).
+  - Sanal `typeset` modülü (`import { data } from "typeset"`).
+- Eksik olan: etkileşimli bir bileşeni sayfadaki belirli bir yere bağlamanın kısa, standart ve denetimli yolu.
+- **SSR/hydration yok.** Yer tutucunun ilk HTML'i Typst'ten gelir (betik yüklenmeden de anlamlıdır); bileşen tarayıcıda bağlanır.
+- CSP kuralı korunur: çalıştırılan satır içi betik yok. Bugünkü Caddy CSP'si `script-src 'self'`; JSON taşıyan `<script type="application/json">` çalıştırılmadığı için serbesttir.
+
+## Sahibin kararı gereken noktalar
+
+1. **Çerçeve yardımcıları hangileri?**
+   - Önerilen: Preact, React, Solid ve Web Components (`customElements`).
+   - Vue/Svelte derleyici ister; kapsam dışı.
+2. **Dev'de island düzeyinde sıcak yenileme olsun mu?** Betik değişince yalnızca o island yeniden bağlanır, sayfa yenilenmez.
+   - Önerilen: evet (15.7).
+3. **Sayfa başına JS bütçesi uyarısı olsun mu?**
+   - Önerilen: evet (15.8). Varsayılan kapalı, `site.toml`'da açılır.
 
 ## Hedef kullanım
 
 ```typst
-#import "@typeset/web": island
+#import "@typeset/web:0.1.0": island
 
 #island("islands/counter.tsx", props: (start: 3), load: "visible")[
-  Sayaç yükleniyor…
+  Sayaç yükleniyor… (betik yoksa bu metin görünür)
 ]
 ```
 
-```ts
+```tsx
 // assets/islands/counter.tsx
+import { mount } from "typeset/islands/preact";
+
 export interface Props { start: number }
-export default function init(el: HTMLElement, props: Props) { /* ... */ }
+
+function Counter({ start }: Props) { /* … */ }
+
+export default mount(Counter);
+```
+
+```tsx
+// Çerçevesiz: düz TypeScript
+import type { Island } from "typeset";
+export interface Props { start: number }
+const init: Island<Props> = (el, props, ctx) => {
+  const button = el.querySelector("button")!;
+  const on = () => { /* … */ };
+  button.addEventListener("click", on, { signal: ctx.signal });
+};
+export default init;
+```
+
+Şablonlarda (temalar için):
+
+```jinja
+{{ island("islands/search.tsx", props={"lang": page.lang}, load="idle") }}
 ```
 
 ## Adımlar
 
-### 15.1 `island()` işaretleyicisi
+### 15.1 `island()`: Typst ve şablon
 
-- [ ] `@typeset/web`'e `island(script, props: (:), load: "load", body)`
-- [ ] Çıktı: `<div data-island="<n>" data-load="…">…body…</div>` + `<script type="application/json">` (mevcut `data()` kaçışlama kodu kullanılır)
-- [ ] Betik Faz 9.8'deki gibi yalnızca o sayfaya eklenir; aynı betiği kullanan birden çok island tek kez yüklenir
-- [ ] Konumlu hatalar: olmayan betik, geçersiz `load`, JSON'a çevrilemeyen props
+- [ ] `@typeset/web` imzası: `island(script, props: (:), load: "load", id: none, class: none, tag: "div", body)`.
+- [ ] Çıktı:
+  ```html
+  <div data-island="<n>" data-src="/assets/islands/counter.<özet>.js" data-load="visible">…body…</div>
+  <script type="application/json" data-island-props="<n>">{…}</script>
+  ```
+  `<n>` sayfa içinde sıra numarasıdır (deterministik). JSON kaçışlama mevcut `data()` koduyla yapılır.
+- [ ] Props kuralları:
+  - Typst değerinden JSON'a çevrilir; `datetime` ISO metni olur.
+  - İçerik (`content`) ve işlev JSON'a çevrilemez: konumlu hata.
+  - Aynı props birden çok island'da kullanılırsa tek JSON bloğunda paylaşılır (büyük veride boyut tasarrufu).
+- [ ] Betik yolu `script()` ile aynı kurallarla çözülür; olmayan betik konumlu hata verir.
+- [ ] Şablon işlevi `island(...)` aynı HTML'i üretir. Tema ve site şablonları kullanabilir.
+- [ ] Island içeren sayfa betiği ve runtime'ı otomatik ekler; aynı betiği kullanan birden çok island tek kez yükler.
+- [ ] PDF ve paylaşım görseli çıktısında yalnızca `body` görünür.
+- [ ] İlk iş, teknik risk: Typst'teki `island()` çağrısının **kaynak satırını** HTML öğesine taşımak (15.5'teki hata konumu için).
+  - `html.elem` üzerinden gelen öğenin `span`'ı `lib.typ`'yi gösterebilir.
+  - Çözüm denenir: çağıranın `span`'ı, ya da `metadata` + `location`.
+  - Olmazsa props hatası sayfa dosyası ve island sırasıyla gösterilir ("3. island").
+  - Bu sonuç ARCHITECTURE'a yazılır.
 
-### 15.2 Typeset runtime
+### 15.2 Runtime
 
-- [ ] Küçük, gömülü TypeScript modülü (hedef: küçültülmüş < 1 KB, testle denetlenir): `[data-island]`'ları bulur, betiği dinamik `import()` ile yükler, `default` dışa aktarımı `init(el, props)` olarak çağırır
-- [ ] Yalnızca island içeren sayfalara eklenir; diğer sayfalarda sıfır bayt
-- [ ] `init` hatası yakalanır, `console.error`'a yazılır, diğer island'lar etkilenmez; `typeset dev`'de hata ekranına da gider
+- [ ] Gömülü TypeScript modülü `typeset/islands` (runtime):
+  - Küçültülmüş ve gzip'li boyutu < 1,5 KB; boyut testle denetlenir.
+  - Yalnızca island içeren sayfalara eklenir; diğer sayfalarda sıfır bayt.
+- [ ] Sözleşme: betiğin `default` dışa aktarımı `init(el, props, ctx)`.
+  - `ctx` içeriği: `signal` (AbortSignal, island sökülünce iptal olur), `lang`, `baseUrl`, `id`.
+  - `init` isteğe bağlı olarak bir temizleme işlevi döndürür.
+  - `init` `Promise` döndürebilir.
+- [ ] Hata yalıtımı:
+  - `init` hatası yakalanır, `console.error`'a öğe ve betik adıyla yazılır; diğer island'lar etkilenmez.
+  - Hata alan öğeye `data-island-error` eklenir (stil için).
+  - `typeset dev`'de hata ekranına gider (mevcut canlı yenileme kanalı).
+- [ ] Bağlanan öğeye `data-island-ready` eklenir: CSS ile yükleme durumu gösterilebilir, testler bekleyebilir.
+- [ ] İç içe island: içteki, dıştakinin `init`'i bittikten sonra bağlanır.
 
 ### 15.3 Yükleme stratejileri
 
-- [ ] `load` (DOMContentLoaded), `visible` (IntersectionObserver), `idle` (`requestIdleCallback`, yoksa `setTimeout`), `media(<sorgu>)` (`matchMedia`)
-- [ ] `visible` island'ları için `modulepreload` yazılmaz
+| `load` | Ne zaman | Not |
+|---|---|---|
+| `"load"` | DOM hazır olunca | betiğe `modulepreload` yazılır |
+| `"idle"` | `requestIdleCallback` (yoksa `setTimeout`) | `idle-timeout` ms ile üst sınır |
+| `"visible"` | ekrana girince (IntersectionObserver) | `margin: "200px"` ile erken yükleme |
+| `"media(<sorgu>)"` | medya sorgusu tutunca (`matchMedia`) | ör. `media((min-width: 800px))` |
+| `"interaction"` | ilk `pointerenter`, `focusin` ya da `click`'te | ilk tıklama kaybolmaz, bağlandıktan sonra yeniden gönderilir |
+| `"manual"` | sayfa betiği `hydrate(el)` çağırınca | `typeset` modülünden |
 
-### 15.4 Çerçeve yardımcıları (isteğe bağlı)
+- [ ] Yalnızca `load` stratejisinde `modulepreload` yazılır; diğerleri ağ trafiğini erteler.
+- [ ] Frontmatter `islands_load` ile sayfanın varsayılan stratejisi değiştirilebilir.
+- [ ] Geçersiz strateji ya da medya sorgusu: konumlu hata.
 
-- [ ] Preact, React ve Solid için bileşeni alıp `init(el, props)` döndüren ince sarmalayıcılar; kullanıcının `node_modules`'undaki kütüphaneyi kullanır, Typeset bunları paketlemez
-- [ ] Kullanmayan siteye maliyeti sıfır
+### 15.4 Çerçeve yardımcıları (karar 1)
+
+- [ ] Sanal modüller:
+  - `typeset/islands/preact`, `typeset/islands/react`, `typeset/islands/solid`: `mount(Component)`, `init` döndürür; temizlemede bileşeni söker.
+  - `typeset/islands/element`: `define("benim-sayac", init)` bir `customElements` sınıfı üretir.
+- [ ] Kütüphanenin kendisi sitenin `node_modules`'undan gelir; Typeset paketlemez.
+  - Kütüphane kurulu değilse açık bir hata verilir ("`typeset add preact` ile kurun").
+- [ ] Türler `env.d.ts`'e eklenir; kullanılmayan yardımcı paketlere girmez (kullanmayan siteye maliyeti sıfır).
+- [ ] Children: Typst `body`'si `props.children` olarak geçmez (SSR yok). Bileşen `el`'in ilk HTML'ini okuyabilir: `ctx.initialHtml`.
 
 ### 15.5 Props tür denetimi
 
-- [ ] `typeset check` (tür denetimi açıkken): betiğin dışa aktardığı `Props`'a karşı Typst'ten gelen props denetlenir. Önerilen yöntem: props'tan geçici bir `.ts` üretip Faz 9.6'daki `tsc` çağrısına eklemek; hata Typst dosyasının satırına eşlenir
-- [ ] `Props` dışa aktarılmamışsa denetim atlanır
+- [ ] `typeset check` ve `typeset build` (tür denetimi açıkken): betik `Props` dışa aktarıyorsa, Typst'ten gelen props ona karşı denetlenir.
+  - Yöntem: her island için geçici bir `.ts` dosyası üretilir: `import type { Props } from "<betik>"; const p: Props = <json>;`. Dosya, Faz 9.6'daki tek `tsc` çağrısına eklenir (ek süreç yok).
+  - Hata, Typst dosyasının satırına eşlenir (15.1'deki risk sonucuna göre).
+- [ ] `Props` dışa aktarılmamışsa denetim atlanır; `default` dışa aktarım yoksa hata verilir.
+- [ ] Denetim önbelleğe girer: props ve betik değişmediyse yeniden yapılmaz.
 
-### 15.6 Belgeler ve testler
+### 15.6 Island'lar arası iletişim (küçük)
 
-- [ ] `docs/scripts.md`'ye "Island'lar" bölümü; `docs/reference/surface.md` güncel
-- [ ] Anlık görüntü testleri (`island()` HTML çıktısı)
-- [ ] Showcase'te `visible` ile yüklenen bir Preact island'ı
-- [ ] Chromium uçtan uca test: island bağlanıyor, `visible` kaydırmadan önce yüklenmiyor, CSP ihlali yok
-- [ ] Tekrarlanabilirlik: island'lı sayfa üç derlemede bayt bayt aynı
+- [ ] `typeset` modülünde `channel<T>(ad)`: sayfa içinde yayın ve dinleme (EventTarget üstünde; birkaç satır).
+  - Örnek: sepete ekle düğmesi ile sepet sayacı.
+- [ ] Durum yönetimi kütüphanesi yazılmaz; kanal yalnızca olay taşır.
+
+### 15.7 `typeset dev`'de island sıcak yenileme (karar 2)
+
+- [ ] Island betiği değişince canlı yenileme kanalı yalnızca o betiğin adını gönderir. Runtime:
+  1. İlgili island'ların temizleme işlevlerini çağırır ve `signal`'ı iptal eder.
+  2. Öğenin ilk HTML'ini geri yükler.
+  3. Yeni modülü yükleyip yeniden bağlar.
+- [ ] Temizleme işlevi olmayan island'da tam sayfa yenilemeye düşülür.
+- [ ] Sayfa betiklerinde (`script()`) davranış bugünkü gibi kalır: tam yenileme.
+
+### 15.8 Betik bütçesi ve rapor (karar 3)
+
+- [ ] `typeset build --report` sayfa başına JS boyutunu (gzip) ve island sayısını raporlar: en ağır 10 sayfa.
+- [ ] `site.toml` `[scripts] budget_kb = 50`: aşan sayfa için uyarı, `--strict`'te hata.
+
+### 15.9 Belgeler
+
+- [ ] `docs/islands.md` (yeni), bölümler:
+  - Neden ve ne zaman (sayfa betiğiyle karşılaştırma).
+  - `island()`, stratejiler, sözleşme (`init`, `ctx`, temizleme).
+  - Çerçeve yardımcıları, props türleri, iletişim kanalı.
+  - Erişilebilirlik: yer tutucu içerik anlamlı olmalı; yüklenirken `aria-busy`.
+  - Hata ayıklama.
+- [ ] `docs/scripts.md` ve `docs/templates.md` buna bağlanır.
+- [ ] `docs/reference/surface.md`: `island()`, şablon işlevi, `typeset/islands/*` modülleri, runtime sözleşmesi, `data-island*` öznitelikleri kararlı yüzeye girer.
+
+## Testler
+
+- [ ] Anlık görüntü testleri: `island()` HTML çıktısı (her strateji, paylaşılan props, şablon işlevi).
+- [ ] Hata testleri: olmayan betik, geçersiz strateji, JSON'a çevrilemeyen props, `Props` uyumsuzluğu ve konumu.
+- [ ] Runtime boyut testi (< 1,5 KB gzip).
+- [ ] Chromium uçtan uca testi (`showcase.rs`'deki mevcut Chromium düzeniyle):
+  - Her strateji doğru anda bağlanıyor; `visible`, kaydırmadan önce ağdan betik istemiyor.
+  - `interaction` ilk tıklamayı kaybetmiyor.
+  - Bir island'ın hatası diğerini durdurmuyor.
+  - CSP ihlali yok (`securitypolicyviolation` olayı dinlenir).
+  - Preact, React ve Solid yardımcılarının her biri bir island bağlıyor.
+- [ ] Dev testi: island betiği değişince sayfa yenilenmeden yeniden bağlanıyor.
+- [ ] Tekrarlanabilirlik: island'lı sayfa üç derlemede bayt bayt aynı.
+- [ ] Showcase:
+  - `visible` ile yüklenen Preact bileşeni.
+  - `interaction` ile yüklenen düz TS bileşeni.
+  - `channel` ile konuşan iki island.
 
 ## Çıkış kriteri
 
-Birkaç satırla TS/TSX bileşeni island olarak bağlanıyor, seçilen stratejiyle yükleniyor, props türü `typeset check`'te denetleniyor.
+- Birkaç satırla TS/TSX bileşeni island olarak bağlanıyor.
+- Seçilen stratejiyle yükleniyor ve hata yalıtılıyor.
+- Props türü `typeset check`'te denetleniyor.
+- Dev'de island sayfa yenilenmeden güncelleniyor.
+- Hiçbir sayfada CSP ihlali yok.
 
 ## Kapsam dışı
 
-SSR, sunucuda bileşen çalıştırma, kısmi hydration, island'lar arası paylaşılan durum kütüphanesi, Vue/Svelte yardımcıları.
+- SSR, sunucuda bileşen çalıştırma, kısmi hydration.
+- Vue/Svelte yardımcıları.
+- Durum yönetimi kütüphanesi.
+- Island'ları istemci tarafı yönlendirmeyle (SPA) değiştirmek.
