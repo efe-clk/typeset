@@ -254,6 +254,21 @@ fn validation() {
         ),
         (
             title,
+            "title = \"Showcase\"\ntheme = { options = {} }",
+            "`[theme]` needs `name`",
+        ),
+        (
+            title,
+            "title = \"Showcase\"\ntheme = { name = \"x\", colour = 1 }",
+            "`theme.colour` is not a setting",
+        ),
+        (
+            title,
+            "title = \"Showcase\"\ntheme = 3",
+            "`theme` must be a theme's name",
+        ),
+        (
+            title,
             "title = \"Showcase\"\nmenu = { main = [{ title = \"A\", url = \"news\" }] }",
             "must start with `/`",
         ),
@@ -354,4 +369,14 @@ fn scripts_env_names_and_values_are_checked() {
         let message = error(&format!("{MINIMAL}\n[scripts]\nenv = {env}\n"), &production);
         assert!(message.contains(wanted), "{env}: {message}");
     }
+}
+
+#[test]
+fn theme_as_a_table_with_options() {
+    let config = parse(&format!(
+        "{MINIMAL}\n[theme]\nname = \"docs\"\n\n[theme.options]\naccent = \"#000\"\n"
+    ))
+    .unwrap();
+    assert_eq!(config.theme.as_deref(), Some("docs"));
+    assert_eq!(config.theme_options["accent"].as_str(), Some("#000"));
 }

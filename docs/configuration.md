@@ -70,7 +70,24 @@ build = { drafts = true, future = true }
 | `author` | hayır | Kendi `author`'ı olmayan sayfaların yazarı. Yoksa yazar gereken yerlerde site adı kullanılır |
 | `default_lang` | hayır | Sitenin dili (`tr`, `en`, `en-US`). Varsayılan `en` |
 | `languages` | hayır | Çok dilli sitede bütün diller; `default_lang`'ı içermelidir. Ayrıntı: [İçerik yazmak](content.md#çok-dilli-siteler) |
-| `theme` | hayır | `themes/` altındaki bir temanın klasör adı |
+| `theme` | hayır | `themes/` altındaki bir temanın klasör adı; ayarlarıyla birlikte tablo olarak da yazılabilir (aşağıda) |
+
+## Temanın ayarları: `[theme.options]`
+
+Temanın ayarları varsa (`theme.toml`'daki `[options]`, bkz. [Temalar](themes.md#temanın-ayarları)), `theme` tablo olarak yazılır:
+
+```toml
+[theme]
+name = "default"
+
+[theme.options]
+accent = "#0F766E"
+sidebar = "right"
+```
+
+- Yazılmayan ayar temanın varsayılanını alır.
+- Tema bilmediği ya da türü yanlış bir ayarı kabul etmez: derleme durur ve satırı gösterir, yazım hatasında doğrusunu önerir.
+- Bir profilde (`[env.<ad>]`) ayar değiştirmek için `theme`'yi tablo olarak yazın; profil yalnızca değişeni yazar: `[env.development.theme.options]`.
 
 ## `[menu]`
 

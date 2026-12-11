@@ -6,11 +6,18 @@ use typeset_site::{LoadOptions, Site, SiteOptions};
 
 /// A site that uses the theme `docs`, with the given files.
 fn site(files: &[(&str, &str)]) -> tempfile::TempDir {
+    site_with("theme = \"docs\"\n", files)
+}
+
+/// A site whose `site.toml` has `theme` written as `theme_config`.
+fn site_with(theme_config: &str, files: &[(&str, &str)]) -> tempfile::TempDir {
     let dir = tempfile::tempdir().unwrap();
     fs::write(
         dir.path().join("site.toml"),
-        "schema_version = 1\ntitle = \"Site\"\nbase_url = \"https://example.com\"\ntheme = \"docs\"\n\
-         [build]\nminify = false\nnot_found = false\n",
+        format!(
+            "schema_version = 1\ntitle = \"Site\"\nbase_url = \"https://example.com\"\n{theme_config}\
+             [build]\nminify = false\nnot_found = false\n"
+        ),
     )
     .unwrap();
     fs::create_dir_all(dir.path().join("content")).unwrap();
@@ -108,5 +115,132 @@ fn a_missing_theme_is_an_error() {
     assert_eq!(
         err,
         "the theme `docs` does not exist; expected the folder `themes/docs`"
+    );
+}
+
+const WITH_OPTIONS: (&str, &str) = (
+    "themes/docs/theme.toml",
+    r##"schema_version = 1
+name = "docs"
+version = "1.0.0"
+
+[options.accent]
+type = "color"
+default = "#6B3FE7"
+css = "--accent"
+
+[options.sidebar]
+type = "enum"
+values = ["left", "right"]
+default = "left"
+
+[options.toc]
+type = "bool"
+default = true
+renamed_from = "show_toc"
+"##,
+);
+
+#[test]
+fn settings_get_their_defaults() {
+    let dir = site(&[PAGE, WITH_OPTIONS]);
+    let site = Site::load(dir.path(), &options()).unwrap();
+    let theme = site.theme.as_ref().unwrap();
+    assert_eq!(theme.options["accent"], "#6B3FE7");
+    assert_eq!(theme.options["sidebar"], "left");
+    assert_eq!(
+        theme.css_properties(),
+        [("--accent".to_owned(), "#6B3FE7".to_owned())]
+    );
+}
+
+#[test]
+fn site_settings_are_checked_with_their_line() {
+    let dir = site_with(
+        "[theme]\nname = \"docs\"\n\n[theme.options]\naccent = \"#0F766E\"\nsidebar = \"top\"\ncolour = 1\n",
+        &[PAGE, WITH_OPTIONS],
+    );
+    let err = Site::load(dir.path(), &options())
+        .err()
+        .unwrap()
+        .to_string();
+    let lines: Vec<&str> = err.lines().collect();
+    assert_eq!(lines.len(), 2, "{err}");
+    assert!(
+        lines[0].starts_with("site.toml:10:1: `theme.options.colour`: unknown setting"),
+        "{err}"
+    );
+    assert!(
+        lines[1]
+            .starts_with("site.toml:9:1: `theme.options.sidebar`: expected one of `left`, `right`"),
+        "{err}"
+    );
+}
+
+#[test]
+fn site_settings_are_used_and_old_names_warn() {
+    let dir = site_with(
+        "[theme]\nname = \"docs\"\n\n[theme.options]\naccent = \"#0F766E\"\nshow_toc = false\n",
+        &[PAGE, WITH_OPTIONS],
+    );
+    let site = Site::load(dir.path(), &options()).unwrap();
+    let theme = site.theme.as_ref().unwrap();
+    assert_eq!(theme.options["accent"], "#0F766E");
+    assert_eq!(theme.options["toc"], false);
+    let build = site.build();
+    assert!(build.succeeded(), "{:#?}", build.errors);
+    let warnings: Vec<_> = build.warnings.iter().map(|w| w.message.clone()).collect();
+    assert_eq!(
+        warnings,
+        ["site.toml:9:1: `theme.options.show_toc`: has been renamed to `toc`"]
+    );
+}
+
+#[test]
+fn settings_need_a_theme_toml() {
+    let dir = site_with(
+        "[theme]\nname = \"docs\"\noptions = { accent = \"#000\" }\n",
+        &[PAGE],
+    );
+    let err = Site::load(dir.path(), &options())
+        .err()
+        .unwrap()
+        .to_string();
+    assert!(err.contains("the theme `docs` has no settings"), "{err}");
+}
+
+#[test]
+fn a_bad_setting_in_theme_toml_names_its_line() {
+    let dir = site(&[
+        PAGE,
+        (
+            "themes/docs/theme.toml",
+            "schema_version = 1\nname = \"docs\"\nversion = \"1.0.0\"\n\n[options.accent]\ntype = \"colour\"\n",
+        ),
+    ]);
+    let err = Site::load(dir.path(), &options())
+        .err()
+        .unwrap()
+        .to_string();
+    assert!(
+        err.starts_with(
+            "themes/docs/theme.toml:6:1: `options.accent.type`: `colour` is not a type"
+        ),
+        "{err}"
+    );
+    let dir = site(&[
+        PAGE,
+        (
+            "themes/docs/theme.toml",
+            "schema_version = 1\nname = \"docs\"\nversion = \"1.0.0\"\n\n[options.accent]\ntype = \"color\"\ncss = \"accent\"\n",
+        ),
+    ]);
+    let err = Site::load(dir.path(), &options())
+        .err()
+        .unwrap()
+        .to_string();
+    assert!(
+        err.starts_with("themes/docs/theme.toml:7:1: `options.accent.css`: `accent` is not a CSS custom property"),
+        "{err}"
     );
 }

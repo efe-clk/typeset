@@ -55,6 +55,9 @@ pub struct Config {
     pub languages: Vec<String>,
     /// The theme folder under `themes/`, if any.
     pub theme: Option<String>,
+    /// The theme's settings, `[theme.options]`, as written; checked
+    /// against the theme's schema when the site is loaded.
+    pub theme_options: Table,
     /// Named menus, e.g. `main`.
     pub menus: BTreeMap<String, Vec<MenuItem>>,
     /// Settings of single languages, `[lang.<code>]`; each code is one of
@@ -404,7 +407,8 @@ struct Raw {
     default_lang: String,
     #[serde(default)]
     languages: Vec<String>,
-    theme: Option<String>,
+    /// A name, or a table with `name` and `options`.
+    theme: Option<Value>,
     #[serde(default)]
     menu: BTreeMap<String, Vec<MenuItem>>,
     #[serde(default)]
@@ -676,13 +680,7 @@ fn validate(raw: Raw, profile: String) -> Result<Config, String> {
         ));
     }
 
-    if let Some(theme) = &raw.theme
-        && !is_name(theme)
-    {
-        return Err(format!(
-            "`theme` must be a folder name in `themes/` (letters, digits, `-`, `_`), not `{theme}`"
-        ));
-    }
+    let (theme, theme_options) = theme_setting(raw.theme.as_ref())?;
 
     for (code, settings) in &raw.lang {
         if !languages.contains(code) {
@@ -876,7 +874,8 @@ fn validate(raw: Raw, profile: String) -> Result<Config, String> {
         base_url,
         default_lang: raw.default_lang,
         languages,
-        theme: raw.theme,
+        theme,
+        theme_options,
         menus: raw.menu,
         lang: raw.lang,
         taxonomies,
@@ -906,6 +905,48 @@ pub(crate) fn check_lang(lang: &str, key: &str) -> Result<(), String> {
             "`{key}`: `{lang}` is not a language code like `tr`, `en` or `en-US`"
         ))
     }
+}
+
+/// `theme = "<name>"`, or `[theme]` with `name` and `[theme.options]`.
+fn theme_setting(value: Option<&Value>) -> Result<(Option<String>, Table), String> {
+    let (name, options) = match value {
+        None => return Ok((None, Table::new())),
+        Some(Value::String(name)) => (name.clone(), Table::new()),
+        Some(Value::Table(table)) => {
+            if let Some(key) = table
+                .keys()
+                .find(|key| !matches!(key.as_str(), "name" | "options"))
+            {
+                return Err(format!(
+                    "`theme.{key}` is not a setting; `[theme]` has `name` and `[theme.options]`"
+                ));
+            }
+            let name = match table.get("name") {
+                Some(Value::String(name)) => name.clone(),
+                Some(_) => return Err("`theme.name` must be text".into()),
+                None => {
+                    return Err("`[theme]` needs `name`, the theme's folder in `themes/`".into());
+                }
+            };
+            let options = match table.get("options") {
+                None => Table::new(),
+                Some(Value::Table(options)) => options.clone(),
+                Some(_) => return Err("`theme.options` must be a table".into()),
+            };
+            (name, options)
+        }
+        Some(_) => {
+            return Err(
+                "`theme` must be a theme's name, or a table with `name` and `options`".into(),
+            );
+        }
+    };
+    if !is_name(&name) {
+        return Err(format!(
+            "`theme` must be a folder name in `themes/` (letters, digits, `-`, `_`), not `{name}`"
+        ));
+    }
+    Ok((Some(name), options))
 }
 
 /// A safe name for folders and URLs.

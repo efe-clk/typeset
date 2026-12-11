@@ -93,7 +93,9 @@ Ayrıntı: [Yapılandırma](../configuration.md). Her ayar profille (`[env.<ad>]
 | `base_url` | adres | Yayın adresi | kararlı |
 | `default_lang` | metin | Sitenin dili | kararlı |
 | `languages` | metin dizisi | Bütün diller | kararlı |
-| `theme` | metin | `themes/` altındaki tema | kararlı |
+| `theme` | metin ya da tablo | `themes/` altındaki tema; tablo olarak `name` ve `options` | kararlı |
+| `theme.name` | metin | Temanın adı (tablo biçiminde) | kararlı |
+| `theme.options` | tablo | Temanın ayarları; temanın şemasına göre denetlenir | kararlı |
 | `menu` | tablo | Adlı menüler | kararlı |
 | `menu.<ad>[].title` | metin | Bağlantının yazısı | kararlı |
 | `menu.<ad>[].url` | metin | Bağlantının adresi | kararlı |

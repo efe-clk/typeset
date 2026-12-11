@@ -107,6 +107,11 @@ impl Site {
                 .and_then(crate::theme::Theme::compatibility_warning)
                 .map(Diagnostic::warning),
         );
+        warnings.extend(
+            self.theme_warnings
+                .iter()
+                .map(|message| Diagnostic::warning(message.clone())),
+        );
         let mut external = BTreeMap::new();
         let output = match Output::plan(self, &compilation, &rendering) {
             Ok(mut output) => {

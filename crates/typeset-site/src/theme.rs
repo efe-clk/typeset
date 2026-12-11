@@ -17,7 +17,8 @@ use std::path::{Path, PathBuf};
 use nodejs_semver::{Range, Version};
 use serde::Deserialize;
 
-use crate::config::{check_lang, is_name};
+use crate::config::{CONFIG_FILE, check_lang, is_name};
+use crate::schema::{self, Context, Kind, Schema};
 use crate::templates::THEMES_DIR;
 
 /// The file that describes a theme, in its folder.
@@ -31,7 +32,7 @@ pub const SCHEMA_VERSION: u32 = 1;
 const TYPESET_VERSION: &str = env!("CARGO_PKG_VERSION");
 
 /// A theme a site uses.
-#[derive(Debug, Clone, PartialEq)]
+#[derive(Debug, Clone)]
 pub struct Theme {
     /// The theme's name: its folder under `themes/`.
     pub name: String,
@@ -39,10 +40,13 @@ pub struct Theme {
     pub dir: PathBuf,
     /// Its `theme.toml`, if it has one.
     pub manifest: Option<Manifest>,
+    /// The site's settings for the theme, checked, with defaults filled
+    /// in ([`Theme::apply_options`]).
+    pub options: serde_json::Map<String, serde_json::Value>,
 }
 
 /// A theme's `theme.toml`.
-#[derive(Debug, Clone, PartialEq)]
+#[derive(Debug, Clone)]
 pub struct Manifest {
     pub name: String,
     pub version: Version,
@@ -58,8 +62,8 @@ pub struct Manifest {
     pub languages: Vec<String>,
     /// npm packages the theme's scripts import: name → version range.
     pub npm: BTreeMap<String, Range>,
-    /// The settings the theme takes, `[options.<name>]`, as written.
-    pub options: toml::Table,
+    /// The settings the theme takes, `[options.<name>]`.
+    pub options: Schema,
 }
 
 #[derive(Deserialize)]
@@ -124,7 +128,77 @@ impl Theme {
             name: name.to_owned(),
             dir,
             manifest,
+            options: serde_json::Map::new(),
         })
+    }
+
+    /// Checks the site's settings for the theme (`[theme.options]` of
+    /// `site.toml`, whose text is `site_toml`) and keeps them, defaults
+    /// filled in. Returns the errors and the warnings, each with its line.
+    pub fn apply_options(
+        &mut self,
+        options: &toml::Table,
+        site_toml: &str,
+    ) -> (Vec<String>, Vec<String>) {
+        let at = |path: &[String]| {
+            let mut full = vec!["theme".to_owned(), "options".to_owned()];
+            full.extend(path.iter().cloned());
+            let location = schema::locate(site_toml, &full)
+                .map(|(line, column)| format!(":{line}:{column}"))
+                .unwrap_or_default();
+            format!("{CONFIG_FILE}{location}: `{}`", full.join("."))
+        };
+        let Some(manifest) = &self.manifest else {
+            if options.is_empty() {
+                return (Vec::new(), Vec::new());
+            }
+            return (
+                vec![format!(
+                    "{}: the theme `{}` has no settings (it has no `{THEME_FILE}`)",
+                    at(&[]),
+                    self.name
+                )],
+                Vec::new(),
+            );
+        };
+        let serde_json::Value::Object(values) =
+            schema::json_from_toml(&toml::Value::Table(options.clone()))
+        else {
+            unreachable!("a table becomes an object")
+        };
+        let checked = manifest.options.check(&values, &Context::default());
+        self.options = checked.value;
+        let messages = |issues: Vec<schema::Issue>| {
+            issues
+                .into_iter()
+                .map(|issue| format!("{}: {}", at(&issue.path), issue.message))
+                .collect()
+        };
+        (messages(checked.errors), messages(checked.warnings))
+    }
+
+    /// The settings that become CSS custom properties (`css = "--name"`
+    /// in `theme.toml`): property name and value, sorted by name.
+    pub fn css_properties(&self) -> Vec<(String, String)> {
+        let Some(manifest) = &self.manifest else {
+            return Vec::new();
+        };
+        let mut properties: Vec<(String, String)> = manifest
+            .options
+            .fields
+            .iter()
+            .filter_map(|(name, field)| {
+                let property = field.extra.get("css")?.as_str()?;
+                let value = match self.options.get(name)? {
+                    serde_json::Value::Null => return None,
+                    serde_json::Value::String(text) => text.clone(),
+                    other => other.to_string(),
+                };
+                Some((property.to_owned(), value))
+            })
+            .collect();
+        properties.sort();
+        properties
     }
 
     /// A warning if the theme says it does not work with this version of
@@ -239,6 +313,46 @@ impl Manifest {
             })?;
             npm.insert(package, parsed);
         }
+        let options = Schema::parse(&raw.options, &["css"]).map_err(|issues| {
+            let issue = &issues[0];
+            let mut key_path = vec!["options".to_owned()];
+            key_path.extend(issue.path.iter().cloned());
+            ThemeError::Invalid {
+                path: path.to_owned(),
+                location: schema::locate(text, &key_path),
+                message: format!("`{}`: {}", key_path.join("."), issue.message),
+            }
+        })?;
+        for (option, field) in &options.fields {
+            let Some(css) = field.extra.get("css") else {
+                continue;
+            };
+            let at = vec!["options".to_owned(), option.clone(), "css".to_owned()];
+            let fail = |message: String| ThemeError::Invalid {
+                path: path.to_owned(),
+                location: schema::locate(text, &at),
+                message: format!("`{}`: {message}", at.join(".")),
+            };
+            let Some(property) = css.as_str() else {
+                return Err(fail("must be a CSS custom property like `--accent`".into()));
+            };
+            let valid = property.strip_prefix("--").is_some_and(|rest| {
+                !rest.is_empty()
+                    && rest
+                        .chars()
+                        .all(|c| c.is_ascii_alphanumeric() || c == '-' || c == '_')
+            });
+            if !valid {
+                return Err(fail(format!(
+                    "`{property}` is not a CSS custom property like `--accent`"
+                )));
+            }
+            if matches!(field.kind, Kind::List { .. } | Kind::Object(_)) {
+                return Err(fail(
+                    "only a setting with a single value can become a CSS property".into(),
+                ));
+            }
+        }
         Ok(Self {
             name: name.clone(),
             version,
@@ -250,7 +364,7 @@ impl Manifest {
             extends: raw.extends.map(toml::Spanned::into_inner),
             languages,
             npm,
-            options: raw.options,
+            options,
         })
     }
 }
@@ -319,7 +433,7 @@ default = "#6B3FE7"
         assert_eq!(manifest.extends.as_deref(), Some("default"));
         assert_eq!(manifest.languages, ["tr", "en"]);
         assert!(manifest.npm.contains_key("preact"));
-        assert!(manifest.options.contains_key("accent"));
+        assert!(manifest.options.field("accent").is_some());
     }
 
     #[test]
@@ -366,6 +480,7 @@ default = "#6B3FE7"
         let theme = |range: &str| Theme {
             name: "docs".into(),
             dir: PathBuf::from("themes/docs"),
+            options: serde_json::Map::new(),
             manifest: Some(parse(&format!("{MINIMAL}typeset = \"{range}\"\n")).unwrap()),
         };
         assert_eq!(

@@ -71,6 +71,8 @@ pub enum LoadError {
     Environment(EnvironmentError),
     Templates(Vec<String>),
     Theme(crate::theme::ThemeError),
+    /// Bad `[theme.options]`, each with its line.
+    ThemeOptions(Vec<String>),
 }
 
 impl fmt::Display for LoadError {
@@ -89,6 +91,7 @@ impl fmt::Display for LoadError {
             Self::Environment(err) => err.fmt(f),
             Self::Templates(errors) => f.write_str(&errors.join("\n")),
             Self::Theme(err) => err.fmt(f),
+            Self::ThemeOptions(errors) => f.write_str(&errors.join("\n")),
         }
     }
 }
@@ -105,6 +108,8 @@ pub struct Site {
     pub(crate) templates: Templates,
     /// The theme of `site.toml`'s `theme`, if any.
     pub theme: Option<crate::theme::Theme>,
+    /// Warnings about `[theme.options]`: renamed or deprecated settings.
+    pub(crate) theme_warnings: Vec<String>,
     collection_defs: Vec<CollectionDef>,
     jobs: Option<usize>,
     pub(crate) use_cache: bool,
@@ -262,6 +267,17 @@ impl Site {
             .map(|name| crate::theme::Theme::load(root, name))
             .transpose()
             .map_err(LoadError::Theme)?;
+        let mut theme = theme;
+        let mut theme_warnings = Vec::new();
+        if let Some(theme) = &mut theme {
+            let site_toml =
+                std::fs::read_to_string(root.join(crate::config::CONFIG_FILE)).unwrap_or_default();
+            let (errors, warnings) = theme.apply_options(&config.theme_options, &site_toml);
+            if !errors.is_empty() {
+                return Err(LoadError::ThemeOptions(errors));
+            }
+            theme_warnings = warnings;
+        }
         // Before the site is read: a hook may make files it reads.
         let pre_build = if options.hooks {
             let context = hooks::Context {
@@ -294,6 +310,7 @@ impl Site {
             env,
             templates,
             theme,
+            theme_warnings,
             collection_defs,
             jobs: options.jobs,
             offline: options.offline,
