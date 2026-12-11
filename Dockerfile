@@ -1,28 +1,28 @@
 # syntax=docker/dockerfile:1
 #
-# Builds tfw from this repository, builds a site with it and serves the
+# Builds typeset from this repository, builds a site with it and serves the
 # result with Caddy (deploy/Caddyfile) on port 80. By default the site is
 # the showcase; another one in this repository is chosen with
 #   docker build --build-arg SITE=path/to/site .
 #
 # A site in its own repository uses the same three stages, with its own
-# folder as the site and tfw built from this repository's source.
+# folder as the site and typeset built from this repository's source.
 
 # The same version as rust-toolchain.toml.
-FROM rust:1.99.1-slim-trixie AS tfw
+FROM rust:1.99.1-slim-trixie AS typeset
 # Building Typst uses a lot of memory; more jobs need more of it.
 ARG JOBS=4
 WORKDIR /src
 COPY . .
 # Cargo decides by modification times, and the cached target/ can be newer
-# than the copied sources: tfw's own crates are rebuilt every time.
+# than the copied sources: typeset's own crates are rebuilt every time.
 RUN --mount=type=cache,target=/usr/local/cargo/registry \
     --mount=type=cache,target=/src/target \
     find crates -name '*.rs' -exec touch {} + \
     && cargo build --release --locked -j "$JOBS" -p typeset-cli \
     && cp target/release/typeset target/release/tfw /usr/local/bin/
 
-FROM tfw AS site
+FROM typeset AS site
 ARG SITE=examples/showcase
 # The address the site is published at, if not `base_url` in site.toml
 # (e.g. a Coolify build variable). Unset, site.toml decides. `TFW_BASE_URL`

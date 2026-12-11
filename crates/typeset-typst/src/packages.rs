@@ -159,7 +159,7 @@ struct HttpDownloader {
 impl HttpDownloader {
     fn new() -> Self {
         let agent = ureq::Agent::config_builder()
-            .user_agent(concat!("tfw/", env!("CARGO_PKG_VERSION")))
+            .user_agent(concat!("typeset/", env!("CARGO_PKG_VERSION")))
             .timeout_global(Some(Duration::from_secs(120)))
             .build()
             .into();

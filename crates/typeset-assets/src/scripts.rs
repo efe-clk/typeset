@@ -78,7 +78,7 @@ pub(crate) struct Settings<'a> {
     pub root: &'a Path,
     /// The asset folders, relative to `root`, theme's first.
     pub dirs: &'a [PathBuf],
-    /// The working folder (`<root>/.tfw/scripts`); emptied on each run.
+    /// The working folder (`<root>/.typeset/scripts`); emptied on each run.
     pub work: PathBuf,
     pub minify: bool,
     /// `import.meta.env`, by name.
@@ -492,7 +492,7 @@ const LOCKFILES: &[&str] = &[
 ];
 
 /// The folder `tsc` and the bundler work in: `inside` the site
-/// (`.tfw/scripts`), or, when the site cannot be written to (a read-only
+/// (`.typeset/scripts`), or, when the site cannot be written to (a read-only
 /// mount), a folder of its own in the user's cache, else in the system's
 /// temporary folder, named after the site's path. The site's
 /// `node_modules/` is linked into that one: `tsc` and the bundler look for
@@ -506,7 +506,7 @@ pub(crate) fn work_dir(root: &Path, inside: PathBuf) -> PathBuf {
     let candidates = dirs::cache_dir()
         .into_iter()
         .chain([std::env::temp_dir()])
-        .map(|dir| dir.join("tfw/scripts").join(&name[..16]));
+        .map(|dir| dir.join("typeset/scripts").join(&name[..16]));
     for outside in candidates {
         if fs::create_dir_all(&outside).is_err() {
             continue;

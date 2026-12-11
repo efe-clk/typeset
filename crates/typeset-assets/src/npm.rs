@@ -14,7 +14,7 @@
 //!
 //! Packages come from the registry (`https://registry.npmjs.org`, or
 //! `registry=` in the site's `.npmrc`), are checked against their integrity
-//! hash and kept in `~/.cache/tfw/npm/`. Install scripts never run. What was
+//! hash and kept in `~/.cache/typeset/npm/`. Install scripts never run. What was
 //! installed is recorded in `node_modules/.package-lock.json`, as npm does;
 //! only packages recorded there are ever removed. A site whose packages
 //! another tool manages (`yarn.lock`, `pnpm-lock.yaml`, `bun.lock`) is left
@@ -167,7 +167,7 @@ pub struct Npm {
     pub root: PathBuf,
     /// Whether packages may be downloaded.
     pub online: bool,
-    /// Where downloaded packages are kept; `~/.cache/tfw/npm` if unset.
+    /// Where downloaded packages are kept; `~/.cache/typeset/npm` if unset.
     pub cache: Option<PathBuf>,
 }
 
@@ -344,7 +344,7 @@ impl Npm {
     fn cache_dir(&self) -> Result<PathBuf, String> {
         self.cache
             .clone()
-            .or_else(|| dirs::cache_dir().map(|dir| dir.join("tfw/npm")))
+            .or_else(|| dirs::cache_dir().map(|dir| dir.join("typeset/npm")))
             .ok_or_else(|| "there is no cache folder for npm packages (HOME is not set)".into())
     }
 
@@ -912,7 +912,7 @@ fn check(data: &[u8], integrity: &str) -> bool {
 
 fn agent() -> ureq::Agent {
     ureq::Agent::config_builder()
-        .user_agent(concat!("tfw/", env!("CARGO_PKG_VERSION")))
+        .user_agent(concat!("typeset/", env!("CARGO_PKG_VERSION")))
         .timeout_global(Some(Duration::from_secs(300)))
         .build()
         .into()

@@ -76,7 +76,7 @@ impl Site {
         remembered.retain(|_, checked| now.saturating_sub(*checked) < REMEMBER);
 
         let agent: ureq::Agent = ureq::Agent::config_builder()
-            .user_agent(concat!("tfw-link-check/", env!("CARGO_PKG_VERSION")))
+            .user_agent(concat!("typeset-link-check/", env!("CARGO_PKG_VERSION")))
             .timeout_global(Some(options.timeout))
             .http_status_as_error(false)
             .max_redirects(10)

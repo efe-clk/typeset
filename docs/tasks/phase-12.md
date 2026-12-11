@@ -63,11 +63,11 @@ Komut yapısı burada; ikili ve clap adı `typeset`'e 12.6'da, `tfw` yönlendiri
 
 ### 12.8 Altyapı yeni adla
 
-- [ ] `Dockerfile`, `docker/`, `.dockerignore`
-- [ ] `dist-workspace.toml`: `install-path = "~/.typeset/bin"`; ardından CLAUDE.md "Releases" bölümündeki `dist generate` + `sed` düzeltmesi
-- [ ] `.github/workflows/{ci,docker,release,stability}.yml`: imaj adı `ghcr.io/efe-clk/typeset`, ikili adı, yollar
-- [ ] `deploy/Caddyfile`
-- [ ] `examples/showcase` ve `tests/sites/*`: `@tfw/web` → `@typeset/web`, `tfw/head.html` → `typeset/head.html`
+- [x] `Dockerfile`, `docker/`, `.dockerignore`
+- [x] `dist-workspace.toml`: `install-path = "~/.typeset/bin"`; ardından CLAUDE.md "Releases" bölümündeki `dist generate` + `sed` düzeltmesi
+- [x] `.github/workflows/{ci,docker,release,stability}.yml`: imaj adı `ghcr.io/efe-clk/typeset`, ikili adı, yollar. Ayrıca kullanıcı önbelleği `~/.cache/typeset/`, imajda `/usr/share/typeset/` ve `/usr/local/share/typeset/`; `release.yml` yeniden üretildi, değişmedi
+- [x] `deploy/Caddyfile`
+- [x] `examples/showcase` ve `tests/sites/*`: `@tfw/web` → `@typeset/web`, `tfw/head.html` → `typeset/head.html`
 - [ ] `README.md`, `docs/*.md`, `CLAUDE.md`: proje adı, komutlar, crate düzeni
 - [ ] `docs/ARCHITECTURE.md`: ad değişikliği notu (KR güncellemeleri Faz 13 ve 17.6'da)
 

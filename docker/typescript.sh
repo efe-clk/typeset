@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-# Puts TypeScript's compiler for each architecture of the tfw image into
-# docker/context/<arch>/typescript/, where docker/tfw.Dockerfile copies it
+# Puts TypeScript's compiler for each architecture of the typeset image into
+# docker/context/<arch>/typescript/, where docker/typeset.Dockerfile copies it
 # from. The version, URLs and SHA-512 checksums are read from
 # crates/typeset-assets/src/typescript.rs, so they are only written there.
 set -euo pipefail

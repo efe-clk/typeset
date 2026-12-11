@@ -1,4 +1,4 @@
-# Serves a site built by tfw (the `dist/` folder, copied to /srv).
+# Serves a site built by typeset (the `dist/` folder, copied to /srv).
 #
 # Made for a container behind a proxy that terminates HTTPS (e.g. Coolify),
 # so it listens on plain HTTP, port 80. The Dockerfile at the repository's
@@ -18,7 +18,7 @@
 		Referrer-Policy strict-origin-when-cross-origin
 		Permissions-Policy "camera=(), microphone=(), geolocation=()"
 		Strict-Transport-Security "max-age=31536000"
-		# tfw's pages need no inline scripts or <style> elements. Style
+		# typeset's pages need no inline scripts or <style> elements. Style
 		# attributes are allowed because SVGs of math are sized with them.
 		# Cloudflare Web Analytics, which Cloudflare adds to pages when it
 		# is on for the domain, loads one script and reports to one address.
@@ -31,7 +31,7 @@
 	root * /srv
 	encode zstd gzip
 
-	# Real 301s for the `aliases` of pages: tfw writes them to
+	# Real 301s for the `aliases` of pages: typeset writes them to
 	# `_redirects.caddy`, which the Dockerfile moves here (empty if none).
 	import /etc/caddy/redirects.caddy
 

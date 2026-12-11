@@ -17,7 +17,7 @@ pub(crate) struct InfoArgs {
 }
 
 pub(crate) fn run(args: &InfoArgs) -> ExitCode {
-    let user_cache = dirs::cache_dir().map(|dir| dir.join("tfw"));
+    let user_cache = dirs::cache_dir().map(|dir| dir.join("typeset"));
     let packages = PackageOptions::standard(Path::new(".")).cache;
     let path = |path: Option<&Path>| path.map(|p| p.to_string_lossy().into_owned());
     let info = serde_json::json!({

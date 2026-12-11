@@ -1,8 +1,8 @@
-# cargo-dist: prebuilt `tfw` binaries, installers and the GitHub release.
+# cargo-dist: prebuilt `typeset` binaries, installers and the GitHub release.
 #
 # Pushing a tag like `v0.1.0` runs .github/workflows/release.yml, generated
 # from this file by `dist generate`: it builds the binaries, creates the
-# GitHub release with CHANGELOG.md's notes, then publishes the `tfw` Docker
+# GitHub release with CHANGELOG.md's notes, then publishes the `typeset` Docker
 # image (.github/workflows/docker.yml).
 #
 # dist 0.34.0 writes custom jobs as `uses: $/.github/workflows/...`, which
@@ -18,14 +18,14 @@ members = ["cargo:."]
 cargo-dist-version = "0.34.0"
 ci = "github"
 installers = ["shell"]
-# Linux only: tfw is used on Linux (PLAN 8.5 was dropped).
+# Linux only: typeset is used on Linux (PLAN 8.5 was dropped).
 targets = [
   "aarch64-unknown-linux-gnu",
   "x86_64-unknown-linux-gnu",
 ]
-# Installers put `tfw` here and add it to PATH: a folder of its own, so
-# users without Rust need nothing else.
-install-path = "~/.tfw/bin"
+# Installers put `typeset` (and its old name `tfw`) here and add it to
+# PATH: a folder of its own, so users without Rust need nothing else.
+install-path = "~/.typeset/bin"
 install-updater = false
 # In every archive, next to README.md and CHANGELOG.md.
 include = ["licenses/THIRD-PARTY.md", "licenses/FONTS.md"]

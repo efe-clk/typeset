@@ -1,5 +1,5 @@
 # Quality gates on every push and pull request (see CLAUDE.md). Linux only:
-# tfw is used on Linux.
+# typeset is used on Linux.
 
 name: CI
 
@@ -52,7 +52,7 @@ jobs:
       # (KR-13). The key is the pinned version in the code.
       - uses: actions/cache@v6
         with:
-          path: ~/.cache/tfw/typescript
+          path: ~/.cache/typeset/typescript
           key: typescript-${{ hashFiles('crates/typeset-assets/src/typescript.rs') }}
 
       - name: Format
@@ -118,7 +118,7 @@ jobs:
         with:
           context: .
           load: true
-          tags: tfw-showcase:ci
+          tags: typeset-showcase:ci
           cache-from: type=gha
           cache-to: type=gha,mode=max
 
@@ -127,7 +127,7 @@ jobs:
       - name: Serve it
         shell: bash
         run: |
-          docker run -d --name site -p 8080:80 tfw-showcase:ci
+          docker run -d --name site -p 8080:80 typeset-showcase:ci
           for _ in $(seq 20); do
             curl -sf -o /dev/null http://127.0.0.1:8080/ && break
             sleep 1

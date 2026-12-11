@@ -54,7 +54,7 @@ pub struct Options {
     /// Minify stylesheets and scripts.
     pub minify: bool,
     /// The working folder for TypeScript, relative to the site root
-    /// (`.tfw/scripts`); emptied on each run. If the site cannot be written
+    /// (`.typeset/scripts`); emptied on each run. If the site cannot be written
     /// to, a folder in the user's cache is used instead.
     pub scripts_dir: PathBuf,
     /// Whether TypeScript may be downloaded if it is not installed.
@@ -63,7 +63,7 @@ pub struct Options {
     pub scripts_minify: Option<bool>,
     /// `import.meta.env` of the scripts, by name.
     pub scripts_env: BTreeMap<String, serde_json::Value>,
-    /// Where downloaded npm packages are kept; `~/.cache/tfw/npm` if unset.
+    /// Where downloaded npm packages are kept; `~/.cache/typeset/npm` if unset.
     pub npm_cache: Option<PathBuf>,
     /// What TypeScript's type errors are.
     pub type_check: TypeCheck,

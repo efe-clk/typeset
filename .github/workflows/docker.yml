@@ -1,4 +1,4 @@
-# The `tfw` Docker image, ghcr.io/efe-clk/tfw, for both x86_64 and ARM64.
+# The `typeset` Docker image, ghcr.io/efe-clk/typeset, for both x86_64 and ARM64.
 #
 # Called by release.yml (cargo-dist's `publish-jobs`) with the release plan,
 # once the binaries are built and the GitHub release is created. The image
@@ -15,14 +15,14 @@ on:
 
 jobs:
   image:
-    name: Build, test and push the tfw image
+    name: Build, test and push the typeset image
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     permissions:
       contents: read
       packages: write
     env:
-      IMAGE: ghcr.io/${{ github.repository_owner }}/tfw
+      IMAGE: ghcr.io/${{ github.repository_owner }}/typeset
     steps:
       - uses: actions/checkout@v7
 
@@ -80,27 +80,27 @@ jobs:
         uses: docker/build-push-action@v6
         with:
           context: .
-          file: docker/tfw.Dockerfile
+          file: docker/typeset.Dockerfile
           build-args: TYPESCRIPT_VERSION=${{ steps.typescript.outputs.version }}
           platforms: linux/amd64
           load: true
-          tags: tfw:test
+          tags: typeset:test
 
       - name: Test it
         shell: bash
         run: |
           set -euo pipefail
-          docker run --rm tfw:test --version | grep -F "${{ steps.tags.outputs.version }}"
-          # tfw writes next to the output folder first, so a folder is
+          docker run --rm typeset:test --version | grep -F "${{ steps.tags.outputs.version }}"
+          # typeset writes next to the output folder first, so a folder is
           # mounted above it.
           mkdir -p "$RUNNER_TEMP/work"
           docker run --rm -v "$PWD/examples/showcase:/site:ro" -v "$RUNNER_TEMP/work:/work" \
-            tfw:test build --root /site --out /work/dist --strict --offline --no-cache
+            typeset:test build --root /site --out /work/dist --strict --offline --no-cache
           test -f "$RUNNER_TEMP/work/dist/index.html"
-          docker run --rm --entrypoint cat tfw:test /usr/share/tfw/Caddyfile > /dev/null
+          docker run --rm --entrypoint cat typeset:test /usr/share/typeset/Caddyfile > /dev/null
           docker run --rm --entrypoint \
-            "/usr/local/share/tfw/typescript/${{ steps.typescript.outputs.version }}/lib/tsc" \
-            tfw:test --version
+            "/usr/local/share/typeset/typescript/${{ steps.typescript.outputs.version }}/lib/tsc" \
+            typeset:test --version
 
       - uses: docker/login-action@v3
         with:
@@ -112,13 +112,13 @@ jobs:
         uses: docker/build-push-action@v6
         with:
           context: .
-          file: docker/tfw.Dockerfile
+          file: docker/typeset.Dockerfile
           build-args: TYPESCRIPT_VERSION=${{ steps.typescript.outputs.version }}
           platforms: linux/amd64,linux/arm64
           push: true
           tags: ${{ steps.tags.outputs.tags }}
           labels: |
-            org.opencontainers.image.title=tfw
+            org.opencontainers.image.title=typeset
             org.opencontainers.image.description=Turns Typst files into a static website.
             org.opencontainers.image.source=${{ github.server_url }}/${{ github.repository }}
             org.opencontainers.image.version=${{ steps.tags.outputs.version }}

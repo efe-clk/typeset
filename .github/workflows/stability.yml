@@ -1,5 +1,5 @@
 # Long stability checks, once a week and on demand (PLAN 8.2-8.4): Typst's
-# own test suite through tfw, many more random input cases than the normal
+# own test suite through typeset, many more random input cases than the normal
 # test run, and the speed of a 1000-page site.
 
 name: Stability

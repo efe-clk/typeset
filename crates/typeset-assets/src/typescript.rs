@@ -4,9 +4,9 @@
 //! Node.js. tfw uses one pinned version and finds it, in order:
 //!
 //! 1. in tfw's `share` folder next to the program
-//!    (`<prefix>/bin/tfw` → `<prefix>/share/tfw/typescript/<version>/`),
+//!    (`<prefix>/bin/typeset` → `<prefix>/share/typeset/typescript/<version>/`),
 //!    where the Docker image installs it;
-//! 2. in the user's cache (`~/.cache/tfw/typescript/<version>/`);
+//! 2. in the user's cache (`~/.cache/typeset/typescript/<version>/`);
 //! 3. otherwise it downloads the official npm package of Microsoft
 //!    (`@typescript/typescript-linux-<arch>`) into the cache, checking its
 //!    SHA-512 against the one written here.
@@ -80,14 +80,14 @@ fn candidates() -> Vec<PathBuf> {
         .and_then(|exe| fs::canonicalize(exe).ok())
         .and_then(|exe| exe.parent()?.parent().map(Path::to_owned))
     {
-        dirs.push(prefix.join("share/tfw/typescript").join(VERSION));
+        dirs.push(prefix.join("share/typeset/typescript").join(VERSION));
     }
     dirs.extend(cache_dir());
     dirs
 }
 
 fn cache_dir() -> Option<PathBuf> {
-    dirs::cache_dir().map(|dir| dir.join("tfw/typescript").join(VERSION))
+    dirs::cache_dir().map(|dir| dir.join("typeset/typescript").join(VERSION))
 }
 
 /// Downloads, checks and unpacks the package into `target`.
@@ -97,7 +97,7 @@ fn download(target: &Path) -> Result<(), String> {
         format!("downloading TypeScript {VERSION} from {url}: {what}: {err}")
     };
     let agent: ureq::Agent = ureq::Agent::config_builder()
-        .user_agent(concat!("tfw/", env!("CARGO_PKG_VERSION")))
+        .user_agent(concat!("typeset/", env!("CARGO_PKG_VERSION")))
         .timeout_global(Some(Duration::from_secs(300)))
         .build()
         .into();
