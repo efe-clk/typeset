@@ -5,7 +5,7 @@
 
 = Amaç <amac>
 
-Bu site, `tfw`'nin bütün parçalarını birlikte dener.#footnote[Dipnotlar sayfanın sonunda toplanır.]
+Bu site, `typeset`'in bütün parçalarını birlikte dener.#footnote[Dipnotlar sayfanın sonunda toplanır.]
 
 #note[Bu kutu `_lib.typ` dosyasından gelir.]
 

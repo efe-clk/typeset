@@ -1,4 +1,4 @@
-// Helpers for the tfw guide. A vendored package: it lives in the site's
+// Helpers for the Typeset guide. A vendored package: it lives in the site's
 // `vendor/packages/` folder, so the site builds without network access.
 #import "@typeset/web:0.1.0": class
 

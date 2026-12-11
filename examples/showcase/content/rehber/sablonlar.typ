@@ -15,7 +15,7 @@ Typst sayfanın içeriğini üretir; şablonlar onu iskeletin içine koyar, CSS 
 
 = Şablonların sırası
 
-Bir şablon önce sitenin `templates/` klasöründe, sonra temada, en son tfw'nin içinde aranır. Bu site temanın yalnızca alt bilgisini değiştirir (`templates/partials/footer.html`) ve ana sayfa için kendi şablonunu kullanır:
+Bir şablon önce sitenin `templates/` klasöründe, sonra temada, en son Typeset'in içinde aranır. Bu site temanın yalnızca alt bilgisini değiştirir (`templates/partials/footer.html`) ve ana sayfa için kendi şablonunu kullanır:
 
 ```jinja
 {% extends "base.html" %}

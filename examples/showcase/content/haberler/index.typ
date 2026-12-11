@@ -1,6 +1,6 @@
 #metadata((
   title: "Haberler",
-  summary: "tfw'deki yenilikler, en yeniden eskiye.",
+  summary: "Typeset'teki yenilikler, en yeniden eskiye.",
   translation_key: "news",
 ))<frontmatter>
 

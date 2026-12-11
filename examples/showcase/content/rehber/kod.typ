@@ -7,7 +7,7 @@
   categories: "içerik",
 ))<frontmatter>
 
-Satır içi kod: `tfw build --strict`. Dili belirtilmiş satır içi kod da renklenir: ```rust let x = 5;```.
+Satır içi kod: `typeset build --strict`. Dili belirtilmiş satır içi kod da renklenir: ```rust let x = 5;```.
 
 ```rust
 /// Bir sayfanın adresi.
@@ -35,4 +35,4 @@ pdf = true
 <a href="/rehber/" aria-current="page">Rehber</a>
 ```
 
-Renkler temanın `_code.css` dosyasındadır; başka bir renk şeması `tfw util highlight-css` ile üretilir.
+Renkler temanın `_code.css` dosyasındadır; başka bir renk şeması `typeset util highlight-css` ile üretilir.

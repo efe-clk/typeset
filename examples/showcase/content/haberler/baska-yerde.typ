@@ -7,4 +7,4 @@
   canonical: "https://example.org/blog/tfw-tanitim/",
 ))<frontmatter>
 
-Bu yazının `canonical` alanı başka bir siteyi gösterir: arama motorları asıl adresi orası sayar; tfw de bu sayfayı site haritasına ve site içi aramaya koymaz.
+Bu yazının `canonical` alanı başka bir siteyi gösterir: arama motorları asıl adresi orası sayar; Typeset de bu sayfayı site haritasına ve site içi aramaya koymaz.

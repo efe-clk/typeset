@@ -6,7 +6,7 @@
   translation_key: "about",
 ))<frontmatter>
 
-#site.title, tfw'nin kullanım rehberi ve aynı zamanda örnek sitesidir. tfw'ye eklenen her özellik burada bir sayfada kullanılır; derleme testleri de bu siteyi `--strict` ile derler, yani burada uyarı veren bir şey yayına giremez.
+#site.title, Typeset'in kullanım rehberi ve aynı zamanda örnek sitesidir. Typeset'e eklenen her özellik burada bir sayfada kullanılır; derleme testleri de bu siteyi `--strict` ile derler, yani burada uyarı veren bir şey yayına giremez.
 
 = Kim yazdı?
 

@@ -125,7 +125,7 @@ series = { title = { tr = "Seriler", en = "Series" } }
 | `robots` | `true` | `robots.txt` üretilir (`static/robots.txt` yoksa; site alt yoldaysa üretilmez, çünkü tarayıcılar onu yalnızca alan adının kökünde okur) |
 | `not_found` | `true` | Bir dilin 404 sayfası yoksa (`content/404.typ`, `static/404.html`; diğer dillerde `content/en/404.typ`…) o dilde sade bir 404 sayfası üretilir |
 | `search` | `true` | Site içi arama: arama indeksi `/pagefind/` altına yazılır, şablonlar arama kutusunu gösterebilir ([Şablonlar](templates.md#site-içi-arama)) |
-| `math` | `"mathml"` | Denklemler nasıl yazılır: `"mathml"` tarayıcının kendi matematik dili MathML (metin seçilebilir, ekran okuyucular okur, yazı boyutuyla büyür; matematik içeren sayfalar `tfw`'nin matematik fontunu yükler), `"svg"` her denklem bir çizim ([İçerik](content.md#matematik)) |
+| `math` | `"mathml"` | Denklemler nasıl yazılır: `"mathml"` tarayıcının kendi matematik dili MathML (metin seçilebilir, ekran okuyucular okur, yazı boyutuyla büyür; matematik içeren sayfalar `typeset`'in matematik fontunu yükler), `"svg"` her denklem bir çizim ([İçerik](content.md#matematik)) |
 | `og_images` | `false` | Kendi `image`'ı olmayan her sayfanın paylaşım görseli bir Typst şablonundan (`og.typ`) çizilir ([Şablonlar](templates.md#paylaşım-görselleri-ogtyp)) |
 | `pdf` | `false` | Her sayfanın PDF sürümü, Typst'in kendi PDF çıktısıyla sayfanın yanına yazılır (`/yazilar/ilk/ilk.pdf`). Sayfa frontmatter'da `pdf: true`/`false` ile ayrıca seçebilir ([Şablonlar](templates.md#pdf-sürümleri-pdftyp)) |
 
@@ -139,7 +139,7 @@ Sayfalarda kullanılan JPEG ve PNG görsellerin küçük sürümleri.
 | `avif` | `true` | Her boyutun AVIF biçimi de üretilir; çok daha küçüktür |
 | `quality` | `70` | AVIF kalitesi, 1–100 |
 
-Üretilen görseller `.tfw/cache/images/`'te saklanır; ikinci derleme hızlıdır.
+Üretilen görseller `.typeset/cache/images/`'te saklanır; ikinci derleme hızlıdır.
 
 ## `[feeds]`
 
@@ -170,9 +170,9 @@ Sayfa başlığı, açıklama (`summary`), yazarlar, tarihler ve etiketler kendi
 | `minify` | `[build] minify` | Betikler küçültülsün mü; yazılmazsa `[build] minify` geçerlidir |
 | `env` | `{}` | Betiklere verilen değerler: `import.meta.env.API_URL`. Yalnızca metin, sayı ve `true`/`false`; ad harf, rakam ve `_`'dir |
 | `integrity` | `false` | `true` ise `script()` ve sayfa betikleri `integrity="sha384-…"` (Subresource Integrity) taşır: tarayıcı, dosya yolda değiştirilmişse çalıştırmaz. Betiğin ve önceden yüklenen parçalarının etiketlerine yazılır; `import()` ile sonradan yüklenen parçalar ve worker'lar için tarayıcıların böyle bir yolu yoktur |
-| `typecheck` | `"auto"` | Tür hataları ne zaman derlemeyi durdurur. `"auto"`: `tfw check` ve `tfw build`'de durdurur, `tfw dev`'de uyarıdır ve betik yine çalışır. `"always"`: `tfw dev`'de de durdurur. `"off"`: türler hiç denetlenmez (yalnızca sözdizimi), derleme biraz hızlanır |
+| `typecheck` | `"auto"` | Tür hataları ne zaman derlemeyi durdurur. `"auto"`: `typeset check` ve `typeset build`'de durdurur, `typeset dev`'de uyarıdır ve betik yine çalışır. `"always"`: `typeset dev`'de de durdurur. `"off"`: türler hiç denetlenmez (yalnızca sözdizimi), derleme biraz hızlanır |
 
-tfw her betiğe kendisi de üç değer verir: `import.meta.env.TFW_ENV` (profilin adı: `production`, `development`…), `import.meta.env.DEV` (`tfw dev`'deki `development` profilinde `true`) ve `import.meta.env.BASE_URL` (sitenin yolu: `/` ya da `/belgeler/`). Bu adlar `env`'de kullanılamaz. Değerler derlemede betiğe yazılır; `if (import.meta.env.DEV) { … }` gibi bir dal yayında hiç yer almaz.
+Typeset her betiğe kendisi de üç değer verir: `import.meta.env.TYPESET_ENV` (profilin adı: `production`, `development`…), `import.meta.env.DEV` (`typeset dev`'deki `development` profilinde `true`) ve `import.meta.env.BASE_URL` (sitenin yolu: `/` ya da `/belgeler/`). Bu adlar `env`'de kullanılamaz. Değerler derlemede betiğe yazılır; `if (import.meta.env.DEV) { … }` gibi bir dal yayında hiç yer almaz.
 
 Profil başına değer verilebilir:
 
@@ -200,27 +200,29 @@ build = { drafts = true, future = true }
 base_url = "https://deneme.ornek.com"
 ```
 
-- `tfw build` varsayılan olarak `production`, `tfw dev` ise `development` profilini kullanır. Bu ikisinin `site.toml`'da yazılı olması gerekmez.
-- Başka bir profil: `tfw build --env staging` ya da `TFW_ENV=staging tfw build`.
+- `typeset build` varsayılan olarak `production`, `typeset dev` ise `development` profilini kullanır. Bu ikisinin `site.toml`'da yazılı olması gerekmez.
+- Başka bir profil: `typeset build --env staging` ya da `TYPESET_ENV=staging typeset build`.
 - Var olmayan bir profili seçmek hatadır; seçilmeyen profiller de her derlemede denetlenir.
-- `tfw dev`'de `base_url` her zaman sunucunun kendi adresidir.
+- `typeset dev`'de `base_url` her zaman sunucunun kendi adresidir.
 
 ## Ortam değişkenleri
 
-Her ayar `TFW_` ile başlayan bir ortam değişkeniyle de verilebilir. Tablo düzeyleri `__` (iki alt çizgi) ile ayrılır:
+Her ayar `TYPESET_` ile başlayan bir ortam değişkeniyle de verilebilir. Tablo düzeyleri `__` (iki alt çizgi) ile ayrılır:
 
 ```sh
-TFW_BASE_URL=https://deneme.ornek.com tfw build
-TFW_BUILD__MINIFY=false tfw build
+TYPESET_BASE_URL=https://deneme.ornek.com typeset build
+TYPESET_BUILD__MINIFY=false typeset build
 ```
 
 Değer TOML gibi okunur (`true`, `3`, `["a", "b"]`); okunamazsa düz metin sayılır.
+
+Eski önek `TFW_` (`TFW_BASE_URL`, `TFW_ENV`) 0.6'ya kadar okunur ve bir uyarı verir; ikisi birden verilirse `TYPESET_` kazanır.
 
 ## Hangi ayar kazanır?
 
 Komut satırı seçeneği (`--base-url`, `--drafts`) > ortam değişkeni > profil > `site.toml` > varsayılan.
 
-Bir ayar hatalıysa mesaj nereden geldiğini söyler: `site.toml:7:1`, `[env.staging] in site.toml`, `environment variable TFW_BASE_URL` ya da `option --base-url`.
+Bir ayar hatalıysa mesaj nereden geldiğini söyler: `site.toml:7:1`, `[env.staging] in site.toml`, `environment variable TYPESET_BASE_URL` ya da `option --base-url`.
 
 ## Koleksiyon ayarları: `_collection.toml`
 

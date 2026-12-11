@@ -1,4 +1,4 @@
-/* What tfw writes for Typst elements (see the element table in the docs). */
+/* What Typeset writes for Typst elements (see the element table in the docs). */
 
 .lead {
   font-size: 1.2rem;
@@ -132,7 +132,7 @@ nav.toc .prefix {
   margin-bottom: 0.75rem;
 }
 
-/* Math and other content tfw draws as SVG. */
+/* Math and other content Typeset draws as SVG. */
 .math svg {
   vertical-align: middle;
 }

@@ -134,7 +134,7 @@ fn the_showcase_builds_cleanly() {
 
     // Each language: its own site name, menu, words and dates.
     let news = read(root, "en/news/index.html");
-    assert!(news.contains(">tfw Guide</a>"), "{news}");
+    assert!(news.contains(">Typeset Guide</a>"), "{news}");
     assert!(news.contains("<a href=\"/en/about/\">About</a>"), "{news}");
     assert!(news.contains("Skip to content"), "{news}");
     assert!(news.contains("hreflang=\"tr\" href=\"https://showcase.example.com/haberler/\""));

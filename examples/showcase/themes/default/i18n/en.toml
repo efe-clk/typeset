@@ -11,7 +11,7 @@ previous = "Previous"
 next = "Next"
 feeds = "Feeds"
 also_in = "This page in other languages"
-made_with = "Made with tfw"
+made_with = "Made with Typeset"
 terms_of = "With this term"
 # Dates: December 3, 2026.
 date = "[month repr:long] [day padding:none], [year]"

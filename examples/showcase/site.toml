@@ -1,8 +1,8 @@
-# The example site of tfw: tfw's own guide, written with every feature
+# The example site of Typeset: Typeset's own guide, written with every feature
 # it describes. Settings are described in docs/configuration.md.
 schema_version = 1
-title = "tfw Rehberi"
-author = "tfw Ekibi"
+title = "Typeset Rehberi"
+author = "Typeset Ekibi"
 base_url = "https://showcase.example.com/"
 default_lang = "tr"
 languages = ["tr", "en"]
@@ -24,7 +24,7 @@ footer = [
 
 # The English pages: their own site name and menus.
 [lang.en]
-title = "tfw Guide"
+title = "Typeset Guide"
 menu.main = [
   { title = "Guide", url = "/en/guide/" },
   { title = "News", url = "/en/news/" },
@@ -70,13 +70,13 @@ limit = 20
 image = "/images/card.png"
 
 [extra]
-repository = "https://github.com/efe-clk/typst-for-web"
+repository = "https://github.com/efe-clk/typeset"
 
 [env.development]
 base_url = "http://localhost:1111"
 build = { drafts = true, future = true }
 
-# `tfw build --env staging`: a preview copy at another address, with drafts
+# `typeset build --env staging`: a preview copy at another address, with drafts
 # and readable (not minified) HTML.
 [env.staging]
 base_url = "https://staging.showcase.example.com/"

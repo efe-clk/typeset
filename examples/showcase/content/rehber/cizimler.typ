@@ -37,10 +37,10 @@ Satır içinde de çalışır: #class("badge", inline: true)[yeni] ya da pakette
 
 `as-svg` bir içeriği, metin olarak yazılabilecek olsa bile, SVG'ye çevirir:
 
-#as-svg(alt: "Kutulu ve döndürülmüş tfw yazısı")[
-  #box(stroke: 1pt, inset: 6pt, rotate(-8deg)[*tfw*])
+#as-svg(alt: "Kutulu ve döndürülmüş Typeset yazısı")[
+  #box(stroke: 1pt, inset: 6pt, rotate(-8deg)[*Typeset*])
 ]
 
 = Sitenin kendi paketi
 
-#callout(title: "Paket")[Bu kutu, sitenin `vendor/packages/` klasöründeki `@local/guide-kit` paketinden gelir. Paketler siteyle saklanınca derleme ağ olmadan çalışır (`tfw vendor`).]
+#callout(title: "Paket")[Bu kutu, sitenin `vendor/packages/` klasöründeki `@local/guide-kit` paketinden gelir. Paketler siteyle saklanınca derleme ağ olmadan çalışır (`typeset vendor`).]

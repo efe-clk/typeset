@@ -1,10 +1,10 @@
-# tfw Rehberi (örnek site)
+# Typeset Rehberi (örnek site)
 
-tfw'nin kendi rehberi; aynı zamanda tfw'nin bütün özelliklerini kullanan örnek site ve `default` temasının evi. Testler bu siteyi `--strict` ile derler: burada uyarı veren hiçbir şey kalamaz.
+Typeset'in kendi rehberi; aynı zamanda Typeset'in bütün özelliklerini kullanan örnek site ve `default` temasının evi. Testler bu siteyi `--strict` ile derler: burada uyarı veren hiçbir şey kalamaz.
 
 ```sh
-tfw dev --root examples/showcase     # taslaklar ve ileri tarihli haberler de görünür
-tfw build --root examples/showcase   # dist/ klasörüne
+typeset dev --root examples/showcase     # taslaklar ve ileri tarihli haberler de görünür
+typeset build --root examples/showcase   # dist/ klasörüne
 ```
 
 ## Ne nerede kullanılıyor
@@ -45,7 +45,7 @@ tfw build --root examples/showcase   # dist/ klasörüne
 `themes/default/` her site tarafından kullanılabilir:
 
 - Şablonlar: `base.html`, `page.html` (tarihli sayfada tarih, yazarlar ve terimler), `collection.html`, `taxonomy.html`, `term.html`, `404.html`, `og.typ`, `pdf.typ` ve `partials/`.
-- `<head>`'deki SEO etiketleri tfw'nin gömülü `tfw/head.html` parçasından, arama kutusu `tfw/search.html`'den gelir.
+- `<head>`'deki SEO etiketleri Typeset'in gömülü `typeset/head.html` parçasından, arama kutusu `typeset/search.html`'den gelir.
 - CSS: `assets/css/main.css` parçaları içe aktarır. Bir site herhangi bir parçayı aynı yoldaki kendi dosyasıyla değiştirebilir; boş `_site.css` sitenin kendi kuralları içindir.
 - Açık ve koyu renk şeması, bütün renk çiftleri WCAG AA (4,5:1) karşıtlığında; kod renkleri de buna göre ayarlandı.
 - Arayüz sözcükleri Türkçe ve İngilizce (`i18n/`); başka bir dil için o dilin dosyası yazılır.

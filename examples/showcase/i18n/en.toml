@@ -1,6 +1,6 @@
 # The site's own words: they win over the theme's (`made_with`) and add the
 # ones its own templates use.
-made_with = "Made from Typst with tfw"
+made_with = "Made from Typst with Typeset"
 source = "Source code"
 footer_menu = "Footer menu"
 

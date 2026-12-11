@@ -1,9 +1,9 @@
-# tfw kullanım kılavuzu
+# Typeset kullanım kılavuzu
 
-`tfw`, Typst ile yazdığınız sayfalardan statik bir web sitesi üretir. Bu kılavuz siteyi kuran ve içeriğini yazan kişi içindir; programlama bilgisi gerekmez, Typst'i biraz bilmek yeter.
+`typeset`, Typst ile yazdığınız sayfalardan statik bir web sitesi üretir. Bu kılavuz siteyi kuran ve içeriğini yazan kişi içindir; programlama bilgisi gerekmez, Typst'i biraz bilmek yeter.
 
-1. [Başlarken](getting-started.md): kurulum, ilk site, `tfw dev` ile çalışmak, siteyi derlemek.
-2. [İçerik yazmak](content.md): sayfalar ve adresler, frontmatter, koleksiyonlar, etiketler ve kategoriler, taslaklar, görseller, matematik, kod, paketler, `@tfw/web`, çok dilli siteler.
+1. [Başlarken](getting-started.md): kurulum, ilk site, `typeset dev` ile çalışmak, siteyi derlemek.
+2. [İçerik yazmak](content.md): sayfalar ve adresler, frontmatter, koleksiyonlar, etiketler ve kategoriler, taslaklar, görseller, matematik, kod, paketler, `@typeset/web`, çok dilli siteler.
 3. [Yapılandırma](configuration.md): `site.toml`'un her ayarı, profiller ve ortam değişkenleri.
 4. [Şablonlar ve temalar](templates.md): sayfa iskeleti, `default` teması, CSS, şablonlarda kullanılabilen veriler.
 5. [TypeScript betikleri](scripts.md): tema ve sayfa betikleri, Typst'ten betiğe veri, npm paketleri, tür denetimi.

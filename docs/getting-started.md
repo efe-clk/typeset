@@ -5,14 +5,14 @@
 Hazır programlar Linux (x86_64, ARM64) içindir. Kurmak için terminalde:
 
 ```sh
-curl --proto '=https' --tlsv1.2 -LsSf https://github.com/efe-clk/typeset/releases/latest/download/tfw-cli-installer.sh | sh
+curl --proto '=https' --tlsv1.2 -LsSf https://github.com/efe-clk/typeset/releases/latest/download/typeset-cli-installer.sh | sh
 ```
 
-Betik makinenize uygun programı indirir, `~/.tfw/bin` klasörüne koyar ve bu klasörü yola ekler. Yeni bir terminal açıp `tfw --version` ile denetleyin.
+Betik makinenize uygun programı indirir, `~/.typeset/bin` klasörüne koyar ve bu klasörü yola ekler. Yeni bir terminal açıp `typeset --version` ile denetleyin.
 
 - **Güncellemek:** aynı komutu yeniden çalıştırın; en son sürüm kurulur.
-- **Elle kurmak:** [Sürümler](https://github.com/efe-clk/typeset/releases) sayfasındaki arşivden `tfw` programını çıkarıp yoldaki bir klasöre koyun. Her arşivin yanında doğrulama için `.sha256` dosyası vardır.
-- **Lisanslar:** Arşivlerdeki `THIRD-PARTY.md` ve `FONTS.md`, `tfw`'nin içindeki kütüphanelerin ve fontların lisanslarıdır.
+- **Elle kurmak:** [Sürümler](https://github.com/efe-clk/typeset/releases) sayfasındaki arşivden `typeset` programını çıkarıp yoldaki bir klasöre koyun. Her arşivin yanında doğrulama için `.sha256` dosyası vardır.
+- **Lisanslar:** Arşivlerdeki `THIRD-PARTY.md` ve `FONTS.md`, `typeset`'in içindeki kütüphanelerin ve fontların lisanslarıdır.
 - **Neyin değiştiği:** [CHANGELOG.md](../CHANGELOG.md).
 
 ### Kaynaktan kurmak
@@ -20,7 +20,7 @@ Betik makinenize uygun programı indirir, `~/.tfw/bin` klasörüne koyar ve bu k
 Henüz yayınlanmamış değişiklikleri denemek için:
 
 1. Rust'ı kurun: <https://rustup.rs>. Depodaki `rust-toolchain.toml` doğru sürümü kendisi indirir.
-2. Depoyu indirip `tfw`'yi kurun:
+2. Depoyu indirip `typeset`'i kurun:
 
    ```sh
    git clone https://github.com/efe-clk/typeset
@@ -33,7 +33,7 @@ Henüz yayınlanmamış değişiklikleri denemek için:
 ## İlk site
 
 ```sh
-tfw create sitem --lang tr
+typeset create sitem --lang tr
 ```
 
 `sitem/` klasörü oluşur:
@@ -47,7 +47,7 @@ sitem/
 │   └── yazilar/               bir koleksiyon (blog)
 │       ├── _collection.toml   koleksiyon ayarları; liste sayfası kendiliğinden üretilir
 │       └── ilk-yazi.typ       → /yazilar/ilk-yazi/
-└── .gitignore                 dist/ ve .tfw/ git'e girmez
+└── .gitignore                 dist/ ve .typeset/ git'e girmez
 ```
 
 `--lang tr` örnek metinleri Türkçe yazar; verilmezse İngilizce olur.
@@ -64,11 +64,11 @@ Sonradan ekleyebileceğiniz klasörler:
 | `fonts/` | Typst'in kullanacağı ek fontlar (matematik ve çizimler için) |
 | `vendor/packages/` | Siteyle birlikte saklanan Typst paketleri ([Yayına almak](deploy.md)) |
 
-## Yazarken: `tfw dev`
+## Yazarken: `typeset dev`
 
 ```sh
 cd sitem
-tfw dev --open
+typeset dev --open
 ```
 
 - Site <http://127.0.0.1:1111> adresinde açılır (`--port` ile değişir).
@@ -80,24 +80,24 @@ tfw dev --open
 ## Yeni sayfa
 
 ```sh
-tfw new page yazilar/ikinci-yazi
+typeset new page yazilar/ikinci-yazi
 ```
 
 `content/yazilar/ikinci-yazi.typ` oluşur: başlığı dosya adından (`ikinci yazi`; düzeltmeniz gerekebilir), tarihi bugün, `draft: true`. Hazır olunca `draft: true` satırını silin. Sayfanın yapısı [İçerik yazmak](content.md)'ta anlatılıyor.
 
-Yeni bir koleksiyon (ör. `notlar/`) için: `tfw new collection notlar`.
+Yeni bir koleksiyon (ör. `notlar/`) için: `typeset new collection notlar`.
 
-## Yayına hazır site: `tfw build`
+## Yayına hazır site: `typeset build`
 
 ```sh
-tfw build
+typeset build
 ```
 
 - Site `dist/` klasörüne üretilir. Bu klasör herhangi bir statik dosya sunucusuyla yayınlanabilir.
 - Taslaklar ve ileri tarihli yazılar dışarıda kalır.
 - Özet terminalde görünür: `built 3 pages: 0 errors, 0 warnings; wrote 9 files to dist in 0.1 s`.
 - Hata varsa `dist/` değişmez; eski sürüm olduğu gibi kalır.
-- `tfw preview` derlenen siteyi yayındaki gibi (yönlendirmeler ve 404 sayfalarıyla) bilgisayarınızda gösterir.
+- `typeset preview` derlenen siteyi yayındaki gibi (yönlendirmeler ve 404 sayfalarıyla) bilgisayarınızda gösterir.
 
 Yayından önce `site.toml`'daki `base_url`'i sitenin gerçek adresiyle değiştirin. Bağlantılar, beslemeler ve site haritası bu adresle yazılır.
 
@@ -105,10 +105,10 @@ Yayına alma (Docker, Coolify) için: [Yayına almak](deploy.md).
 
 ## Sorun çıkınca
 
-- `tfw check`: siteyi yazmadan derler. Hataları, kırık bağlantıları ve erişilebilirlik uyarılarını gösterir. `--external` başka sitelere verilen bağlantıları da dener.
-- `tfw doctor`: sayfaları derlemeden kurulumu denetler (`site.toml`, klasörler, fontlar, paketler, önbellek) ve ne gördüğünü anlatır.
-- `tfw util render content/yazilar/ilk-yazi.typ`: tek bir dosyanın HTML'ini terminale yazar; bir öğenin neye çevrildiğini görmek için.
-- `tfw clean`: `dist/` ve `.tfw/` (önbellek) klasörlerini siler. Garip bir durumda temiz başlangıç için.
+- `typeset check`: siteyi yazmadan derler. Hataları, kırık bağlantıları ve erişilebilirlik uyarılarını gösterir. `--external` başka sitelere verilen bağlantıları da dener.
+- `typeset doctor`: sayfaları derlemeden kurulumu denetler (`site.toml`, klasörler, fontlar, paketler, önbellek) ve ne gördüğünü anlatır.
+- `typeset util render content/yazilar/ilk-yazi.typ`: tek bir dosyanın HTML'ini terminale yazar; bir öğenin neye çevrildiğini görmek için.
+- `typeset clean`: `dist/` ve `.typeset/` (önbellek) klasörlerini siler. Garip bir durumda temiz başlangıç için.
 
 Hata mesajları İngilizcedir; dosyayı, satırı ve sorunlu yeri gösterir:
 

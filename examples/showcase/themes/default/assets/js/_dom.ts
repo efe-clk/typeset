@@ -1,4 +1,4 @@
-// Small DOM helpers shared by the theme's and the site's scripts: tfw
+// Small DOM helpers shared by the theme's and the site's scripts: Typeset
 // publishes them once, as a chunk both scripts load.
 
 /** The page's language, for the few words a script writes. */

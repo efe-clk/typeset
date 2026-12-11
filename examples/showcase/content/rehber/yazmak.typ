@@ -63,7 +63,7 @@ Dipnotlar sayfanın sonunda toplanır#footnote[Bu bir dipnottur; geri dönüş b
 
 Bağlantılar dış adreslere (#link("https://typst.app")[Typst]) ve site içine (#link("/hakkinda/")[hakkında]) gidebilir; @listeler gibi başlık başvuruları da çalışır.
 
-#callout(kind: "warning", title: "Dikkat")[Altıncı düzeyden derin başlıkların HTML'de karşılığı yoktur; tfw bunlar için uyarır.]
+#callout(kind: "warning", title: "Dikkat")[Altıncı düzeyden derin başlıkların HTML'de karşılığı yoktur; Typeset bunlar için uyarır.]
 
 #line(length: 100%)
 

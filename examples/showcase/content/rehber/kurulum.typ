@@ -5,7 +5,7 @@
   title: "Kurulum",
   weight: 1,
   date: datetime(year: 2026, month: 12, day: 4),
-  summary: "tfw'yi kurmak ve ilk siteyi açmak.",
+  summary: "Typeset'i kurmak ve ilk siteyi açmak.",
   tags: ("kurulum", "komutlar"),
   categories: "başlangıç",
   series: "İlk adımlar",
@@ -19,16 +19,16 @@
 Linux'ta:
 
 ```sh
-curl --proto '=https' --tlsv1.2 -LsSf https://github.com/efe-clk/typst-for-web/releases/latest/download/typeset-cli-installer.sh | sh
+curl --proto '=https' --tlsv1.2 -LsSf https://github.com/efe-clk/typeset/releases/latest/download/typeset-cli-installer.sh | sh
 ```
 
-Program `~/.tfw/bin` klasörüne kurulur. Docker kullanıyorsanız kurmanız gerekmez: `ghcr.io/efe-clk/tfw` imajı hazırdır (#link("/rehber/yayin/")[Yayına almak]).
+Program `~/.typeset/bin` klasörüne kurulur. Docker kullanıyorsanız kurmanız gerekmez: `ghcr.io/efe-clk/typeset` imajı hazırdır (#link("/rehber/yayin/")[Yayına almak]).
 
 = İlk site
 
-/ #raw("tfw create sitem --lang tr"): Türkçe örnek metinlerle yeni bir site açar.
-#komut("tfw dev")[Siteyi `http://localhost:1111` adresinde gösterir; dosyayı kaydettiğinizde sayfa yenilenir.]
-#komut("tfw build")[Siteyi `dist/` klasörüne derler.]
-#komut("tfw doctor")[Kurulumu ve siteyi denetler.]
+/ #raw("typeset create sitem --lang tr"): Türkçe örnek metinlerle yeni bir site açar.
+#komut("typeset dev")[Siteyi `http://localhost:1111` adresinde gösterir; dosyayı kaydettiğinizde sayfa yenilenir.]
+#komut("typeset build")[Siteyi `dist/` klasörüne derler.]
+#komut("typeset doctor")[Kurulumu ve siteyi denetler.]
 
-#callout(title: "Kısayol")[`tfw dev` çalışırken durdurmak için #key[Ctrl] + #key[C].]
+#callout(title: "Kısayol")[`typeset dev` çalışırken durdurmak için #key[Ctrl] + #key[C].]

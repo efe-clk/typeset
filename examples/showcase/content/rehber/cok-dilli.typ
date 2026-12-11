@@ -28,4 +28,4 @@ Bağlı sayfalar `<head>`'de `hreflang` taşır; tema sayfanın altında öteki 
 
 = Dile özel ayarlar
 
-İngilizce sayfaların site adı (_tfw Guide_) ve menüleri `site.toml`'daki `[lang.en]` bölümündedir. Koleksiyonlar, etiket sayfaları ve beslemeler her dilde ayrıdır: `/en/news/atom.xml`. İngilizce 404 sayfasını tfw kendisi üretir.
+İngilizce sayfaların site adı (_Typeset Guide_) ve menüleri `site.toml`'daki `[lang.en]` bölümündedir. Koleksiyonlar, etiket sayfaları ve beslemeler her dilde ayrıdır: `/en/news/atom.xml`. İngilizce 404 sayfasını Typeset kendisi üretir.

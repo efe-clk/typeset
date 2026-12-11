@@ -1,12 +1,12 @@
-# typst-for-web (`tfw`)
+# Typeset
 
 Typst (`.typ`) ile yazılmış sayfalardan hızlı, erişilebilir ve arama motorlarına hazır statik web siteleri üreten, tek dosyalık bir komut satırı aracı.
 
 ```sh
-tfw create sitem --lang tr  # yeni site
+typeset create sitem --lang tr  # yeni site
 cd sitem
-tfw dev --open              # yazarken tarayıcıda canlı önizleme
-tfw build                   # yayına hazır site: dist/
+typeset dev --open              # yazarken tarayıcıda canlı önizleme
+typeset build                   # yayına hazır site: dist/
 ```
 
 ## Ne yapar?
@@ -20,9 +20,9 @@ tfw build                   # yayına hazır site: dist/
   - Görsellerin küçük sürümleri ve AVIF'i; küçültülmüş HTML ve CSS; içerik özetli dosya adları.
   - Her sayfanın PDF sürümü, Typst'in kendi dizgisiyle; paylaşım görselleri bir Typst şablonundan; site içi arama.
 - **Yazarken rahatlık:**
-  - `tfw dev`: kaydettiğiniz anda tarayıcı yenilenir (yalnızca CSS değiştiyse sayfa yenilenmeden stil değişir), hatalar sayfanın üstünde gösterilir.
+  - `typeset dev`: kaydettiğiniz anda tarayıcı yenilenir (yalnızca CSS değiştiyse sayfa yenilenmeden stil değişir), hatalar sayfanın üstünde gösterilir.
   - Kırık bağlantılar ve erişilebilirlik sorunları (eksik `alt`, atlanan başlık düzeyi) her derlemede raporlanır.
-- **Typst'in tamamı:** Typst Universe paketleri (`#import "@preview/..."`), kendi Typst yardımcılarınız, `@tfw/web` ile site verisine erişim (sayfa listeleri, terimler, sayfalar arası bağlantılar).
+- **Typst'in tamamı:** Typst Universe paketleri (`#import "@preview/..."`), kendi Typst yardımcılarınız, `@typeset/web` ile site verisine erişim (sayfa listeleri, terimler, sayfalar arası bağlantılar).
 - **Yayın:** Hazır `Dockerfile` ve Caddy ayarı ile Coolify gibi Docker tabanlı ortamlara tek adımda yayın.
 
 Her özelliği bir arada gösteren örnek site: [`examples/showcase/`](examples/showcase/).
@@ -32,10 +32,10 @@ Her özelliği bir arada gösteren örnek site: [`examples/showcase/`](examples/
 Linux (x86_64, ARM64):
 
 ```sh
-curl --proto '=https' --tlsv1.2 -LsSf https://github.com/efe-clk/typeset/releases/latest/download/tfw-cli-installer.sh | sh
+curl --proto '=https' --tlsv1.2 -LsSf https://github.com/efe-clk/typeset/releases/latest/download/typeset-cli-installer.sh | sh
 ```
 
-`tfw` `~/.tfw/bin` klasörüne kurulur ve yola eklenir; yeni bir terminalde `tfw --version` ile denetleyin. Programlar tek tek de indirilebilir: [Sürümler](https://github.com/efe-clk/typeset/releases). Docker için hazır imaj `ghcr.io/efe-clk/tfw` ([Yayına almak](docs/deploy.md)). Kaynaktan kurmak: [Başlarken](docs/getting-started.md#kaynaktan-kurmak).
+`typeset` `~/.typeset/bin` klasörüne kurulur ve yola eklenir (eski adı `tfw` da 0.6'ya kadar çalışır, uyarıyla); yeni bir terminalde `typeset --version` ile denetleyin. Programlar tek tek de indirilebilir: [Sürümler](https://github.com/efe-clk/typeset/releases). Docker için hazır imaj `ghcr.io/efe-clk/typeset` ([Yayına almak](docs/deploy.md)). Kaynaktan kurmak: [Başlarken](docs/getting-started.md#kaynaktan-kurmak).
 
 ## Kullanım kılavuzu
 
@@ -59,4 +59,4 @@ Türkçe kılavuz [`docs/`](docs/README.md) klasöründedir:
 
 ## Lisans
 
-`tfw`, [MIT](LICENSE-MIT) veya [Apache-2.0](LICENSE-APACHE) lisanslarından birini seçerek kullanılabilir. `default` teması ve `@tfw/web` paketi de bu lisanslarla gelir; `tfw` ile üretilen siteler ise tamamen sahiplerinindir. Kullanılan üçüncü taraf yazılımların lisansları [`licenses/`](licenses/) klasöründedir.
+`typeset`, [MIT](LICENSE-MIT) veya [Apache-2.0](LICENSE-APACHE) lisanslarından birini seçerek kullanılabilir. `default` teması ve `@typeset/web` paketi de bu lisanslarla gelir; `typeset` ile üretilen siteler ise tamamen sahiplerinindir. Kullanılan üçüncü taraf yazılımların lisansları [`licenses/`](licenses/) klasöründedir.

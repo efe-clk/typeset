@@ -10,7 +10,7 @@
   series: "İleri konular",
 ))<frontmatter>
 
-tfw `assets/` içindeki TypeScript dosyalarını derler: türlerini denetler, içe aktardıklarını birleştirir, küçültür. Node.js gerekmez.
+Typeset `assets/` içindeki TypeScript dosyalarını derler: türlerini denetler, içe aktardıklarını birleştirir, küçültür. Node.js gerekmez.
 
 = Temanın betiği
 
@@ -67,6 +67,6 @@ Her iki betik de `_dom.ts`'i kullandığı için o kod bir kez, ayrı bir parça
 
 = Tür hataları
 
-`tfw build` ve `tfw check` tür hatasında durur ve dosyayla satırı söyler. `tfw dev` aynı hatayı uyarı olarak gösterir, betik yine çalışır. Ayarlar sitenin kökündeki `tsconfig.json`'dadır; düzenleyiciler de onu okur.
+`typeset build` ve `typeset check` tür hatasında durur ve dosyayla satırı söyler. `typeset dev` aynı hatayı uyarı olarak gösterir, betik yine çalışır. Ayarlar sitenin kökündeki `tsconfig.json`'dadır; düzenleyiciler de onu okur.
 
-Ayrıntılar: #page-link("sablonlar.typ")[şablonlar ve tema] bölümü ve tfw'nin `docs/scripts.md` belgesi.
+Ayrıntılar: #page-link("sablonlar.typ")[şablonlar ve tema] bölümü ve Typeset'in `docs/scripts.md` belgesi.

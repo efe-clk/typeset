@@ -2,7 +2,7 @@
 
 #metadata((
   title: "Guide",
-  summary: "From installing tfw to publishing a site.",
+  summary: "From installing Typeset to publishing a site.",
   translation_key: "guide",
 ))<frontmatter>
 

@@ -6,4 +6,4 @@
   series: "Yol haritası",
 ))<frontmatter>
 
-Tarihi gelmemiş haber yalnızca `tfw dev`'de ya da `--future` ile yayınlanır.
+Tarihi gelmemiş haber yalnızca `typeset dev`'de ya da `--future` ile yayınlanır.

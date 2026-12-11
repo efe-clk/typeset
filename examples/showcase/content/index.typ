@@ -2,13 +2,13 @@
 #import "@local/guide-kit:0.1.0": callout
 
 #metadata((
-  title: "tfw Rehberi",
-  summary: "Typst dosyalarından statik web sitesi üreten tfw'nin rehberi; tfw ile, anlattığı bütün özellikleri kullanarak yazıldı.",
+  title: "Typeset Rehberi",
+  summary: "Typst dosyalarından statik web sitesi üreten Typeset'in rehberi; Typeset ile, anlattığı bütün özellikleri kullanarak yazıldı.",
   // The site's own template, templates/home.html.
   template: "home.html",
 ))<frontmatter>
 
-*tfw*, Typst ile yazdığınız dosyaları hızlı, erişilebilir ve arama motorlarına hazır bir web sitesine çevirir. Bu sitenin kendisi de öyle yapıldı: her bölüm, anlattığı özelliği kendisi kullanır. Kaynağı depodaki `examples/showcase/` klasöründedir.
+*Typeset*, Typst ile yazdığınız dosyaları hızlı, erişilebilir ve arama motorlarına hazır bir web sitesine çevirir. Bu sitenin kendisi de öyle yapıldı: her bölüm, anlattığı özelliği kendisi kullanır. Kaynağı depodaki `examples/showcase/` klasöründedir.
 
 #callout(title: "Nereden başlamalı")[
   #page-link("rehber/kurulum.typ")[Kurulum] bölümüyle başlayın; on dakikada ilk siteniz yayında olur.

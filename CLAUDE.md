@@ -4,7 +4,7 @@ Guidance for Claude when working in this repository.
 
 ## Project
 
-`typst-for-web` (`tfw`): a Rust tool that turns Typst (`.typ`) files into a static website.
+Typeset (`typeset`, formerly `typst-for-web` / `tfw`): a Rust tool that turns Typst (`.typ`) files into a static website.
 It is shared infrastructure for all of the owner's sites. Real sites (e.g. romlab.dev) are **not**
 designed or built in this repo; only a generic example site lives here.
 
@@ -40,7 +40,7 @@ designed or built in this repo; only a generic example site lives here.
   and equations MathML cannot express, fall back to `layout_frame` + `typst-svg` (inline SVG).
 - All `typst-*` crates are pinned with `=x.y.z` (currently `=0.15.1`). Upgrades are deliberate,
   separate changes. Only `typeset-typst` may depend on `typst-*`; no Typst type leaks out of it.
-- **No plugin system.** `tfw` is one comprehensive program: every feature is built in and toggled
+- **No plugin system.** `typeset` is one comprehensive program: every feature is built in and toggled
   in `site.toml`. Never add loading of external code (Rust/WASM/script plugins). Internal traits
   (`ElementHandler`, `Pass`, `Generator`) are for code organization only. Typst's own `plugin()`
   keeps working because it is part of the Typst language.
@@ -52,8 +52,8 @@ crates/typeset-html    Typst-independent HTML DOM IR, safe serializer, pass infr
 crates/typeset-typst   the only crate using typst-*: World, compile loop, converter, SVG, highlight
 crates/typeset-site    config, routing, site index, two-pass build, templates, generators, cache
 crates/typeset-assets  CSS processing, image variants, fingerprinting
-crates/typeset-server  `tfw dev`: axum, file watching, live reload
-crates/typeset-cli     the `tfw` binary
+crates/typeset-server  `typeset dev`: axum, file watching, live reload
+crates/typeset-cli     the `typeset` binary (and `tfw`, the old name, until 0.6)
 examples/showcase      generic example site exercising every feature
 ```
 

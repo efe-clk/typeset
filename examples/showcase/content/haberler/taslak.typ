@@ -5,4 +5,4 @@
   tags: "duyuru",
 ))<frontmatter>
 
-Taslaklar (`draft: true`) yalnızca `tfw dev`'de, `--drafts` ile ya da `[env.development]` profilinde yayınlanır.
+Taslaklar (`draft: true`) yalnızca `typeset dev`'de, `--drafts` ile ya da `[env.development]` profilinde yayınlanır.

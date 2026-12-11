@@ -1,6 +1,6 @@
 # İçerik yazmak
 
-Her sayfa bir Typst dosyasıdır. Typst'te bildiğiniz her şey çalışır; `tfw` sonucu PDF yerine anlamlı HTML'e çevirir. Sitenin genel görünüşü (yazı tipi, boşluklar, başlık boyutları) temanın CSS'inden gelir; Typst'in kendi varsayılanları ve sayfa düzeni ayarları (`#set page(...)`) web sayfasına taşınmaz, sayfanın [PDF sürümünde](templates.md#pdf-sürümleri-pdftyp) ise geçerlidir. Metne kendiniz verdiğiniz biçimler (kalınlık, renk, boyut, hizalama) ise web sayfasında da görünür; ayrıntısı [aşağıdaki tabloda](#typst-öğeleri-htmlde).
+Her sayfa bir Typst dosyasıdır. Typst'te bildiğiniz her şey çalışır; `typeset` sonucu PDF yerine anlamlı HTML'e çevirir. Sitenin genel görünüşü (yazı tipi, boşluklar, başlık boyutları) temanın CSS'inden gelir; Typst'in kendi varsayılanları ve sayfa düzeni ayarları (`#set page(...)`) web sayfasına taşınmaz, sayfanın [PDF sürümünde](templates.md#pdf-sürümleri-pdftyp) ise geçerlidir. Metne kendiniz verdiğiniz biçimler (kalınlık, renk, boyut, hizalama) ise web sayfasında da görünür; ayrıntısı [aşağıdaki tabloda](#typst-öğeleri-htmlde).
 
 ## Bir sayfanın yapısı
 
@@ -50,7 +50,7 @@ Bölüm başlıkları `=` ile yazılır.
 | `summary` | metin | Kısa açıklama: arama motorları, paylaşım kartları, listeler, beslemeler |
 | `author` | metin ya da metin dizisi | Yazar(lar). Yoksa `site.toml`'daki `author` |
 | `tags`, `categories` | metin ya da metin dizisi | Etiketler ve kategoriler; `site.toml`'da tanımladığınız diğer taksonomiler de (ör. `series`) |
-| `draft` | `true`/`false` | Taslak: yayında görünmez, `tfw dev`'de görünür |
+| `draft` | `true`/`false` | Taslak: yayında görünmez, `typeset dev`'de görünür |
 | `weight` | tam sayı | Koleksiyonu `sort_by = "weight"` ile sıralarken sıra (küçük önce) |
 | `slug` | metin | Adresin son parçası: `slug: "merhaba"` → `/yazilar/merhaba/`. `index.typ`'de kullanılamaz |
 | `template` | metin | Bu sayfanın şablonu (ör. `"genis.html"`); yoksa `page.html` |
@@ -66,7 +66,7 @@ Bölüm başlıkları `=` ile yazılır.
 - Tarihler Typst'in `datetime`'ıdır: `datetime(year: 2026, month: 12, day: 1)`. Saat de yazılabilir (`hour: 9, minute: 30, second: 0`); saat dilimi yoktur, UTC sayılır.
 - Tek bir değer de dizi yerine geçer: `tags: "typst"` ile `tags: ("typst",)` aynıdır.
 - Türü yanlış olan alan derleme hatası verir ve `#metadata` satırını gösterir.
-- Listede olmayan alanlar serbesttir (ör. `toc: true`, `kapak_rengi: "mavi"`); şablonlar ve `@tfw/web` onları okuyabilir. `default` teması `toc: true` olan sayfada içindekiler kutusu gösterir.
+- Listede olmayan alanlar serbesttir (ör. `toc: true`, `kapak_rengi: "mavi"`); şablonlar ve `@typeset/web` onları okuyabilir. `default` teması `toc: true` olan sayfada içindekiler kutusu gösterir.
 
 ## Koleksiyonlar (blog, haberler, notlar)
 
@@ -83,7 +83,7 @@ template = "collection.html"
 ```
 
 - Liste sayfası `/yazilar/`'dadır; sayfalama varsa sonrakiler `/yazilar/page/2/`, `/yazilar/page/3/`…
-- Klasörde `index.typ` varsa liste sayfası odur: kendi metninizi yazabilir, listeyi şablon ya da `@tfw/web` ile gösterebilirsiniz. Yoksa liste sayfası kendiliğinden üretilir.
+- Klasörde `index.typ` varsa liste sayfası odur: kendi metninizi yazabilir, listeyi şablon ya da `@typeset/web` ile gösterebilirsiniz. Yoksa liste sayfası kendiliğinden üretilir.
 - Beslemeler liste sayfasının yanındadır: `/yazilar/atom.xml`, `/yazilar/rss.xml`, `/yazilar/feed.json`.
 - Tarihi ya da başlığı olmayan sayfalar sıranın sonuna düşer.
 
@@ -101,7 +101,7 @@ Frontmatter'daki `tags` ve `categories` kendi sayfalarını oluşturur:
 
 - `draft: true` olan sayfa yayınlanmaz.
 - Tarihi gelecekte olan sayfa o tarihe kadar yayınlanmaz. Yalnızca gün yazılmışsa o gün boyunca yayındadır. Sitenin o gün yeniden derlenmesi gerekir; tarih geldi diye kendiliğinden yayınlanmaz.
-- `tfw dev` ikisini de gösterir (`tfw create`'in yazdığı `[env.development]` ayarı sayesinde). `tfw build --drafts --future` da gösterir.
+- `typeset dev` ikisini de gösterir (`typeset create`'in yazdığı `[env.development]` ayarı sayesinde). `typeset build --drafts --future` da gösterir.
 - Yayındaki bir sayfanın taslağa verdiği bağlantı derleme hatasıdır; böylece yayında kırık bağlantı kalmaz.
 
 ## Bağlantılar
@@ -113,7 +113,7 @@ Frontmatter'daki `tags` ve `categories` kendi sayfalarını oluşturur:
 ```
 
 - `/` ile başlayan bağlantılar siteye göredir. Site bir alt yolda yayınlanıyorsa (`https://ornek.com/blog/`) bu yol kendiliğinden eklenir.
-- Sitenin içine verilen her bağlantı derlemede denetlenir; olmayan bir sayfaya ya da dosyaya bağlantı derleme hatasıdır (`broken link`). Başka sitelere verilen bağlantıları `tfw check --external` dener.
+- Sitenin içine verilen her bağlantı derlemede denetlenir; olmayan bir sayfaya ya da dosyaya bağlantı derleme hatasıdır (`broken link`). Başka sitelere verilen bağlantıları `typeset check --external` dener.
 - Başka bir sayfaya **dosyasıyla** bağlanmak en sağlamıdır: adresi değişse de bağlantı çalışır (aşağıda `page-link`).
 
 Başlıkların kendi `id`'leri vardır: `= Giriş Bölümü` → `#giris-bolumu`. Başlığa etiket verirseniz (`= Giriş <giris>`) `id` etiketin adı olur.
@@ -169,7 +169,7 @@ fn main() {
 ```
 ````
 
-Kod dile göre renklendirilir; renkler temanın CSS'inden gelir (açık ve koyu tema). Dil yazılmazsa ya da bilinmiyorsa kod düz gösterilir. Satır içi kod: `` `tfw build` ``.
+Kod dile göre renklendirilir; renkler temanın CSS'inden gelir (açık ve koyu tema). Dil yazılmazsa ya da bilinmiyorsa kod düz gösterilir. Satır içi kod: `` `typeset build` ``.
 
 ### Matematik
 
@@ -186,7 +186,7 @@ Satır içi denklemler metnin çizgisine oturur; blok denklemler ortalanır, num
 - **Yedek olarak SVG:** MathML'de karşılığı olmayan bir yapı (`cancel`) içeren denklemin tamamı SVG çizimi olur; sayfanın geri kalanı MathML kalır.
 - **Hepsi SVG:** `site.toml`'da `[build] math = "svg"`. Her denklem bir çizimdir; font yüklenmez, ama metin seçilemez.
 - **Açıklama:** `#math.equation(alt: "...")` ile verilen metin, ekran okuyucuların denklem yerine okuyacağı açıklamadır. SVG'de `alt` yoksa denklemin düz metni okunur.
-- **Tema:** matematiğin fontunu değiştirmek için temanın CSS'inde `math { font-family: ... }` yazmanız yeter; `tfw`'nin kuralları her tema kuralına yenilir.
+- **Tema:** matematiğin fontunu değiştirmek için temanın CSS'inde `math { font-family: ... }` yazmanız yeter; `typeset`'in kuralları her tema kuralına yenilir.
 
 ## Typst paketleri
 
@@ -196,14 +196,14 @@ Satır içi denklemler metnin çizgisine oturur; blok denklemler ortalanır, num
 
 - Typst Universe paketleri ilk kullanımda indirilir ve bilgisayarda saklanır.
 - Kendi paketleriniz için Typst'in `@local` paketleri çalışır.
-- Ağ olmadan derleme (Docker, CI) için paketleri siteyle birlikte saklayın: `tfw vendor` ([Yayına almak](deploy.md#ağsız-derleme-tfw-vendor)).
+- Ağ olmadan derleme (Docker, CI) için paketleri siteyle birlikte saklayın: `typeset vendor` ([Yayına almak](deploy.md#ağsız-derleme-typeset-vendor)).
 
-## `@tfw/web`: sayfadan siteye ulaşmak
+## `@typeset/web`: sayfadan siteye ulaşmak
 
-`tfw` her sayfaya `@tfw/web` adlı yerleşik bir Typst paketi sunar:
+`typeset` her sayfaya `@typeset/web` adlı yerleşik bir Typst paketi sunar:
 
 ```typst
-#import "@tfw/web:0.1.0": site, page, pages, collection, terms, page-link, class, raw-html, as-svg, script, data
+#import "@typeset/web:0.1.0": site, page, pages, collection, terms, page-link, class, raw-html, as-svg, script, data
 ```
 
 ### Site verisi
@@ -221,7 +221,7 @@ Her sayfa bilgisinde şunlar vardır: `path` (kaynak dosya), `url`, `lang`, `tit
 Ana sayfada son üç yazı:
 
 ```typst
-#import "@tfw/web:0.1.0": collection, page-link
+#import "@typeset/web:0.1.0": collection, page-link
 
 #for yazi in collection("yazilar").slice(0, 3) [
   - #page-link(yazi.path)[#yazi.title] (#yazi.date.display("[day].[month].[year]"))
@@ -240,7 +240,7 @@ Ana sayfada son üç yazı:
 #page-link("ilk-yazi.typ#giris")[Girişe]            // sayfadaki bir başlığa
 ```
 
-Bağlantı dosyaya verilir; `tfw` sayfanın son adresini (`slug` dahil) kendisi yazar. Olmayan ya da taslak bir sayfaya bağlantı derleme hatasıdır.
+Bağlantı dosyaya verilir; `typeset` sayfanın son adresini (`slug` dahil) kendisi yazar. Olmayan ya da taslak bir sayfaya bağlantı derleme hatasıdır.
 
 ### HTML'e işaret koymak
 
@@ -262,7 +262,7 @@ PDF'e derlendiğinde bu işaretlerin içerik dışında bir etkisi yoktur.
 Bir betik yalnızca bazı sayfalarda gerekiyorsa (bir grafik, bir harita) şablona değil sayfaya eklenir; Typst'teki veri de betiğe böyle verilir:
 
 ```typst
-#import "@tfw/web:0.1.0": script, data
+#import "@typeset/web:0.1.0": script, data
 
 #data("grafik", (baslik: "Satışlar", degerler: (3, 1, 4)))
 #script("js/grafik.ts")

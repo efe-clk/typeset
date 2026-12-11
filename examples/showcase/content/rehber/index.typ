@@ -2,7 +2,7 @@
 
 #metadata((
   title: "Rehber",
-  summary: "tfw'yi kurmaktan siteyi yayına almaya kadar, bölüm bölüm.",
+  summary: "Typeset'i kurmaktan siteyi yayına almaya kadar, bölüm bölüm.",
   translation_key: "guide",
 ))<frontmatter>
 

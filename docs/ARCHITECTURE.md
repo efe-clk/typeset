@@ -1,9 +1,10 @@
 # typst-for-web (tfw) — Blueprint
 
 - **Durum:** Onaylandı (04.12.2026); uygulama sürüyor
-- **Sürüm:** 0.74
+- **Sürüm:** 0.77
 - **Tarih:** 11.12.2026
 - **Kapsam:** `tfw` aracının tamamı: Typst entegrasyonu, HTML üretimi, site motoru, varlık (asset) hattı, geliştirme sunucusu, dağıtım ve uzun vadeli bakım.
+- **Ad değişikliği (Faz 12, 0.5):** Proje **Typeset**, program `typeset` oldu; crate'ler `typeset-*`, yerleşik paket `@typeset/web`, önbellek `.typeset/`, ortam değişkenleri `TYPESET_*`, Docker imajı `ghcr.io/efe-clk/typeset`, kurulum klasörü `~/.typeset/bin`. Eski adlar (`tfw` ikilisi, `@tfw/web`, `TFW_*`, `tfw/head.html`, `.tfw/`) 0.6'ya kadar uyarıyla çalışır ([commands.md](commands.md#eski-adlar-06ya-kadar)). Bu belgede `tfw` geçen yerler aynı programı anlatır; karar metinleri Faz 13 ve 17.6'da güncellenir. Çıktıdaki iç adlar (`data-tfw-script`, `tfw-data-<ad>`, `/assets/tfw/`, betiklerin `"tfw"` modülü) şimdilik değişmedi.
 
 ## 1. Özet
 
@@ -1381,3 +1382,4 @@ Her faz kendi içinde küçük adımlara bölünür (ayrıntı: `PLAN.md`). Her 
 | 0.74 | 11.12.2026 | Belge tutarlılığı: durum onaylı, depo adı `efe-clk/typeset`, KR-11'e 09.12.2026 güncellemesi (kancalar, in-process eklenti yok), §16'ya Faz 12–18 |
 | 0.75 | 11.12.2026 | 12.3: crate'ler `typeset-*`; 12.4: gruplu CLI (`create`, `new page`/`new collection`, `util render`/`util highlight-css`; §10.1) |
 | 0.76 | 11.12.2026 | 12.5: `tfw preview` (dist/'i Caddyfile'daki gibi sunar) ve `tfw info` (§10.1) |
+| 0.77 | 11.12.2026 | 12.6–12.8: ikili `typeset` (eski adlar 0.6'ya kadar uyarıyla), `@typeset/web`, `TYPESET_*`, `.typeset/`, `~/.cache/typeset/`, imaj `ghcr.io/efe-clk/typeset`, kurulum `~/.typeset/bin`; başta ad değişikliği notu |

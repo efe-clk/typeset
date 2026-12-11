@@ -11,26 +11,26 @@
 = Derlemek
 
 ```sh
-tfw build                    # production profili, dist/ klasörüne
-tfw build --env staging      # [env.staging] profili
-tfw check --external         # dış bağlantıları da dener
+typeset build                    # production profili, dist/ klasörüne
+typeset build --env staging      # [env.staging] profili
+typeset check --external         # dış bağlantıları da dener
 ```
 
-Ayarlar ortam değişkeniyle de verilir: `TFW_BASE_URL=https://deneme.ornek.com tfw build`.
+Ayarlar ortam değişkeniyle de verilir: `TYPESET_BASE_URL=https://deneme.ornek.com typeset build`.
 
 = Docker
 
-Sitenin kendi deposuna bir `Dockerfile`; hazır `tfw` imajı derler, Caddy sunar:
+Sitenin kendi deposuna bir `Dockerfile`; hazır `typeset` imajı derler, Caddy sunar:
 
 ```dockerfile
 # syntax=docker/dockerfile:1
-FROM ghcr.io/efe-clk/tfw:0.2 AS tfw
+FROM ghcr.io/efe-clk/typeset:0.5 AS typeset
 
-FROM tfw AS site
+FROM typeset AS site
 # Sitenin yayın adresi site.toml'dakinden farklıysa (ör. Coolify derleme değişkeni).
-ARG TFW_BASE_URL
+ARG TYPESET_BASE_URL
 COPY . /site
-RUN tfw build --root /site --out /dist --env production \
+RUN typeset build --root /site --out /dist --env production \
     && if [ -f /dist/_redirects.caddy ]; then \
          mv /dist/_redirects.caddy /redirects.caddy; \
        else \
@@ -38,7 +38,7 @@ RUN tfw build --root /site --out /dist --env production \
        fi
 
 FROM caddy:2.10-alpine
-COPY --from=tfw /usr/share/tfw/Caddyfile /etc/caddy/Caddyfile
+COPY --from=typeset /usr/share/typeset/Caddyfile /etc/caddy/Caddyfile
 COPY --from=site /redirects.caddy /etc/caddy/redirects.caddy
 COPY --from=site /dist /srv
 EXPOSE 80
@@ -50,4 +50,4 @@ Caddy 404 sayfalarını, eski adreslerden kalıcı yönlendirmeleri (`aliases`) 
 
 = Ağsız derleme
 
-`tfw vendor`, sitenin kullandığı Typst paketlerini `vendor/packages/` altına kopyalar; böylece `tfw build --offline` Docker'da ve CI'da da çalışır. Bu sitenin kendi paketi de orada durur.
+`typeset vendor`, sitenin kullandığı Typst paketlerini `vendor/packages/` altına kopyalar; böylece `typeset build --offline` Docker'da ve CI'da da çalışır. Bu sitenin kendi paketi de orada durur.

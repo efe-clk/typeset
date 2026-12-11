@@ -1,13 +1,13 @@
 // The theme's Open Graph image: the preview shown when a page is shared.
-// tfw lays it out on a 600 × 315 pt page and saves a 1200 × 630 px PNG.
+// Typeset lays it out on a 600 × 315 pt page and saves a 1200 × 630 px PNG.
 // It reads the page like any page does, through `@typeset/web`. (Imported
 // under a name: `page` would hide Typst's own `page` function.)
 
-#import "@typeset/web:0.1.0" as tfw
+#import "@typeset/web:0.1.0" as typeset
 
-#let this = tfw.page()
+#let this = typeset.page()
 #let title = this.at("title", default: none)
-#let title = if title == none { tfw.site.title } else { title }
+#let title = if title == none { typeset.site.title } else { title }
 #let summary = this.at("summary", default: none)
 #let date = this.at("date", default: none)
 #let tags = this.at("terms", default: (:)).at("tags", default: ())
@@ -28,7 +28,7 @@
     column-gutter: 8pt,
     align: horizon,
     image("../assets/images/favicon.svg", height: 18pt),
-    text(fill: accent, weight: "bold", tfw.site.title),
+    text(fill: accent, weight: "bold", typeset.site.title),
   ),
   align(horizon, stack(
     spacing: 16pt,

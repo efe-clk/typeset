@@ -1,4 +1,4 @@
-/* The default theme of tfw. Each part can be replaced by a site: a file at
+/* The default theme of Typeset. Each part can be replaced by a site: a file at
    the same path in the site's `assets/` wins (e.g. `css/_variables.css`). */
 @import "_variables.css";
 @import "_base.css";
