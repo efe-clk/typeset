@@ -6571,7 +6571,7 @@ checksum = "b6f5e870be6c3b371b77fe0ee0bafb859fa4964b4404c27de1d380043c4dda20"
 
 [[package]]
 name = "typeset-assets"
-version = "0.5.0"
+version = "0.6.0"
 dependencies = [
  "anyhow",
  "base64 0.22.1",
@@ -6601,7 +6601,7 @@ dependencies = [
 
 [[package]]
 name = "typeset-cli"
-version = "0.5.0"
+version = "0.6.0"
 dependencies = [
  "anstream",
  "anstyle",
@@ -6618,7 +6618,7 @@ dependencies = [
 
 [[package]]
 name = "typeset-html"
-version = "0.5.0"
+version = "0.6.0"
 dependencies = [
  "proptest",
  "serde",
@@ -6626,7 +6626,7 @@ dependencies = [
 
 [[package]]
 name = "typeset-server"
-version = "0.5.0"
+version = "0.6.0"
 dependencies = [
  "axum",
  "comemo",
@@ -6642,7 +6642,7 @@ dependencies = [
 
 [[package]]
 name = "typeset-site"
-version = "0.5.0"
+version = "0.6.0"
 dependencies = [
  "blake3",
  "flate2",
@@ -6673,7 +6673,7 @@ dependencies = [
 
 [[package]]
 name = "typeset-typst"
-version = "0.5.0"
+version = "0.6.0"
 dependencies = [
  "blake3",
  "comemo",

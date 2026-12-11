@@ -24,7 +24,7 @@ Sitenin kendi deposuna bir `Dockerfile`; hazır `typeset` imajı derler, Caddy s
 
 ```dockerfile
 # syntax=docker/dockerfile:1
-FROM ghcr.io/efe-clk/typeset:0.5 AS typeset
+FROM ghcr.io/efe-clk/typeset:0.6 AS typeset
 
 FROM typeset AS site
 # Sitenin yayın adresi site.toml'dakinden farklıysa (ör. Coolify derleme değişkeni).

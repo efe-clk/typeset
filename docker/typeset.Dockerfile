@@ -9,7 +9,7 @@
 # build without emulation.
 #
 # A site's Dockerfile builds with it and serves the result with Caddy:
-#   FROM ghcr.io/efe-clk/typeset:0.5 AS site
+#   FROM ghcr.io/efe-clk/typeset:0.6 AS site
 #   COPY . /site
 #   RUN typeset build --root /site --out /dist --env production
 # The Caddyfile typeset's sites use is in /usr/share/typeset/Caddyfile.
