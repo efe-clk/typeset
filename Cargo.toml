@@ -57,7 +57,7 @@ axum = { version = "0.8", default-features = false, features = ["http1", "tokio"
 tokio = { version = "1", features = ["rt-multi-thread", "net", "sync", "time", "macros", "signal", "fs"] }
 tokio-stream = { version = "0.1", features = ["sync"] }
 pagefind = { version = "=1.6.0", default-features = false }
-notify-debouncer-full = "0.6"
+notify-debouncer-full = "0.8"
 # Stops a build hook and every process it started (KR-11, typeset-site hooks).
 rustix = { version = "1", features = ["process"] }
 anstream = "1"
