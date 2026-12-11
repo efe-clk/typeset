@@ -101,6 +101,12 @@ impl Site {
                 .iter()
                 .map(|message| Diagnostic::warning(message.clone())),
         );
+        warnings.extend(
+            self.theme
+                .as_ref()
+                .and_then(crate::theme::Theme::compatibility_warning)
+                .map(Diagnostic::warning),
+        );
         let mut external = BTreeMap::new();
         let output = match Output::plan(self, &compilation, &rendering) {
             Ok(mut output) => {

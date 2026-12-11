@@ -1,0 +1,379 @@
+//! The site's theme: `themes/<name>/`, described by its `theme.toml`.
+//!
+//! A theme is a folder of templates, assets, words and other files that a
+//! site uses under its own (see [`crate::templates`], [`crate::i18n`] and
+//! [`crate::site`]). Its `theme.toml` names it, gives its version, the
+//! typeset versions it works with and the settings it takes. A theme folder
+//! without `theme.toml` still works: its name is the folder's, and it has no
+//! version or settings.
+//!
+//! Unknown keys are errors, and every error names the line of `theme.toml`
+//! it is about.
+
+use std::collections::BTreeMap;
+use std::fmt;
+use std::path::{Path, PathBuf};
+
+use nodejs_semver::{Range, Version};
+use serde::Deserialize;
+
+use crate::config::{check_lang, is_name};
+use crate::templates::THEMES_DIR;
+
+/// The file that describes a theme, in its folder.
+pub const THEME_FILE: &str = "theme.toml";
+
+/// The only `schema_version` of `theme.toml` this version of typeset
+/// understands.
+pub const SCHEMA_VERSION: u32 = 1;
+
+/// The version of typeset a theme's `typeset` range is checked against.
+const TYPESET_VERSION: &str = env!("CARGO_PKG_VERSION");
+
+/// A theme a site uses.
+#[derive(Debug, Clone, PartialEq)]
+pub struct Theme {
+    /// The theme's name: its folder under `themes/`.
+    pub name: String,
+    /// The theme's folder, relative to the site root.
+    pub dir: PathBuf,
+    /// Its `theme.toml`, if it has one.
+    pub manifest: Option<Manifest>,
+}
+
+/// A theme's `theme.toml`.
+#[derive(Debug, Clone, PartialEq)]
+pub struct Manifest {
+    pub name: String,
+    pub version: Version,
+    /// The typeset versions the theme works with, e.g. `>=0.6, <0.8`.
+    pub typeset: Option<Range>,
+    pub description: Option<String>,
+    pub license: Option<String>,
+    pub authors: Vec<String>,
+    pub homepage: Option<String>,
+    /// The theme this one is built on.
+    pub extends: Option<String>,
+    /// The languages the theme has words for, in `i18n/`.
+    pub languages: Vec<String>,
+    /// npm packages the theme's scripts import: name → version range.
+    pub npm: BTreeMap<String, Range>,
+    /// The settings the theme takes, `[options.<name>]`, as written.
+    pub options: toml::Table,
+}
+
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+struct Raw {
+    schema_version: u32,
+    name: toml::Spanned<String>,
+    version: toml::Spanned<String>,
+    typeset: Option<toml::Spanned<String>>,
+    description: Option<String>,
+    license: Option<String>,
+    #[serde(default)]
+    authors: Vec<String>,
+    homepage: Option<String>,
+    extends: Option<toml::Spanned<String>>,
+    #[serde(default)]
+    languages: Vec<toml::Spanned<String>>,
+    #[serde(default)]
+    npm: BTreeMap<String, toml::Spanned<String>>,
+    #[serde(default)]
+    options: toml::Table,
+}
+
+/// Why a theme could not be loaded.
+#[derive(Debug, thiserror::Error)]
+pub enum ThemeError {
+    #[error("the theme `{name}` does not exist; expected the folder `{}`", dir.display())]
+    Missing { name: String, dir: PathBuf },
+    #[error("cannot read `{}`: {source}", path.display())]
+    Read {
+        path: PathBuf,
+        #[source]
+        source: std::io::Error,
+    },
+    #[error("{}{}: {message}", path.display(), location.map(|(l, c)| format!(":{l}:{c}")).unwrap_or_default())]
+    Invalid {
+        /// `themes/<name>/theme.toml`.
+        path: PathBuf,
+        /// Line and column (1-based), if known.
+        location: Option<(usize, usize)>,
+        message: String,
+    },
+}
+
+impl Theme {
+    /// Loads the theme `name` of the site in `root`.
+    pub fn load(root: &Path, name: &str) -> Result<Self, ThemeError> {
+        let dir = Path::new(THEMES_DIR).join(name);
+        if !root.join(&dir).is_dir() {
+            return Err(ThemeError::Missing {
+                name: name.to_owned(),
+                dir,
+            });
+        }
+        let path = dir.join(THEME_FILE);
+        let manifest = match std::fs::read_to_string(root.join(&path)) {
+            Ok(text) => Some(Manifest::parse(&text, name, &path)?),
+            Err(err) if err.kind() == std::io::ErrorKind::NotFound => None,
+            Err(source) => return Err(ThemeError::Read { path, source }),
+        };
+        Ok(Self {
+            name: name.to_owned(),
+            dir,
+            manifest,
+        })
+    }
+
+    /// A warning if the theme says it does not work with this version of
+    /// typeset.
+    pub fn compatibility_warning(&self) -> Option<String> {
+        let range = self.manifest.as_ref()?.typeset.as_ref()?;
+        let version = Version::parse(TYPESET_VERSION).ok()?;
+        (!range.satisfies(&version)).then(|| {
+            format!(
+                "{}: the theme `{}` works with typeset `{range}`, not with this version \
+                 ({TYPESET_VERSION}); update the theme or typeset",
+                slash(&self.dir.join(THEME_FILE)),
+                self.name
+            )
+        })
+    }
+}
+
+impl Manifest {
+    /// Parses the text of the `theme.toml` of the theme in folder `folder`;
+    /// `path` names the file in errors.
+    pub fn parse(text: &str, folder: &str, path: &Path) -> Result<Self, ThemeError> {
+        let invalid = |span: Option<std::ops::Range<usize>>, message: String| ThemeError::Invalid {
+            path: path.to_owned(),
+            location: span.map(|span| line_column(text, span.start)),
+            message,
+        };
+        let raw: Raw =
+            toml::from_str(text).map_err(|err| invalid(err.span(), err.message().to_owned()))?;
+
+        if raw.schema_version != SCHEMA_VERSION {
+            return Err(invalid(
+                None,
+                format!(
+                    "`schema_version` {} is not supported; this version of typeset reads \
+                     `schema_version = {SCHEMA_VERSION}`",
+                    raw.schema_version
+                ),
+            ));
+        }
+        let name = raw.name.get_ref();
+        if !is_name(name) {
+            return Err(invalid(
+                Some(raw.name.span()),
+                format!("`name`: `{name}` must be letters, digits, `-` or `_`"),
+            ));
+        }
+        if name != folder {
+            return Err(invalid(
+                Some(raw.name.span()),
+                format!(
+                    "`name` is `{name}`, but the theme's folder is `{folder}`; they must be the same"
+                ),
+            ));
+        }
+        let version = Version::parse(raw.version.get_ref()).map_err(|_| {
+            invalid(
+                Some(raw.version.span()),
+                format!(
+                    "`version`: `{}` is not a version like `1.2.0`",
+                    raw.version.get_ref()
+                ),
+            )
+        })?;
+        let typeset = raw
+            .typeset
+            .map(|range| {
+                Range::parse(range.get_ref()).map_err(|_| {
+                    invalid(
+                        Some(range.span()),
+                        format!(
+                            "`typeset`: `{}` is not a version range like `>=0.6, <0.8`",
+                            range.get_ref()
+                        ),
+                    )
+                })
+            })
+            .transpose()?;
+        if let Some(extends) = &raw.extends {
+            let parent = extends.get_ref();
+            if !is_name(parent) {
+                return Err(invalid(
+                    Some(extends.span()),
+                    format!("`extends`: `{parent}` must be the name of a theme in `themes/`"),
+                ));
+            }
+            if parent == name {
+                return Err(invalid(
+                    Some(extends.span()),
+                    "`extends`: a theme cannot extend itself".to_owned(),
+                ));
+            }
+        }
+        let mut languages = Vec::new();
+        for lang in &raw.languages {
+            check_lang(lang.get_ref(), "languages")
+                .map_err(|message| invalid(Some(lang.span()), message))?;
+            if !languages.contains(lang.get_ref()) {
+                languages.push(lang.get_ref().clone());
+            }
+        }
+        let mut npm = BTreeMap::new();
+        for (package, range) in raw.npm {
+            let parsed = Range::parse(range.get_ref()).map_err(|_| {
+                invalid(
+                    Some(range.span()),
+                    format!(
+                        "`npm.{package}`: `{}` is not a version range like `^10.2`",
+                        range.get_ref()
+                    ),
+                )
+            })?;
+            npm.insert(package, parsed);
+        }
+        Ok(Self {
+            name: name.clone(),
+            version,
+            typeset,
+            description: raw.description,
+            license: raw.license,
+            authors: raw.authors,
+            homepage: raw.homepage,
+            extends: raw.extends.map(toml::Spanned::into_inner),
+            languages,
+            npm,
+            options: raw.options,
+        })
+    }
+}
+
+impl fmt::Display for Theme {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        match &self.manifest {
+            Some(manifest) => write!(f, "{} {}", self.name, manifest.version),
+            None => f.write_str(&self.name),
+        }
+    }
+}
+
+/// Line and column (1-based) of a byte offset.
+fn line_column(text: &str, offset: usize) -> (usize, usize) {
+    let before = &text[..offset.min(text.len())];
+    let line = before.matches('\n').count() + 1;
+    let column = before
+        .rsplit('\n')
+        .next()
+        .unwrap_or_default()
+        .chars()
+        .count()
+        + 1;
+    (line, column)
+}
+
+fn slash(path: &Path) -> String {
+    path.to_string_lossy().replace('\\', "/")
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn parse(text: &str) -> Result<Manifest, ThemeError> {
+        Manifest::parse(text, "docs", Path::new("themes/docs/theme.toml"))
+    }
+
+    const MINIMAL: &str = "schema_version = 1\nname = \"docs\"\nversion = \"1.2.0\"\n";
+
+    #[test]
+    fn reads_a_full_manifest() {
+        let manifest = parse(
+            r##"schema_version = 1
+name = "docs"
+version = "1.2.0"
+typeset = ">=0.6, <0.8"
+description = "A documentation theme"
+license = "MIT"
+authors = ["Ada"]
+homepage = "https://example.com/"
+extends = "default"
+languages = ["tr", "en", "tr"]
+
+[npm]
+preact = "^10.24"
+
+[options.accent]
+type = "color"
+default = "#6B3FE7"
+"##,
+        )
+        .unwrap();
+        assert_eq!(manifest.version.to_string(), "1.2.0");
+        assert_eq!(manifest.extends.as_deref(), Some("default"));
+        assert_eq!(manifest.languages, ["tr", "en"]);
+        assert!(manifest.npm.contains_key("preact"));
+        assert!(manifest.options.contains_key("accent"));
+    }
+
+    #[test]
+    fn errors_name_the_line() {
+        let err = parse(&format!("{MINIMAL}colour = \"red\"\n")).unwrap_err();
+        let message = err.to_string();
+        assert!(
+            message.starts_with("themes/docs/theme.toml:4:1: "),
+            "{message}"
+        );
+        assert!(message.contains("colour"), "{message}");
+
+        let err = parse("schema_version = 1\nname = \"docs\"\nversion = \"one\"\n").unwrap_err();
+        assert!(
+            err.to_string().starts_with("themes/docs/theme.toml:3:11: "),
+            "{err}"
+        );
+    }
+
+    #[test]
+    fn the_name_must_be_the_folder() {
+        let err = parse("schema_version = 1\nname = \"blog\"\nversion = \"1.0.0\"\n").unwrap_err();
+        assert!(err.to_string().contains("folder is `docs`"), "{err}");
+    }
+
+    #[test]
+    fn rejects_bad_values() {
+        for (extra, wanted) in [
+            ("typeset = \"soon\"", "`typeset`"),
+            ("extends = \"docs\"", "cannot extend itself"),
+            ("extends = \"../x\"", "`extends`"),
+            ("languages = [\"Turkish\"]", "language code"),
+            ("[npm]\npreact = \"latest please\"", "`npm.preact`"),
+        ] {
+            let err = parse(&format!("{MINIMAL}{extra}\n")).unwrap_err();
+            assert!(err.to_string().contains(wanted), "{extra}: {err}");
+        }
+        let err = parse("schema_version = 2\nname = \"docs\"\nversion = \"1.0.0\"\n").unwrap_err();
+        assert!(err.to_string().contains("schema_version"), "{err}");
+    }
+
+    #[test]
+    fn checks_the_typeset_version() {
+        let theme = |range: &str| Theme {
+            name: "docs".into(),
+            dir: PathBuf::from("themes/docs"),
+            manifest: Some(parse(&format!("{MINIMAL}typeset = \"{range}\"\n")).unwrap()),
+        };
+        assert_eq!(
+            theme(&format!("={TYPESET_VERSION}")).compatibility_warning(),
+            None
+        );
+        let warning = theme("<0.1").compatibility_warning().unwrap();
+        assert!(warning.starts_with("themes/docs/theme.toml: "), "{warning}");
+        assert!(warning.contains("<0.1"), "{warning}");
+    }
+}

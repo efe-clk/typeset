@@ -891,7 +891,7 @@ fn validate(raw: Raw, profile: String) -> Result<Config, String> {
 }
 
 /// A BCP 47 language tag in its common form: `tr`, `en-US`, `zh-Hant`.
-fn check_lang(lang: &str, key: &str) -> Result<(), String> {
+pub(crate) fn check_lang(lang: &str, key: &str) -> Result<(), String> {
     let mut parts = lang.split('-');
     let primary = parts.next().unwrap_or_default();
     let valid = (2..=3).contains(&primary.len())
@@ -909,7 +909,7 @@ fn check_lang(lang: &str, key: &str) -> Result<(), String> {
 }
 
 /// A safe name for folders and URLs.
-fn is_name(name: &str) -> bool {
+pub(crate) fn is_name(name: &str) -> bool {
     !name.is_empty()
         && name
             .chars()

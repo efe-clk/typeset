@@ -22,7 +22,7 @@ cp -r <typeset>/examples/showcase/themes/default themes/
 theme = "default"
 ```
 
-Temalar şimdilik böyle kopyalanır; `typeset create --theme` Faz 14'te gelecek.
+Temalar şimdilik böyle kopyalanır; `typeset theme add` ve `typeset create --theme` Faz 14'te gelecek. Bir temanın kendini tanıttığı `theme.toml` dosyası için [Temalar](themes.md)'a bakın.
 
 ## Şablonlar nerede aranır?
 

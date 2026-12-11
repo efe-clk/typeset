@@ -17,6 +17,7 @@ typeset-typst.workspace = true
 typeset-assets.workspace = true
 blake3.workspace = true
 minijinja.workspace = true
+nodejs-semver.workspace = true
 postcard.workspace = true
 percent-encoding.workspace = true
 rayon.workspace = true

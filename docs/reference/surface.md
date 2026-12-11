@@ -56,7 +56,7 @@ Ayrıntı: [Komutlar](../commands.md).
 | `assets/` | CSS, TypeScript, yazı tipleri; işlenir ve özetli adla yayınlanır | kararlı |
 | `static/` | Olduğu gibi kopyalanır | kararlı |
 | `i18n/` | Arayüz sözcükleri | kararlı |
-| `themes/<ad>/` | Temalar (`templates/`, `assets/`, `i18n/`) | kararlı |
+| `themes/<ad>/` | Temalar (`theme.toml`, `templates/`, `assets/`, `i18n/`) | kararlı |
 | `fonts/` | Typst'in kullanacağı yazı tipleri | kararlı |
 | `vendor/packages/` | Siteyle saklanan Typst paketleri | kararlı |
 | `package.json`, `package-lock.json`, `node_modules/` | Betiklerin npm paketleri | kararlı |
@@ -137,6 +137,22 @@ Ayrıntı: [Yapılandırma](../configuration.md). Her ayar profille (`[env.<ad>]
 | `hooks.runtime` | `"auto"`/`"node"`/`"bun"`/`"deno"` | TypeScript ve JavaScript kancalarının çalıştırıcısı | kararlı |
 | `extra` | tablo | Serbest değerler | kararlı |
 | `env` | tablo | Profiller: `[env.<ad>]` | kararlı |
+
+## `theme.toml`
+
+Ayrıntı: [Temalar](../themes.md#themetoml). Faz 14 sürerken yeni anahtarlar eklenir; bugünküler değişmez.
+
+| Anahtar | Tür | Ne işe yarar | Durum |
+|---|---|---|---|
+| `schema_version` | tam sayı | Biçim sürümü, `1` | kararlı |
+| `name` | metin | Temanın adı; klasörünün adıyla aynı | kararlı |
+| `version` | sürüm | Temanın sürümü (`1.2.0`) | kararlı |
+| `typeset` | sürüm aralığı | Temanın çalıştığı Typeset sürümleri; dışındaysa uyarı | kararlı |
+| `description`, `license`, `authors`, `homepage` | metin | Tanıtım bilgileri | kararlı |
+| `extends` | metin | Üstüne kurulduğu tema | kararlı |
+| `languages` | metin dizisi | `i18n/`'de sözcükleri olan diller | kararlı |
+| `npm` | tablo | Betiklerinin istediği npm paketleri ve sürüm aralıkları | kararlı |
+| `options` | tablo | Temanın ayarları | kararlı |
 
 ## `_collection.toml`
 

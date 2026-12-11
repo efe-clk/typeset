@@ -9,20 +9,11 @@ Ortak kurallar: [README.md](README.md). Önkoşul: Faz 13 (şablon genişletme `
 - `typeset add <paket>` npm paketleri için kullanılıyor. Bu yüzden tema komutları **ayrı bir grupta** olur (`typeset theme …`); `typeset add theme` npm'deki `theme` paketiyle karışırdı.
 - Ayrı bir tema kayıt defteri ya da pazarı **yok**. Kaynaklar: git deposu, yerel klasör, `.tar.gz` arşivi.
 
-## Sahibin kararı gereken noktalar
+## Sahibin kararları (11.12.2026)
 
-Fazın başında sorulur. Her birinde önerilen seçenek ilk sıradadır.
-
-1. **Kurulan tema nerede durur?**
-   - **Önerilen:** `themes/<ad>/`, git'e commit'lenir; `typeset.lock` kaynağını ve özetini tutar.
-     - Docker/CI derlemesi ağ istemez.
-     - Tema dosyaları gözle görülür.
-     - Bugünkü düzen bozulmaz.
-   - Alternatif: `.typeset/themes/<ad>/`, commit'lenmez, derlemede kilitten indirilir. Bu durumda Docker'da ağ gerekir, ya da `typeset vendor` temayı da kopyalar.
-2. **Tema kalıtımı:** Bir tema başka bir temanın üstüne kurulabilsin mi (`extends = "default"`)?
-   - Önerilen: evet, en fazla 3 kat.
-3. **Temanın Typst yardımcıları:** Sayfalar `#import "@typeset/theme:0.1.0"` ile etkin temanın `typst/lib.typ`'sini alsın mı?
-   - Önerilen: evet. Tema değişince sayfaların içe aktarması değişmez.
+1. **Kurulan tema `themes/<ad>/`'de durur ve git'e commit'lenir.** `typeset.lock` kaynağını ve özetini tutar. Docker/CI derlemesi ağ istemez; bugünkü düzen bozulmaz.
+2. **Tema kalıtımı var:** `extends = "<ad>"`, en fazla 3 kat.
+3. **`@typeset/theme:0.1.0`** etkin temanın `typst/lib.typ`'sini verir; tema değişince sayfaların içe aktarması değişmez.
 
 ## Hedef kullanım
 
@@ -57,7 +48,7 @@ description = "Kenar menülü belge sitesi teması"
 license = "MIT"
 authors = ["…"]
 homepage = "https://…"
-extends = "default"            # isteğe bağlı, karar 2
+extends = "default"            # isteğe bağlı (karar 2)
 languages = ["tr", "en"]       # i18n/ içinde sözcükleri olan diller
 
 [npm]                          # temanın betiklerinin ihtiyaç duyduğu npm paketleri
@@ -79,18 +70,18 @@ type = "bool"
 default = true
 ```
 
-- [ ] Temanın içeriği:
+- [ ] Temanın içeriği (bugün okunanlar: `templates/`, `assets/`, `i18n/`; diğerleri 14.3'te katmanlara eklenir):
   - `templates/` (`og.typ` ve `pdf.typ` dahil)
   - `assets/` (CSS, TypeScript, yazı tipleri)
   - `i18n/`, `static/`, `typst/` (karar 3)
   - `data/` (Faz 16 bunu kullanır)
   - `README.md`, `screenshot.png` (isteğe bağlı)
-- [ ] Ayrıştırma ve doğrulama:
+- [x] Ayrıştırma ve doğrulama (`crates/typeset-site/src/theme.rs`):
   - Bilinmeyen anahtar hata verir.
   - Her hata dosya, satır ve anahtarla gösterilir.
   - Sürüm aralığı mevcut `nodejs-semver` ile okunur.
-- [ ] `theme.toml`'u olmayan eski düzen `themes/<ad>/` uyarısız çalışmaya devam eder: adı klasör adı, sürümü "yerel", ayarı yok.
-- [ ] Güvenlik sınırı: tema kanca **tanımlayamaz** (`[hooks]` yalnızca `site.toml`'da). Temanın TypeScript'i tarayıcı kodudur, derleme sırasında çalışmaz.
+- [x] `theme.toml`'u olmayan eski düzen `themes/<ad>/` uyarısız çalışmaya devam eder: adı klasör adı, sürümü "yerel", ayarı yok.
+- [x] Güvenlik sınırı: tema kanca **tanımlayamaz** (`[hooks]` yalnızca `site.toml`'da). Temanın TypeScript'i tarayıcı kodudur, derleme sırasında çalışmaz.
 
 ### 14.2 Ortak şema motoru ve tema ayarları
 
@@ -140,7 +131,7 @@ Faz 16 (koleksiyon şemaları, veri dosyası şemaları) aynı motoru kullanır.
   1. Geçici klasöre indirilir.
   2. `theme.toml` doğrulanır.
   3. `typeset` sürüm aralığı denetlenir (uyumsuzsa hata).
-  4. Hedefe taşınır (karar 1).
+  4. `themes/<ad>/`'ye taşınır (karar 1).
   5. `site.toml`'a `theme = "<ad>"` yazılır; onayla ya da `--yes` ile. Yorumlar korunur (`toml_edit`).
 - [ ] `[npm]` bağımlılıkları sitenin `package.json`'ıyla karşılaştırılır. Eksik olanlar listelenir ve `typeset add` ile eklenmesi önerilir (onayla).
 - [ ] Arşiv güvenliği:
@@ -152,7 +143,7 @@ Faz 16 (koleksiyon şemaları, veri dosyası şemaları) aynı motoru kullanır.
   - Dosya ağacının BLAKE3 özeti (yollar sıralı, içerikler dahil).
 - [ ] `typeset build` ve `typeset doctor` kilidi denetler:
   - Tema klasörünün özeti kilitle uyuşmuyorsa "tema dosyası elle değişmiş" uyarısı verilir, `--strict`'te hata.
-  - Kilitte olup diskte olmayan tema (karar 1'in alternatifi seçildiyse) kurulur, `--offline`'da hata verir.
+  - Kilitte olup `themes/`'te olmayan tema hata verir ve `typeset theme add` ile nasıl kurulacağını söyler.
 - [ ] `typeset theme list`: kurulu temalar, sürümleri, kaynakları ve elle değişiklik olup olmadığı.
 - [ ] `typeset theme remove <ad>`: tema kullanımdaysa onay ister.
 - [ ] `typeset create --theme <kaynak>` aynı kurulum yolunu kullanır.

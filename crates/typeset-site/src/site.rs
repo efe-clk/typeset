@@ -70,6 +70,7 @@ pub enum LoadError {
     Content(Vec<DiscoverError>),
     Environment(EnvironmentError),
     Templates(Vec<String>),
+    Theme(crate::theme::ThemeError),
 }
 
 impl fmt::Display for LoadError {
@@ -87,6 +88,7 @@ impl fmt::Display for LoadError {
             }
             Self::Environment(err) => err.fmt(f),
             Self::Templates(errors) => f.write_str(&errors.join("\n")),
+            Self::Theme(err) => err.fmt(f),
         }
     }
 }
@@ -101,6 +103,8 @@ pub struct Site {
     pub content: Content,
     pub(crate) env: Environment,
     pub(crate) templates: Templates,
+    /// The theme of `site.toml`'s `theme`, if any.
+    pub theme: Option<crate::theme::Theme>,
     collection_defs: Vec<CollectionDef>,
     jobs: Option<usize>,
     pub(crate) use_cache: bool,
@@ -252,6 +256,12 @@ impl Site {
     /// Loads `site.toml`, finds the pages and prepares Typst.
     pub fn load(root: &Path, options: &SiteOptions) -> Result<Self, LoadError> {
         let config = Config::load(root, &options.config).map_err(LoadError::Config)?;
+        let theme = config
+            .theme
+            .as_deref()
+            .map(|name| crate::theme::Theme::load(root, name))
+            .transpose()
+            .map_err(LoadError::Theme)?;
         // Before the site is read: a hook may make files it reads.
         let pre_build = if options.hooks {
             let context = hooks::Context {
@@ -283,6 +293,7 @@ impl Site {
             content,
             env,
             templates,
+            theme,
             collection_defs,
             jobs: options.jobs,
             offline: options.offline,
