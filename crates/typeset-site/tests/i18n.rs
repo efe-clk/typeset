@@ -195,7 +195,7 @@ fn every_language_gets_a_404_page() {
     assert!(tr.contains("<h1>Sayfa bulunamadı</h1>"), "{tr}");
     assert!(tr.contains("<a href=\"/\">Ana sayfaya dön</a>"), "{tr}");
     assert!(tr.contains("<html lang=\"tr\">"), "{tr}");
-    // tfw has no German words: the built-in page falls back to English,
+    // typeset has no German words: the built-in page falls back to English,
     // and leads to the German home page.
     let de = text(&output, "de/404.html");
     assert!(de.contains("<h1>Page not found</h1>"), "{de}");
@@ -206,7 +206,7 @@ fn every_language_gets_a_404_page() {
     assert!(de.contains("<html lang=\"de\">"), "{de}");
     assert!(text(&output, "en-GB/404.html").contains("Lost"));
 
-    // A site's words replace tfw's; a 404 page in `static/` wins.
+    // A site's words replace typeset's; a 404 page in `static/` wins.
     let dir = site(
         "",
         &[

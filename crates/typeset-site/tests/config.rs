@@ -110,10 +110,10 @@ fn missing_default_profile_is_fine() {
 fn precedence_option_over_variable_over_profile() {
     let mut options = options("production");
     options.vars = vec![
-        ("TFW_ENV".into(), "staging".into()),
-        ("TFW_TITLE".into(), "From variable".into()),
-        ("TFW_BUILD__SEARCH".into(), "false".into()),
-        ("TFW_BASE_URL".into(), "https://var.example.com".into()),
+        ("TYPESET_ENV".into(), "staging".into()),
+        ("TYPESET_TITLE".into(), "From variable".into()),
+        ("TYPESET_BUILD__SEARCH".into(), "false".into()),
+        ("TYPESET_BASE_URL".into(), "https://var.example.com".into()),
         ("HOME".into(), "/home/x".into()),
     ];
     options.overrides = vec![Override {
@@ -127,32 +127,19 @@ fn precedence_option_over_variable_over_profile() {
     assert!(!config.build.search);
     assert_eq!(config.base_url.as_str(), "https://cli.example.com/");
 
-    // An explicit profile beats TFW_ENV.
+    // An explicit profile beats TYPESET_ENV.
     options.profile = Some("development".into());
     options.overrides.clear();
-    options.vars.retain(|(key, _)| key != "TFW_BASE_URL");
+    options.vars.retain(|(key, _)| key != "TYPESET_BASE_URL");
     let config = Config::parse(FULL, &options).unwrap();
     assert_eq!(config.profile, "development");
     assert_eq!(config.base_url.as_str(), "http://localhost:1111/");
 }
 
-/// `TYPESET_*` variables, and the old `TFW_*` ones until 0.6: the new name
-/// wins when both are set.
+/// An error in a variable names the variable.
 #[test]
-fn new_variable_names_win_over_old_ones() {
+fn variable_errors_name_the_variable() {
     let mut options = options("production");
-    options.vars = vec![
-        ("TYPESET_ENV".into(), "development".into()),
-        ("TFW_ENV".into(), "staging".into()),
-        ("TYPESET_TITLE".into(), "New".into()),
-        ("TFW_TITLE".into(), "Old".into()),
-        ("TFW_BUILD__SEARCH".into(), "false".into()),
-    ];
-    let config = Config::parse(FULL, &options).unwrap();
-    assert_eq!(config.profile, "development");
-    assert_eq!(config.title, "New");
-    assert!(!config.build.search);
-
     options.vars = vec![("TYPESET_BUILD__MINFY".into(), "true".into())];
     let message = error(MINIMAL, &options);
     assert!(
@@ -191,10 +178,10 @@ fn errors_name_the_profile() {
 #[test]
 fn errors_name_the_variable_and_option() {
     let mut options = options("production");
-    options.vars = vec![("TFW_BUILD__MINFY".into(), "true".into())];
+    options.vars = vec![("TYPESET_BUILD__MINFY".into(), "true".into())];
     let message = error(MINIMAL, &options);
     assert!(
-        message.starts_with("environment variable TFW_BUILD__MINFY: unknown field `minfy`"),
+        message.starts_with("environment variable TYPESET_BUILD__MINFY: unknown field `minfy`"),
         "{message}"
     );
 

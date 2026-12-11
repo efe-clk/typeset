@@ -1,5 +1,5 @@
 //! Random input tests (8.2): random Typst pages, and damaged copies of real
-//! ones, must never crash tfw. A page that compiles must give HTML a browser
+//! ones, must never crash typeset. A page that compiles must give HTML a browser
 //! reads the same way, and the same HTML every time.
 //!
 //! `PROPTEST_CASES=2000 cargo test --test random` runs more cases.

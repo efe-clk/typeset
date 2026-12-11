@@ -1,4 +1,4 @@
-//! Math: MathML with tfw's font and stylesheet, or SVG (`[build] math`).
+//! Math: MathML with typeset's font and stylesheet, or SVG (`[build] math`).
 
 use std::fs;
 use std::path::Path;
@@ -59,7 +59,7 @@ fn math_files(output: &Output) -> Option<(String, String)> {
         output
             .files
             .keys()
-            .find(|path| path.starts_with("assets/tfw/math.") && path.ends_with(ext))
+            .find(|path| path.starts_with("assets/typeset/math.") && path.ends_with(ext))
             .cloned()
     };
     match (find(".css"), find(".woff2")) {
@@ -93,7 +93,7 @@ fn pages_with_mathml_load_the_font_and_stylesheet() {
         "{math}"
     );
     let home = page(&output, "index.html");
-    assert!(!home.contains("assets/tfw/"), "{home}");
+    assert!(!home.contains("assets/typeset/"), "{home}");
 
     // The stylesheet points at the font next to it; the font is WOFF2.
     let stylesheet = std::str::from_utf8(data(&output, &css)).unwrap();

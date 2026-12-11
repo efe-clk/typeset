@@ -26,8 +26,8 @@ use crate::passes;
 use crate::render::GeneratedFile;
 use crate::site::{Compilation, CompiledPage, IndexEntry, slash_path};
 
-/// What tfw names itself in feeds.
-const GENERATOR: &str = "tfw";
+/// What typeset names itself in feeds.
+const GENERATOR: &str = "typeset";
 
 impl FeedFormat {
     /// The file name, next to the list page.

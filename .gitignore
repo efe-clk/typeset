@@ -1,9 +1,8 @@
 /target
 dist/
 .claude/settings.local.json
-# tfw page cache (also inside test sites).
+# typeset's page cache (also inside test sites).
 .typeset/
-.tfw/
 
-# Binaries the tfw image is built from (.github/workflows/docker.yml).
+# Binaries the typeset image is built from (.github/workflows/docker.yml).
 /docker/context/

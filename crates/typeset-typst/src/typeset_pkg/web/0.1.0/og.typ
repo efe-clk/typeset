@@ -1,5 +1,5 @@
-// Built into tfw: the Open Graph image of a page, when neither the site
-// nor its theme has a `templates/og.typ`. tfw gives the page a default size
+// Built into typeset: the Open Graph image of a page, when neither the site
+// nor its theme has a `templates/og.typ`. typeset gives the page a default size
 // of 600 × 315 pt and turns it into a 1200 × 630 pixel PNG.
 
 #import "lib.typ": page as current-page, site

@@ -6,8 +6,7 @@
 //! 2. `site.toml`,
 //! 3. the selected profile, `[env.<name>]` in `site.toml`,
 //! 4. environment variables: `TYPESET_BASE_URL`, `TYPESET_BUILD__MINIFY`, ...
-//!    (`__` separates table levels); the old prefix `TFW_` still works
-//!    (until 0.6), and `TYPESET_` wins over it,
+//!    (`__` separates table levels),
 //! 5. command-line options.
 //!
 //! Every layer is checked on its own, so an error names the layer that
@@ -24,16 +23,14 @@ use url::Url;
 /// The configuration file, at the root of a site.
 pub const CONFIG_FILE: &str = "site.toml";
 
-/// The only `schema_version` this version of tfw understands.
+/// The only `schema_version` this version of typeset understands.
 pub const SCHEMA_VERSION: u32 = 1;
 
-/// Environment variables starting with one of these prefixes set
-/// configuration keys: the old one first, so the new one wins.
-pub const VAR_PREFIXES: &[&str] = &["TFW_", "TYPESET_"];
+/// Environment variables starting with this prefix set configuration keys.
+pub const VAR_PREFIX: &str = "TYPESET_";
 
-/// The variables that choose the profile, the old one first, so the new one
-/// wins; they are not configuration keys.
-const ENV_VARS: &[&str] = &["TFW_ENV", "TYPESET_ENV"];
+/// The variable that chooses the profile; it is not a configuration key.
+const ENV_VAR: &str = "TYPESET_ENV";
 
 /// The profiles of typeset's own commands (`typeset build`, `typeset dev`): they can be
 /// chosen with `--env` or `TYPESET_ENV` even when `site.toml` does not define
@@ -381,7 +378,7 @@ impl fmt::Display for HookCommand {
 }
 
 /// Names `import.meta.env` always has; `[scripts.env]` cannot set them.
-pub const SCRIPT_ENV_NAMES: &[&str] = &["TYPESET_ENV", "TFW_ENV", "DEV", "BASE_URL"];
+pub const SCRIPT_ENV_NAMES: &[&str] = &["TYPESET_ENV", "DEV", "BASE_URL"];
 
 /// A feed format.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Deserialize, serde::Serialize)]
@@ -461,13 +458,13 @@ impl Override {
 #[derive(Debug, Clone, Default)]
 pub struct LoadOptions {
     /// The profile chosen on the command line, if any. Otherwise
-    /// `TYPESET_ENV` (or the old `TFW_ENV`) decides, then `default_profile`.
+    /// `TYPESET_ENV` decides, then `default_profile`.
     pub profile: Option<String>,
     /// The profile of the command when nothing else chooses one, e.g.
     /// `production` for `typeset build`. It need not exist in `site.toml`.
     pub default_profile: String,
-    /// The process environment (`std::env::vars()`); only `TYPESET_*` and
-    /// `TFW_*` variables are used.
+    /// The process environment (`std::env::vars()`); only `TYPESET_*`
+    /// variables are used.
     pub vars: Vec<(String, String)>,
     /// Command-line options, in order.
     pub overrides: Vec<Override>,
@@ -557,10 +554,7 @@ impl Config {
                 .find(|(key, _)| key == name)
                 .map(|(_, value)| value.clone())
         };
-        let env_var = ENV_VARS
-            .iter()
-            .rev()
-            .find_map(|name| Some((*name, var(name)?)));
+        let env_var = var(ENV_VAR).map(|profile| (ENV_VAR, profile));
         let (profile, explicit) = match (&options.profile, env_var) {
             (Some(profile), _) => (profile.clone(), Some("option --env".to_owned())),
             (None, Some((name, profile))) => {
@@ -587,20 +581,17 @@ impl Config {
 
         // Environment variables, then command-line options, one at a time so
         // that an error names its source.
-        let mut vars: Vec<(usize, &str, &str, &str)> = options
+        let mut vars: Vec<(&str, &str, &str)> = options
             .vars
             .iter()
-            .filter(|(name, _)| !ENV_VARS.contains(&name.as_str()))
+            .filter(|(name, _)| name != ENV_VAR)
             .filter_map(|(name, value)| {
-                let (order, rest) = VAR_PREFIXES
-                    .iter()
-                    .enumerate()
-                    .find_map(|(order, prefix)| Some((order, name.strip_prefix(prefix)?)))?;
-                Some((order, rest, name.as_str(), value.as_str()))
+                let rest = name.strip_prefix(VAR_PREFIX)?;
+                Some((rest, name.as_str(), value.as_str()))
             })
             .collect();
         vars.sort();
-        for (_, rest, name, value) in vars {
+        for (rest, name, value) in vars {
             let origin = format!("environment variable {name}");
             let key = rest.to_lowercase().replace("__", ".");
             let table =

@@ -7,7 +7,7 @@
 //! usually mean "no robots" rather than "gone" (401, 403, 429) are not
 //! reported.
 //!
-//! Links that worked are remembered in `.tfw/cache/links.json` for a day,
+//! Links that worked are remembered in `.typeset/cache/links.json` for a day,
 //! so repeated checks do not ask the same servers again.
 
 use std::collections::BTreeMap;

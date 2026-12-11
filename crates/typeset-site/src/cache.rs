@@ -1,9 +1,9 @@
-//! The page cache: `.tfw/cache/pages/`.
+//! The page cache: `.typeset/cache/pages/`.
 //!
 //! A compiled page is stored with every file it read (path and content
 //! hash). It is used again only if:
 //!
-//! - the environment's fingerprint is the same (same `tfw` executable,
+//! - the environment's fingerprint is the same (same `typeset` executable,
 //!   fonts and package locations),
 //! - every file it read still has the same contents, and
 //! - if it read the site settings (`site` of `@typeset/web`), they are the same.
@@ -17,8 +17,8 @@
 //! never stored. A broken or outdated record is ignored and the page
 //! compiled again; the cache can make a build faster, never different.
 //!
-//! Open Graph images (`.tfw/cache/og/`, see [`crate::og`]) and PDF versions
-//! of pages (`.tfw/cache/pdf/`, see [`crate::pdf`]) are kept the same way, by
+//! Open Graph images (`.typeset/cache/og/`, see [`crate::og`]) and PDF versions
+//! of pages (`.typeset/cache/pdf/`, see [`crate::pdf`]) are kept the same way, by
 //! a key of everything they are made from besides files: the files
 //! the template read are checked like a page's, and the other pages' data
 //! only if the template read it.
@@ -79,9 +79,9 @@ struct MadeRecord {
 /// Files made from Typst templates, each kind in its own folder.
 #[derive(Debug, Clone, Copy)]
 pub(crate) enum Made {
-    /// `.tfw/cache/og/`
+    /// `.typeset/cache/og/`
     OgImage,
-    /// `.tfw/cache/pdf/`
+    /// `.typeset/cache/pdf/`
     Pdf,
 }
 

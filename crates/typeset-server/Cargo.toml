@@ -1,6 +1,6 @@
 [package]
 name = "typeset-server"
-description = "Development server for tfw dev: file watching and live reload."
+description = "Development server for typeset dev: file watching and live reload."
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true

@@ -31,7 +31,7 @@ fn typst_crates_are_pinned_to_one_exact_version() {
 
 /// What our code may use from `typst-html` (KR-1, 7.7): the `html` module
 /// and its element definitions, and whether an element is MathML. Never its
-/// HTML export or its show rules: tfw writes the HTML itself.
+/// HTML export or its show rules: typeset writes the HTML itself.
 const TYPST_HTML_ALLOWED: &[&str] = &["module", "html_mathml_body", "HtmlElem", "FrameElem"];
 
 /// Guards architecture decision KR-1: our code never uses the `typst` facade,

@@ -43,7 +43,7 @@ impl Default for ImageOptions {
 }
 
 /// Changes whenever variants would come out differently.
-const VERSION: &str = "tfw image variants 2";
+const VERSION: &str = "typeset image variants 2";
 
 /// Quality of resized JPEGs.
 const JPEG_QUALITY: u8 = 82;

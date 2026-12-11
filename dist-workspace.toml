@@ -23,7 +23,7 @@ targets = [
   "aarch64-unknown-linux-gnu",
   "x86_64-unknown-linux-gnu",
 ]
-# Installers put `typeset` (and its old name `tfw`) here and add it to
+# Installers put `typeset` here and add it to
 # PATH: a folder of its own, so users without Rust need nothing else.
 install-path = "~/.typeset/bin"
 install-updater = false

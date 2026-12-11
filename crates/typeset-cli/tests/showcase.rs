@@ -5,12 +5,12 @@ use std::fs;
 use std::path::{Path, PathBuf};
 use std::process::{Command, Output};
 
-fn tfw(dir: &Path, args: &[&str]) -> Output {
+fn typeset(dir: &Path, args: &[&str]) -> Output {
     Command::new(env!("CARGO_BIN_EXE_typeset"))
         .args(args)
         .current_dir(dir)
         .env("NO_COLOR", "1")
-        .env_remove("TFW_ENV")
+        .env_remove("TYPESET_ENV")
         .env_remove("TYPESET_ENV")
         // Its dates are in 2026; 2030 stays in the future.
         .env("SOURCE_DATE_EPOCH", "1798761600")
@@ -33,7 +33,7 @@ fn copy(from: &Path, to: &Path) {
     for entry in fs::read_dir(from).unwrap() {
         let entry = entry.unwrap();
         let name = entry.file_name();
-        if name == ".typeset" || name == ".tfw" || name == "dist" {
+        if name == ".typeset" || name == "dist" {
             continue;
         }
         let path = entry.path();
@@ -52,7 +52,7 @@ fn read(dir: &Path, path: &str) -> String {
 #[test]
 fn the_showcase_builds_cleanly() {
     let dir = showcase();
-    let out = tfw(dir.path(), &["build", "--offline", "--strict"]);
+    let out = typeset(dir.path(), &["build", "--offline", "--strict"]);
     let stderr = String::from_utf8(out.stderr).unwrap();
     assert_eq!(out.status.code(), Some(0), "{stderr}");
     assert!(stderr.contains(": 0 errors, 0 warnings;"), "{stderr}");
@@ -161,7 +161,10 @@ fn the_showcase_builds_cleanly() {
     // The theme's script on every page, a page's own script and data, with
     // their shared chunk preloaded once and every tag with its integrity.
     let scripts = read(root, "rehber/betikler/index.html");
-    assert!(scripts.contains("id=\"tfw-data-satislar\""), "{scripts}");
+    assert!(
+        scripts.contains("id=\"typeset-data-satislar\""),
+        "{scripts}"
+    );
     assert!(scripts.contains("src=\"/assets/js/grafik."), "{scripts}");
     assert!(home.contains("src=\"/assets/js/main."), "{home}");
     assert_eq!(
@@ -181,7 +184,7 @@ fn the_showcase_builds_cleanly() {
 #[test]
 fn the_development_profile_shows_drafts_and_future_posts() {
     let dir = showcase();
-    let out = tfw(
+    let out = typeset(
         dir.path(),
         &["build", "--offline", "--strict", "--env", "development"],
     );
@@ -208,7 +211,7 @@ fn the_scripts_run_in_a_browser() {
         return;
     };
     let dir = showcase();
-    let out = tfw(dir.path(), &["build", "--offline", "--strict"]);
+    let out = typeset(dir.path(), &["build", "--offline", "--strict"]);
     assert_eq!(
         out.status.code(),
         Some(0),

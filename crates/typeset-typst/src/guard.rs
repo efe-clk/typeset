@@ -1,6 +1,6 @@
 //! Turning a crash (a Rust panic) into an error.
 //!
-//! A bug in Typst or in tfw can panic on some input. One page must not stop
+//! A bug in Typst or in typeset can panic on some input. One page must not stop
 //! the whole build or `typeset dev`: [`catch_panic`] turns the panic into an
 //! error of that page, with where it happened, and asks for a report.
 

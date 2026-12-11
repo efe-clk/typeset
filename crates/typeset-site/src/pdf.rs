@@ -9,7 +9,7 @@
 //! - It is published next to the page, named after its last URL segment:
 //!   `/news/first/first.pdf`, the home page's `/index.pdf`. Templates find
 //!   its URL in `page.pdf`.
-//! - PDFs are kept in `.tfw/cache/pdf/` like Open Graph images: made again
+//! - PDFs are kept in `.typeset/cache/pdf/` like Open Graph images: made again
 //!   only when the page's data, a file it or the template read, or (if read)
 //!   the site settings or the other pages changed.
 

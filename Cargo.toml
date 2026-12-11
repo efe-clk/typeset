@@ -33,7 +33,7 @@ typst-svg = "=0.15.1"
 typst-render = "=0.15.1"
 typst-pdf = "=0.15.1"
 # Only for the `html` module and its element definitions (`html.elem`,
-# `html.frame`); tfw writes the HTML itself (CLAUDE.md, KR-1).
+# `html.frame`); typeset writes the HTML itself (CLAUDE.md, KR-1).
 typst-html = "=0.15.1"
 # The MathML operator dictionary (the data Typst's own MathML export uses).
 typst-assets = "=0.15.1"
@@ -74,7 +74,7 @@ minijinja = { version = "3.1", features = ["serde", "json", "loop_controls", "pr
 # Percent-decoding of URLs in the link check (already used by `url`).
 percent-encoding = "2.3"
 rayon = "1.10"
-# The page cache (.tfw/cache): compact binary records and content hashes.
+# The page cache (.typeset/cache): compact binary records and content hashes.
 postcard = { version = "1.1", default-features = false, features = ["use-std"] }
 blake3 = "1.8"
 roxmltree = "0.21"

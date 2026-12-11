@@ -1,14 +1,14 @@
-# typst-for-web (tfw) — Blueprint
+# Typeset — Blueprint
 
 - **Durum:** Onaylandı (04.12.2026); uygulama sürüyor
-- **Sürüm:** 0.79
+- **Sürüm:** 0.80
 - **Tarih:** 11.12.2026
-- **Kapsam:** `tfw` aracının tamamı: Typst entegrasyonu, HTML üretimi, site motoru, varlık (asset) hattı, geliştirme sunucusu, dağıtım ve uzun vadeli bakım.
-- **Ad değişikliği (Faz 12, 0.5):** Proje **Typeset**, program `typeset` oldu; crate'ler `typeset-*`, yerleşik paket `@typeset/web`, önbellek `.typeset/`, ortam değişkenleri `TYPESET_*`, Docker imajı `ghcr.io/efe-clk/typeset`, kurulum klasörü `~/.typeset/bin`. Eski adlar (`tfw` ikilisi, `@tfw/web`, `TFW_*`, `tfw/head.html`, `.tfw/`) 0.6'ya kadar uyarıyla çalışır ([commands.md](commands.md#eski-adlar-06ya-kadar)). Bu belgede `tfw` geçen yerler aynı programı anlatır; karar metinleri Faz 13 ve 17.6'da güncellenir. Çıktıdaki iç adlar (`data-tfw-script`, `tfw-data-<ad>`, `/assets/tfw/`, betiklerin `"tfw"` modülü) şimdilik değişmedi.
+- **Kapsam:** `typeset` aracının tamamı: Typst entegrasyonu, HTML üretimi, site motoru, varlık (asset) hattı, geliştirme sunucusu, dağıtım ve uzun vadeli bakım.
+- **Ad değişikliği (Faz 12, 0.5; 0.6):** Proje **Typeset**, program `typeset` oldu; crate'ler `typeset-*`, yerleşik paket `@typeset/web`, önbellek `.typeset/`, ortam değişkenleri `TYPESET_*`, Docker imajı `ghcr.io/efe-clk/typeset`, kurulum klasörü `~/.typeset/bin`. 0.5'te uyarıyla çalışan eski adlar 0.6'da kaldırıldı (sahibin kararı, 11.12.2026); eski ad (`tfw`) yalnızca revizyon geçmişinde ve CHANGELOG'un eski sürümlerinde geçer.
 
 ## 1. Özet
 
-`tfw`, Typst (`.typ`) ile yazılmış içerikten semantik, erişilebilir ve hızlı statik web siteleri üreten, Rust ile yazılmış tek dosyalık bir komut satırı aracıdır. Sahibinin bütün sitelerinin ortak altyapısıdır; siteler bu depoda değil, kendi depolarında üretilir (KS-9). Typst'in kararlı çekirdeği (`typst-library`, `typst-eval`, `typst-realize`, `typst-layout`, `typst-svg`) doğrudan kullanılır. Deneysel `typst-html`'in HTML üretimi kullanılmaz (yalnızca `html` modülünün öğe tanımları, KR-1): show/set kuralları uygulanmış içerik, kendi **HTML ara katmanımıza (DOM IR)** çevrilir, bir dönüşüm hattından (pass pipeline) geçer ve minijinja şablonlarıyla sayfaya dönüşür. HTML'de ifade edilemeyen içerik (matematik, çizim) Typst'in kendi layout'uyla SVG'ye çevrilir. Derleme iki geçişli, paralel ve artımlıdır. Geliştirme sunucusu (axum) canlı yenileme ve tarayıcı içi hata ekranı sunar. Çıktı, Caddy ile sunulan sade bir `dist/` klasörüdür.
+`typeset`, Typst (`.typ`) ile yazılmış içerikten semantik, erişilebilir ve hızlı statik web siteleri üreten, Rust ile yazılmış tek dosyalık bir komut satırı aracıdır. Sahibinin bütün sitelerinin ortak altyapısıdır; siteler bu depoda değil, kendi depolarında üretilir (KS-9). Typst'in kararlı çekirdeği (`typst-library`, `typst-eval`, `typst-realize`, `typst-layout`, `typst-svg`) doğrudan kullanılır. Deneysel `typst-html`'in HTML üretimi kullanılmaz (yalnızca `html` modülünün öğe tanımları, KR-1): show/set kuralları uygulanmış içerik, kendi **HTML ara katmanımıza (DOM IR)** çevrilir, bir dönüşüm hattından (pass pipeline) geçer ve minijinja şablonlarıyla sayfaya dönüşür. HTML'de ifade edilemeyen içerik (matematik, çizim) Typst'in kendi layout'uyla SVG'ye çevrilir. Derleme iki geçişli, paralel ve artımlıdır. Geliştirme sunucusu (axum) canlı yenileme ve tarayıcı içi hata ekranı sunar. Çıktı, Caddy ile sunulan sade bir `dist/` klasörüdür.
 
 ## 2. Bağlam ve problem
 
@@ -35,7 +35,7 @@
 - Sunucu taraflı dinamik özellikler: yorum, form işleme, kullanıcı hesabı. Gerekirse üçüncü parti servisler şablona gömülür.
 - Typst'in sayfa düzenini (kenar boşlukları, sütunlar, sayfa numaraları) HTML'de birebir taklit etmek. Görünüm CSS'ten gelir (KR-5).
 - İstemci tarafı JavaScript framework'ü (React vb.). Çıktı JavaScript'siz çalışır; JS yalnızca isteğe bağlı özellikler (arama, dev modu) içindir.
-- **Eklenti sistemi.** `tfw` tek parça, kapsamlı bir programdır; tüm özellikler içinde hazır gelir ve `site.toml` ile açılıp kapatılır. Dışarıdan kod yükleme (Rust/WASM/script eklentisi) yoktur (KR-11); derleme hattına dış adım yalnızca ayrı süreç olarak çalışan kancalarla eklenir (KR-11 güncellemesi, Faz 13). Typst dilinin kendi `plugin()` özelliği Typst'in parçası olduğu için çalışmaya devam eder.
+- **Eklenti sistemi.** `typeset` tek parça, kapsamlı bir programdır; tüm özellikler içinde hazır gelir ve `site.toml` ile açılıp kapatılır. Dışarıdan kod yükleme (Rust/WASM/script eklentisi) yoktur (KR-11); derleme hattına dış adım yalnızca ayrı süreç olarak çalışan kancalarla eklenir (KR-11 güncellemesi, Faz 13). Typst dilinin kendi `plugin()` özelliği Typst'in parçası olduğu için çalışmaya devam eder.
 
 ## 4. Gereksinimler
 
@@ -47,8 +47,8 @@
 - [FG-2] Matematik MathML'e (Core), HTML karşılığı olmayan elemanlar inline SVG'ye çevrilir; MathML'e çevrilemeyen denklem SVG'ye düşer (KR-6).
 - [FG-3] Kod blokları CSS sınıflarıyla renklendirilir (inline renk yok). Typst'in desteklediği tüm diller desteklenir.
 - [FG-4] Frontmatter `#metadata((...))<frontmatter>` ile okunur. Alanlar: `title`, `date`, `updated`, `summary`, `draft`, `tags`, `categories`, `template`, `slug`, `aliases`, `weight`, `lang`, `translation_key`, `image`, `noindex` ve serbest alanlar.
-- [FG-5] Typst tarafından site verisine erişim: bir sayfa, `@tfw/web` sanal paketiyle koleksiyonları listeleyebilir, başka sayfaya güvenli bağlantı verebilir, site ayarlarını okuyabilir (KR-8).
-- [FG-6] Kaçış yolları: CSS sınıfı ekleme, ham HTML gömme, belirli bir parçayı zorla SVG yapma (`@tfw/web` üzerinden).
+- [FG-5] Typst tarafından site verisine erişim: bir sayfa, `@typeset/web` sanal paketiyle koleksiyonları listeleyebilir, başka sayfaya güvenli bağlantı verebilir, site ayarlarını okuyabilir (KR-8).
+- [FG-6] Kaçış yolları: CSS sınıfı ekleme, ham HTML gömme, belirli bir parçayı zorla SVG yapma (`@typeset/web` üzerinden).
 
 **Site**
 
@@ -63,13 +63,13 @@
 - [FG-15] Çok dillilik: `content/<dil>/…` veya `sayfa.<dil>.typ`, `hreflang` etiketleri, çeviriler arası bağlantı, dil bazında koleksiyon ve feed, arayüz metinleri için `i18n/<dil>.toml`.
 - [FG-16] Site içi arama (kesin özellik; zamanlaması önemsiz, KS-7): derleme anında arama indeksi üretilir (Pagefind), JavaScript ile istemci tarafında çalışır.
 - [FG-17] Open Graph görselleri bir Typst şablonundan (`og.typ`) otomatik PNG olarak üretilir.
-- [FG-18] Her sayfanın PDF sürümü (Typst'in kendi PDF çıktısıyla, `typst-pdf`) üretilir; `site.toml` ile açılıp kapatılır, sayfa frontmatter'daki `pdf` ile ayrıca seçer (kesin özellik, 6.5'te geldi, KS-7). Sayfa, tfw'nin yazdığı küçük bir ana dosyaya `#include` edilir: belge bilgileri sayfadan, `page-link` ve kök bağlantıları tam adrese, düzen `templates/pdf.typ`'nin `template(body)` fonksiyonundan (yoksa `@tfw/web`'in `pdf-template`'i). Çıktı etiketli ve tekrarlanabilir; `.tfw/cache/pdf/`'de saklanır.
-- [FG-19] Bağlantı denetimi: iç bağlantılar ve `#etiket` hedefleri derlemede doğrulanır. Kırık bağlantı hata verir. Dış bağlantılar isteğe bağlı denetlenir (`tfw check --external`).
+- [FG-18] Her sayfanın PDF sürümü (Typst'in kendi PDF çıktısıyla, `typst-pdf`) üretilir; `site.toml` ile açılıp kapatılır, sayfa frontmatter'daki `pdf` ile ayrıca seçer (kesin özellik, 6.5'te geldi, KS-7). Sayfa, Typeset'in yazdığı küçük bir ana dosyaya `#include` edilir: belge bilgileri sayfadan, `page-link` ve kök bağlantıları tam adrese, düzen `templates/pdf.typ`'nin `template(body)` fonksiyonundan (yoksa `@typeset/web`'in `pdf-template`'i). Çıktı etiketli ve tekrarlanabilir; `.typeset/cache/pdf/`'de saklanır.
+- [FG-19] Bağlantı denetimi: iç bağlantılar ve `#etiket` hedefleri derlemede doğrulanır. Kırık bağlantı hata verir. Dış bağlantılar isteğe bağlı denetlenir (`typeset check --external`).
 
 **Araç**
 
-- [FG-20] Komutlar: `tfw create <isim>`, `tfw build`, `tfw dev`, `tfw check`, `tfw new page <yol>`, `tfw clean`, `tfw vendor`, `tfw doctor`; betikler için `tfw install`, `tfw add`, `tfw remove` (9.5).
-- [FG-21] `tfw dev`: yerel sunucu, dosya izleme, artımlı yeniden derleme, canlı yenileme, tarayıcıda hata ekranı, son başarılı çıktıyı sunmaya devam etme.
+- [FG-20] Komutlar: `typeset create <isim>`, `typeset build`, `typeset dev`, `typeset check`, `typeset new page <yol>`, `typeset clean`, `typeset vendor`, `typeset doctor`; betikler için `typeset install`, `typeset add`, `typeset remove` (9.5).
+- [FG-21] `typeset dev`: yerel sunucu, dosya izleme, artımlı yeniden derleme, canlı yenileme, tarayıcıda hata ekranı, son başarılı çıktıyı sunmaya devam etme.
 - [FG-22] Hatalar; dosya, satır, sütun, kaynak kesiti ve ipucuyla gösterilir. CI için JSON çıktısı verilebilir (`--format json`).
 
 ### 4.2 Fonksiyonel olmayan gereksinimler
@@ -79,7 +79,7 @@
 | FOG-1 | Soğuk derleme hızı | 200 sayfalık site, 4 çekirdek: < 15 s (tahmin, §12) |
 | FOG-2 | Artımlı derleme | Tek sayfa değişikliği → tarayıcı yenilemesi p95 < 300 ms |
 | FOG-3 | Bellek | 2.000 sayfalık sitede tepe bellek < 2 GB |
-| FOG-4 | Tekrarlanabilirlik | Aynı girdi + aynı `tfw` sürümü → bayt bayt aynı `dist/` (CI'da test edilir) |
+| FOG-4 | Tekrarlanabilirlik | Aynı girdi + aynı `typeset` sürümü → bayt bayt aynı `dist/` (CI'da test edilir) |
 | FOG-5 | HTML kalitesi | Her snapshot çıktısı HTML5 ayrıştırıcısından hatasız geçer; inline `style` yok |
 | FOG-6 | Erişilebilirlik | WCAG 2.2 AA'ya uygun yapı: `lang`, başlık sırası, görsellerde `alt` (yoksa uyarı), SVG'de `role="img"` + `aria-label` |
 | FOG-7 | Performans (ziyaretçi) | Örnek sitede Lighthouse performans ≥ 95, JS'siz çalışır |
@@ -97,9 +97,9 @@
 - [KS-3] Proje sahibi programlama bilmiyor; geliştirme tamamen Claude ile yapılır. Belgeler Türkçe, kod İngilizce, dosya adları İngilizce.
 - [KS-4] Yayın ortamı Coolify (Docker). Sunucu: Caddy.
 - [KS-5] Geliştirme makinesinde 15 GB RAM var ve `/tmp` küçük; derleme çıktıları `/tmp`'ye yazılmaz.
-- [KS-6] ~~Kod deposu private'tır ve öyle kalacak.~~ Depo 03.12.2026'dan beri herkese açıktır (CI dakika sınırı yüzünden); hazır programlar ve `tfw` Docker imajı da herkese açık yayınlanır (6.6). `tfw`'nin kendi lisansı henüz seçilmedi (seçilene kadar "tüm hakları saklı"); seçim sahibinindir.
+- [KS-6] ~~Kod deposu private'tır ve öyle kalacak.~~ Depo 03.12.2026'dan beri herkese açıktır (CI dakika sınırı yüzünden); hazır programlar ve `typeset` Docker imajı da herkese açık yayınlanır (6.6). `typeset`'in kendi lisansı henüz seçilmedi (seçilene kadar "tüm hakları saklı"); seçim sahibinindir.
 - [KS-7] Arama ve PDF kesin özelliklerdir; hangi fazda geleceği önemli değildir.
-- [KS-8] Çok dillilik `tfw`'nin genel bir özelliğidir; belirli bir sitenin dil kararından bağımsızdır.
+- [KS-8] Çok dillilik `typeset`'in genel bir özelliğidir; belirli bir sitenin dil kararından bağımsızdır.
 - [KS-9] Bu depoda gerçek bir site (ör. romlab.dev) tasarlanmaz veya üretilmez. Yalnızca aracın tüm özelliklerini gösteren genel bir örnek site (`examples/showcase/`) ve onun teması bulunur.
   - 5.7: `examples/showcase/` iki dilli (tr, en) örnek sitedir; her özellik bir sayfadadır (hangi özelliğin nerede olduğu `examples/showcase/README.md`'de). `themes/default/` teması her siteye uyar: açık/koyu şema, WCAG AA karşıtlığı (kod renkleri dahil), Türkçe/İngilizce arayüz metinleri, değiştirilebilir CSS parçaları (`_site.css` boş kanca). `crates/typeset-cli/tests/showcase.rs` siteyi `--strict` ile (hatasız, uyarısız) ve geliştirme profiliyle derler.
 
@@ -108,14 +108,14 @@
 - [V-1] Site başına en fazla ~2.000 sayfa. → Çok daha büyükse kalıcı önbellek ve bellek stratejisi yeniden ele alınır.
 - [V-2] Tek yazar, içerik git'te. → Çok yazarlı/editörlü olursa CMS entegrasyonu (kapsam dışı) gündeme gelir.
 - [V-3] Ziyaretçiler son iki yılın tarayıcılarını kullanır (MathML Core, `loading=lazy`, AVIF desteği var). → Eski tarayıcı gerekirse MathML yerine yalnızca SVG kullanılır.
-- [V-4] Derleme ortamında paket indirmek için internet vardır; Docker derlemesi `tfw vendor` ile çevrimdışı da yapılabilir.
+- [V-4] Derleme ortamında paket indirmek için internet vardır; Docker derlemesi `typeset vendor` ile çevrimdışı da yapılabilir.
 - [V-5] Çok dillilik baştan URL tasarımına dahil edilir (KS-8), uygulaması Faz 6'da. → Erken gerekirse Faz 6'dan öne alınır; mimari değişmez.
 - [V-6] Bağımlılıkların lisansları (Typst: Apache-2.0) izin verici türdendir; `cargo-deny` denetler. Dağıtılan her arşivde ve imajda lisans bildirimleri vardır: `licenses/THIRD-PARTY.md` (`cargo-about` ile Cargo.lock'tan; CI güncel olduğunu denetler) ve `licenses/FONTS.md` (gömülü fontlar, `typst-assets`'in NOTICE'i).
-- [V-7] Kod GitHub'da (`efe-clk/typeset`, herkese açık; eski adı `typst-for-web`) barındırılır; CI GitHub Actions'tır (public depoda dakika sınırı yok, KS-6). Siteler `tfw`'yi `ghcr.io/efe-clk/tfw` imajından alır; Coolify'da ek erişim ayarı gerekmez.
+- [V-7] Kod GitHub'da (`efe-clk/typeset`, herkese açık; eski adı `typst-for-web`) barındırılır; CI GitHub Actions'tır (public depoda dakika sınırı yok, KS-6). Siteler `typeset`'i `ghcr.io/efe-clk/typeset` imajından alır; Coolify'da ek erişim ayarı gerekmez.
 
 ## 6. Mimariye genel bakış
 
-Mimari stil: **katmanlı, pipeline biçiminde modüler monolit.** Tek ikili dosya (`tfw`), içeride sınırları net crate'ler. Veri tek yönde akar: kaynak → Typst derleme → HTML IR → dönüşüm geçişleri → şablon → çıktı. Typst'e bağımlı olan **tek** crate `typeset-typst`tir; diğer her şey Typst sürümünden bağımsızdır (KR-1, KR-2).
+Mimari stil: **katmanlı, pipeline biçiminde modüler monolit.** Tek ikili dosya (`typeset`), içeride sınırları net crate'ler. Veri tek yönde akar: kaynak → Typst derleme → HTML IR → dönüşüm geçişleri → şablon → çıktı. Typst'e bağımlı olan **tek** crate `typeset-typst`tir; diğer her şey Typst sürümünden bağımsızdır (KR-1, KR-2).
 
 ```mermaid
 flowchart TD
@@ -134,7 +134,7 @@ flowchart TD
     assets --> out
     site --> gen["Üreteçler<br/>feed, sitemap, arama, OG"]
     gen --> out
-    cache[(".tfw/cache")] <--> site
+    cache[(".typeset/cache")] <--> site
     cli["typeset-cli"] --> site
     cli --> server["typeset-server<br/>axum, canlı yenileme"]
     server --> site
@@ -173,7 +173,7 @@ flowchart TD
 
 ### 7.2 typeset-typst (Typst entegrasyonu)
 
-- **Sorumluluk:** Typst'e dokunan tek crate. `World`, kendi `Routines` tablosu, kendi `Output` tipi ve derleme döngüsü, realize edilmiş Content → DOM IR dönüştürücü, SVG yedeği, kod renklendirme, frontmatter okuma, tanılama, `@tfw/web` sanal paketi.
+- **Sorumluluk:** Typst'e dokunan tek crate. `World`, kendi `Routines` tablosu, kendi `Output` tipi ve derleme döngüsü, realize edilmiş Content → DOM IR dönüştürücü, SVG yedeği, kod renklendirme, frontmatter okuma, tanılama, `@typeset/web` sanal paketi.
 - **Arayüzler (dışa):**
   ```rust
   pub struct Compiler { /* World, fontlar, paketler */ }
@@ -189,15 +189,15 @@ flowchart TD
   }
   ```
 - **İç yapı:**
-  - `world.rs`: `TypesetWorld`. Dosya erişimi proje köküyle sınırlı (`FsRoot`), font deposu (gömülü + `fonts/` + isteğe bağlı sistem), paketler (`typst-kit` Universe + yerel `vendor/` + sanal `@tfw`). Her dosya erişimi `deps` listesine kaydedilir (artımlı derleme için). `today()` = derleme tarihi (`SOURCE_DATE_EPOCH` desteklenir, FOG-4).
+  - `world.rs`: `TypesetWorld`. Dosya erişimi proje köküyle sınırlı (`FsRoot`), font deposu (gömülü + `fonts/` + isteğe bağlı sistem), paketler (`typst-kit` Universe + yerel `vendor/` + sanal `@typeset`). Her dosya erişimi `deps` listesine kaydedilir (artımlı derleme için). `today()` = derleme tarihi (`SOURCE_DATE_EPOCH` desteklenir, FOG-4).
   - `routines.rs`: `ROUTINES` (native kurallar: `typst_layout::register` (Paged, SVG yedeği için) + kendi Html kurallarımız).
   - `rules.rs`: Html hedefi için satır içi işaretleme kuralları (aşağıdaki not).
   - `engine.rs`: `WebDocument: Output` (`Target::Html`), stabilize olana dek en fazla 5 tur derleme döngüsü, `ElementIntrospector` tabanlı introspector.
   - `convert/`: Eleman başına bir modül (`heading.rs`, `list.rs`, `table.rs`…). `trait ElementHandler` ile kayıt tablosu; bilinmeyen eleman → SVG yedeği + uyarı.
   - `svg.rs`: `layout_frame` (Target::Paged) → `typst_svg::svg` → `em` birimli boyut, `role="img"`, `aria-label`. Aynı içerik için sonuç önbelleğe alınır.
   - `highlight.rs`, `frontmatter.rs` (Typst `Value` → JSON; `datetime` → ISO 8601), `diag.rs`.
-  - `image.rs` (6.3): `Environment::render_og_image`. Şablon aynı derleme döngüsüyle (`compile_impl::<PagedDocument>`, `Target::Paged`) dizilir, ilk sayfası `typst-render` ile PNG'ye çevrilir. Varsayılan sayfa 600 × 315 pt'dir, 2 piksel/pt ile 1200 × 630 piksel olur. Gömülü şablon `@tfw/web` paketinin `og.typ` dosyasıdır.
-  - `tfw_pkg/`: `@tfw/web` paketinin Typst kaynakları (`include_str!` ile gömülü), sürümlü.
+  - `image.rs` (6.3): `Environment::render_og_image`. Şablon aynı derleme döngüsüyle (`compile_impl::<PagedDocument>`, `Target::Paged`) dizilir, ilk sayfası `typst-render` ile PNG'ye çevrilir. Varsayılan sayfa 600 × 315 pt'dir, 2 piksel/pt ile 1200 × 630 piksel olur. Gömülü şablon `@typeset/web` paketinin `og.typ` dosyasıdır.
+  - `typeset_pkg/`: `@typeset/web` paketinin Typst kaynakları (`include_str!` ile gömülü), sürümlü.
 - **Bağımlılıklar:** `typst-*` (`=0.15.1`; 6.3'ten beri PNG için `typst-render` de), `typeset-html`.
 - **Değiştirilebilirlik:** Typst güncellemesi yalnızca bu crate'i etkiler. Dışarıya Typst tipi sızdırılmaz (`PageResult` tamamen kendi tiplerimiz).
 
@@ -206,23 +206,23 @@ flowchart TD
 - **Sorumluluk:** Yapılandırma, içerik keşfi, URL yönlendirme, site indeksi, iki geçişli derleme orkestrasyonu, dönüşüm geçişlerinin uygulanması, şablon render, üreteçler (feed, sitemap, robots, yönlendirmeler, 404, arama, OG), bağlantı denetimi, artımlı önbellek, çıktı yazımı.
 - **Arayüzler:** `Site::load(root, &Options) -> Result<Site>`, `Site::build(&mut self, &BuildOptions) -> BuildReport`, `Site::rebuild(&mut self, changed: &[PathBuf]) -> BuildReport` (dev için).
 - **İç yapı:**
-  - `config.rs`: `site.toml` şeması, `schema_version`, ortam profilleri (`[env.production]`), öncelik: CLI bayrağı > `TFW_*` ortam değişkeni > `site.toml` > varsayılan.
+  - `config.rs`: `site.toml` şeması, `schema_version`, ortam profilleri (`[env.production]`), öncelik: CLI bayrağı > `TYPESET_*` ortam değişkeni > `site.toml` > varsayılan.
   - `discover.rs`, `route.rs`: Dosya → `PageId` → URL; dil ve slug kuralları; çakışan URL hata verir.
-  - `index.rs`: `SiteIndex` (sayfa özetleri, koleksiyonlar, taksonomiler, çeviriler) → `@tfw/web` için JSON parçaları.
+  - `index.rs`: `SiteIndex` (sayfa özetleri, koleksiyonlar, taksonomiler, çeviriler) → `@typeset/web` için JSON parçaları.
   - `build.rs`: İki geçiş (§9.1), `rayon` ile paralel.
   - `passes.rs`, `links.rs` (3.9):
     - Kök göreli yollar: `/` ile başlayan (`//` değil) `href`/`src` değerlerinin önüne `base_url`'in yolu eklenir.
-    - Sayfanın kullandığı dosyaların yayın URL'si: proje içindeki yolu, `content/` öneki olmadan (`/content/haberler/foto.jpg` → `/haberler/foto.jpg`, sayfanın yanında). Paket ve üretilmiş dosyalar `/_tfw/...` altında kalır.
+    - Sayfanın kullandığı dosyaların yayın URL'si: proje içindeki yolu, `content/` öneki olmadan (`/content/haberler/foto.jpg` → `/haberler/foto.jpg`, sayfanın yanında). Paket ve üretilmiş dosyalar `/_typeset/...` altında kalır.
       - Her dosya bir kez yayınlanır (`Compilation.assets`).
       - Aynı URL'ye farklı içerikli iki dosya düşerse hata verilir.
     - `page-link` çözümü.
     - İçindekiler (`toc`): `id`'li başlıklardan iç içe liste; `<nav>` içindekiler (outline'ın kendi başlığı) atlanır.
     - Başlık `id`'leri ve dipnotlar dönüştürücüde üretilir. Sayfadaki SVG'lerde tekrar eden tanımlar (içerik özetinden adlandırıldıkları için aynı `id` = aynı tanım) `typeset-typst`'te sayfa sonunda silinir.
-    - `rel="noopener"` eklenmez: yalnızca `target="_blank"` ile anlamlıdır ve modern tarayıcılar bunu zaten uygular; `tfw` `target` koymaz.
+    - `rel="noopener"` eklenmez: yalnızca `target="_blank"` ile anlamlıdır ve modern tarayıcılar bunu zaten uygular; `typeset` `target` koymaz.
     - Sonra eklenenler: `srcset` ve görsel varyantları (5.1b), küçültme (`minify`, 5.1c, bitmiş sayfada), kırık iç bağlantı denetimi (3.10).
   - `templates.rs`: minijinja ortamı, tema + site katmanları, filtreler (`date`, `url`, `asset`, `t` (çeviri), `markdownify` yok).
   - `feeds.rs` (5.2): Atom, RSS 2.0 ve JSON Feed; `sitemap.rs` (5.3): `sitemap.xml` ve `robots.txt` (kurallar §10.2'de). Üretilen dosyalar (`GeneratedFile`) sayfalarla birlikte çıktı planına girer. `seo.rs` (5.4): Open Graph, Twitter kartları, JSON-LD; `aliases.rs` (5.5): yönlendirme sayfaları ve `_redirects.caddy`; gömülü `404.html` şablonu (5.5). `search.rs` (6.2): Pagefind arama indeksi. `og.rs` (6.3): Open Graph görselleri. `pdf.rs` (6.5): sayfaların PDF sürümleri; `math.rs` (6.4): matematik fontu ve stili.
-  - `cache.rs`: `.tfw/cache/` (§8.2).
+  - `cache.rs`: `.typeset/cache/` (§8.2).
 - **Bağımlılıklar:** `typeset-typst`, `typeset-html`, `typeset-assets`, `minijinja`, `rayon`.
 - **Değiştirilebilirlik:** Geçişler ve üreteçler, kod içinde düzen için trait arkasında durur; bu bir iç yapıdır, dışarıya eklenti arayüzü olarak açılmaz (KR-11). Şablon motoru `trait Renderer` arkasındadır.
 
@@ -237,34 +237,34 @@ flowchart TD
   - CSS (`lightningcss`): `@import`'lar mantıksal yollarla çözülüp birleştirilir (site, temanın tek bir parçasını değiştirebilir); hedef tarayıcılar son iki yılınkiler (V-3: Chrome/Edge 120, Firefox 121, Safari 17.2) — gereken önekler eklenir, desteklenmeyen sözdizimi indirgenir; `build.minify` ile küçültülür. Dış `@import`'lar olduğu gibi kalır (birleştirilenlerden önce gelmelidir).
   - CSS içindeki göreli `url()` başka bir varlığa varmalıdır, yoksa konumlu hata; yayınlanan adına, CSS dosyasına göre **göreli** olarak yeniden yazılır (`?sorgu` ve `#parça` korunur). Böylece CSS `base_url`'den bağımsızdır. `data:`, `http(s):`, `/` ile başlayan ve `#` adresleri dokunulmaz.
   - Şablonda `{{ asset("css/style.css") }}` yayın URL'sini (`base_url` yolu dahil) verir; olmayan varlık şablon hatasıdır.
-  - Derleme aşaması olarak `--timings`'te "assets" görünür; hatalar derleme hatasıdır, `tfw dev` tarayıcı panelinde gösterir.
+  - Derleme aşaması olarak `--timings`'te "assets" görünür; hatalar derleme hatasıdır, `typeset dev` tarayıcı panelinde gösterir.
 - **TypeScript (9.2–9.10, KR-13):**
-  - `.ts` dosyaları (`.d.ts` dahil) olduğu gibi yayınlanmaz. Bir giriş dosyası (adı `_` ile başlamayan, `.d.ts` olmayan `.ts`) varsa: bütün `.ts`'ler mantıksal yollarıyla `.tfw/scripts/src/`'e, tfw'nin `tsconfig.json`'u (`strict`, ES2022, `dom`, `moduleResolution: bundler`) yanına yazılır; TypeScript'in kendi `tsc`'si `--pretty false` ile denetleyip `out/`'a derler. Herhangi bir hata varsa betik yayınlanmaz; mesajlar sitenin dosyalarına (`assets/…` ya da `themes/…/assets/…`) satır ve sütunla çevrilir.
-  - Bütün giriş dosyaları tek bir `rolldown` çalıştırmasında ES modüllerine birleştirilir (tree-shaking açık), `build.minify` ile küçültülür; her giriş `js/main.ts` mantıksal yoluyla, `assets/js/main.<özet>.js` adıyla yayınlanır. `rolldown` asenkron olduğu için kendi iş parçacığında kendi Tokio çalışma zamanıyla çalışır (`tfw dev`'in çalışma zamanının içinden de çağrılabilsin diye).
-  - Parçalar (9.3): birden çok girişin ortak kodu ve `import()` ile yüklenen kod `assets/chunks/<ad>.<özet>.js`'e ayrılır. Özetler `rolldown`'undur ama diğer varlıklarınkiyle aynı biçimde (10 onaltılık hane); parçalar birbirini bu adlarla içe aktardığı için özet tfw'nin `blake3`'üyle sonradan konamaz. Parçalar `Assets::parts`'ta durur (mantıksal yolları yoktur); her girişin çalışmadan önce yüklediği parçalar (dolaylılar dahil, `import()` hariç) `Assets::preload`'da.
+  - `.ts` dosyaları (`.d.ts` dahil) olduğu gibi yayınlanmaz. Bir giriş dosyası (adı `_` ile başlamayan, `.d.ts` olmayan `.ts`) varsa: bütün `.ts`'ler mantıksal yollarıyla `.typeset/scripts/src/`'e, Typeset'in `tsconfig.json`'u (`strict`, ES2022, `dom`, `moduleResolution: bundler`) yanına yazılır; TypeScript'in kendi `tsc`'si `--pretty false` ile denetleyip `out/`'a derler. Herhangi bir hata varsa betik yayınlanmaz; mesajlar sitenin dosyalarına (`assets/…` ya da `themes/…/assets/…`) satır ve sütunla çevrilir.
+  - Bütün giriş dosyaları tek bir `rolldown` çalıştırmasında ES modüllerine birleştirilir (tree-shaking açık), `build.minify` ile küçültülür; her giriş `js/main.ts` mantıksal yoluyla, `assets/js/main.<özet>.js` adıyla yayınlanır. `rolldown` asenkron olduğu için kendi iş parçacığında kendi Tokio çalışma zamanıyla çalışır (`typeset dev`'in çalışma zamanının içinden de çağrılabilsin diye).
+  - Parçalar (9.3): birden çok girişin ortak kodu ve `import()` ile yüklenen kod `assets/chunks/<ad>.<özet>.js`'e ayrılır. Özetler `rolldown`'undur ama diğer varlıklarınkiyle aynı biçimde (10 onaltılık hane); parçalar birbirini bu adlarla içe aktardığı için özet Typeset'in `blake3`'üyle sonradan konamaz. Parçalar `Assets::parts`'ta durur (mantıksal yolları yoktur); her girişin çalışmadan önce yüklediği parçalar (dolaylılar dahil, `import()` hariç) `Assets::preload`'da.
   - Şablonda `{{ script("js/main.ts") }}`: her ön yüklenecek parça için `<link rel="modulepreload">`, ardından `<script type="module" src>`. Yalnızca `.ts` için; diğer dosyalar `asset()` ile.
-  - Worker'lar: `new URL("./is.ts", import.meta.url)` deseni (Vite'ın ve tarayıcı belgelerinin deseni). `tsc` bu metni değiştirmez; tfw'nin iç `rolldown` eklentisi (`Workers`, kullanıcıya açık bir eklenti sistemi değildir) dizgiyi `out/`'taki derlenmiş dosyaya çevirir, onu ayrı bir giriş olarak paketletir (`emit_chunk`) ve dizginin yerine `import.meta.ROLLUP_FILE_URL_<id>` koyar. Metin taraması `tsc`'nin çıktısında yapılır (`tsc` bu ifadeyi tek biçimde yazar); yalnızca `./` ya da `../` ile başlayan, `.ts` ile biten düz dizgiler. Olmayan dosya, dosyayı adlandıran bir hatadır.
+  - Worker'lar: `new URL("./is.ts", import.meta.url)` deseni (Vite'ın ve tarayıcı belgelerinin deseni). `tsc` bu metni değiştirmez; Typeset'in iç `rolldown` eklentisi (`Workers`, kullanıcıya açık bir eklenti sistemi değildir) dizgiyi `out/`'taki derlenmiş dosyaya çevirir, onu ayrı bir giriş olarak paketletir (`emit_chunk`) ve dizginin yerine `import.meta.ROLLUP_FILE_URL_<id>` koyar. Metin taraması `tsc`'nin çıktısında yapılır (`tsc` bu ifadeyi tek biçimde yazar); yalnızca `./` ya da `../` ile başlayan, `.ts` ile biten düz dizgiler. Olmayan dosya, dosyayı adlandıran bir hatadır.
   - JSON ve WebAssembly: `.json` ve `.wasm` dosyaları da `src/`'ye (ve `out/`'a) yazılır. `import veri from "./_veri.json"` (`resolveJsonModule`) veriyi betiğe koyar. Başka her `new URL("./x.wasm", import.meta.url)` `rolldown`'un `resolve_new_url_to_asset` seçeneğiyle dosyayı `chunks/`'a özetli adıyla yayınlar ve URL'si olur. `rewriteRelativeImportExtensions` açık: `import "./x.ts"` de yazılabilir.
   - `tsc`'nin bulunması ve indirilmesi `typescript.rs`'te (KR-13); aynı süreçte aynı anda tek indirme. Giriş dosyası olmayan site için `tsc` aranmaz, indirilmez.
-  - Ayarlar (9.4): sitenin kökündeki `tsconfig.json`'u `tsc` iki kez okur: `--listFilesOnly` yanlışları yerleriyle bildirir (`--showConfig` anlamadığını sessizce atar; "girdi yok", TS18003, sayılmaz), `--showConfig` yorumları ve `extends`'i çözülmüş seçenekleri JSON olarak verir. tfw bunları kendi varsayılanlarının (`DEFAULTS`) üstüne koyar, dosya düzenini belirleyenleri atar (`DROPPED`: `baseUrl`, `outFile`, `noEmit`, `declaration…`, `sourceMap…` vb.) ya da kendisi koyar (`FORCED`: `module`, `moduleResolution`, `rootDir`, `outDir`, `resolveJsonModule`, `rewriteRelativeImportExtensions`). `jsx: "preserve"`/`"react-native"` hatadır (çıktı `.jsx` olurdu). `paths` hedefleri site köküne göre çözülür; bir varlık klasörünün (temanın ya da sitenin) içindeyse `./src/…` olur, değilse mutlak yol kalır. `tsc` takma adları çıktıda değiştirmediği için aynı `paths`, `out/`'a ve `.js`'e çevrilmiş olarak `tsconfig.bundle.json`'a yazılır ve `rolldown`'a açıkça verilir (`TsConfig::Manual`; kendi aramasıyla `tsconfig.json`'u bulmasın diye).
+  - Ayarlar (9.4): sitenin kökündeki `tsconfig.json`'u `tsc` iki kez okur: `--listFilesOnly` yanlışları yerleriyle bildirir (`--showConfig` anlamadığını sessizce atar; "girdi yok", TS18003, sayılmaz), `--showConfig` yorumları ve `extends`'i çözülmüş seçenekleri JSON olarak verir. Typeset bunları kendi varsayılanlarının (`DEFAULTS`) üstüne koyar, dosya düzenini belirleyenleri atar (`DROPPED`: `baseUrl`, `outFile`, `noEmit`, `declaration…`, `sourceMap…` vb.) ya da kendisi koyar (`FORCED`: `module`, `moduleResolution`, `rootDir`, `outDir`, `resolveJsonModule`, `rewriteRelativeImportExtensions`). `jsx: "preserve"`/`"react-native"` hatadır (çıktı `.jsx` olurdu). `paths` hedefleri site köküne göre çözülür; bir varlık klasörünün (temanın ya da sitenin) içindeyse `./src/…` olur, değilse mutlak yol kalır. `tsc` takma adları çıktıda değiştirmediği için aynı `paths`, `out/`'a ve `.js`'e çevrilmiş olarak `tsconfig.bundle.json`'a yazılır ve `rolldown`'a açıkça verilir (`TsConfig::Manual`; kendi aramasıyla `tsconfig.json`'u bulmasın diye).
   - `.tsx` dosyaları `.ts` gibidir; yayın adı `.js`.
-  - `import.meta.env` (9.4): değerler `site.toml`'un `[scripts] env`'i (profille değişebilir) ve tfw'ninkiler (`TFW_ENV` = profil, `DEV` = profil `development` mi, `BASE_URL` = sitenin yolu, `/` ile biter). `rolldown`'un `define`'ı hem `import.meta.env.AD`'ı hem `import.meta.env`'in tamamını değerle değiştirir; böylece `if (import.meta.env.DEV)` dalları atılır. Türleri `env.d.ts` olarak üretilir (`ImportMetaEnv`). `[scripts] minify` yalnızca betikleri etkiler; yazılmazsa `[build] minify`.
-  - npm paketleri (9.5): `tsc` ve `rolldown` paketleri `.tfw/scripts/`'ten yukarı doğru arayarak sitenin `node_modules/`'unda bulur (`.tfw/` sitenin içinde). `rolldown` `Platform::Browser` ile `exports`'un `browser` koşulunu ve `browser` alanını seçer, CommonJS'i ESM'e çevirir. `process.env.NODE_ENV` `define` ile `"production"` (`DEV`'de `"development"`) olur. Paketlerin lisans yorumları koddan atılır (`rolldown`'un varsayılanı); bunun yerine paketlerdeki her modülün paket klasörü (`…/node_modules/<ad>` ya da `@kapsam/ad`) bulunur, adı, sürümü, `license` alanı ve `LICENSE*`/`LICENCE*`/`COPYING*`/`NOTICE*` dosyaları `assets/scripts-licenses.txt`'e yazılır (bir parça olarak, özetsiz kalıcı adla).
-  - npm kurucusu (`npm.rs`, 9.5): npm'in kendi kilit dosyası `package-lock.json` (sürüm 3; 2 de okunur) okunur ve yazılır, böylece npm ile tfw aynı ağacı kurar. Çözme: kökün `dependencies`, `devDependencies`, `optionalDependencies`, `peerDependencies`'i sırayla, sonra her paketin bağımlılıkları genişlik öncelikli; sürüm, eski kilitte olup aralığa uyan, yoksa `latest` uyuyorsa o, yoksa uyan en büyük (`nodejs-semver`, npm'in aralık kuralları). Yerleştirme Node'un arama kuralıyla: bağımlı paketin klasöründen köke doğru ilk görünen aynı adlı paket uyuyorsa kullanılır; uymuyorsa çakışmanın bir altındaki en üst boş yere (gerekirse bağımlının kendi `node_modules/`'una). Peer'ler isteyen paketin yanına (üst klasörüne) konur; isteğe bağlı peer'ler eklenmez. `dev`/`optional` bayrakları sonradan, kökten erişilebilirlikle hesaplanır. `os`/`cpu` kilitte kalır; bu makineye uymayan paket kurulmaz. git, dosya, URL ve `npm:` takma ad bağımlılıkları desteklenmez (açık hata).
-  - Tür denetimi (9.6): `Options::type_check` (`TypeCheck::Errors`/`Warnings`/`Off`), `typeset-site` bunu `[scripts] typecheck` (`auto`/`always`/`off`) ve `SiteOptions::dev`'den seçer: `auto` `tfw check`/`build`'de hata, `tfw dev`'de uyarı. `Off`'ta `tsc --noCheck` çalışır. `Warnings`'te `tsc` normal çalışır (hata olsa da yazar, `noEmitOnError` atılmıştır); hata varsa bir kez daha `--noCheck --noEmit` ile çalışır: orada da kalan hatalar (sözdizimi, bulunamayan dosya) hatadır ve hiçbir şey yayınlanmaz, yoksa ilk çalışmanın hataları `Assets::warnings` olur ve betikler paketlenir. Çalışma klasörü mutlak yoldur (göreli `--root`'ta `rolldown` `tsconfig.bundle.json`'u bulamıyordu). Düzenleyiciler için `env.d.ts` her derlemede `.tfw/scripts/`'te durur; `tfw create`'in yazdığı `tsconfig.json` onu `include` eder. tfw'nin Docker imajı `tsc`'yi `/usr/local/share/tfw/typescript/<sürüm>/`'e koyar (`docker/typescript.sh`, sürüm, adres ve özetleri `typescript.rs`'ten okur).
-  - `tfw dev` (9.7): `compile` girdilerinin özetini (tfw ve TypeScript sürümleri, ayarlar, betik dosyaları, çözülmüş iki `tsconfig`, kök ve `node_modules/` kilit dosyaları; `blake3`) çalışma klasörü başına bellekte tutar; özet aynıysa önceki sonuç döner, `tsc` ve `rolldown` çalışmaz (yalnızca site ayarları için iki kısa `tsc` çağrısı kalır). `tsc` çalıştırılamadıysa sonuç saklanmaz. Kaynak haritaları (`Options::scripts_source_maps`, yalnızca `tfw dev`): `tsc --sourceMap --inlineSources`, `TscMaps` eklentisinin `load` kancası her `out/` dosyasını haritasıyla (kaynaklar mutlak yola çevrilmiş) `rolldown`'a verir, `rolldown` zinciri birleştirir ve haritayı betiğin içine yazar (`SourceMapType::Inline`); `sourcemap_path_transform` kaynakları sitedeki adlarıyla yazar (`/assets/js/main.ts`, `/themes/t/assets/…`, `/node_modules/…`). `Workers`'ın `transform`'u değişikliğini `string_wizard` (rolldown'un MagicString'i) ile haritalı yapar; haritasız dönüş zinciri o dosya için koparıyordu. Kilit dosyaları içerikleri değişmedikçe yeniden yazılmaz: her derlemede yazılan `node_modules/.package-lock.json` `tfw dev`'i sonsuz yeniden derlemeye sokuyordu (9.5 hatası).
-  - Sayfaya özel betikler (9.8): `@tfw/web`'in `script(path)` ve `data(name, value)`'su `raw-html` gibi etiketli `metadata` işaretleridir (`tfw-script`, `tfw-data`). Dönüştürücü `script`'i yer tutucuya (`<script data-tfw-script="js/x.ts">`, `typeset_typst::SCRIPT_ATTR`), `data`'yı `<script type="application/json" id="tfw-data-<ad>">`'a çevirir: değer frontmatter'ın serbest alanları gibi JSON'a döner (`frontmatter::json`), `<`, `>`, `&` JSON kaçışlarıyla yazılır (betik içinde hiçbir şey çözülmez, `</script>` erken kapatamaz); ad sayfada bir kez. Frontmatter'ın `scripts`'i (metin dizisi) sayfa gövdesinin sonuna yer tutucu ekler. `typeset-site` (`passes::scripts`, `root_relative`'den önce) yer tutucuları yayınlanan betiğe ve parçalarının `modulepreload`'larına çevirir, aynı betiği ikinci kez eklemez, olmayan betiği sayfanın hatası yapar; beslemeler betikleri ve önyüklemeleri atar (`passes::without_scripts`). Betikler veriyi `tfw` modülüyle okur: `TfwModule` eklentisi `"tfw"`'yi sanal modüle (`\0tfw`) çözer; türleri `env.d.ts`'te (`declare module "tfw"`).
-  - Güvenlik ve tekrarlanabilirlik (9.9): `[scripts] integrity` (`Options::scripts_integrity`) her giriş betiği ve `.js` parçası için SHA-384'ü (`Assets::integrity`, çıktıdaki yola göre) hesaplatır; şablonun `script()`'i (gizli `__tfw_integrity` değişkeni, adrese göre) ve `passes::scripts` betiğe ve `modulepreload`'lara `integrity` yazar. `import()` parçalarına ve worker'lara SRI verilemez (import map'in `integrity`'si satır içi betik ister, CSP'ye aykırı). Çıktı yoldan bağımsızdır: modül adları `out/`'a göre, kaynak haritası adları siteye göre, lisanslar sıralı; aynı kaynakların iki ayrı klasörde aynı baytları verdiği test edilir. Disk önbelleği: `compile`'ın sonucu `.tfw/cache/scripts/<özet>.json`'da (kod ve parçalar base64) saklanır, yalnızca son sonuç kalır, geçici dosyaya yazılıp yeniden adlandırılır, bozuk dosya ıska sayılır; bellekteki önbellekten sonra bakılır. `--no-cache` kapatır. CSP'de değişiklik gerekmedi: betikler, worker'lar `'self'`, WebAssembly `'wasm-unsafe-eval'` (Pagefind için zaten vardı).
-  - Belgeler, örnekler, tarayıcı testi (9.10): kullanıcı belgesi `docs/scripts.md`'de toplandı. Bir sayfada şablonun `script()`'i ile sayfa betiği aynı betiği ya da parçayı isteyebilir; şablondan sonra `passes::dedupe_scripts` işlenmiş HTML'de tfw'nin kendi yazdığı `<script type="module" src>` ve `<link rel="modulepreload">` etiketlerinin tekrarlarını atar (tam metin eşitliği; küçültmeden önce). Showcase'in teması kod kopyalama betiği, "TypeScript betikleri" bölümü `data()` + sayfa betiğiyle grafik taşır. `the_scripts_run_in_a_browser` showcase'i derler, `deploy/Caddyfile`'ın CSP başlığıyla küçük bir HTTP sunucusundan verir ve headless Chromium/Chrome'un `--dump-dom` çıktısında betiklerin çalıştığını denetler; tarayıcı yoksa yalnızca CI'da başarısız olur.
-  - Kurulum: her paket `resolved` adresinden indirilir, `integrity` ile (SHA-512; çok eski paketlerde SHA-1) denetlenir ve `~/.cache/tfw/npm/<algoritma>-<özet>.tgz` olarak saklanır. Arşivden yalnızca düz dosyalar ve klasörler, ilk klasör (`package/`) atılarak çıkarılır; bağlantılar ve dışarı çıkan yollar atlanır. Kurulum betikleri hiç çalıştırılmaz. Kurulan, npm gibi `node_modules/.package-lock.json`'a yazılır; yalnızca orada kayıtlı paketler silinir, değişen bir paketin klasörü içindekilerle birlikte yeniden kurulur. İndirmeler `rayon` ile paralel.
-  - Ne zaman: `tfw install` / `add` / `remove` çözer ve kilidi yazar; kilit `package.json`'a hâlâ uyuyorsa yalnızca kurar. Bir giriş betiği olan her derleme (`tfw build`, `tfw dev`) önce `prepare` çağırır: kilit dosyasını değiştirmez, `node_modules/`'u ona eşitler; kilit yoksa ya da `package.json`'un bağımlılıkları kilidin kökündekilerle aynı değilse "`tfw install` çalıştırın" hatası. `yarn.lock`, `pnpm-lock.yaml`, `bun.lock(b)` varsa tfw `node_modules/`'a hiç dokunmaz. Kayıt deposu `https://registry.npmjs.org`, ya da sitenin `.npmrc`'sindeki `registry=`.
+  - `import.meta.env` (9.4): değerler `site.toml`'un `[scripts] env`'i (profille değişebilir) ve Typeset'inkiler (`TYPESET_ENV` = profil, `DEV` = profil `development` mi, `BASE_URL` = sitenin yolu, `/` ile biter). `rolldown`'un `define`'ı hem `import.meta.env.AD`'ı hem `import.meta.env`'in tamamını değerle değiştirir; böylece `if (import.meta.env.DEV)` dalları atılır. Türleri `env.d.ts` olarak üretilir (`ImportMetaEnv`). `[scripts] minify` yalnızca betikleri etkiler; yazılmazsa `[build] minify`.
+  - npm paketleri (9.5): `tsc` ve `rolldown` paketleri `.typeset/scripts/`'ten yukarı doğru arayarak sitenin `node_modules/`'unda bulur (`.typeset/` sitenin içinde). `rolldown` `Platform::Browser` ile `exports`'un `browser` koşulunu ve `browser` alanını seçer, CommonJS'i ESM'e çevirir. `process.env.NODE_ENV` `define` ile `"production"` (`DEV`'de `"development"`) olur. Paketlerin lisans yorumları koddan atılır (`rolldown`'un varsayılanı); bunun yerine paketlerdeki her modülün paket klasörü (`…/node_modules/<ad>` ya da `@kapsam/ad`) bulunur, adı, sürümü, `license` alanı ve `LICENSE*`/`LICENCE*`/`COPYING*`/`NOTICE*` dosyaları `assets/scripts-licenses.txt`'e yazılır (bir parça olarak, özetsiz kalıcı adla).
+  - npm kurucusu (`npm.rs`, 9.5): npm'in kendi kilit dosyası `package-lock.json` (sürüm 3; 2 de okunur) okunur ve yazılır, böylece npm ile Typeset aynı ağacı kurar. Çözme: kökün `dependencies`, `devDependencies`, `optionalDependencies`, `peerDependencies`'i sırayla, sonra her paketin bağımlılıkları genişlik öncelikli; sürüm, eski kilitte olup aralığa uyan, yoksa `latest` uyuyorsa o, yoksa uyan en büyük (`nodejs-semver`, npm'in aralık kuralları). Yerleştirme Node'un arama kuralıyla: bağımlı paketin klasöründen köke doğru ilk görünen aynı adlı paket uyuyorsa kullanılır; uymuyorsa çakışmanın bir altındaki en üst boş yere (gerekirse bağımlının kendi `node_modules/`'una). Peer'ler isteyen paketin yanına (üst klasörüne) konur; isteğe bağlı peer'ler eklenmez. `dev`/`optional` bayrakları sonradan, kökten erişilebilirlikle hesaplanır. `os`/`cpu` kilitte kalır; bu makineye uymayan paket kurulmaz. git, dosya, URL ve `npm:` takma ad bağımlılıkları desteklenmez (açık hata).
+  - Tür denetimi (9.6): `Options::type_check` (`TypeCheck::Errors`/`Warnings`/`Off`), `typeset-site` bunu `[scripts] typecheck` (`auto`/`always`/`off`) ve `SiteOptions::dev`'den seçer: `auto` `typeset check`/`build`'de hata, `typeset dev`'de uyarı. `Off`'ta `tsc --noCheck` çalışır. `Warnings`'te `tsc` normal çalışır (hata olsa da yazar, `noEmitOnError` atılmıştır); hata varsa bir kez daha `--noCheck --noEmit` ile çalışır: orada da kalan hatalar (sözdizimi, bulunamayan dosya) hatadır ve hiçbir şey yayınlanmaz, yoksa ilk çalışmanın hataları `Assets::warnings` olur ve betikler paketlenir. Çalışma klasörü mutlak yoldur (göreli `--root`'ta `rolldown` `tsconfig.bundle.json`'u bulamıyordu). Düzenleyiciler için `env.d.ts` her derlemede `.typeset/scripts/`'te durur; `typeset create`'in yazdığı `tsconfig.json` onu `include` eder. Typeset'in Docker imajı `tsc`'yi `/usr/local/share/typeset/typescript/<sürüm>/`'e koyar (`docker/typescript.sh`, sürüm, adres ve özetleri `typescript.rs`'ten okur).
+  - `typeset dev` (9.7): `compile` girdilerinin özetini (Typeset ve TypeScript sürümleri, ayarlar, betik dosyaları, çözülmüş iki `tsconfig`, kök ve `node_modules/` kilit dosyaları; `blake3`) çalışma klasörü başına bellekte tutar; özet aynıysa önceki sonuç döner, `tsc` ve `rolldown` çalışmaz (yalnızca site ayarları için iki kısa `tsc` çağrısı kalır). `tsc` çalıştırılamadıysa sonuç saklanmaz. Kaynak haritaları (`Options::scripts_source_maps`, yalnızca `typeset dev`): `tsc --sourceMap --inlineSources`, `TscMaps` eklentisinin `load` kancası her `out/` dosyasını haritasıyla (kaynaklar mutlak yola çevrilmiş) `rolldown`'a verir, `rolldown` zinciri birleştirir ve haritayı betiğin içine yazar (`SourceMapType::Inline`); `sourcemap_path_transform` kaynakları sitedeki adlarıyla yazar (`/assets/js/main.ts`, `/themes/t/assets/…`, `/node_modules/…`). `Workers`'ın `transform`'u değişikliğini `string_wizard` (rolldown'un MagicString'i) ile haritalı yapar; haritasız dönüş zinciri o dosya için koparıyordu. Kilit dosyaları içerikleri değişmedikçe yeniden yazılmaz: her derlemede yazılan `node_modules/.package-lock.json` `typeset dev`'i sonsuz yeniden derlemeye sokuyordu (9.5 hatası).
+  - Sayfaya özel betikler (9.8): `@typeset/web`'in `script(path)` ve `data(name, value)`'su `raw-html` gibi etiketli `metadata` işaretleridir (`typeset-script`, `typeset-data`). Dönüştürücü `script`'i yer tutucuya (`<script data-typeset-script="js/x.ts">`, `typeset_typst::SCRIPT_ATTR`), `data`'yı `<script type="application/json" id="typeset-data-<ad>">`'a çevirir: değer frontmatter'ın serbest alanları gibi JSON'a döner (`frontmatter::json`), `<`, `>`, `&` JSON kaçışlarıyla yazılır (betik içinde hiçbir şey çözülmez, `</script>` erken kapatamaz); ad sayfada bir kez. Frontmatter'ın `scripts`'i (metin dizisi) sayfa gövdesinin sonuna yer tutucu ekler. `typeset-site` (`passes::scripts`, `root_relative`'den önce) yer tutucuları yayınlanan betiğe ve parçalarının `modulepreload`'larına çevirir, aynı betiği ikinci kez eklemez, olmayan betiği sayfanın hatası yapar; beslemeler betikleri ve önyüklemeleri atar (`passes::without_scripts`). Betikler veriyi `typeset` modülüyle okur: `TypesetModule` eklentisi `"typeset"`'i sanal modüle (`\0tfw`) çözer; türleri `env.d.ts`'te (`declare module "typeset"`).
+  - Güvenlik ve tekrarlanabilirlik (9.9): `[scripts] integrity` (`Options::scripts_integrity`) her giriş betiği ve `.js` parçası için SHA-384'ü (`Assets::integrity`, çıktıdaki yola göre) hesaplatır; şablonun `script()`'i (gizli `__typeset_integrity` değişkeni, adrese göre) ve `passes::scripts` betiğe ve `modulepreload`'lara `integrity` yazar. `import()` parçalarına ve worker'lara SRI verilemez (import map'in `integrity`'si satır içi betik ister, CSP'ye aykırı). Çıktı yoldan bağımsızdır: modül adları `out/`'a göre, kaynak haritası adları siteye göre, lisanslar sıralı; aynı kaynakların iki ayrı klasörde aynı baytları verdiği test edilir. Disk önbelleği: `compile`'ın sonucu `.typeset/cache/scripts/<özet>.json`'da (kod ve parçalar base64) saklanır, yalnızca son sonuç kalır, geçici dosyaya yazılıp yeniden adlandırılır, bozuk dosya ıska sayılır; bellekteki önbellekten sonra bakılır. `--no-cache` kapatır. CSP'de değişiklik gerekmedi: betikler, worker'lar `'self'`, WebAssembly `'wasm-unsafe-eval'` (Pagefind için zaten vardı).
+  - Belgeler, örnekler, tarayıcı testi (9.10): kullanıcı belgesi `docs/scripts.md`'de toplandı. Bir sayfada şablonun `script()`'i ile sayfa betiği aynı betiği ya da parçayı isteyebilir; şablondan sonra `passes::dedupe_scripts` işlenmiş HTML'de Typeset'in kendi yazdığı `<script type="module" src>` ve `<link rel="modulepreload">` etiketlerinin tekrarlarını atar (tam metin eşitliği; küçültmeden önce). Showcase'in teması kod kopyalama betiği, "TypeScript betikleri" bölümü `data()` + sayfa betiğiyle grafik taşır. `the_scripts_run_in_a_browser` showcase'i derler, `deploy/Caddyfile`'ın CSP başlığıyla küçük bir HTTP sunucusundan verir ve headless Chromium/Chrome'un `--dump-dom` çıktısında betiklerin çalıştığını denetler; tarayıcı yoksa yalnızca CI'da başarısız olur.
+  - Kurulum: her paket `resolved` adresinden indirilir, `integrity` ile (SHA-512; çok eski paketlerde SHA-1) denetlenir ve `~/.cache/typeset/npm/<algoritma>-<özet>.tgz` olarak saklanır. Arşivden yalnızca düz dosyalar ve klasörler, ilk klasör (`package/`) atılarak çıkarılır; bağlantılar ve dışarı çıkan yollar atlanır. Kurulum betikleri hiç çalıştırılmaz. Kurulan, npm gibi `node_modules/.package-lock.json`'a yazılır; yalnızca orada kayıtlı paketler silinir, değişen bir paketin klasörü içindekilerle birlikte yeniden kurulur. İndirmeler `rayon` ile paralel.
+  - Ne zaman: `typeset install` / `add` / `remove` çözer ve kilidi yazar; kilit `package.json`'a hâlâ uyuyorsa yalnızca kurar. Bir giriş betiği olan her derleme (`typeset build`, `typeset dev`) önce `prepare` çağırır: kilit dosyasını değiştirmez, `node_modules/`'u ona eşitler; kilit yoksa ya da `package.json`'un bağımlılıkları kilidin kökündekilerle aynı değilse "`typeset install` çalıştırın" hatası. `yarn.lock`, `pnpm-lock.yaml`, `bun.lock(b)` varsa Typeset `node_modules/`'a hiç dokunmaz. Kayıt deposu `https://registry.npmjs.org`, ya da sitenin `.npmrc`'sindeki `registry=`.
   - `.js` dosyaları derlenmez (bilinçli, sahibinin kararı), diğer dosyalar gibi yayınlanır.
 - **Görsel varyantları (5.1b, KR-12):**
   - Sayfaların Typst `image()` ile kullandığı JPEG ve PNG'ler için: `[images].widths`'ten görselin kendi genişliğinden küçük her genişlikte orijinal biçimde bir kopya, `avif = true` ise her birinin ve tam genişliğin AVIF'i. SVG, GIF ve WebP olduğu gibi kalır.
   - Adlar: `/haberler/manzara.jpg` → `manzara-480w.jpg`, `manzara-480w.avif`, `manzara-900w.avif`; başka bir dosyayla çakışırsa hata.
   - EXIF yönü uygulanır; varyantlarda meta veri (kamera, GPS) yoktur. Orijinal dosya olduğu gibi yayınlanır.
   - `<img>` → `<picture><source type="image/avif" srcset sizes><img srcset sizes ...></picture>`; `sizes` = `(max-width: Wpx) 100vw, Wpx` (W = görselin genişliği). Yalnızca AVIF varsa `<img>`'de `srcset` olmaz; AVIF kapalıysa `<picture>` olmaz.
-  - JPEG kalitesi 82, AVIF hızı 6; her AVIF tek iş parçacığıyla kodlanır (tekrarlanabilirlik). Varyantlar `.tfw/cache/images/`'te girdi + ayar özetiyle saklanır (`--no-cache` kullanmaz); `--timings`'te "images" aşaması.
+  - JPEG kalitesi 82, AVIF hızı 6; her AVIF tek iş parçacığıyla kodlanır (tekrarlanabilirlik). Varyantlar `.typeset/cache/images/`'te girdi + ayar özetiyle saklanır (`--no-cache` kullanmaz); `--timings`'te "images" aşaması.
   - Okunamayan görsel uyarıdır; varyantsız yayınlanır.
 - **İç yapı:** Görsel işleme pahalı olduğu için sonuçlar `blake3(girdi + ayarlar)` anahtarıyla önbelleğe alınır.
 - **Bağımlılıklar:** `lightningcss`, `image`, `ravif` (özellik bayrağı), `blake3`; TypeScript için `rolldown`, `rolldown_common`, `anyhow` (eklentinin hata türü), `nodejs-semver` (npm sürüm aralıkları), `sha1` ve `base64` (npm özetleri), `tokio`, `ureq`, `flate2`, `tar`, `sha2`, `dirs`.
@@ -272,20 +272,20 @@ flowchart TD
 
 ### 7.5 typeset-server (geliştirme sunucusu)
 
-- **Sorumluluk:** `tfw dev`: HTTP sunucusu, dosya izleme, değişiklikte `Site::rebuild`, canlı yenileme (Server-Sent Events), hata ekranı.
+- **Sorumluluk:** `typeset dev`: HTTP sunucusu, dosya izleme, değişiklikte `Site::rebuild`, canlı yenileme (Server-Sent Events), hata ekranı.
 - **İç yapı (4.2):**
   - **Bellekten sunum:** Site bellekte derlenir (`Site::build`) ve oradan sunulur; diske bir şey yazılmaz.
   - **Adres:** Sunucu önce dinlemeye başlar, sonra site `base_url` = sunucunun adresi olacak şekilde derlenir; böylece bütün bağlantılar yerelde çalışır. `--base-url` reddedilir.
   - **Profil:** Varsayılan profil `development`'tır (taslaklar ve ileri tarihli yazılar profil ya da `--drafts`/`--future` ile görünür).
-  - **İzleme:** `notify-debouncer-full` site klasörünü izler. 100 ms içindeki değişiklikler birlikte işlenir. Çıktı klasörü, `target/` ve gizli klasörler (`.git`, `.tfw`) yok sayılır. Derleme sürerken gelen değişiklikler bir sonraki derlemede toplanır.
+  - **İzleme:** `notify-debouncer-full` site klasörünü izler. 100 ms içindeki değişiklikler birlikte işlenir. Çıktı klasörü, `target/` ve gizli klasörler (`.git`, `.typeset`) yok sayılır. Derleme sürerken gelen değişiklikler bir sonraki derlemede toplanır.
   - **Derleme:** Ayrı bir thread'de çalışır; her değişiklikte site yeniden yüklenir (`site.toml` ve şablon değişiklikleri de geçerli olur).
-  - **Yenileme:** Başarılı derleme sunulan siteyi değiştirir ve `/__tfw/events` (SSE) üzerinden `reload` olayı gönderilir. HTML yanıtlarına bunu dinleyen küçük bir script eklenir (yalnızca dev). Her olayın verisi vardır (`data: reload`): tarayıcılar verisiz olayı yok sayar; 10.4'e kadar olay verisiz gidiyordu ve tarayıcı kendiliğinden yenilenmiyordu (testler akışı doğrudan okuduğu için görmemişti; test yardımcısı artık veri ister).
-  - **Yalnızca stil (10.4):** Değişen dosyaların hepsi `.css` ise ve yeni çıktı sunulandan yalnızca CSS dosyalarında ve sayfaların bunları yükleyen `<link>` etiketlerinde ayrılıyorsa (`styles_only`; arama dosyaları sayılmaz, önceki derleme hatalıysa yine `reload`), `css` olayı gönderilir. Script sayfanın yeni hâlini çeker, `link[rel~=stylesheet]` etiketlerini sırayla karşılaştırır, değişenin yenisini eskisinin yanına ekler ve yeni yüklenince eskisini kaldırır (sayfa stilsiz görünmez). Adı değişmeyen kendi dosyaları (`static/`) `?tfw=` ekiyle yeniden çekilir; sayı tutmazsa ya da bir şey ters giderse sayfa yenilenir. Sayfalar zaten önbellekten gelir; kaydırma yeri ve sayfadaki durum korunur.
+  - **Yenileme:** Başarılı derleme sunulan siteyi değiştirir ve `/__typeset/events` (SSE) üzerinden `reload` olayı gönderilir. HTML yanıtlarına bunu dinleyen küçük bir script eklenir (yalnızca dev). Her olayın verisi vardır (`data: reload`): tarayıcılar verisiz olayı yok sayar; 10.4'e kadar olay verisiz gidiyordu ve tarayıcı kendiliğinden yenilenmiyordu (testler akışı doğrudan okuduğu için görmemişti; test yardımcısı artık veri ister).
+  - **Yalnızca stil (10.4):** Değişen dosyaların hepsi `.css` ise ve yeni çıktı sunulandan yalnızca CSS dosyalarında ve sayfaların bunları yükleyen `<link>` etiketlerinde ayrılıyorsa (`styles_only`; arama dosyaları sayılmaz, önceki derleme hatalıysa yine `reload`), `css` olayı gönderilir. Script sayfanın yeni hâlini çeker, `link[rel~=stylesheet]` etiketlerini sırayla karşılaştırır, değişenin yenisini eskisinin yanına ekler ve yeni yüklenince eskisini kaldırır (sayfa stilsiz görünmez). Adı değişmeyen kendi dosyaları (`static/`) `?typeset=` ekiyle yeniden çekilir; sayı tutmazsa ya da bir şey ters giderse sayfa yenilenir. Sayfalar zaten önbellekten gelir; kaydırma yeri ve sayfadaki durum korunur.
   - **Hata:** Hatalı derlemede son başarılı sürüm sunulmaya devam eder, hatalar terminalde gösterilir. Hiç başarılı derleme yoksa 503 sayfası sunulur; o da düzelince yenilenir.
   - **İstekler:** `/x` → `/x/` yönlendirilir (301), bilinmeyen adres 404'tür; sitenin 404 sayfası varsa (adresin dil klasöründeki `en/404.html`, yoksa `404.html`) o, 404 durumuyla gösterilir. Yanıtlar `Cache-Control: no-store` ile gönderilir.
   - **Bellek:** Typst önbelleği her derlemeden sonra `comemo::evict(10)` ile sınırlanır.
   - **Hata ekranı (4.3):**
-    - Hatalı derlemede `/__tfw/events` üzerinden `errors` olayı gider: dosya, satır, sütun, kod satırı, uzunluk, ipuçları (JSON). Hata varken bağlanan tarayıcı da önce bunu alır.
+    - Hatalı derlemede `/__typeset/events` üzerinden `errors` olayı gider: dosya, satır, sütun, kod satırı, uzunluk, ipuçları (JSON). Hata varken bağlanan tarayıcı da önce bunu alır.
     - İstemci betiği (`crates/typeset-server/src/client/live.js`) hataları sayfanın üstünde bir panelde gösterir.
       - Panel Shadow DOM içindedir, sitenin CSS'inden etkilenmez.
       - Metinler `textContent` ile yazılır (HTML olarak yorumlanmaz).
@@ -299,16 +299,16 @@ flowchart TD
 
 ### 7.6 typeset-cli
 
-- **Sorumluluk:** Komut satırı ayrıştırma, log/tanılama biçimi, çıkış kodları, `tfw create` iskeletleri (gömülü şablon site).
-- **Çıkış kodları:** `0` başarılı, `1` derleme hatası (`--strict` ile uyarı da), `2` yapılandırma/kullanım hatası. Kırık dış bağlantılar (`tfw check --external`) uyarıdır; ayrı bir çıkış kodu yoktur.
+- **Sorumluluk:** Komut satırı ayrıştırma, log/tanılama biçimi, çıkış kodları, `typeset create` iskeletleri (gömülü şablon site).
+- **Çıkış kodları:** `0` başarılı, `1` derleme hatası (`--strict` ile uyarı da), `2` yapılandırma/kullanım hatası. Kırık dış bağlantılar (`typeset check --external`) uyarıdır; ayrı bir çıkış kodu yoktur.
 - **Bağımlılıklar:** `clap`, `tracing-subscriber`, diğer tüm crate'ler.
 
-### 7.7 @tfw/web (Typst tarafı API)
+### 7.7 @typeset/web (Typst tarafı API)
 
-- **Sorumluluk:** Yazarın Typst içinden siteyle konuşması (FG-5, FG-6). `World` tarafından sanal olarak sunulan, sürümlü bir Typst paketi: `#import "@tfw/web:0.1.0": *`.
+- **Sorumluluk:** Yazarın Typst içinden siteyle konuşması (FG-5, FG-6). `World` tarafından sanal olarak sunulan, sürümlü bir Typst paketi: `#import "@typeset/web:0.1.0": *`.
 - **Örnek API:**
   ```typst
-  #import "@tfw/web:0.1.0": site, page, pages, collection, page-link, class, raw-html, as-svg
+  #import "@typeset/web:0.1.0": site, page, pages, collection, page-link, class, raw-html, as-svg
   #for p in collection("haberler").slice(0, 5) [
     - #page-link(p.path)[#p.title] (#p.date)
   ]
@@ -328,7 +328,7 @@ flowchart TD
   - `page()`: Sayfanın kendisi, `pages()` öğeleriyle aynı biçimde.
   - `page-link(yol)[metin]`: Kaynak dosyaya bağlantı verir.
     - Yol sayfanın klasörüne göredir (`"ilk.typ"`, `"../hakkinda.typ"`). `/` ile başlıyorsa site köküne göredir. `#parça` alabilir.
-    - Önce `<a href="tfw-page:...">` olur; derleme sonunda site motoru bunu hedefin son URL'sine çevirir (hedefin `slug`'ı da hesaba katılır).
+    - Önce `<a href="typeset-page:...">` olur; derleme sonunda site motoru bunu hedefin son URL'sine çevirir (hedefin `slug`'ı da hesaba katılır).
     - Olmayan sayfaya bağlantı hata verir. Metin verilmezse yol gösterilir.
   - `terms(taksonomi, lang: auto)`: Taksonominin terimleri (`name`, `slug`, `url`, `pages`), sayfanın dilinde. Bilinmeyen taksonomi hata verir.
   - `site.taxonomies`: Tanımlı taksonomilerin adları.
@@ -338,12 +338,12 @@ flowchart TD
   - Yalnızca `page()` ya da `pages()` çağıran sayfalar (Typst tarafında hangi veri dosyasının okunduğu izlenir) geçiş 2'de, geçiş 1'den kurulan indeksle yeniden derlenir. `site`, `class` gibi araçlar yeniden derleme gerektirmez.
   - Geçiş 1'de veri eksik olduğu için hata veren bir sayfa (ör. henüz `none` olan bir `date`'i biçimleyen) geçiş 2'de yeniden denenir. Orada derlenirse geçiş 2'nin indeksinde eksik kalmıştır: geçiş 3, indeksi okuyan sayfaları bu sayfayı da içeren indeksle bir kez daha derler. Frontmatter site verisine bağlı olamadığı için geçiş 3'ün indeksi kesindir; geçiş 3 yalnızca böyle bir sayfa varsa çalışır.
   - Frontmatter'ı iki geçiş arasında değişen sayfa hata verir (frontmatter site verisini kullanamaz, döngü olur).
-- **İç yapı:** Veriler paketin sanal JSON dosyalarından okunur (`data/site.json`, `data/page.json`, `data/index.json`; sayfaya göre değişen bu dosyalar paket önbelleğine girmez). İşaretleme (sınıf, ham HTML, SVG zorlama), Typst'in kararlı **etiket (label)** mekanizmasıyla yapılır: `[#block(body)#label("tfw-class:uyari")]`. Dönüştürücü bu etiketleri tanır. Typst'in iç API'sine dokunmaz.
-  - Paket dosyaları `crates/typeset-typst/src/tfw_pkg/` altında, ikili dosyaya gömülüdür. `@tfw` ad alanı ayrılmıştır: diskte ya da internette aranmaz, `vendor/` ile ezilemez.
+- **İç yapı:** Veriler paketin sanal JSON dosyalarından okunur (`data/site.json`, `data/page.json`, `data/index.json`; sayfaya göre değişen bu dosyalar paket önbelleğine girmez). İşaretleme (sınıf, ham HTML, SVG zorlama), Typst'in kararlı **etiket (label)** mekanizmasıyla yapılır: `[#block(body)#label("typeset-class:uyari")]`. Dönüştürücü bu etiketleri tanır. Typst'in iç API'sine dokunmaz.
+  - Paket dosyaları `crates/typeset-typst/src/typeset_pkg/` altında, ikili dosyaya gömülüdür. `@typeset` ad alanı ayrılmıştır: diskte ya da internette aranmaz, `vendor/` ile ezilemez.
   - Ayrılmış etiketler:
-    - `tfw-class:<sınıflar>`: `block` → `<div class>`, `box` → `<span class>`.
-    - `tfw-raw-html`: gövdedeki `metadata` metni olduğu gibi HTML'e yazılır.
-    - `tfw-svg` / `tfw-svg:<alt>`: gövde SVG olur. Blok ise `<div class="frame">` içine konur. Erişilebilirlik etiketi `alt`'tır, yoksa gövdenin düz metni kullanılır.
+    - `typeset-class:<sınıflar>`: `block` → `<div class>`, `box` → `<span class>`.
+    - `typeset-raw-html`: gövdedeki `metadata` metni olduğu gibi HTML'e yazılır.
+    - `typeset-svg` / `typeset-svg:<alt>`: gövde SVG olur. Blok ise `<div class="frame">` içine konur. Erişilebilirlik etiketi `alt`'tır, yoksa gövdenin düz metni kullanılır.
   - Her işaret `inline: true` ile satır içinde kullanılabilir. PDF çıktısında işaretlerin içerik dışında bir etkisi yoktur.
   - `raw-html` için uyarı verilmez. Verilseydi uyarı yazarın satırını değil, paketin içini gösterirdi. Ayrıca `raw-html` yazarın açık bir tercihidir.
 - **Değiştirilebilirlik:** Paket sürümlüdür; yeni sürüm eklenince eski sürümler sunulmaya devam eder (geriye uyumluluk).
@@ -352,7 +352,7 @@ flowchart TD
 
 ### 8.1 Veri modeli
 
-Doğruluk kaynağı (source of truth): git'teki proje dosyaları. `dist/` ve `.tfw/cache/` türetilmiş veridir, silinebilir.
+Doğruluk kaynağı (source of truth): git'teki proje dosyaları. `dist/` ve `.typeset/cache/` türetilmiş veridir, silinebilir.
 
 ```mermaid
 erDiagram
@@ -380,10 +380,10 @@ erDiagram
 - **Kaynak:** Proje klasörü (git).
 - **Çıktı:** `dist/`. Her derlemede atomik olarak yazılır: önce `dist.tmp/`, sonra yer değiştirme. Yarım kalmış bir derleme yayınlanmaz.
 - **Önbellek (4.4):**
-  - **Yer ve biçim:** `.tfw/cache/pages/` (gitignore'da). Sayfa başına bir kayıt; `postcard` ile kodlanır. Dosya adı kaynak yolunun özetidir.
-  - **Bağımlılık kaydı:** `typeset-typst` derleme sırasında sayfanın okuduğu her dosyayı (kaynak, görsel, paket dosyası) diskteki yolu ve içeriğin BLAKE3 özetiyle kaydeder. Gömülü `@tfw` paketi programın parçasıdır, kaydedilmez.
+  - **Yer ve biçim:** `.typeset/cache/pages/` (gitignore'da). Sayfa başına bir kayıt; `postcard` ile kodlanır. Dosya adı kaynak yolunun özetidir.
+  - **Bağımlılık kaydı:** `typeset-typst` derleme sırasında sayfanın okuduğu her dosyayı (kaynak, görsel, paket dosyası) diskteki yolu ve içeriğin BLAKE3 özetiyle kaydeder. Gömülü `@typeset` paketi programın parçasıdır, kaydedilmez.
   - **Kayıt kullanılma koşulları:**
-    - Ortam parmak izi aynı olmalıdır: `tfw` sürümü, çalıştırılabilir dosyanın boyutu ve değişme zamanı (yeniden derlenen `tfw` eski kayıtları kullanmaz), font klasörlerindeki dosyalar, sistem fontu seçeneği ve paket klasörleri.
+    - Ortam parmak izi aynı olmalıdır: `typeset` sürümü, çalıştırılabilir dosyanın boyutu ve değişme zamanı (yeniden derlenen `typeset` eski kayıtları kullanmaz), font klasörlerindeki dosyalar, sistem fontu seçeneği ve paket klasörleri.
     - Kaydedilen her dosyanın içeriği aynı olmalıdır (her dosya derleme başına bir kez özetlenir).
     - Sayfa `site` verisini okuduysa, o veri de aynı olmalıdır. Böylece `site.toml` değişince yalnızca `site`'ı okuyan sayfalar yeniden derlenir.
     - Sayfa başka sayfaların verisini okuduysa (`page()`, `pages()`, `collection()`, `terms()`; 10.3), kayıt okuduğu verinin (sayfanın kendi verisi ve bütün sayfaların dizini) özetini tutar. 1. geçişte veri henüz kesin olmadığından kayıt geçici olarak kullanılır; 2. geçişte kesin veriyle denetlenir, özet tutmazsa sayfa yeniden derlenir. Böylece bir yazının yalnızca metni değişince dizin aynı kalır ve dizini okuyan sayfalar da önbellekten gelir; bir başlık ya da tarih değişince yeniden derlenirler.
@@ -391,19 +391,19 @@ erDiagram
     - Bugünün tarihini soran sayfalar.
     - Hata veren sayfalar.
   - **Bozuk kayıt:** Bozuk ya da eski kayıt sessizce yok sayılır ve sayfa yeniden derlenir; yazma hataları da derlemeyi etkilemez. Kayıtlar yan dosyaya yazılıp yeniden adlandırılır.
-  - **Open Graph görselleri (6.3):** `.tfw/cache/og/`. Anahtar şablonun yolu, dil, sayfanın verisi (`page()`) ve dilin `site` verisinin özetidir. Kayıt, şablonun okuduğu dosyaları ve (`pages()` okuduysa) bütün sayfaların verisinin özetini tutar; geçerlilik sayfa kayıtlarındaki gibi denetlenir. Sayfa verisi değişince anahtar da değiştiği için, her derleme o derlemede kullanılmayan görsel kayıtlarını siler. Bugünün tarihini soran şablonun görseli kaydedilmez.
-  - **Kullanım:** `tfw build`, `tfw check` ve `tfw dev` önbelleği kullanır; `--no-cache` kapatır. Özette önbellekten gelen sayfa sayısı gösterilir. Önbellek bir derlemeyi hızlandırabilir, asla değiştiremez (4.5'te test edilir).
-- **Paketler:** typst-kit önbelleği (`~/.cache/typst/packages`) veya `vendor/packages/` (`tfw vendor` ile, çevrimdışı/Docker için).
-- **Şema sürümleme:** `site.toml` içinde `schema_version = 1`. Kırıcı değişiklikte `tfw migrate` dosyayı yeni şemaya çevirir. `@tfw/web` paketi semver ile sürümlenir.
+  - **Open Graph görselleri (6.3):** `.typeset/cache/og/`. Anahtar şablonun yolu, dil, sayfanın verisi (`page()`) ve dilin `site` verisinin özetidir. Kayıt, şablonun okuduğu dosyaları ve (`pages()` okuduysa) bütün sayfaların verisinin özetini tutar; geçerlilik sayfa kayıtlarındaki gibi denetlenir. Sayfa verisi değişince anahtar da değiştiği için, her derleme o derlemede kullanılmayan görsel kayıtlarını siler. Bugünün tarihini soran şablonun görseli kaydedilmez.
+  - **Kullanım:** `typeset build`, `typeset check` ve `typeset dev` önbelleği kullanır; `--no-cache` kapatır. Özette önbellekten gelen sayfa sayısı gösterilir. Önbellek bir derlemeyi hızlandırabilir, asla değiştiremez (4.5'te test edilir).
+- **Paketler:** typst-kit önbelleği (`~/.cache/typst/packages`) veya `vendor/packages/` (`typeset vendor` ile, çevrimdışı/Docker için).
+- **Şema sürümleme:** `site.toml` içinde `schema_version = 1`. Kırıcı değişiklikte `typeset migrate` dosyayı yeni şemaya çevirir. `@typeset/web` paketi semver ile sürümlenir.
 
 ## 9. Temel akışlar
 
-### 9.1 Tam derleme (`tfw build`)
+### 9.1 Tam derleme (`typeset build`)
 
 İki geçiş, çünkü bazı sayfalar (ana sayfa, liste sayfaları) diğer sayfaların bilgisine ihtiyaç duyar:
 
 1. **Keşif:** `site.toml` okunur, `content/` taranır, her dosyaya URL atanır.
-2. **Geçiş 1 (paralel):** Tüm sayfalar derlenir. `@tfw/web` site indeksi bu geçişte "boş" sunulur ve hangi sayfaların indekse eriştiği kaydedilir.
+2. **Geçiş 1 (paralel):** Tüm sayfalar derlenir. `@typeset/web` site indeksi bu geçişte "boş" sunulur ve hangi sayfaların indekse eriştiği kaydedilir.
 3. **İndeks:** Frontmatter'lardan koleksiyonlar, taksonomiler ve çeviriler oluşturulur.
 4. **Geçiş 2 (paralel):** Yalnızca indeksi okuyan sayfalar gerçek indeksle yeniden derlenir. Frontmatter'ı indekse bağlı olan sayfa hata verir (döngü).
 5. **Geçişler:** IR üzerinde anchor, dipnot, görsel, bağlantı geçişleri çalışır; kırık iç bağlantılar toplanır.
@@ -438,16 +438,16 @@ sequenceDiagram
 
 **İskelet ve yeni sayfa** (4.1, `crates/typeset-cli/src/new.rs`):
 
-- **`tfw create`** (eski adı `tfw new`, 12.4):
-  - Boş ya da olmayan bir klasöre gömülü iskeleti yazar: `site.toml` (başlık klasör adından, `[env.development]` taslakları gösterir), ana sayfa, hakkında sayfası, bir yazı koleksiyonu ve ilk yazısı, `.gitignore` (`dist/`, `.tfw/`).
+- **`typeset create`** (12.4):
+  - Boş ya da olmayan bir klasöre gömülü iskeleti yazar: `site.toml` (başlık klasör adından, `[env.development]` taslakları gösterir), ana sayfa, hakkında sayfası, bir yazı koleksiyonu ve ilk yazısı, `.gitignore` (`dist/`, `.typeset/`).
   - Şablon kopyalanmaz; gömülü şablonlar kullanılır.
   - `--lang tr` Türkçe, diğer diller İngilizce örnek metin verir.
   - İskelet hatasız ve uyarısız derlenir (test edilir).
-- **`tfw new page yol`** (eski adı `tfw new-page`, 12.4):
+- **`typeset new page yol`** (12.4):
   - `content/yol.typ` dosyasını oluşturur. Başlık dosya adından gelir (`-`/`_` → boşluk; büyük harfe çevrilmez, çünkü bu dile bağlıdır). Tarih bugündür (UTC, `SOURCE_DATE_EPOCH`). `draft: true`'dur.
-  - `tfw new collection yol` `_collection.toml` ve listeleyen bir `index.typ` oluşturur.
+  - `typeset new collection yol` `_collection.toml` ve listeleyen bir `index.typ` oluşturur.
   - Var olan dosyanın üzerine yazmaz; `content/` dışına çıkan yolu reddeder.
-- Tema kurulumu `tfw create --theme` ile Faz 14'te gelir.
+- Tema kurulumu `typeset create --theme` ile Faz 14'te gelir.
 
 **Çıktı** (3.10, `output.rs`):
 
@@ -462,16 +462,16 @@ sequenceDiagram
   - `/x/`, `/x/index.html` ve `/x` aynı sayfa sayılır; yüzde kodlaması (`%E6…`) çözülür.
   - Başka sunuculara ve `base_url` yolunun dışına giden http(s) bağlantıları derlemede denetlenmez, yalnızca toplanır (`Build::external_links`, `#parça` atılmış hâlde).
   - Aynı kırık hedef bir kez raporlanır; onu kullanan ilk üç sayfa ve kalan sayı gösterilir.
-  - `tfw check` de bu denetimi yapar.
+  - `typeset check` de bu denetimi yapar.
 - **Erişilebilirlik denetimi** (`crates/typeset-site/src/a11y.rs`, her derlemede, aynı ayrıştırmayla):
   - `<html lang>` yok ya da boş; `alt` özniteliği olmayan `img` (boş `alt` süs görseli sayılır, geçerlidir); başlık seviyesi atlaması (`h2` → `h4`; `role="heading" aria-level` dahil); metni, `aria-label`'ı, `title`'ı ya da `alt`'lı görseli olmayan bağlantı.
   - Uyarıdır, hata değildir (`--strict` ile başarısız sayılır). Aynı sorun bir kez, onu taşıyan sayfalarla raporlanır.
   - Typst `image()`'ından gelen `alt`'sız görseller derlemede kaynak konumuyla zaten uyarıldığından burada tekrar raporlanmaz.
-- **Dış bağlantı denetimi** (`tfw check --external`, `crates/typeset-site/src/external.rs`):
+- **Dış bağlantı denetimi** (`typeset check --external`, `crates/typeset-site/src/external.rs`):
   - Her dış bağlantı bir kez, 8 eşzamanlı istekle, 10 sn zaman aşımıyla sorulur: önce `HEAD`, başarısızsa `GET`; yönlendirmeler izlenir.
   - 400 ve üstü ya da ulaşılamayan sunucu uyarıdır. 401, 403 ve 429 genellikle "robot istemiyorum" anlamına geldiği için raporlanmaz.
-  - Çalışan bağlantılar `.tfw/cache/links.json`'da bir gün hatırlanır; kırık ve belirsiz olanlar her seferinde yeniden sorulur. `--no-cache` hafızayı kullanmaz.
-  - `--offline` ile birlikte kullanılamaz. User-Agent `tfw-link-check/<sürüm>`'dür; kullanıcıya dair bilgi gönderilmez.
+  - Çalışan bağlantılar `.typeset/cache/links.json`'da bir gün hatırlanır; kırık ve belirsiz olanlar her seferinde yeniden sorulur. `--no-cache` hafızayı kullanmaz.
+  - `--offline` ile birlikte kullanılamaz. User-Agent `typeset-link-check/<sürüm>`'dür; kullanıcıya dair bilgi gönderilmez.
 - **Yazma:**
   - Herhangi bir hata varsa hiçbir şey yazılmaz.
   - Yoksa çıktı önce yandaki `.<ad>.tmp/` klasörüne yazılır, sonra eski klasörle yer değiştirir (`.<ad>.old/` üzerinden); eski çıktı ancak yeni çıktı tamamen yazıldıktan sonra silinir.
@@ -481,9 +481,9 @@ sequenceDiagram
 
 **Sayfa bilgileri** (3.3): Frontmatter'ın tanınan alanları `PageMeta` olarak okunur. Frontmatter'daki `lang`, sayfanın klasöründen ya da dosya adından gelen dille aynı olmalıdır; dil yalnızca yoldan belirlenir. `site.toml`'daki özel taksonomilerin alanları (ör. `series`) metin ya da metin dizisi olmalıdır. Site indeksi her sayfanın URL'sini, dilini, tanınan alanlarını ve bütün frontmatter'ını URL sırasıyla tutar. Derleme sonucu, iş parçacığı sayısından bağımsız olarak aynıdır.
 
-**Hata durumları:** Bir sayfada Typst hatası → o sayfa atlanmaz, derleme sonunda tüm hatalar birlikte raporlanır ve çıkış kodu `1` olur; `dist/` değiştirilmez. Paket indirilemezse → açık hata ("paket indirilemedi, internet veya `tfw vendor`"). Görsel işlenemezse → orijinal dosya kopyalanır, uyarı verilir.
+**Hata durumları:** Bir sayfada Typst hatası → o sayfa atlanmaz, derleme sonunda tüm hatalar birlikte raporlanır ve çıkış kodu `1` olur; `dist/` değiştirilmez. Paket indirilemezse → açık hata ("paket indirilemedi, internet veya `typeset vendor`"). Görsel işlenemezse → orijinal dosya kopyalanır, uyarı verilir.
 
-### 9.2 Geliştirme döngüsü (`tfw dev`)
+### 9.2 Geliştirme döngüsü (`typeset dev`)
 
 ```mermaid
 sequenceDiagram
@@ -505,10 +505,10 @@ sequenceDiagram
     end
 ```
 
-**Bellekte tutulanlar (10.3):** `tfw dev` her değişiklikte siteyi yine baştan yükler ve derler; ama işin büyüğü tekrarlanmaz:
+**Bellekte tutulanlar (10.3):** `typeset dev` her değişiklikte siteyi yine baştan yükler ve derler; ama işin büyüğü tekrarlanmaz:
 
 - Sayfalar disk önbelleğinden gelir (dizini okuyan sayfalar da, §8.2); Typst'in `comemo` önbelleği süreç boyunca yaşar.
-- **Şablon sonuçları (`typeset_site::reuse::Reuse`):** Sunucu bir `Reuse` tutar ve her derlemeye verir. Her çıktı URL'sinin HTML'i, onu üreten girdilerin BLAKE3 özetiyle saklanır: ayarlar, bütün şablonların metni ve dil sözlükleri (`Templates::fingerprint`), bütün sayfa girdilerinin özeti, `site`, `assets`, `preload`, `integrity`, şablon adı, sayfanın listeleri ve sayfanın kendi bağlamı. Özet aynıysa şablon, betik tekilleştirme ve küçültme çalışmaz. Koleksiyon, taksonomi ve terim listeleri derleme başına bir kez şablon değerine çevrilir ve özetlenir. Saklananlar yalnızca son derlemenin sayfalarıdır. `tfw build` `Reuse` kullanmaz.
+- **Şablon sonuçları (`typeset_site::reuse::Reuse`):** Sunucu bir `Reuse` tutar ve her derlemeye verir. Her çıktı URL'sinin HTML'i, onu üreten girdilerin BLAKE3 özetiyle saklanır: ayarlar, bütün şablonların metni ve dil sözlükleri (`Templates::fingerprint`), bütün sayfa girdilerinin özeti, `site`, `assets`, `preload`, `integrity`, şablon adı, sayfanın listeleri ve sayfanın kendi bağlamı. Özet aynıysa şablon, betik tekilleştirme ve küçültme çalışmaz. Koleksiyon, taksonomi ve terim listeleri derleme başına bir kez şablon değerine çevrilir ve özetlenir. Saklananlar yalnızca son derlemenin sayfalarıdır. `typeset build` `Reuse` kullanmaz.
 - Sayfa başına işler (betikler, köke göre URL'ler, bağlantılar, içindekiler, beslemeler, bağlantı denetimi, site dizininin JSON'u) paralel yapılır; sayfaların HTML'i (`Arc<str>`) çıktıya ve arama dizinine kopyalanmadan geçer.
 
 Ölçüm (1000 yazılık site, `tests/speed.rs`): kaydetme→yenileme p95 0,97 s'den (8.4) 0,22 s'ye indi; yeniden derleme yaklaşık 90 ms, kalanı 100 ms debounce.
@@ -528,27 +528,27 @@ sequenceDiagram
 ### 10.1 CLI
 
 ```text
-tfw create <klasör> [--lang tr]     Yeni site iskeleti (Türkçe ya da İngilizce örnek metinler)
-tfw build [--root] [--env] [--drafts] [--future] [--base-url <url>] [--out dist] [--offline] [--no-cache] [-j N] [--strict] [--timings] [--format human|json]
-tfw dev [--port 1111] [--host 127.0.0.1] [--open] [--root] [--env] [--drafts] [--future] [--offline] [-j N]
-tfw check [build ile aynı seçenekler, --out hariç] [--external]   Bütün sayfaları derler, bağlantıları ve erişilebilirliği denetler, yazmaz
-tfw new page <yol> [--root]         Frontmatter'lı yeni sayfa (taslak)
-tfw new collection <yol> [--root]   Yeni koleksiyon (_collection.toml + listeleyen index.typ)
-tfw util render <dosya.typ> [--root] [--offline]   Tek dosyanın HTML gövdesini yazar (hata ayıklama)
-tfw util highlight-css [--list] [--light <şema>] [--dark <şema>] [--light-only]   Kod renklendirme CSS'i
-tfw vendor [--root] [--env] [--offline] [-j N]   Sayfaların kullandığı paketleri vendor/packages/'a kopyalar (gerekirse indirir)
-tfw install [--root] [--offline]    package.json'daki npm paketlerini kurar, package-lock.json'u yazar (9.5, Node.js'siz)
-tfw add <paket>… [-D] [--root]      Paketleri package.json'a ekler ve kurar
-tfw remove <paket>… [--root]        Paketleri package.json'dan ve node_modules/'dan çıkarır
-tfw clean [--root] [--out dist]     dist/ (ve yarım kalmış derlemenin artıklarını) ve .tfw/ siler; yalnızca site klasörünün içindekileri
-tfw preview [--root] [--out dist] [--port 1111] [--host 127.0.0.1] [--open]   dist/'i Caddy gibi sunar: _redirects.caddy 301'leri, dil klasörüne göre 404, klasöre / yönlendirmesi (12.5, typeset-server/src/preview.rs)
-tfw info [--format human|json]      Sürümler (tfw, Typst, TypeScript, rolldown), hedef, önbellek klasörleri (12.5)
-tfw doctor [--root] [--env] [--out dist]   Sayfaları derlemeden denetler: site.toml, içerik, şablonlar, çıktı klasörü, fontlar, paket klasörleri, önbellek
+typeset create <klasör> [--lang tr]     Yeni site iskeleti (Türkçe ya da İngilizce örnek metinler)
+typeset build [--root] [--env] [--drafts] [--future] [--base-url <url>] [--out dist] [--offline] [--no-cache] [-j N] [--strict] [--timings] [--format human|json]
+typeset dev [--port 1111] [--host 127.0.0.1] [--open] [--root] [--env] [--drafts] [--future] [--offline] [-j N]
+typeset check [build ile aynı seçenekler, --out hariç] [--external]   Bütün sayfaları derler, bağlantıları ve erişilebilirliği denetler, yazmaz
+typeset new page <yol> [--root]         Frontmatter'lı yeni sayfa (taslak)
+typeset new collection <yol> [--root]   Yeni koleksiyon (_collection.toml + listeleyen index.typ)
+typeset util render <dosya.typ> [--root] [--offline]   Tek dosyanın HTML gövdesini yazar (hata ayıklama)
+typeset util highlight-css [--list] [--light <şema>] [--dark <şema>] [--light-only]   Kod renklendirme CSS'i
+typeset vendor [--root] [--env] [--offline] [-j N]   Sayfaların kullandığı paketleri vendor/packages/'a kopyalar (gerekirse indirir)
+typeset install [--root] [--offline]    package.json'daki npm paketlerini kurar, package-lock.json'u yazar (9.5, Node.js'siz)
+typeset add <paket>… [-D] [--root]      Paketleri package.json'a ekler ve kurar
+typeset remove <paket>… [--root]        Paketleri package.json'dan ve node_modules/'dan çıkarır
+typeset clean [--root] [--out dist]     dist/ (ve yarım kalmış derlemenin artıklarını) ve .typeset/ siler; yalnızca site klasörünün içindekileri
+typeset preview [--root] [--out dist] [--port 1111] [--host 127.0.0.1] [--open]   dist/'i Caddy gibi sunar: _redirects.caddy 301'leri, dil klasörüne göre 404, klasöre / yönlendirmesi (12.5, typeset-server/src/preview.rs)
+typeset info [--format human|json]      Sürümler (Typeset, Typst, TypeScript, rolldown), hedef, önbellek klasörleri (12.5)
+typeset doctor [--root] [--env] [--out dist]   Sayfaları derlemeden denetler: site.toml, içerik, şablonlar, çıktı klasörü, fontlar, paket klasörleri, önbellek
 ```
 
-`tfw vendor` (5.6, `crates/typeset-site/src/vendor.rs`):
+`typeset vendor` (5.6, `crates/typeset-site/src/vendor.rs`):
 
-- Bütün sayfaları önbelleksiz derler (taslaklar ve ileri tarihliler dahil; önbellekten gelen sayfa paket açmaz). Typst'in o sırada açtığı her paket, başka paketlerin içe aktardıkları da, kullanılmış sayılır. `@tfw` paketleri gömülüdür, kopyalanmaz.
+- Bütün sayfaları önbelleksiz derler (taslaklar ve ileri tarihliler dahil; önbellekten gelen sayfa paket açmaz). Typst'in o sırada açtığı her paket, başka paketlerin içe aktardıkları da, kullanılmış sayılır. `@typeset` paketleri gömülüdür, kopyalanmaz.
 - Her paket Typst'in onu bulduğu yerden (indirme önbelleği, kullanıcının `@local` paketleri; `--offline` değilse eksikler Typst Universe'ten indirilir) `vendor/packages/<ad alanı>/<ad>/<sürüm>/`'e kopyalanır. Kopya önce geçici bir kardeş klasöre yazılır, sonra yeniden adlandırılır; yarım kalan kopya ortada kalmaz.
 - `vendor/`'da zaten olan paketlere dokunulmaz; hiçbir şey silinmez. Hiçbir sayfanın kullanmadığı vendor paketleri raporlanır ("elle silebilirsiniz").
 - Derleme hataları raporlanır (çıkış kodu 1), ama o ana kadar bulunan paketler yine kopyalanır. Böylece Docker derlemesi `--offline` ile ağsız çalışır (`vendor/packages` paket aramasında ilk sıradadır).
@@ -632,19 +632,19 @@ Kurallar (`crates/typeset-site/src/config.rs`):
 - **`[feeds]`:** `formats` `atom`, `rss`, `json`'dan en az birini içerir (varsayılan üçü de); `limit` en az 1'dir (varsayılan 20).
 - **`[extra]`:** Serbest değerlerdir; şablonlara JSON olarak geçer.
 - **Profiller:**
-  - Profil adı şu sırayla belirlenir: `--env` seçeneği, `TFW_ENV` ortam değişkeni, komutun varsayılanı (`tfw build` → `production`, `tfw dev` → `development`).
-  - `production` ve `development` `tfw`'nin kendi profilleridir: `site.toml`'da yazılı olmaları gerekmez, yazılı değillerse `--env`/`TFW_ENV` ile seçildiklerinde de hata vermez, üzerine bir şey yazmazlar (5.8; Dockerfile `--env production` kullanır). Açıkça seçilen başka bir profil yoksa hata verilir.
+  - Profil adı şu sırayla belirlenir: `--env` seçeneği, `TYPESET_ENV` ortam değişkeni, komutun varsayılanı (`typeset build` → `production`, `typeset dev` → `development`).
+  - `production` ve `development` `typeset`'in kendi profilleridir: `site.toml`'da yazılı olmaları gerekmez, yazılı değillerse `--env`/`TYPESET_ENV` ile seçildiklerinde de hata vermez, üzerine bir şey yazmazlar (5.8; Dockerfile `--env production` kullanır). Açıkça seçilen başka bir profil yoksa hata verilir.
   - Profil, tabloları anahtar anahtar birleştirir: `[env.development] build = { drafts = true }` dosyadaki öteki `[build]` ayarlarını silmez.
   - Profil `schema_version` ve `env` alanlarını değiştiremez.
   - Seçilmemiş profiller de her derlemede denetlenir.
 - **Ortam değişkenleri:**
-  - `TFW_<ANAHTAR>` biçimindedir; tablo düzeyleri `__` ile ayrılır: `TFW_BASE_URL`, `TFW_BUILD__MINIFY=false`.
+  - `TYPESET_<ANAHTAR>` biçimindedir; tablo düzeyleri `__` ile ayrılır: `TYPESET_BASE_URL`, `TYPESET_BUILD__MINIFY=false`.
   - Değer TOML değeri olarak okunur (`true`, `3`, `["a"]`). Okunamazsa düz metin sayılır.
-  - `TFW_ENV` ayrılmıştır.
+  - `TYPESET_ENV` ayrılmıştır.
 - **Öncelik:** komut satırı > ortam değişkeni > profil > `site.toml` > varsayılan.
 - **Hatalar:**
   - Bilinmeyen anahtar hata verir.
-  - Hata kaynağını adlandırır: `site.toml:7:1`, `[env.staging] in site.toml`, `environment variable TFW_X` ya da `option --x`.
+  - Hata kaynağını adlandırır: `site.toml:7:1`, `[env.staging] in site.toml`, `environment variable TYPESET_X` ya da `option --x`.
 
 **Çeviriler** (6.1, `translations.rs`):
 
@@ -652,7 +652,7 @@ Kurallar (`crates/typeset-site/src/config.rs`):
 - `translation_key`'i olmayan sayfa, dil klasörü ve dil eki çıkarıldıktan sonra kaynak yolu aynı olan sayfalarla eşleşir: `content/x.typ`, `content/en/x.typ` ve `content/x.de.typ` aynı sayfadır.
 - Bir dilde aynı `translation_key`'i taşıyan iki sayfa hatadır.
 - `noindex`'li ya da kanonik adresi başka yeri gösteren çeviri `hreflang`'e girmez, ama `page.translations`'ta görünür (dil seçici için).
-- **Typst'te sayfanın dili** (6.1b): Sayfanın dili `text.lang` ve `text.region`'ın varsayılanıdır (`en-GB` → `lang: "en"`, `region: "GB"`; Typst'in tanımadığı parçalar, ör. yazı sistemi, atlanır). Böylece akıllı tırnaklar (`de`: „…“) ve dile bağlı öteki kurallar sayfanın diline uyar. Sayfadaki `#set text(lang: …)` bunu ezer. Siteden bağımsız `tfw util render` Typst'in varsayılanını (`en`) kullanır.
+- **Typst'te sayfanın dili** (6.1b): Sayfanın dili `text.lang` ve `text.region`'ın varsayılanıdır (`en-GB` → `lang: "en"`, `region: "GB"`; Typst'in tanımadığı parçalar, ör. yazı sistemi, atlanır). Böylece akıllı tırnaklar (`de`: „…“) ve dile bağlı öteki kurallar sayfanın diline uyar. Sayfadaki `#set text(lang: …)` bunu ezer. Siteden bağımsız `typeset util render` Typst'in varsayılanını (`en`) kullanır.
 
 **İçerik klasörü ve URL'ler** (`discover.rs`, `route.rs`):
 
@@ -675,8 +675,8 @@ Kurallar (`crates/typeset-site/src/config.rs`):
   - Zaten URL'ye uygun olmalıdır. Uygun değilse hata, uygun biçimi önerir (`Not OK` → `not-ok`).
   - `index.typ` içinde kullanılamaz; klasörün adı değiştirilmelidir.
 - **404 sayfası (5.5):** `content/404.typ` → `/404.html`, dil klasöründe `content/en/404.typ` → `/en/404.html` (sunucuların bilinmeyen adreste gösterdiği dosya). Bu sayfada `slug` hatadır; sayfa her zaman `noindex`'tir, site haritasına, koleksiyona ve JSON-LD'ye girmez.
-  - Bir dilin 404 sayfası yoksa (`content/404.typ`, `content/en/404.typ`), `static/`'te de yoksa (`static/404.html`, `static/en/404.html`) ve `[build] not_found` açıksa gömülü `404.html` şablonuyla o dilde bir sayfa üretilir (6.1d): başlık ve metin `not_found.title`, `not_found.text`, `not_found.home` sözcüklerinden; dilin ana sayfasına bağlantı. tfw'nin bu sözcükleri olmayan dillerde İngilizcesi kullanılır; site kendi `i18n/<dil>.toml`'unda verebilir.
-  - Sayfa her adreste gösterileceği için bağlantıları kök göreli olmalıdır; tfw'nin ürettiği bütün bağlantılar zaten öyledir.
+  - Bir dilin 404 sayfası yoksa (`content/404.typ`, `content/en/404.typ`), `static/`'te de yoksa (`static/404.html`, `static/en/404.html`) ve `[build] not_found` açıksa gömülü `404.html` şablonuyla o dilde bir sayfa üretilir (6.1d): başlık ve metin `not_found.title`, `not_found.text`, `not_found.home` sözcüklerinden; dilin ana sayfasına bağlantı. Typeset'in bu sözcükleri olmayan dillerde İngilizcesi kullanılır; site kendi `i18n/<dil>.toml`'unda verebilir.
+  - Sayfa her adreste gösterileceği için bağlantıları kök göreli olmalıdır; Typeset'in ürettiği bütün bağlantılar zaten öyledir.
 - **Çakışma:** Aynı URL'yi alan sayfalar hata verir; hepsi listelenir (ör. `haberler.typ` ile `haberler/index.typ`, `a b.typ` ile `a-b.typ`).
 - **Klasör tarama:**
   - Klasörler ad sırasıyla okunur; sonuç her makinede aynıdır.
@@ -748,9 +748,9 @@ Site içi arama (6.2, `search.rs`):
 - **İndekse girenler:** Derlenen her sayfa; site haritasına giren (`noindex` değil, kanonik adresi kendisi) ve 404 olmayan. Liste, taksonomi ve terim sayfaları girmez. URL'ler `base_url`'in yolunu içerir (`/blog/x/`).
 - **Pagefind'ın kendi kuralları:** Dil `<html lang>`'den (her dile ayrı indeks ve kök bulma), başlık ilk `<h1>`'den, metin `data-pagefind-body` işaretli öğeden (yoksa `<body>`); `data-pagefind-ignore` dışarıda bırakır.
 - **Çıktı:** `/pagefind/` altında indeks, Pagefind'ın JavaScript'i, wasm ve arayüz dosyaları. Aynı sayfalar aynı dosyaları verir (dosyalar ada göre sıralanır). Örnek sitede ≈ 780 KB, çoğu Pagefind'ın kendi dosyaları.
-- **Önbellek (10.2):** Pagefind sayfaları kendi kilidi altında tek tek işler; 1.000 sayfada derlemenin yarısından çoğu buydu (§Test, 8.4). Son dizin `.tfw/cache/search.bin`'de saklanır (postcard; tek kayıt, geçici dosyadan yeniden adlandırılarak); anahtar ortamın parmak izi (tfw'nin kendisi, dolayısıyla Pagefind sürümü), taban yol ve dizine giren her sayfanın URL'si ve HTML'i. Aynı sayfalar Pagefind çalıştırılmadan bu dosyalardan yayınlanır; bozuk ya da eski kayıt yok sayılır. `--no-cache` kullanmaz.
-- **`tfw dev`'de beklenmez (10.2):** `Site::build_with(SearchIndex::Later(son dosyalar))` dizini kurmadan döner: çıktıda sunulan son dizinin dosyaları durur (bağlantı denetimi de onları görür), `Build::pending_search` kurulacak dizindir. Sunucu sayfaları hemen sunup tarayıcıyı yeniler, dizini ayrı bir iş parçacığında kurar ve sunulan site hâlâ o derlemeninkiyse `/pagefind/` dosyalarını yenisiyle değiştirir (yeni bir derleme geldiyse sonucu atar; o kendi dizinini kurar). Arada arama sayfaların önceki hâlini bulur. İlk derlemede son dizin olmadığından dizin hemen kurulur (çoğunlukla önbellekten). Dizin hatası terminalde gösterilir, sunulan site değişmez.
-- **Şablonlar:** `search` değişkeni arama dosyalarının adresidir (`/blog/pagefind/`); arama kapalıysa boş. Gömülü `tfw/search.html` parçası Pagefind'ın Component UI'ından `<pagefind-searchbox>`'ı koyar: başlatma betiği gerekmez (CSP'de satır içi betik yok), yazıları `<html lang>`'e göre çevrilir. Gömülü `base.html` bunu başlıkta gösterir ve `<main>`'e `data-pagefind-body` koyar.
+- **Önbellek (10.2):** Pagefind sayfaları kendi kilidi altında tek tek işler; 1.000 sayfada derlemenin yarısından çoğu buydu (§Test, 8.4). Son dizin `.typeset/cache/search.bin`'de saklanır (postcard; tek kayıt, geçici dosyadan yeniden adlandırılarak); anahtar ortamın parmak izi (Typeset'in kendisi, dolayısıyla Pagefind sürümü), taban yol ve dizine giren her sayfanın URL'si ve HTML'i. Aynı sayfalar Pagefind çalıştırılmadan bu dosyalardan yayınlanır; bozuk ya da eski kayıt yok sayılır. `--no-cache` kullanmaz.
+- **`typeset dev`'de beklenmez (10.2):** `Site::build_with(SearchIndex::Later(son dosyalar))` dizini kurmadan döner: çıktıda sunulan son dizinin dosyaları durur (bağlantı denetimi de onları görür), `Build::pending_search` kurulacak dizindir. Sunucu sayfaları hemen sunup tarayıcıyı yeniler, dizini ayrı bir iş parçacığında kurar ve sunulan site hâlâ o derlemeninkiyse `/pagefind/` dosyalarını yenisiyle değiştirir (yeni bir derleme geldiyse sonucu atar; o kendi dizinini kurar). Arada arama sayfaların önceki hâlini bulur. İlk derlemede son dizin olmadığından dizin hemen kurulur (çoğunlukla önbellekten). Dizin hatası terminalde gösterilir, sunulan site değişmez.
+- **Şablonlar:** `search` değişkeni arama dosyalarının adresidir (`/blog/pagefind/`); arama kapalıysa boş. Gömülü `typeset/search.html` parçası Pagefind'ın Component UI'ından `<pagefind-searchbox>`'ı koyar: başlatma betiği gerekmez (CSP'de satır içi betik yok), yazıları `<html lang>`'e göre çevrilir. Gömülü `base.html` bunu başlıkta gösterir ve `<main>`'e `data-pagefind-body` koyar.
 - **Süre:** `--timings`'te ayrı aşama (`search index`); örnek sitede ≈ 0,1 s.
 - **Caddy:** CSP'de `'wasm-unsafe-eval'`; `.pf_*` dosyaları bir yıl, öteki `/pagefind/` dosyaları her ziyarette denetlenir.
 - **Lisans:** `minicbor` (Pagefind'ın bağımlılığı) Blue Oak 1.0.0 lisanslıdır; izin verici olduğu için `deny.toml`'a eklendi.
@@ -771,7 +771,7 @@ Site haritası, `robots.txt` ve kanonik URL (5.3, `sitemap.rs`):
   - Varsayılan sayfanın kendi tam adresidir; sayfalama sayfalarında o sayfanın adresidir.
   - Frontmatter'daki `canonical` bunu değiştirir: `/` ile başlayan site yolu (`base_url`'e göre, `"/haberler/ilk/"`) ya da mutlak `http(s)` adresi (başka bir sitede ilk yayımlanmış yazı). Başka bir şey (göreli yol, `//…`, başka şema) derleme hatasıdır.
 - **`noindex`:** `noindex: true` olan sayfaya `<meta name="robots" content="noindex">` yazılır ve site haritasından çıkar. Sayfa yine yayımlanır ve bağlanabilir.
-- **`tfw new` (bugün `tfw create`):** İskelet artık `static/robots.txt` yazmaz; dosya üretilir.
+- **`typeset new` (bugün `typeset create`):** İskelet artık `static/robots.txt` yazmaz; dosya üretilir.
 
 Open Graph ve Twitter kartları (5.4b, `seo.rs`):
 
@@ -789,7 +789,7 @@ Open Graph görselleri (6.3, `og.rs`):
 - **Açma:** `[build] og_images = true` (varsayılan kapalı).
 - **Hangi sayfalar:** Frontmatter'ında `image` olmayan her derlenmiş sayfa; 404 sayfaları hariç. Üretilen liste, taksonomi ve terim sayfaları `[seo] image`'ı kullanır. Taslak ve ileri tarihli sayfalar yayından çıktığı için görselleri de üretilmez.
 - **Şablon:** `templates/og.typ`, yoksa temanın `themes/<ad>/templates/og.typ`'si, yoksa gömülü şablon. Şablon klasörlerindeki `.typ` dosyaları HTML şablonu olarak okunmaz.
-- **Veri:** Şablon, sayfanın kendisiyle aynı `@tfw/web` verisini görür (ikinci geçişten sonraki son `page()`, dilin `site`'ı, bütün sayfalar). Varsayılan stiller sayfanın dili (`text.lang`, `text.region`) ve 600 × 315 pt sayfa boyutudur.
+- **Veri:** Şablon, sayfanın kendisiyle aynı `@typeset/web` verisini görür (ikinci geçişten sonraki son `page()`, dilin `site`'ı, bütün sayfalar). Varsayılan stiller sayfanın dili (`text.lang`, `text.region`) ve 600 × 315 pt sayfa boyutudur.
 - **Çıktı:** İlk sayfa, 2 piksel/pt ile PNG. Birden çok sayfa çıkarsa uyarı verilir ve yalnızca ilki kullanılır. Adres `/og/<sayfa adresi>.<içerik özetinin ilk 10 hanesi>.png`; ana sayfa `/og/index.<özet>.png`. Özet adında olduğu için Caddy kuralı (`@hashed`) bunu bir yıl saklar. Aynı adreste başka bir dosya varsa hatadır.
 - **Hatalar:** Şablon hatası her sayfada aynı olacağı için her hata (ileti ve yer) bir kez, ilk sayfanın adıyla bildirilir: `Open Graph image of content/x.typ: …`. Uyarılar da tekilleştirilir.
 - **Süre:** `--timings`'te ayrı aşama: `open graph images`.
@@ -810,12 +810,12 @@ Taslaklar ve ileri tarihli sayfalar (3.8):
   - Tarihi (`date`) şimdiden sonra olan sayfa, `build.future` açık değilse yayından çıkar.
   - Şimdi, UTC olarak derlemenin başındaki andır (`SOURCE_DATE_EPOCH` verilmişse o an).
   - Yalnızca tarihi olan (saatsiz) sayfa o gün boyunca yayındadır; saatli tarih saniyesine kadar karşılaştırılır.
-- **Dahil etme:** `[env.development] build = { drafts = true, future = true }` profiliyle, `TFW_BUILD__DRAFTS=true` ortam değişkeniyle ya da `--drafts` / `--future` seçenekleriyle dahil edilir.
+- **Dahil etme:** `[env.development] build = { drafts = true, future = true }` profiliyle, `TYPESET_BUILD__DRAFTS=true` ortam değişkeniyle ya da `--drafts` / `--future` seçenekleriyle dahil edilir.
 - **Yayından çıkan sayfaların durumu:**
   - Derlenirler (taslak olup olmadıkları frontmatter'dan anlaşılır), hataları raporlanır.
   - Ama ikinci geçişe girmezler. Site verisinde, koleksiyonlarda, taksonomilerde ve çıktıda yer almazlar, URL çakışmasına katılmazlar.
 - **Bağlantılar:** Yayındaki bir sayfanın yayından çıkmış sayfaya `page-link`'i hata verir ("`content/x.typ` is a draft and not published").
-- **Özet:** `tfw check` özetinde yayından çıkan sayfalar sayılır.
+- **Özet:** `typeset check` özetinde yayından çıkan sayfalar sayılır.
 
 ### 10.3 Frontmatter
 
@@ -851,9 +851,9 @@ Kurallar:
 ### 10.4 Şablonlar ve şablon bağlamı
 
 **Arama sırası:**
-- Bir şablon önce sitenin `templates/` klasöründe, sonra temanın `themes/<ad>/templates/` klasöründe, en son `tfw`'ye gömülü şablonlarda aranır.
+- Bir şablon önce sitenin `templates/` klasöründe, sonra temanın `themes/<ad>/templates/` klasöründe, en son `typeset`'e gömülü şablonlarda aranır.
   - Gömülü şablonlar `base.html`, `page.html`, `collection.html`, `taxonomy.html`, `term.html` ve `404.html`'dir; sade, erişilebilir bir iskelet sunarlar.
-  - Gömülü `tfw/head.html` parçası `<head>`'in tfw'ye ait bölümünü yazar: açıklama, `noindex`, kanonik adres, yazar, Open Graph, Twitter, JSON-LD ve besleme bağlantıları. Kendi `base.html`'i olan tema bunu `{% include "tfw/head.html" %}` ile alır; böylece yeni SEO özellikleri temalara kendiliğinden gelir.
+  - Gömülü `typeset/head.html` parçası `<head>`'in Typeset'e ait bölümünü yazar: açıklama, `noindex`, kanonik adres, yazar, Open Graph, Twitter, JSON-LD ve besleme bağlantıları. Kendi `base.html`'i olan tema bunu `{% include "typeset/head.html" %}` ile alır; böylece yeni SEO özellikleri temalara kendiliğinden gelir.
   - Böylece şablonsuz bir site de çalışır, site de temanın herhangi bir şablonunu tek başına ezebilir.
   - Şablon adları klasör yoluyla verilir (`partials/header.html`).
 - Bir sayfa frontmatter'daki `template` ile şablon seçer; seçmezse `page.html` kullanılır.
@@ -870,7 +870,7 @@ Kurallar:
 - `lang`: Sayfanın dili.
 - `home` (6.1d): Sayfanın dilindeki ana sayfanın adresi (`/en/`); o dilin ana sayfası yoksa sitenin ana sayfası (`/`).
 - `page.translations` (6.1): Sayfanın diğer dillerdeki karşılıkları (`lang`, `url`, `title`). Liste, taksonomi ve terim sayfaları da birbirine bağlıdır: aynı adlı koleksiyonun, aynı taksonominin ve aynı `slug`'lı terimin diğer dillerdeki sayfası.
-- `page.alternates` (6.1): `hreflang` için sayfanın bütün dillerdeki tam adresi (`lang`, `url`): kendisi, dizine girebilen çevirileri ve `x-default`. Çevirisi yoksa, sayfa `noindex` ise ya da sayfalı listenin 2. ve sonraki sayfasıysa boştur. Gömülü `tfw/head.html` bunları `<link rel="alternate" hreflang>` olarak yazar.
+- `page.alternates` (6.1): `hreflang` için sayfanın bütün dillerdeki tam adresi (`lang`, `url`): kendisi, dizine girebilen çevirileri ve `x-default`. Çevirisi yoksa, sayfa `noindex` ise ya da sayfalı listenin 2. ve sonraki sayfasıysa boştur. Gömülü `typeset/head.html` bunları `<link rel="alternate" hreflang>` olarak yazar.
 - `collections`: Sayfanın dilindeki koleksiyonlar, ada göre (`collections.haberler`), sıralı sayfalarıyla.
 - Liste sayfalarında ayrıca şunlar vardır:
   - `collection`: `name`, `lang`, `url`, `title`, `pages` (bütün sıralı sayfalar).
@@ -891,13 +891,13 @@ Kurallar:
 
 **Arayüz sözcükleri** (6.1d, `i18n.rs`):
 
-- Sözcükler sitenin `i18n/<dil>.toml`'undan, sonra temanın `themes/<tema>/i18n/<dil>.toml`'undan, en son tfw'ye gömülü sözcüklerden (Türkçe, İngilizce) gelir; aynı anahtarda önce gelen kazanır.
+- Sözcükler sitenin `i18n/<dil>.toml`'undan, sonra temanın `themes/<tema>/i18n/<dil>.toml`'undan, en son Typeset'e gömülü sözcüklerden (Türkçe, İngilizce) gelir; aynı anahtarda önce gelen kazanır.
 - Tablolar noktalı anahtara açılır: `[nav] next = "…"` → `t("nav.next")`. Değer metin ya da metin listesidir; başka türler hatadır.
 - `en-GB` gibi bir dil önce kendi dosyasına, sonra `en`'e bakar.
 - Gömülü şablonların sözcükleri (`not_found.*`) bulunamazsa İngilizcesi kullanılır. Öteki her eksik sözcük (ay adları dahil) derlemeyi durdurur ve hangi dosyaya ekleneceğini söyler: `there is no `next` in `de`; add it to `i18n/de.toml``.
-- `months.long` ve `months.short` on iki ay adından oluşan listelerdir; tfw Türkçe ve İngilizce adları içerir.
+- `months.long` ve `months.short` on iki ay adından oluşan listelerdir; Typeset Türkçe ve İngilizce adları içerir.
 - `i18n/` klasöründe yalnızca `<dil>.toml` dosyaları bulunur; diğerleri hatadır.
-- Dosyalar her derlemede okunur; `tfw dev` değişikliği hemen gösterir.
+- Dosyalar her derlemede okunur; `typeset dev` değişikliği hemen gösterir.
 
 ```toml
 # themes/default/i18n/tr.toml
@@ -923,7 +923,7 @@ count = "{n} yazı"                                      # {{ t("count", n=3) }}
 |---|---|---|
 | `heading` | `<h2>`–`<h6>` + `id` | Sayfa başlığı şablondaki tek `<h1>`'dir; bu yüzden Typst 1. düzey → `<h2>` (typst-html ile aynı). 6. düzey ve sonrası → `<div role="heading" aria-level>` + uyarı. Numara varsa `<span class="heading-number">`. `id` etiketten ya da başlık metninden (Türkçe karakterler ASCII'ye çevrilir) |
 | `par` | `<p>` | |
-| `text`, `space` | metin; sayfanın dış stilinden farkı: kalın `<b>`, eğik `<i>`, renk/boyut (`em`)/yazı tipi/diğer kalınlıklar `<span style>`, dil `<span lang>` | Her zaman kaçışlanır. Fark, sayfanın dış stillerine (Typst varsayılanları + tfw'nin verdiği dil) ve dönüştürülen öğelerin yerleşik show-set stillerine (başlık boyutu, `strong` kalınlığı) göre; bunlar temanın işi. Aynı görünüşteki ardışık metin tek sarmalayıcıda (`convert/style.rs`, 7.4) |
+| `text`, `space` | metin; sayfanın dış stilinden farkı: kalın `<b>`, eğik `<i>`, renk/boyut (`em`)/yazı tipi/diğer kalınlıklar `<span style>`, dil `<span lang>` | Her zaman kaçışlanır. Fark, sayfanın dış stillerine (Typst varsayılanları + Typeset'in verdiği dil) ve dönüştürülen öğelerin yerleşik show-set stillerine (başlık boyutu, `strong` kalınlığı) göre; bunlar temanın işi. Aynı görünüşteki ardışık metin tek sarmalayıcıda (`convert/style.rs`, 7.4) |
 | `linebreak` | `<br>` | |
 | `strong` / `emph` | `<strong>` / `<em>` | |
 | `smartquote` | `“ ” ‘ ’` | Dile göre |
@@ -935,11 +935,11 @@ count = "{n} yazı"                                      # {{ t("count", n=3) }}
 | `link` | `<a href>` | `/` ile başlayan yollara `base_url`'in yolu eklenir; iç bağlantılar denetlenir (3.10) |
 | `ref` | `<a href="#id">` veya başka sayfaya | Metni Typst üretir ("Şekil 2") |
 | `cite` / `bibliography` | `<span class="citation" id="cite-N"><a href="#bib-N" role="doc-biblioref">` / `<section class="bibliography" role="doc-bibliography"><ul><li id="bib-N">` + ilk atıfa geri bağlantı | Metni Typst'in CSL motoru üretir; yan yana atıflar tek grupta; temanın `ul` işaretlerini gizlemesi gerekir |
-| `raw` (inline / blok) | `<code class="language-x hl-code">` / `<pre class="hl-code"><code class="language-x">` | Her TextMate kapsamı bir `<span>`: `keyword.control` → `class="hl-keyword hl-control"`; Typst kodu da aynı şemada. Bilinmeyen dil veya `theme: none` → düz metin. `raw(syntaxes:)` desteklenir (dosya yeniden yüklenir). Renkler `tfw util highlight-css` çıktısından |
+| `raw` (inline / blok) | `<code class="language-x hl-code">` / `<pre class="hl-code"><code class="language-x">` | Her TextMate kapsamı bir `<span>`: `keyword.control` → `class="hl-keyword hl-control"`; Typst kodu da aynı şemada. Bilinmeyen dil veya `theme: none` → düz metin. `raw(syntaxes:)` desteklenir (dosya yeniden yüklenir). Renkler `typeset util highlight-css` çıktısından |
 | `table` | `<table>`, `<thead>`, `<tbody>`, `<tfoot>`, `<th scope>`, `<td colspan rowspan>` | |
 | `grid` | `<div class="grid" data-columns="N">` + hücre başına `<div>` (`data-colspan`, `data-rowspan`) | Okuma sırasıyla; hücre konumları ve birleşmeler Typst'in çözdüğü ızgaradan. Düzeni tema CSS'i kurar (ör. `.grid[data-columns="2"]`), satır içi stil yazılmaz |
 | `figure` | `<figure>` + `<figcaption>` | Numara Typst'ten |
-| `image` | `<img src alt width height loading="lazy" decoding="async">` / `<picture>` | `src` = proje içi yol (`/content/x.png`), paket görseli `/_tfw/packages/...`, üretilmiş veri `/_tfw/generated/<hash>.<uzantı>`; dosya `Page.assets` ile döner, site motoru yayınlar. `alt` yoksa uyarı. Typst boyutları (`width: 50%`) taşınmaz (KR-5). PDF ve ham piksel görsel (7.8): `typst-svg`'nin `WebImage`'i ile PDF sayfası SVG'ye, piksel verisi PNG'ye çevrilir, `/_tfw/generated/<hash>.svg|png` olarak yayınlanır; kaynak PDF yayınlanmaz. JPEG/PNG → `<picture>`: AVIF `<source>` + `srcset`/`sizes` (5.1b, KR-12) |
+| `image` | `<img src alt width height loading="lazy" decoding="async">` / `<picture>` | `src` = proje içi yol (`/content/x.png`), paket görseli `/_typeset/packages/...`, üretilmiş veri `/_typeset/generated/<hash>.<uzantı>`; dosya `Page.assets` ile döner, site motoru yayınlar. `alt` yoksa uyarı. Typst boyutları (`width: 50%`) taşınmaz (KR-5). PDF ve ham piksel görsel (7.8): `typst-svg`'nin `WebImage`'i ile PDF sayfası SVG'ye, piksel verisi PNG'ye çevrilir, `/_typeset/generated/<hash>.svg|png` olarak yayınlanır; kaynak PDF yayınlanmaz. JPEG/PNG → `<picture>`: AVIF `<source>` + `srcset`/`sizes` (5.1b, KR-12) |
 | `quote` | satır içi `<q>`; blok `<blockquote>`; kaynak varsa `<figure class="quote"><blockquote cite>…</blockquote><figcaption>— …</figcaption></figure>` | Satır içi tırnakları tarayıcı dile göre koyar |
 | `footnote` | `<sup id="fnref-N"><a href="#fn-N">N</a></sup>` + sayfa sonunda `<section class="footnotes" role="doc-endnotes"><ol><li id="fn-N">` + geri dönüş bağlantısı | Numara Typst'ten; temanın `ol` numarasını gizlemesi gerekir |
 | `outline` | `<nav class="toc" role="doc-toc">` + başlık + iç içe `<ol><li><a href="#id"><span class="prefix">1.</span> Başlık</a>` | |
@@ -959,26 +959,26 @@ count = "{n} yazı"                                      # {{ t("count", n=3) }}
 | `pdf.artifact` | `<div aria-hidden="true">` + gövde | Süs içerik: görünür, ekran okuyucudan gizli |
 | Yalnızca boşluktan oluşan paragraf (`#h(1em)`) | hiçbir şey | |
 | `pagebreak`, `colbreak`, `page` | `pagebreak`/`colbreak` sessizce atlanır; `page[...]` gövdesi işlenir | Web sayfasında sayfa yok |
-| `@tfw/web` işaretleri | `class` → `<div class>` / `<span class>`, `raw-html` → ham HTML, `as-svg` → `<div class="frame"><svg role="img" aria-label>` (satır içinde yalın `<svg>`) | Etiket tabanlı (§7.7); `as-svg` uyarı vermez |
+| `@typeset/web` işaretleri | `class` → `<div class>` / `<span class>`, `raw-html` → ham HTML, `as-svg` → `<div class="frame"><svg role="img" aria-label>` (satır içinde yalın `<svg>`) | Etiket tabanlı (§7.7); `as-svg` uyarı vermez |
 
 ### 10.6 Sayfa içi çapalar (`id`)
 
 - Başlık: etiketi varsa etiket adı, yoksa metninden üretilen kısa ad (`Giriş Bölümü` → `giris-bolumu`; Türkçe harfler ASCII'ye, diğer harf/rakamlar korunur, gerisi `-`).
 - Figür: etiket adı ya da `figure-N`. Dipnot: `fnref-N` (metindeki işaret), `fn-N` (sayfa sonundaki girdi).
 - Diğer etiketli eleman: etiket adı; eleman tek bir HTML elemanı ürettiyse ona, üretmediyse önüne boş bir `<span id>` konur.
-- Sayfada tekrar eden id'ler `-2`, `-3` ile ayrılır. `tfw-` önekli etiketler ayrılmıştır.
+- Sayfada tekrar eden id'ler `-2`, `-3` ile ayrılır. `typeset-` önekli etiketler ayrılmıştır.
 - İç bağlantılar hedefin id'sini önceki derleme turundan alır; Typst'in introspection döngüsü sayesinde ileri referanslar da çözülür.
 
 ### 10.7 Sürümleme politikası
 
-- `tfw`: SemVer. 1.0'a kadar küçük sürümler kırıcı olabilir, her biri `CHANGELOG.md`'de geçiş notuyla.
+- `typeset`: SemVer. 1.0'a kadar küçük sürümler kırıcı olabilir, her biri `CHANGELOG.md`'de geçiş notuyla.
 - **Yayın (6.6):** `Cargo.toml`'daki sürüm yükseltilir, `CHANGELOG.md`'ye `## x.y.z - tarih` bölümü yazılır, `vx.y.z` etiketi push edilir. `release.yml` (`cargo-dist` 0.34, `dist-workspace.toml`'dan üretilir) şunları yapar:
   - Linux x86_64 ve ARM64 için programları derler (Ubuntu 22.04: glibc ≥ 2.35);
-  - kurulum betiğini (`sh`; `~/.tfw/bin`) üretir ve GitHub Release'i CHANGELOG notlarıyla oluşturur;
-  - `docker.yml` ile `ghcr.io/efe-clk/tfw` imajını yayınlar: aynı Linux programlarından, derleme yapmadan, iki mimari; önce x86_64 imajı örnek siteyi `--strict` derler. Etiketler `x.y.z`, `x.y`, `latest`.
+  - kurulum betiğini (`sh`; `~/.typeset/bin`) üretir ve GitHub Release'i CHANGELOG notlarıyla oluşturur;
+  - `docker.yml` ile `ghcr.io/efe-clk/typeset` imajını yayınlar: aynı Linux programlarından, derleme yapmadan, iki mimari; önce x86_64 imajı örnek siteyi `--strict` derler. Etiketler `x.y.z`, `x.y`, `latest`.
   - dist 0.34.0'ın şablon hatası (`uses: $/…`) her `dist generate`'ten sonra elle düzeltilir (`dist-workspace.toml`'da yazılı).
-- `site.toml`: `schema_version` + `tfw migrate`.
-- `@tfw/web`: SemVer; eski sürümler en az bir büyük `tfw` sürümü boyunca sunulur.
+- `site.toml`: `schema_version` + `typeset migrate`.
+- `@typeset/web`: SemVer; eski sürümler en az bir büyük `typeset` sürümü boyunca sunulur.
 - HTML çıktısı: Sınıf adları ve yapı, temaların sözleşmesidir; değişiklik CHANGELOG'da "çıktı değişikliği" olarak işaretlenir.
 
 ## 11. Temel kararlar
@@ -992,7 +992,7 @@ count = "{n} yazı"                                      # {{ t("count", n=3) }}
 | KR-5 | Semantik HTML; görsel stil CSS'ten (yazı biçimleri 7.4'ten beri taşınır) | Değiştirildi |
 | KR-6 | Matematik: MathML (+ SVG yedek), Typst'in matematik fontuyla | Kabul edildi (6.4) |
 | KR-7 | Şablon motoru: minijinja | Kabul edildi |
-| KR-8 | Typst tarafı API: sanal `@tfw/web` paketi, etiket tabanlı işaretleme | Kabul edildi |
+| KR-8 | Typst tarafı API: sanal `@typeset/web` paketi, etiket tabanlı işaretleme | Kabul edildi |
 | KR-9 | Dev sunucu: axum + SSE | Kabul edildi |
 | KR-10 | Kod renklendirme: syntect + two-face, CSS sınıfları | Kabul edildi |
 | KR-11 | Eklenti sistemi yok; kapsamlı tek parça program | Kabul edildi |
@@ -1014,8 +1014,8 @@ count = "{n} yazı"                                      # {{ t("count", n=3) }}
 | D: Pandoc ile Typst → HTML | Orta | Yüksek | Orta | Düşük | Dış bağımlılık | Kolay |
 
 - **Karar ve gerekçe:** C. Typst'in derleme hattı açık arayüzlerle kurulu: `Output` trait'i dışarıdan implement edilebiliyor, `LibraryBuilder::from_routines` kendi native kural tablomuzu kabul ediyor, `realize` native kural bulamadığı elemanı olduğu gibi bırakıyor, `ElementIntrospectorBuilder` herkese açık. Böylece kullanıcının show/set kuralları uygulanmış, ama `heading`, `list` gibi semantik elemanları korunmuş içerik elde edilir.
-  **Satır içi elemanlar (Faz 1.4'te bulundu):** Paragraf gruplaması yalnızca metin, boşluk, `box` gibi birkaç tipi paragrafta tutar; `strong`, `emph`, `link`, satır içi `raw` vb. paragrafı böler. typst-html bunu kendi HTML elemanına çevirerek çözer. Biz Html hedefi için kendi native kurallarımızı kaydederiz: satır içi semantik eleman, ayrılmış `tfw-inline` etiketli bir `box`'a, blok varyantı (`raw`/`equation`/`quote` blok) `tfw-block` etiketli bir `block`'a sarılır. `realize` kutunun içine girmediği için eleman dönüştürücüye kullanıcı kuralları uygulanmış haliyle ulaşır; dönüştürücü işareti açıp `<strong>` vb. üretir. (Elemanı kendi native kuralından aynen döndürmek `realize`'ı sonsuz döngüye sokar; sarmalama bunu da önler.) `tfw-` önekli etiketler tfw'ye ayrılmıştır. D, Typst'in show kurallarını, paketlerini ve `context`'i değerlendiremez (H-2'yi karşılamaz).
-- **Sonuçlar:** HTML çıktısı tamamen bizde. Bedel: dönüştürücünün yazımı ve bakımı. Typst'in `html.*` modülü kullanılamaz; yerine `@tfw/web` (KR-8) sunulur.
+  **Satır içi elemanlar (Faz 1.4'te bulundu):** Paragraf gruplaması yalnızca metin, boşluk, `box` gibi birkaç tipi paragrafta tutar; `strong`, `emph`, `link`, satır içi `raw` vb. paragrafı böler. typst-html bunu kendi HTML elemanına çevirerek çözer. Biz Html hedefi için kendi native kurallarımızı kaydederiz: satır içi semantik eleman, ayrılmış `typeset-inline` etiketli bir `box`'a, blok varyantı (`raw`/`equation`/`quote` blok) `typeset-block` etiketli bir `block`'a sarılır. `realize` kutunun içine girmediği için eleman dönüştürücüye kullanıcı kuralları uygulanmış haliyle ulaşır; dönüştürücü işareti açıp `<strong>` vb. üretir. (Elemanı kendi native kuralından aynen döndürmek `realize`'ı sonsuz döngüye sokar; sarmalama bunu da önler.) `typeset-` önekli etiketler Typeset'e ayrılmıştır. D, Typst'in show kurallarını, paketlerini ve `context`'i değerlendiremez (H-2'yi karşılamaz).
+- **Sonuçlar:** HTML çıktısı tamamen bizde. Bedel: dönüştürücünün yazımı ve bakımı. Typst'in `html.*` modülü kullanılamaz; yerine `@typeset/web` (KR-8) sunulur.
 - **Not (Faz 1.3'te doğrulandı):** `typst-realize`, `typst-html`'e derleme zamanında bağımlıdır; yalnızca `HtmlElem` tipini tanımak için. Bu tip yalnızca `html` modülüyle oluşturulabilir ve biz o modülü tanımlamadığımız için bu kod yolu hiç çalışmaz. Yani `typst-html` ikili dosyaya girer ama HTML üretiminde kullanılmaz. Bizim kodumuzun `typst-html`'i veya `typst` ön yüz crate'ini doğrudan kullanmadığını bir test denetler (`crates/typeset-typst/tests/architecture.rs`).
 - **Değişiklik (7.7, sahibin kararı):** Typst'in `html` modülü (`html.elem`, `html.frame`, `html.div` …) desteklenir. Modül ve öğe tanımları (`HtmlElem`, `FrameElem`) ile bir öğenin MathML olup olmadığını söyleyen `html_mathml_body` `typst-html`'den alınır: `typst-realize` paragraf gruplaması için zaten `HtmlElem`'i tanır, davranış Typst belgeleriyle birebir aynı olur. `typst-html`'in HTML üretimi ve show kuralları yine kullanılmaz; `HtmlElem`'i dönüştürücümüz yazar (`convert/html.rs`). Kütüphane `Feature::Html` ile kurulur (bu özellik yalnızca `html` modülünü ekler). İzin verilen adların listesini `tests/architecture.rs` denetler; yalnızca `typeset-typst` kullanabilir.
 
@@ -1061,9 +1061,9 @@ count = "{n} yazı"                                      # {{ t("count", n=3) }}
 
 - **Durum:** Değiştirildi (7.4): sahibinin kararıyla Typst'in yazı biçimleri taşınır. Anlamlı olanlar öğeyle (kalın, italik, eş aralıklı), renk, boyut ve yazı tipi satır içi `style` ile. Deploy'daki CSP `style` özniteliklerine zaten izin veriyor. Sayfa düzeni (kenar boşlukları, sayfa numaraları) yine taşınmaz.
 - **Bağlam:** H-1, FOG-5, FOG-7.
-- **Seçenekler:** A: Typst'in `text(fill, size)` gibi stillerini inline `style=` olarak taşı. B: Taşıma; görünüm tema CSS'inden, gerekirse `@tfw/web` `class` ile.
+- **Seçenekler:** A: Typst'in `text(fill, size)` gibi stillerini inline `style=` olarak taşı. B: Taşıma; görünüm tema CSS'inden, gerekirse `@typeset/web` `class` ile.
 - **Karar ve gerekçe:** B. Temiz, önbelleklenebilir, CSP uyumlu çıktı; tema değiştirmek içerik değiştirmeyi gerektirmez.
-- **Sonuçlar:** Yazar Typst'te renk verdiğinde HTML'de görmez; bu davranış belgelenir ve `tfw check` bir bilgi mesajı verebilir.
+- **Sonuçlar:** Yazar Typst'te renk verdiğinde HTML'de görmez; bu davranış belgelenir ve `typeset check` bir bilgi mesajı verebilir.
 
 ### KR-6: Matematik gösterimi
 
@@ -1079,7 +1079,7 @@ count = "{n} yazı"                                      # {{ t("count", n=3) }}
 - **Karar ve gerekçe:** Önce A (doğru ve Typst ile birebir aynı görünüm), sonra B (erişilebilirlik, metin seçimi, küçük boyut). MathML'e çevrilemeyen yapı A'ya düşer. C reddedildi: Typst matematiğini TeX'e çevirmek kayıplı.
 - **Sonuçlar:** İlk sürümlerde formüller seçilemez ama `aria-label` ile okunabilir. 6.4'ten beri varsayılan B'dir:
   - MathML, Typst'in yerleşimden önceki matematik IR'ından (`typst_library::math::ir`) yazılır; böylece italik harfler, operatör aralıkları, `limits` ve matris boşlukları Typst'in kararlarıdır. Operatör biçimleri ve aralıkları için `typst-assets`'in MathML operatör sözlüğü kullanılır.
-  - Tarayıcıların çoğu sistemde iyi bir matematik fontu yoktur. `tfw`, Typst'in fontu New Computer Modern Math'i (GUST Font License, dağıtımı serbest) değiştirmeden WOFF2 olarak gömer ve küçük bir stil dosyasıyla `/assets/tfw/` altında yayımlar; yalnızca MathML içeren sayfalar yükler (`page.math`). Kurallar `:where()` ile sıfır özgüllüktedir; tema her kuralı ezebilir.
+  - Tarayıcıların çoğu sistemde iyi bir matematik fontu yoktur. `typeset`, Typst'in fontu New Computer Modern Math'i (GUST Font License, dağıtımı serbest) değiştirmeden WOFF2 olarak gömer ve küçük bir stil dosyasıyla `/assets/typeset/` altında yayımlar; yalnızca MathML içeren sayfalar yükler (`page.math`). Kurallar `:where()` ile sıfır özgüllüktedir; tema her kuralı ezebilir.
   - Çevrilemeyen yapılar (`cancel`) denklemin tamamını SVG'ye düşürür. Matematik içindeki Typst öğeleri (`box`, bağlantı, şekil) 7.6'dan beri `<mtext>` içinde HTML'dir; denklem önce gömülü içerik çevrilmeden bir kez yazılır, böylece SVG'ye düşen denklemin içeriği iki kez çevrilmez.
   - `[build] math = "svg"` eski davranışı (A) seçer.
 
@@ -1088,16 +1088,16 @@ count = "{n} yazı"                                      # {{ t("count", n=3) }}
 - **Durum:** Kabul edildi (3.5)
 - **Bağlam:** FG-12.
 - **Seçenekler:** A: minijinja (2.x; uygulamada 3.x). B: Tera (Zola'nın motoru). C: Sayfa iskeletini de Typst'te yazmak.
-- **Karar ve gerekçe:** A. Kararlı API, aktif bakım, Jinja2 bilgisi yaygın, kalıtım ve makro desteği. C, HTML iskeleti için ham HTML gerektirir ve `@tfw/web` olgunlaşmadan zor; evrim yolunda yeniden değerlendirilir.
+- **Karar ve gerekçe:** A. Kararlı API, aktif bakım, Jinja2 bilgisi yaygın, kalıtım ve makro desteği. C, HTML iskeleti için ham HTML gerektirir ve `@typeset/web` olgunlaşmadan zor; evrim yolunda yeniden değerlendirilir.
 - **Sonuçlar:** Tema yazarı iki dil bilir: Typst (içerik) ve Jinja (iskelet).
 
-### KR-8: Typst tarafı API — `@tfw/web` sanal paketi
+### KR-8: Typst tarafı API — `@typeset/web` sanal paketi
 
 - **Durum:** Kabul edildi (işaretler 2.8'de uygulandı; veri API'si 3.4'te)
 - **Bağlam:** FG-5, FG-6, H-2, KR-1 (Typst'in `html` modülü yok).
 - **Seçenekler:** A: `sys.inputs` ile veri geçmek. B: Typst iç makrolarıyla kendi native fonksiyonlarımızı tanımlamak. C: Sanal, sürümlü Typst paketi + sanal JSON dosyaları + etiket tabanlı işaretleme.
 - **Karar ve gerekçe:** C. Yalnızca Typst'in kararlı, belgelenmiş özelliklerini (paket, `json()`, etiket) kullanır, iç API'ye dokunmaz. Sürümlenebilir (§10.6). A'daki veri her sayfada aynı kütüphaneyi bozar ve önbelleği zayıflatır. B, Typst iç makrolarına bağımlılık getirir (KR-3 ile çelişir).
-- **Sonuçlar:** Yazar `#import "@tfw/web:0.1.0"` satırını yazmalı (yeni sayfa şablonları bunu içerir).
+- **Sonuçlar:** Yazar `#import "@typeset/web:0.1.0"` satırını yazmalı (yeni sayfa şablonları bunu içerir).
 
 ### KR-9: Geliştirme sunucusu
 
@@ -1113,7 +1113,7 @@ count = "{n} yazı"                                      # {{ t("count", n=3) }}
 - **Bağlam:** FG-3.
 - **Seçenekler:** A: `syntect` + `two-face` (Typst'in kullandığı sözdizimi seti). B: `tree-sitter-highlight` (dil başına C derlemesi). C: Typst'in `raw` çıktısındaki renkleri kullanmak (inline renk, istenmiyor).
 - **Karar ve gerekçe:** A. Typst ile aynı dil kapsamı, saf Rust kurulumu, `ClassedHTMLGenerator` ile CSS sınıflı çıktı. Typst kodu için `typst_syntax::highlight` daha doğru olduğundan o kullanılır. Kullanıcının `raw(syntaxes: ...)` ile verdiği özel sözdizimleri desteklenir.
-- **Sonuçlar:** Tema CSS'i sınıf adlarıyla eşleşmeli; `tfw` hazır açık/koyu tema CSS'leri üretir (`tfw util highlight-css`).
+- **Sonuçlar:** Tema CSS'i sınıf adlarıyla eşleşmeli; `typeset` hazır açık/koyu tema CSS'leri üretir (`typeset util highlight-css`).
 
 ### KR-11: Eklenti sistemi yok — kapsamlı tek parça program
 
@@ -1126,7 +1126,7 @@ count = "{n} yazı"                                      # {{ t("count", n=3) }}
 | B: Tüm özellikler içinde, ayarla açılıp kapanır | Yüksek | Yüksek | Orta | Düşük | Orta | Claude yazar |
 
 - **Karar ve gerekçe:** B. Her özellik aynı testlerden geçer, aynı sürümle gelir; eklenti API'si gibi ayrıca korunması gereken bir sözleşme yoktur. Bu, kararlılığı (FOG-9) doğrudan artırır.
-- **Sonuçlar:** Yeni ihtiyaç = `tfw`'ye yeni özellik + yeni sürüm. Siteye özel küçük ihtiyaçlar şablonlar, tema CSS'i ve `@tfw/web` ile karşılanır.
+- **Sonuçlar:** Yeni ihtiyaç = `typeset`'e yeni özellik + yeni sürüm. Siteye özel küçük ihtiyaçlar şablonlar, tema CSS'i ve `@typeset/web` ile karşılanır.
 - **Güncelleme (sahibinin kararı, 09.12.2026):** Karar iptal edilmez, genişletilir. Dışarıdan Rust/WASM kod yükleyen in-process eklenti sistemi yine yoktur. Genişletme iki yoldan olur: (1) dondurulmuş, belgelenmiş public yüzey (`@typeset/web`, şablon API'si, `site.toml` şeması, frontmatter, dizin düzeni, çıkış kodları); (2) `site.toml`'daki `[hooks]` ile dış komut olarak çalışan derleme kancaları (TypeScript kancaları dahil). Ayrıntı Faz 13'te (`PLAN.md`) yazılır.
 - **Sınır (Faz 13, 11.12.2026, sahibin onayı):** Kanca ayrı bir süreçtir ve kabuk kullanılmaz. Typeset'in belleğine ve iç veri yapılarına (IR) erişemez; yalnızca dosyalar ve `TYPESET_*` değişkenleriyle konuşur. Kanca, site sahibinin güvendiği koddur. Kararlı yüzey `docs/reference/surface.md`'dedir ve bir test onu koddan koparmaz. TypeScript kancaları sistemde kurulu bir JavaScript çalıştırıcısıyla (Node.js, Bun ya da Deno) çalışır; gömülü motor yoktur (KR-14). Site betikleri için "Node.js gerekmez" sözü değişmez.
 
@@ -1142,12 +1142,12 @@ count = "{n} yazı"                                      # {{ t("count", n=3) }}
 | C: A + kayıpsız WebP (`image`, saf Rust) | Yüksek | Yüksek | Orta | Düşük | Fotoğraflarda kazanç az, dosya sayısı artar | Claude yazar |
 
 - **Karar ve gerekçe:** A. AVIF, WebP'den daha iyi sıkıştırır ve V-3'teki tarayıcıların hepsi destekler; desteklemeyen tarayıcıya `<img>` orijinal biçimi verir. Böylece üçüncü biçim yalnızca dosya sayısını artırırdı. C kütüphanesi gerektirmemek taşınabilirliği korur (Docker, Windows/macOS ikilileri).
-- **Sonuçlar:** AVIF kodlama görsel başına saniyeler sürebilir; her varyant `.tfw/cache/images/`'te girdi + ayar özetiyle saklanır. rav1e'nin çıktısı iş parçacığı sayısına bağlı olduğundan her görsel tek iş parçacığıyla kodlanır (paralellik görseller arasıdır); tekrarlanabilirlik testi bunu yakaladı. Yeniden değerlendirme: tarayıcı desteği ya da saf Rust kayıplı WebP kodlayıcısı değişirse.
+- **Sonuçlar:** AVIF kodlama görsel başına saniyeler sürebilir; her varyant `.typeset/cache/images/`'te girdi + ayar özetiyle saklanır. rav1e'nin çıktısı iş parçacığı sayısına bağlı olduğundan her görsel tek iş parçacığıyla kodlanır (paralellik görseller arasıdır); tekrarlanabilirlik testi bunu yakaladı. Yeniden değerlendirme: tarayıcı desteği ya da saf Rust kayıplı WebP kodlayıcısı değişirse.
 
 ### KR-13: Betikler — TypeScript'in kendi derleyicisi ve `rolldown`
 
 - **Durum:** Kabul edildi (9.1, 06.12.2026; sahibinin isteği: "TypeScript'in kendisi, tam özellikli")
-- **Bağlam:** Faz 9. Temalar ve siteler `assets/`'e `.ts` koyar (bilinçli olarak yalnızca TypeScript, sahibinin kararı: `.js` derlenmez, eskisi gibi kopyalanır); tfw bunları Node.js gerektirmeden işlemeli. TypeScript 7.0 (Kasım 2026'da 7.0.2) Microsoft'un Go'ya taşıdığı derleyicidir: npm'deki `@typescript/typescript-linux-x64` ve `-arm64` paketlerinde tek başına çalışan, statik bağlı bir `tsc` dosyası (24 MB) ve `lib.*.d.ts` dosyaları vardır; Node.js gerekmez. `tsc` tür denetler ve JavaScript yazar, ama dosyaları birleştirmez ve küçültmez.
+- **Bağlam:** Faz 9. Temalar ve siteler `assets/`'e `.ts` koyar (bilinçli olarak yalnızca TypeScript, sahibinin kararı: `.js` derlenmez, eskisi gibi kopyalanır); Typeset bunları Node.js gerektirmeden işlemeli. TypeScript 7.0 (Kasım 2026'da 7.0.2) Microsoft'un Go'ya taşıdığı derleyicidir: npm'deki `@typescript/typescript-linux-x64` ve `-arm64` paketlerinde tek başına çalışan, statik bağlı bir `tsc` dosyası (24 MB) ve `lib.*.d.ts` dosyaları vardır; Node.js gerekmez. `tsc` tür denetler ve JavaScript yazar, ama dosyaları birleştirmez ve küçültmez.
 
 | Seçenek | Kararlılık | Uzun ömür | Esneklik | Karmaşıklık | Maliyet | Ekip yetkinliği |
 |---|---|---|---|---|---|---|
@@ -1156,15 +1156,15 @@ count = "{n} yazı"                                      # {{ t("count", n=3) }}
 | C: `tsc` + Node.js ile `esbuild`/`vite` | Orta | Orta | Yüksek | Yüksek (Node.js gerekir) | Docker imajı büyür | Orta |
 
 - **Karar ve gerekçe:** B. TypeScript dilinin her özelliği ve tür denetimi ancak TypeScript'in kendi derleyicisiyle tam olur; 7.0 ile bu derleyici Node.js'siz tek bir dosyadır. Birleştirme, kullanılmayan kodu atma, parçalara bölme ve küçültme için `rolldown` (Rust, MIT, `=1.3.2`) kullanılır; `tsc`'nin yazdığı JavaScript'i işler. 9.1'deki deneme: enum, `namespace`, dekoratör, özel alanlar ve bir tür hatası olan küçük bir proje `tsc` ile 0,03 s'de denetlenip derlendi, `rolldown` sonucu 3 ms'de birleştirip küçülttü.
-- **`tsc` nereden gelir:** tfw, sabitlenmiş sürümün (`7.0.2`) Linux paketini npm'in resmi deposundan ilk gerektiğinde indirir, koddaki sha512 özetiyle doğrular ve `~/.cache/tfw/typescript/<sürüm>/`'e açar (Typst paketlerinin indirilmesi gibi). tfw'nin Docker imajında hazır gelir; `--offline` derlemede yoksa hata, nasıl indirileceğini söyler. Sürüm yükseltmesi, Typst'inki gibi ayrı ve bilinçli bir değişikliktir.
-- **KR-11 ile ilişkisi:** `tsc` bir eklenti değildir: tfw'nin seçip sabitlediği, sitenin değiştiremediği bir araçtır; siteden kod yüklenmez. `rolldown`'un kendi iç eklentileri Rust kodudur ve tfw'nin içinde derlenir.
+- **`tsc` nereden gelir:** Typeset, sabitlenmiş sürümün (`7.0.2`) Linux paketini npm'in resmi deposundan ilk gerektiğinde indirir, koddaki sha512 özetiyle doğrular ve `~/.cache/typeset/typescript/<sürüm>/`'e açar (Typst paketlerinin indirilmesi gibi). Typeset'in Docker imajında hazır gelir; `--offline` derlemede yoksa hata, nasıl indirileceğini söyler. Sürüm yükseltmesi, Typst'inki gibi ayrı ve bilinçli bir değişikliktir.
+- **KR-11 ile ilişkisi:** `tsc` bir eklenti değildir: Typeset'in seçip sabitlediği, sitenin değiştiremediği bir araçtır; siteden kod yüklenmez. `rolldown`'un kendi iç eklentileri Rust kodudur ve Typeset'in içinde derlenir.
 - **Sonuçlar:**
   - `typeset-assets`'e `rolldown` ve `rolldown_common` gelir (yaklaşık 800 bağımlılık satırı; temiz derleme ~1 dakika uzar). `rolldown_resolver` yeni `oxc_resolver` 11.25 ile derlenmiyor: `Cargo.lock`'ta `oxc_resolver` `rolldown`'un kendi kilit dosyasındaki `11.24.3`'te tutulur; `cargo update` bunu bozmamalı.
   - `rolldown_common`, serde_json'ın `arbitrary_precision` özelliğini açıyor; Cargo özellikleri bütün programda birleştirdiği için şablonlar sayıları `{"$serde_json::private::Number": "1"}` olarak görüyor, Typst'in `json()`'ı da etkilenebiliyordu (9.2'de `collections` testleri yakaladı). Çözüm: `third_party/rolldown_common/` bu özellik olmadan 1.3.2'nin kopyası, kök `Cargo.toml`'da `[patch.crates-io]` ile; ayrıntı ve yükseltme adımları `third_party/rolldown_common/PATCHED.md`'de. JSON içe aktarmalarındaki sayılar f64 olarak okunur (JavaScript'in `JSON.parse`'ı gibi).
-  - `tsc` sitenin `tsconfig.json`'unu (yoksa tfw'nin varsayılanını) uzatan, tfw'nin yazdığı bir `tsconfig` ile `.tfw/cache/scripts/`'e derler; `rolldown` oradan birleştirir. npm paketlerini (`node_modules`) ikisi de sitenin kökünden bulur.
-  - `tsc`'nin hataları `dosya(satır,sütun): error TSxxxx: ...` biçimindedir; tfw bunları kendi hata biçimine çevirir.
+  - `tsc` sitenin `tsconfig.json`'unu (yoksa Typeset'in varsayılanını) uzatan, Typeset'in yazdığı bir `tsconfig` ile `.typeset/cache/scripts/`'e derler; `rolldown` oradan birleştirir. npm paketlerini (`node_modules`) ikisi de sitenin kökünden bulur.
+  - `tsc`'nin hataları `dosya(satır,sütun): error TSxxxx: ...` biçimindedir; Typeset bunları kendi hata biçimine çevirir.
   - Lisans: TypeScript Apache-2.0 (Docker imajında `LICENSE` ve `NOTICE.txt` ile), `rolldown` ve `oxc` MIT.
-  - npm paketleri (9.5'te kararlaştırıldı): tfw'nin kendi kurucusu npm'in `package-lock.json`'unu okur ve yazar (npm ile aynı ağaç), paketleri npm deposundan özet denetimiyle kurar, kurulum betiklerini hiç çalıştırmaz (§7.4); npm/pnpm/yarn/bun'un kurduğu `node_modules` da olduğu gibi çalışır.
+  - npm paketleri (9.5'te kararlaştırıldı): Typeset'in kendi kurucusu npm'in `package-lock.json`'unu okur ve yazar (npm ile aynı ağaç), paketleri npm deposundan özet denetimiyle kurar, kurulum betiklerini hiç çalıştırmaz (§7.4); npm/pnpm/yarn/bun'un kurduğu `node_modules` da olduğu gibi çalışır.
   - Yeniden değerlendirme: TypeScript bir gün kendi birleştiricisini getirirse ya da `rolldown`'un Rust API'si bozulursa.
 
 ### KR-14: TypeScript kancaları — sistemdeki JavaScript çalıştırıcısı
@@ -1194,12 +1194,12 @@ count = "{n} yazı"                                      # {{ t("count", n=3) }}
 - **Bellek:** `comemo` önbelleği uzun dev oturumlarında büyür; her yeniden derlemeden sonra `comemo::evict(N)` ile sınırlandırılır.
 - **Yedeklilik ve hata toleransı:** Statik çıktı; tek hata noktası derleme. Atomik `dist/` yazımı yarım yayını engeller. Docker imajı yalnızca başarılı derlemeyle oluşur, Coolify eski imajla çalışmaya devam eder.
 - **Yedekleme ve geri yükleme:** Kaynak git'te (uzak depo = yedek). Önbellek ve `dist/` yeniden üretilebilir. RPO = son push, RTO = bir Docker derlemesi (~birkaç dakika).
-- **Önbellekleme:** (1) `comemo` bellek içi; (2) `.tfw/cache` disk; (3) görsel varyantları; (4) yayında Caddy: fingerprint'li dosyalar `Cache-Control: max-age=31536000, immutable`, HTML `no-cache`.
+- **Önbellekleme:** (1) `comemo` bellek içi; (2) `.typeset/cache` disk; (3) görsel varyantları; (4) yayında Caddy: fingerprint'li dosyalar `Cache-Control: max-age=31536000, immutable`, HTML `no-cache`.
 - **Asenkron işler:** Yok; derleme senkron ve idempotent (aynı girdi → aynı çıktı).
 
 ## 13. Çapraz kesen konular
 
-- **Hata yönetimi:** Tüm hatalar `Diagnostic { severity, file, span, message, hints }` tipine çevrilir. Typst hataları Typst'in kendi ipuçlarıyla gelir. `--strict` uyarıları hataya çevirir (CI için). Panik yakalanır ve "bu bir tfw hatasıdır, şu dosyayla bildirin" mesajına dönüştürülür.
+- **Hata yönetimi:** Tüm hatalar `Diagnostic { severity, file, span, message, hints }` tipine çevrilir. Typst hataları Typst'in kendi ipuçlarıyla gelir. `--strict` uyarıları hataya çevirir (CI için). Panik yakalanır ve "bu bir Typeset hatasıdır, şu dosyayla bildirin" mesajına dönüştürülür.
 - **Güvenlik:**
   - Typst dosya erişimi proje köküyle sınırlı (`..` ile dışarı çıkılamaz); paketler yalnızca kendi klasörlerini okur.
   - Ağ erişimi yalnızca Typst Universe paket indirme (HTTPS); `--offline` ile tamamen kapatılır.
@@ -1207,8 +1207,8 @@ count = "{n} yazı"                                      # {{ t("count", n=3) }}
   - Çıktı yolları `dist/` dışına yazamaz (URL'den yol üretiminde doğrulama).
   - Üretilen siteye uygun, sıkı bir `Content-Security-Policy` başlığı `deploy/Caddyfile`'da: inline script ve `<style>` yok; yalnızca `style` özniteliklerine izin var (`style-src-attr 'unsafe-inline'`), çünkü matematik SVG'leri boyutlarını ve taban çizgisi kaymalarını onlarla alır (`vertical-align`'ın SVG öznitelik karşılığı yok). Cloudflare Web Analytics'e izin verilir (`script-src https://static.cloudflareinsights.com`, `connect-src https://cloudflareinsights.com`): alan adında açıksa Cloudflare betiğini sayfalara ekler, engellenirse konsol hatası Lighthouse'un "Best Practices" puanını düşürür (5.11).
   - Bağımlılıklar: `cargo-deny` (lisans + RustSec), Dependabot.
-- **Gözlemlenebilirlik:** `tracing` span'leri (sayfa, aşama). `--verbose`, `--timings` (en yavaş 10 sayfa ve aşama süreleri; `Build::timings`), `--format json`, `tfw doctor`. Derleme raporu: sayfa sayısı, süre, önbellek isabet oranı, uyarılar.
-- **Yapılandırma:** §10.2. Öncelik: CLI > `TFW_*` ortam değişkeni > `[env.<ad>]` > `site.toml` > varsayılan. Bilinmeyen anahtar → hata (yazım hatası sessizce yutulmaz).
+- **Gözlemlenebilirlik:** `tracing` span'leri (sayfa, aşama). `--verbose`, `--timings` (en yavaş 10 sayfa ve aşama süreleri; `Build::timings`), `--format json`, `typeset doctor`. Derleme raporu: sayfa sayısı, süre, önbellek isabet oranı, uyarılar.
+- **Yapılandırma:** §10.2. Öncelik: CLI > `TYPESET_*` ortam değişkeni > `[env.<ad>]` > `site.toml` > varsayılan. Bilinmeyen anahtar → hata (yazım hatası sessizce yutulmaz).
 - **Erişilebilirlik:** `<html lang>`, başlık sırası denetimi (h2'den h4'e atlama uyarısı), `alt`'sız görsel ve metinsiz bağlantı uyarısı (bitmiş HTML'de, şablonlar dahil), SVG'lerde `role="img"` + `aria-label`, dipnotlarda geri dönüş bağlantısı, "içeriğe atla" bağlantısı örnek temada.
 - **Test:**
   - Birim: `typeset-html` serileştirme/kaçışlama (`proptest` ile rastgele girdiler), yönlendirme, yapılandırma.
@@ -1217,14 +1217,14 @@ count = "{n} yazı"                                      # {{ t("count", n=3) }}
   - Özellik testleri: "önbellekli derleme = temiz derleme", "iki derleme bayt bayt aynı" (FOG-4).
   - Uçtan uca: `examples/showcase` CI'da derlenir, kırık bağlantı denetimi çalışır.
   - Önbellek kabul testi (Faz 4): `tests/sites/blog`'un kopyasında art arda 13 tür değişiklik (içerik, yardımcı dosya, görsel, ekleme, silme, yeniden adlandırma, `site.toml`, şablon, koleksiyon ayarı, taslak, hata ve düzeltme, başka dil); her adımda önbellekli ve temiz derlemenin bütün çıktı baytları, hataları ve uyarıları aynı olmalıdır (`crates/typeset-site/tests/cached_equals_clean.rs`).
-  - `tfw dev` kabul testi (Faz 11.3): aynı dosyada ikiz test, `tfw dev`'in yaptığı gibi derler (`dev`, geliştirme profili, önbellek, kalıcı `Reuse`, `SearchIndex::Later` ve ardından kurulup yerine konan arama dizini) ve sunulacak bütün dosyaları, hataları ve uyarıları aynı ayarlarla önbelleksiz temiz derlemeyle karşılaştırır. Değişiklik dizisi iki teste ortak; 11.3'te stil dosyası, betik (bozulup düzelen dahil) ve taksonomi başlığı adımları eklendi.
-  - Art arda kaydetmeler (Faz 11.4, `crates/typeset-cli/tests/dev.rs`): `quick_saves_end_in_what_a_clean_build_gives` 12 sayfalı sitede sabit bir sırayla 40 kaydetme yapar (0–150 ms arayla, biri sayfayı bozar), sonra önbellekte olamayacak bir son değişiklik; sessizleşince sunulan her sayfa (canlı yenileme betiği çıkarılarak), metin dosyası ve `pagefind-entry.json` sunucunun adresiyle yapılan temiz `tfw build`'inkiyle aynı olmalıdır. `an_older_search_index_never_replaces_newer_pages` uzun sayfalarla dizini yavaşlatır: ilk kaydetmenin dizini kurulurken ikinci kaydetme sunulur ve 4 saniye boyunca sayfa eski haline dönmemelidir. İkisi de sunucu kasıtlı bozularak (dizin hiç yerine konmaz / eski dizin yeniyi ezer) denendi.
-  - Hız testi (Faz 4, FOG-2): `tfw dev` deneme blogunun kopyasını sunarken bir sayfa 30 kez kaydedilir; kayıttan `reload` olayına kadar geçen sürenin p95'i 300 ms'nin altında olmalıdır. Makineye bağlı olduğu için yalnızca istenince çalışır: `cargo test --release -p typeset-cli --test dev -- --ignored --nocapture`. İlk ölçüm (hata ayıklama derlemesi, 02.12.2026): p50 126 ms, p95 129 ms; bunun 100 ms'si dosya izleyicinin bekleme süresi.
+  - `typeset dev` kabul testi (Faz 11.3): aynı dosyada ikiz test, `typeset dev`'in yaptığı gibi derler (`dev`, geliştirme profili, önbellek, kalıcı `Reuse`, `SearchIndex::Later` ve ardından kurulup yerine konan arama dizini) ve sunulacak bütün dosyaları, hataları ve uyarıları aynı ayarlarla önbelleksiz temiz derlemeyle karşılaştırır. Değişiklik dizisi iki teste ortak; 11.3'te stil dosyası, betik (bozulup düzelen dahil) ve taksonomi başlığı adımları eklendi.
+  - Art arda kaydetmeler (Faz 11.4, `crates/typeset-cli/tests/dev.rs`): `quick_saves_end_in_what_a_clean_build_gives` 12 sayfalı sitede sabit bir sırayla 40 kaydetme yapar (0–150 ms arayla, biri sayfayı bozar), sonra önbellekte olamayacak bir son değişiklik; sessizleşince sunulan her sayfa (canlı yenileme betiği çıkarılarak), metin dosyası ve `pagefind-entry.json` sunucunun adresiyle yapılan temiz `typeset build`'inkiyle aynı olmalıdır. `an_older_search_index_never_replaces_newer_pages` uzun sayfalarla dizini yavaşlatır: ilk kaydetmenin dizini kurulurken ikinci kaydetme sunulur ve 4 saniye boyunca sayfa eski haline dönmemelidir. İkisi de sunucu kasıtlı bozularak (dizin hiç yerine konmaz / eski dizin yeniyi ezer) denendi.
+  - Hız testi (Faz 4, FOG-2): `typeset dev` deneme blogunun kopyasını sunarken bir sayfa 30 kez kaydedilir; kayıttan `reload` olayına kadar geçen sürenin p95'i 300 ms'nin altında olmalıdır. Makineye bağlı olduğu için yalnızca istenince çalışır: `cargo test --release -p typeset-cli --test dev -- --ignored --nocapture`. İlk ölçüm (hata ayıklama derlemesi, 02.12.2026): p50 126 ms, p95 129 ms; bunun 100 ms'si dosya izleyicinin bekleme süresi.
   - Kabul testi: `tests/sites/blog` (Faz 3) hatasız/uyarısız derlenir, farklı iş parçacığı sayılarıyla bayt bayt aynı çıktı verir (`crates/typeset-cli/tests/reproducible.rs`).
-  - Çökme yalıtımı (Faz 8.1, 11.1): `typeset_html::guard::catch` bir paniği yakalar, ekrana basmaz, yeri ve "bildirin" notuyla o işin hatası yapar. Korunan işler: sayfa derleme, PDF, Open Graph görseli, şablon ve küçültme (sayfa başına), her CSS dosyası, her görselin küçük sürümleri (uyarı; görsel olduğu gibi yayınlanır), npm kurulumu, betik derlemesi ve birleştirici (kendi iş parçacığında), arama dizini (`tfw dev`'de arkada kurulduğunda da), `tfw dev`'in bütün yeniden derlemesi. Hata ayıklama derlemelerinde `TEST_TYPESET_CRASH=<metin>` açıklamasında o metin geçen korunan işi çökertir; `crates/typeset-cli/tests/crash.rs` her korumayı böyle dener.
+  - Çökme yalıtımı (Faz 8.1, 11.1): `typeset_html::guard::catch` bir paniği yakalar, ekrana basmaz, yeri ve "bildirin" notuyla o işin hatası yapar. Korunan işler: sayfa derleme, PDF, Open Graph görseli, şablon ve küçültme (sayfa başına), her CSS dosyası, her görselin küçük sürümleri (uyarı; görsel olduğu gibi yayınlanır), npm kurulumu, betik derlemesi ve birleştirici (kendi iş parçacığında), arama dizini (`typeset dev`'de arkada kurulduğunda da), `typeset dev`'in bütün yeniden derlemesi. Hata ayıklama derlemelerinde `TEST_TYPESET_CRASH=<metin>` açıklamasında o metin geçen korunan işi çökertir; `crates/typeset-cli/tests/crash.rs` her korumayı böyle dener.
   - Rastgele girdi (Faz 8.2, `proptest`): `crates/typeset-typst/tests/random.rs` rastgele ve bozulmuş sayfaları derler (çökme yok, HTML'i tarayıcı aynı ağaç olarak kurar, iki derleme aynı); `crates/typeset-site/tests/random.rs` bozulmuş ve rastgele `site.toml`'lar ile rastgele frontmatter'la siteler kurar (çökme yok, çıktı klasörü dışına yazma yok); 11.2'den beri taksonomi başlıkları ve `[scripts]` anahtarları da. `crates/typeset-assets/tests/random.rs` (11.2) bozulmuş stil dosyaları, `tsconfig.json`'lar, TypeScript betikleri, rastgele betikler (içe aktarma, `import()`, Worker, JSON, WASM, döngüler; ara sıra hatalı satır) ve bozulmuş `package.json`/`package-lock.json` dener: çökme yok, iki çalıştırma aynı; `tsc` çalıştıran denemeler sekizde bir sayıda. Her CI'da 256 deneme, haftalık `stability.yml`'de 5000.
-  - Typst'in kendi testleri (Faz 8.3): `scripts/typst-suite.sh` sabitlenmiş Typst sürümünün test klasörünü ve `typst-dev-assets`'i `target/typst-suite`'e indirir, 3684 testin her birini tfw ile derler (`crates/typeset-typst/tests/typst_suite.rs`, normalde atlanır). Çökme ya da 120 saniyeyi aşan test başarısızlıktır; hatalar ve Typst'in beklenen çıktısı karşılaştırılmaz. Testlerin yardımcıları (`test`, `conifer`…) önlerine eklenen bir giriş bölümüyle tanımlanır. Haftalık `stability.yml`'de çalışır; ilk tarama (05.12.2026): 3684 test, çökme yok.
-  - Hız ölçümü (Faz 8.4): `crates/typeset-cli/tests/speed.rs` 1.000 yazılık bir site üretir (matematik, kod, tablo, etiketler, sayfalar arası bağlantı, her sayfanın içe aktardığı bir yardımcı dosya) ve `tfw build` ile temiz derlemeyi, değişiklik yokken önbellekli derlemeyi, tek sayfa ve ortak dosya değişince derlemeyi, `tfw dev`'de kaydet→yenile süresini ölçer. Yalnızca istenince çalışır: `cargo test --release -p typeset-cli --test speed -- --ignored --nocapture` (`SPEED_TEST_PAGES` sayfa sayısı). Haftalık `stability.yml`'de sonuçlar işin özetine yazılır; ölçülenin yaklaşık iki katı olan sınırları (`LIMITS`) aşan ölçüm işi başarısız kılar. İlk ölçüm (05.12.2026, release):
+  - Typst'in kendi testleri (Faz 8.3): `scripts/typst-suite.sh` sabitlenmiş Typst sürümünün test klasörünü ve `typst-dev-assets`'i `target/typst-suite`'e indirir, 3684 testin her birini Typeset ile derler (`crates/typeset-typst/tests/typst_suite.rs`, normalde atlanır). Çökme ya da 120 saniyeyi aşan test başarısızlıktır; hatalar ve Typst'in beklenen çıktısı karşılaştırılmaz. Testlerin yardımcıları (`test`, `conifer`…) önlerine eklenen bir giriş bölümüyle tanımlanır. Haftalık `stability.yml`'de çalışır; ilk tarama (05.12.2026): 3684 test, çökme yok.
+  - Hız ölçümü (Faz 8.4): `crates/typeset-cli/tests/speed.rs` 1.000 yazılık bir site üretir (matematik, kod, tablo, etiketler, sayfalar arası bağlantı, her sayfanın içe aktardığı bir yardımcı dosya) ve `typeset build` ile temiz derlemeyi, değişiklik yokken önbellekli derlemeyi, tek sayfa ve ortak dosya değişince derlemeyi, `typeset dev`'de kaydet→yenile süresini ölçer. Yalnızca istenince çalışır: `cargo test --release -p typeset-cli --test speed -- --ignored --nocapture` (`SPEED_TEST_PAGES` sayfa sayısı). Haftalık `stability.yml`'de sonuçlar işin özetine yazılır; ölçülenin yaklaşık iki katı olan sınırları (`LIMITS`) aşan ölçüm işi başarısız kılar. İlk ölçüm (05.12.2026, release):
 
     | 1.000 yazı | GitHub (ubuntu-24.04) | 20 çekirdekli geliştirme makinesi |
     |---|---:|---:|
@@ -1232,7 +1232,7 @@ count = "{n} yazı"                                      # {{ t("count", n=3) }}
     | Önbellekli, değişiklik yok | 1,72 s | 0,98 s |
     | Tek sayfa değişti | 1,70 s | 1,05 s |
     | Ortak dosya değişti | 2,12 s | 1,32 s |
-    | `tfw dev` kaydet→yenile p95 | 1,73 s | 0,97 s |
+    | `typeset dev` kaydet→yenile p95 | 1,73 s | 0,97 s |
 
     Bulgu: önbellek sayfa derlemesini kurtarıyor ama sürenin çoğu her derlemede baştan yapılan işlerde: geliştirme makinesinde 1,0 s'lik önbellekli derlemenin 0,59 s'si arama dizini (Pagefind; sayfa ekleme kilit altında sırayla 0,45 s, dizin 0,22 s), 0,13 s'si şablonlar, 0,14 s'si önbellekten okuma. Bu yüzden FOG-2 (p95 < 300 ms) küçük sitede karşılanıyor, 1.000 sayfada karşılanmıyor; düzeltmesi Faz 10'un hız işi.
 
@@ -1244,32 +1244,32 @@ count = "{n} yazı"                                      # {{ t("count", n=3) }}
     | Önbellekli, değişiklik yok | 0,26 s | 0,19–0,70 s |
     | Tek sayfa değişti | 0,90 s | 1,02–1,56 s |
     | Ortak dosya değişti | 0,80 s | 0,44–0,51 s |
-    | `tfw dev` kaydet→yenile p95 | 0,36 s | 0,22–0,23 s |
+    | `typeset dev` kaydet→yenile p95 | 0,36 s | 0,22–0,23 s |
 
-    FOG-2 geliştirme makinesinde 1.000 sayfada karşılanıyor (p95 0,22 s; 100 ms'si dosya izleyicinin bekleme süresi, yeniden derleme yaklaşık 90 ms). GitHub'ın 4 çekirdekli makinesinde 0,36 s. `tfw build`'de tek sayfa değişince sürenin çoğu Pagefind'ın dizini baştan kurması (sırayla çalışır, kütüphanesi artımlı kurmayı desteklemiyor); `tfw dev` bunu beklemez. Sınırlar (`LIMITS`) yeni ölçümün yaklaşık iki katına indirildi.
+    FOG-2 geliştirme makinesinde 1.000 sayfada karşılanıyor (p95 0,22 s; 100 ms'si dosya izleyicinin bekleme süresi, yeniden derleme yaklaşık 90 ms). GitHub'ın 4 çekirdekli makinesinde 0,36 s. `typeset build`'de tek sayfa değişince sürenin çoğu Pagefind'ın dizini baştan kurması (sırayla çalışır, kütüphanesi artımlı kurmayı desteklemiyor); `typeset dev` bunu beklemez. Sınırlar (`LIMITS`) yeni ölçümün yaklaşık iki katına indirildi.
 - **Dağıtım ve operasyon:**
   - CI (GitHub Actions): `fmt`, `clippy -D warnings`, `test`, `cargo-deny`, örnek site derlemesi; yalnızca Linux.
   - Uygulama (5.9, `.github/workflows/ci.yml`), dört iş:
     - `gates` (Linux): `fmt`, derleme, test (örnek sitenin `--strict` derlemesi dahil), `clippy -D warnings`.
-    - `deny`: `cargo deny check` (`deny.toml`): yalnızca izin verilen açık lisanslar, RustSec güvenlik bildirimleri ve geri çekilmiş sürümler hata, yalnızca crates.io. Bilinçli istisnalar gerekçesiyle `deny.toml`'da: `quick-xml` 0.38 (Typst'in kaynakça stilleri; yalnızca sitenin kendi dosyalarını okur, Typst yükseltmesiyle düzelir) ve `rkyv` 0.7 (lightningcss'in kaynak haritası bağımlılığı; tfw rkyv arşivi okumaz).
+    - `deny`: `cargo deny check` (`deny.toml`): yalnızca izin verilen açık lisanslar, RustSec güvenlik bildirimleri ve geri çekilmiş sürümler hata, yalnızca crates.io. Bilinçli istisnalar gerekçesiyle `deny.toml`'da: `quick-xml` 0.38 (Typst'in kaynakça stilleri; yalnızca sitenin kendi dosyalarını okur, Typst yükseltmesiyle düzelir) ve `rkyv` 0.7 (lightningcss'in kaynak haritası bağımlılığı; Typeset rkyv arşivi okumaz).
     - `docker`: imaj derlenir (GitHub Actions katman önbelleği), çalıştırılır ve denenir: 200, 404, takma ad 301'i, `_redirects.caddy`'nin yayımlanmadığı, CSP ve önbellek başlıkları.
   - Yollar: hata ve uyarılarda sitenin içindeki yollar her sistemde `/` ile gösterilir (`typeset_site::site::slash_path`); sitenin dışındaki mutlak yollar sistemin biçimiyle kalır. `.gitattributes` metin dosyalarını her sistemde LF tutar; böylece Windows'ta da aynı baytlar derlenir ve karşılaştırılır.
-  - Sürüm: etiket (`v0.x.y`) → `cargo-dist` ile hazır ikili dosyalar (private GitHub Releases) + private `ghcr.io/efe-clk/tfw` Docker imajı. Coolify private imajı kayıt defteri kimlik bilgisiyle çeker, ya da site Dockerfile'ı `tfw`'yi kaynaktan derler (varsayılan, ek ayar gerektirmez).
-  - Site yayını: kökteki `Dockerfile` çok aşamalı: (1) `rust` imajında `tfw` derlenir (ya da hazır `tfw` imajı kullanılır), (2) `tfw build --env production`, (3) `caddy:2-alpine` imajına yalnızca `dist/` + `Caddyfile` kopyalanır. Coolify bu Dockerfile'ı doğrudan kullanır.
-  - Uygulama (5.8): kökteki `Dockerfile` örnek siteyi derler (`--build-arg SITE=...` ile depodaki başka bir siteyi). Aşamalar: (1) `rust:1.99.1-slim-trixie` (sürüm `rust-toolchain.toml` ile aynı; BuildKit önbellek bağlamalarıyla `cargo build --release --locked -j 4`, `JOBS` ile değişir; önbellekteki `target/` kopyalanan kaynaklardan yeni olabileceği için `crates/` altındaki `.rs` dosyalarına önce `touch` yapılır, yoksa Cargo eski ikiliyi kullanır), (2) `tfw build --env production --out /dist`; `_redirects.caddy` yayın klasöründen çıkarılır (yoksa boş dosya), (3) `caddy:2.10-alpine`'a `dist/` → `/srv`, `deploy/Caddyfile`, yönlendirmeler `/etc/caddy/redirects.caddy`. `HEALTHCHECK` ana sayfayı ister.
+  - Sürüm: etiket (`v0.x.y`) → `cargo-dist` ile hazır ikili dosyalar (private GitHub Releases) + private `ghcr.io/efe-clk/typeset` Docker imajı. Coolify private imajı kayıt defteri kimlik bilgisiyle çeker, ya da site Dockerfile'ı `typeset`'i kaynaktan derler (varsayılan, ek ayar gerektirmez).
+  - Site yayını: kökteki `Dockerfile` çok aşamalı: (1) `rust` imajında `typeset` derlenir (ya da hazır `typeset` imajı kullanılır), (2) `typeset build --env production`, (3) `caddy:2-alpine` imajına yalnızca `dist/` + `Caddyfile` kopyalanır. Coolify bu Dockerfile'ı doğrudan kullanır.
+  - Uygulama (5.8): kökteki `Dockerfile` örnek siteyi derler (`--build-arg SITE=...` ile depodaki başka bir siteyi). Aşamalar: (1) `rust:1.99.1-slim-trixie` (sürüm `rust-toolchain.toml` ile aynı; BuildKit önbellek bağlamalarıyla `cargo build --release --locked -j 4`, `JOBS` ile değişir; önbellekteki `target/` kopyalanan kaynaklardan yeni olabileceği için `crates/` altındaki `.rs` dosyalarına önce `touch` yapılır, yoksa Cargo eski ikiliyi kullanır), (2) `typeset build --env production --out /dist`; `_redirects.caddy` yayın klasöründen çıkarılır (yoksa boş dosya), (3) `caddy:2.10-alpine`'a `dist/` → `/srv`, `deploy/Caddyfile`, yönlendirmeler `/etc/caddy/redirects.caddy`. `HEALTHCHECK` ana sayfayı ister.
   - `deploy/Caddyfile`: düz HTTP, port 80 (HTTPS'i Coolify'ın vekil sunucusu yapar); `admin off`; zstd/gzip; `import` ile takma adların gerçek 301'leri; güvenlik başlıkları (`nosniff`, `Referrer-Policy`, `Permissions-Policy`, HSTS, CSP, `Server` başlığı atılır); önbellek: adında 10 haneli içerik özeti olan dosyalar 1 yıl `immutable`, sayfalar/beslemeler/metin dosyaları (`/`, `.html`, `.xml`, `.json`, `.txt`) `no-cache`, diğerleri (görseller) 1 gün; 404'te önce ilk yol parçasının klasöründeki `404.html` (`/en/404.html`), yoksa kökteki, 404 durum koduyla.
   - Dependabot Docker imajlarını da izler; `rust` imajı hariç (araç zinciriyle elle güncellenir).
-  - Yayın (5.11): örnek site Coolify'da `https://sitedeneme.romlab.dev`'de. Trafik Cloudflare Tunnel'dan (`*.romlab.dev` → sunucudaki Traefik, port 80) gelir; Coolify'daki alan adı bu yüzden `http://`'dir (HTTPS Cloudflare'de). Dockerfile `ARG TFW_BASE_URL` alır; Coolify'da derleme değişkeni olarak verilir. Depo SHA-1'dir: Coolify 4.7 commit kimliğini yalnızca 40 haneli kabul eder (`ApplicationDeploymentJob`, `[0-9a-fA-F]{40}`); SHA-256 depoda commit'i `HEAD` sayıp imaj varsa derlemeyi atlıyordu. Depo bu yüzden 03.12.2026'da SHA-1'e çevrildi (geçmiş `git fast-export`/`fast-import` ile aynen taşındı, eski GitHub deposu `typst-for-web-sha256-backup` adıyla saklı). CI `actions/checkout@v7` kullanır. Coolify paneli Cloudflare Access arkasında olduğundan GitHub webhook'u ona ulaşamaz; otomatik yayın için ayrı bir karar gerekir.
+  - Yayın (5.11): örnek site Coolify'da `https://sitedeneme.romlab.dev`'de. Trafik Cloudflare Tunnel'dan (`*.romlab.dev` → sunucudaki Traefik, port 80) gelir; Coolify'daki alan adı bu yüzden `http://`'dir (HTTPS Cloudflare'de). Dockerfile `ARG TYPESET_BASE_URL` alır; Coolify'da derleme değişkeni olarak verilir. Depo SHA-1'dir: Coolify 4.7 commit kimliğini yalnızca 40 haneli kabul eder (`ApplicationDeploymentJob`, `[0-9a-fA-F]{40}`); SHA-256 depoda commit'i `HEAD` sayıp imaj varsa derlemeyi atlıyordu. Depo bu yüzden 03.12.2026'da SHA-1'e çevrildi (geçmiş `git fast-export`/`fast-import` ile aynen taşındı, eski GitHub deposu `typst-for-web-sha256-backup` adıyla saklı). CI `actions/checkout@v7` kullanır. Coolify paneli Cloudflare Access arkasında olduğundan GitHub webhook'u ona ulaşamaz; otomatik yayın için ayrı bir karar gerekir.
 
 ## 14. Evrim ve genişleme yolu
 
 - **Büyüme eşikleri:**
   - Site > 2.000 sayfa veya dev'de yeniden derleme > 1 s → indeks parçalama ve sayfa düzeyinde kalıcı önbellek ince ayarı.
   - Birden fazla site aynı temayı kullanmaya başlarsa → temalar git deposu veya Typst paketi gibi sürümlü dağıtılır (`theme = "git+https://…#v1"`).
-- **Yeni özellik ekleme (kod içinde, eklenti sistemi yok — KR-11):** Yeni özellik `tfw`'nin kendisine eklenir ve yeni sürümle gelir. Kod, bunu kolaylaştıracak biçimde düzenlenir:
+- **Yeni özellik ekleme (kod içinde, eklenti sistemi yok — KR-11):** Yeni özellik `typeset`'in kendisine eklenir ve yeni sürümle gelir. Kod, bunu kolaylaştıracak biçimde düzenlenir:
   - `ElementHandler` tablosu: yeni Typst elemanı = `convert/` altında yeni modül.
   - `Pass` ve `Generator` trait'leri: yeni IR dönüşümü veya yeni çıktı dosyası = yeni modül.
-  - `@tfw/web` paketi: yeni Typst tarafı yardımcılar (sürümlü).
+  - `@typeset/web` paketi: yeni Typst tarafı yardımcılar (sürümlü).
   - Her özellik `site.toml`'da bir ayarla açılır/kapanır.
   - Şablon iskeletini Typst'te yazma (KR-7'nin yeniden değerlendirilmesi).
 - **Bakım ve güncelleme:** Typst güncellemesi KR-3 sürecine göre. Diğer bağımlılıklar Dependabot ile aylık. MSRV, Typst'in MSRV'sini izler. Kullanımdan kaldırma: bir küçük sürüm uyarı, sonraki büyük sürümde kaldırma.
@@ -1282,11 +1282,11 @@ count = "{n} yazı"                                      # {{ t("count", n=3) }}
 |---|---|---|---|
 | R-1 | Typst iç API'leri (`Routines`, `realize`, introspector) yeni sürümde değişir | Yüksek / Orta | KR-3: sabitleme, `typeset-typst` izolasyonu, snapshot testleri |
 | R-2 | Typst ileride native kuralları zorunlu kılar veya `Output` trait'ini kapatır | Düşük / Yüksek | O sürüme geçilmez; Typst ekibiyle iletişim; son çare `typst-html`'in kararlı hale gelen kısmına geçiş (KR-1 yeniden değerlendirilir) |
-| R-3 | `html.*` kullanan Universe paketleri çalışmaz | Orta / Düşük | Net hata mesajı; `@tfw/web` karşılıkları |
-| R-4 | Görsel stil kaybı yazarı şaşırtır | Orta / Düşük | Belgeleme, `tfw check` bilgisi, `class`/`as-svg` |
+| R-3 | `html.*` kullanan Universe paketleri çalışmaz | Orta / Düşük | Net hata mesajı; `@typeset/web` karşılıkları |
+| R-4 | Görsel stil kaybı yazarı şaşırtır | Orta / Düşük | Belgeleme, `typeset check` bilgisi, `class`/`as-svg` |
 | R-5 | `lightningcss` hâlâ `1.0.0-alpha` sürüm numarasında | Orta / Düşük | Tam sürüm sabitleme; yalnızca `typeset-assets`'te; gerekirse CSS işleme kapatılabilir (dosya olduğu gibi kopyalanır) |
 | R-6 | Büyük derlemelerde bellek tükenmesi (makinede bir kez görüldü) | Orta / Orta | `comemo::evict`, `rayon` iş parçacığı sınırı (`--jobs`), Docker'da `-j` sınırı |
-| R-7 | Önbellek hatası eski içerik yayınlar | Düşük / Yüksek | Sürüm damgalı anahtarlar, "önbellekli = temiz" CI testi, `tfw build --no-cache` |
+| R-7 | Önbellek hatası eski içerik yayınlar | Düşük / Yüksek | Sürüm damgalı anahtarlar, "önbellekli = temiz" CI testi, `typeset build --no-cache` |
 | R-8 | Proje sahibi kodu okuyamadığı için gizli kalite sorunları | Orta / Orta | Katı CI kapıları, snapshot testleri, bu belge ve PLAN.md güncel tutulur |
 
 **Açık sorular**
@@ -1301,18 +1301,18 @@ count = "{n} yazı"                                      # {{ t("count", n=3) }}
 
 Her faz kendi içinde küçük adımlara bölünür (ayrıntı: `PLAN.md`). Her adımda `cargo build`, `cargo test`, `cargo clippy --all-targets -- -D warnings` temiz geçer ve commit atılır.
 
-1. **Faz 1 — Çekirdek dilim:** Workspace (6 crate), `typeset-html` IR + serileştirici, `TypesetWorld`, derleme döngüsü, temel elemanlar (başlık, paragraf, vurgu, liste, bağlantı, kod), tanılama. `tfw build` tek bir `.typ` dosyasını HTML'e çevirir. — Bitti kriteri: snapshot testleri yeşil, prototipteki 5 doğrulama test olarak var.
-2. **Faz 2 — Tam eleman kapsamı:** Tablo, figür, görsel, alıntı, dipnot, içindekiler, çapraz referans, kaynakça, SVG yedeği, kod renklendirme, frontmatter, `@tfw/web` işaretleri. — Bitti kriteri: §10.5'teki her satırın snapshot testi var; HTML doğrulayıcısı hatasız.
-3. **Faz 3 — Site motoru:** `site.toml`, keşif ve yönlendirme, iki geçişli paralel derleme, site indeksi + `@tfw/web` veri API'si, koleksiyonlar, taksonomiler, sayfalama, taslaklar, şablonlar ve tema, `static/`, bağlantı denetimi, atomik yazım. — Bitti kriteri: `tests/sites/blog` tam derleniyor, iki derleme bayt bayt aynı.
-4. **Faz 4 — Geliştirici deneyimi:** `tfw new`, `tfw new-page`, `tfw dev` (canlı yenileme, hata ekranı), artımlı derleme ve disk önbelleği, `--timings`, `tfw check`, `tfw doctor`. — Bitti kriteri: kaydet → yenile p95 < 300 ms; "önbellekli = temiz" testi yeşil.
-5. **Faz 5 — Yayına hazır:** Varlık hattı (CSS, görsel, fingerprint), feed'ler, sitemap, robots, SEO/OG/JSON-LD, 404, yönlendirmeler, `tfw vendor`, `examples/showcase` (her özelliği gösteren genel örnek site) + `default` tema, Dockerfile + Caddyfile, CI, README ve Türkçe kullanım kılavuzu (`docs/`). — Bitti kriteri: örnek site Docker imajıyla Coolify'da çalışıyor, Lighthouse ≥ 95.
-6. **Faz 6 — Gelişmiş özellikler:** Çok dillilik, arama (Pagefind), OG görsel üretimi, MathML, PDF sürümleri, hazır ikili sürümler (`cargo-dist`) ve `tfw` Docker imajı (herkese açık, KS-6). Arama ve PDF bu fazda kesin teslim edilir (KS-7). — Bitti kriteri: her özellik için entegrasyon testi ve kullanım belgesi.
+1. **Faz 1 — Çekirdek dilim:** Workspace (6 crate), `typeset-html` IR + serileştirici, `TypesetWorld`, derleme döngüsü, temel elemanlar (başlık, paragraf, vurgu, liste, bağlantı, kod), tanılama. `typeset build` tek bir `.typ` dosyasını HTML'e çevirir. — Bitti kriteri: snapshot testleri yeşil, prototipteki 5 doğrulama test olarak var.
+2. **Faz 2 — Tam eleman kapsamı:** Tablo, figür, görsel, alıntı, dipnot, içindekiler, çapraz referans, kaynakça, SVG yedeği, kod renklendirme, frontmatter, `@typeset/web` işaretleri. — Bitti kriteri: §10.5'teki her satırın snapshot testi var; HTML doğrulayıcısı hatasız.
+3. **Faz 3 — Site motoru:** `site.toml`, keşif ve yönlendirme, iki geçişli paralel derleme, site indeksi + `@typeset/web` veri API'si, koleksiyonlar, taksonomiler, sayfalama, taslaklar, şablonlar ve tema, `static/`, bağlantı denetimi, atomik yazım. — Bitti kriteri: `tests/sites/blog` tam derleniyor, iki derleme bayt bayt aynı.
+4. **Faz 4 — Geliştirici deneyimi:** `typeset new`, `typeset new-page`, `typeset dev` (canlı yenileme, hata ekranı), artımlı derleme ve disk önbelleği, `--timings`, `typeset check`, `typeset doctor`. — Bitti kriteri: kaydet → yenile p95 < 300 ms; "önbellekli = temiz" testi yeşil.
+5. **Faz 5 — Yayına hazır:** Varlık hattı (CSS, görsel, fingerprint), feed'ler, sitemap, robots, SEO/OG/JSON-LD, 404, yönlendirmeler, `typeset vendor`, `examples/showcase` (her özelliği gösteren genel örnek site) + `default` tema, Dockerfile + Caddyfile, CI, README ve Türkçe kullanım kılavuzu (`docs/`). — Bitti kriteri: örnek site Docker imajıyla Coolify'da çalışıyor, Lighthouse ≥ 95.
+6. **Faz 6 — Gelişmiş özellikler:** Çok dillilik, arama (Pagefind), OG görsel üretimi, MathML, PDF sürümleri, hazır ikili sürümler (`cargo-dist`) ve `typeset` Docker imajı (herkese açık, KS-6). Arama ve PDF bu fazda kesin teslim edilir (KS-7). — Bitti kriteri: her özellik için entegrasyon testi ve kullanım belgesi.
 
 7. **Faz 7 — Typst kapsamı (öncelikli):** Standart kütüphanenin sistematik kapsam taraması; `hide`, liste numaraları, yazı biçimleri (KR-5 değişikliği), hizalama, matematik içindeki metin öğeleri, Typst'in `html` modülü, PDF görseller. — Bitti kriteri: kapsam testindeki her öğe HTML'e ya da bilinçli bir SVG yedeğine gidiyor; her eşlemenin snapshot testi var.
 8. **Faz 8 — Kararlılık:** Çökme yalıtımı, rastgele girdi testleri, Typst test takımı taraması, hız ölçümleri.
-9. **Faz 9 — TypeScript:** `assets/`'teki `.ts` dosyalarının Node.js'siz derlenmesi, birleştirilmesi ve küçültülmesi (bilinçli olarak yalnızca TypeScript; `.js` derlenmez); tree-shaking, code splitting, TSX, `tsconfig.json`, npm paketleri, TypeScript'in kendi denetleyicisiyle tür denetimi, `tfw dev`'de kaynak haritaları, sayfaya özel betikler ve Typst'ten betiğe veri. Araç kararı: KR-13. — Bitti kriteri: deneme sitesinde TypeScript ile yazılmış betikler gerçek tarayıcıda çalışıyor; CSP değişmeden geçiyor; her özelliğin testi ve belgesi var.
+9. **Faz 9 — TypeScript:** `assets/`'teki `.ts` dosyalarının Node.js'siz derlenmesi, birleştirilmesi ve küçültülmesi (bilinçli olarak yalnızca TypeScript; `.js` derlenmez); tree-shaking, code splitting, TSX, `tsconfig.json`, npm paketleri, TypeScript'in kendi denetleyicisiyle tür denetimi, `typeset dev`'de kaynak haritaları, sayfaya özel betikler ve Typst'ten betiğe veri. Araç kararı: KR-13. — Bitti kriteri: deneme sitesinde TypeScript ile yazılmış betikler gerçek tarayıcıda çalışıyor; CSP değişmeden geçiyor; her özelliğin testi ve belgesi var.
 10. **Faz 10 — Gerçek site ve hız:** Gerçek bir site ayrı depoda; yalnızca değişen sayfaların derlenmesi, yalnızca CSS'in yenilenmesi, arama dizininin her derlemede baştan kurulmaması.
-11. **Faz 11 — Kararlılık (yeniden):** Faz 8'in denetimleri Faz 9 ve 10'un parçalarına: çökme yalıtımı (CSS, görseller, TypeScript, npm, arama, şablonlar), yeni girdiler için rastgele testler, "`tfw dev` = temiz derleme", art arda hızlı kaydetmeler.
+11. **Faz 11 — Kararlılık (yeniden):** Faz 8'in denetimleri Faz 9 ve 10'un parçalarına: çökme yalıtımı (CSS, görseller, TypeScript, npm, arama, şablonlar), yeni girdiler için rastgele testler, "`typeset dev` = temiz derleme", art arda hızlı kaydetmeler.
 
 **Typeset: framework'e geçiş (Faz 12–18).** Sahibinin kararı (09.12.2026): araç **Typeset** adıyla, Typst ile web sitesi üreten kapsamlı bir framework olur. Sabit sınırlar: yalnızca Linux; içerik ve şablon dili Typst, betik dili TypeScript; SSR, API route, veritabanı ve in-process eklenti yok. Adımlar ve çıkış kriterleri `PLAN.md`'de, görev tanımları `docs/tasks/`'ta.
 
@@ -1407,3 +1407,4 @@ Her faz kendi içinde küçük adımlara bölünür (ayrıntı: `PLAN.md`). Her 
 | 0.77 | 11.12.2026 | 12.6–12.8: ikili `typeset` (eski adlar 0.6'ya kadar uyarıyla), `@typeset/web`, `TYPESET_*`, `.typeset/`, `~/.cache/typeset/`, imaj `ghcr.io/efe-clk/typeset`, kurulum `~/.typeset/bin`; başta ad değişikliği notu |
 | 0.78 | 11.12.2026 | Faz 13 başlangıcı: KR-11'e sınır (kanca = ayrı süreç, kabuksuz, IR'ye erişim yok; TS kancaları sistemdeki Node.js/Bun/Deno ile) |
 | 0.79 | 11.12.2026 | 13.4: KR-14, TypeScript kancaları (`rolldown` + `tsc`, sistemdeki Node.js/Bun/Deno, `typeset/hooks` modülü); Docker imajı `node:26-trixie-slim` tabanlı |
+| 0.80 | 11.12.2026 | Eski adlar (`tfw` ikilisi, `@tfw/web`, `TFW_*`, `tfw/head.html`, `.tfw/`) kaldırıldı; iç adlar (`/assets/typeset/`, `data-typeset-script`, `typeset-data-<ad>`, betiklerin `"typeset"` modülü, `/__typeset/events`) yeni adla; belgede kalan eski adlar değişti |

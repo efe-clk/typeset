@@ -28,7 +28,7 @@ static ROUTINES: LazyLock<Routines> = LazyLock::new(|| Routines {
     // show rules are never used (the converter writes `HtmlElem` itself).
     html_module: typst_html::module,
     html_mathml_body: typst_html::html_mathml_body,
-    // Typst colours highlighted raw text with this; tfw highlights code
+    // Typst colours highlighted raw text with this; typeset highlights code
     // itself (`highlight.rs`).
     html_span_filled: |content, _| content,
 });

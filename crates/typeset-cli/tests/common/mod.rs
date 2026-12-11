@@ -46,7 +46,7 @@ impl Server {
             .args(args)
             .arg(root)
             .env("NO_COLOR", "1")
-            .env_remove("TFW_ENV")
+            .env_remove("TYPESET_ENV")
             .env_remove("TYPESET_ENV")
             .stderr(Stdio::piped())
             .spawn()
@@ -131,7 +131,7 @@ impl Server {
         let mut stream = TcpStream::connect(&self.address).unwrap();
         write!(
             stream,
-            "GET /__tfw/events HTTP/1.1\r\nHost: {}\r\n\r\n",
+            "GET /__typeset/events HTTP/1.1\r\nHost: {}\r\n\r\n",
             self.address
         )
         .unwrap();

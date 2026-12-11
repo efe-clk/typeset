@@ -6,12 +6,12 @@ use std::fs;
 use std::path::Path;
 use std::process::{Command, Output};
 
-fn tfw(dir: &Path, home: &Path, args: &[&str]) -> Output {
+fn typeset(dir: &Path, home: &Path, args: &[&str]) -> Output {
     Command::new(env!("CARGO_BIN_EXE_typeset"))
         .args(args)
         .current_dir(dir)
         .env("NO_COLOR", "1")
-        .env_remove("TFW_ENV")
+        .env_remove("TYPESET_ENV")
         .env_remove("TYPESET_ENV")
         .env("XDG_DATA_HOME", home.join("data"))
         .env("XDG_CACHE_HOME", home.join("cache"))
@@ -83,7 +83,7 @@ fn copies_used_packages_and_builds_offline_with_them() {
         "#let z = 1",
     );
 
-    let out = tfw(root, home.path(), &["vendor", "--offline"]);
+    let out = typeset(root, home.path(), &["vendor", "--offline"]);
     let text = stderr(&out);
     assert_eq!(out.status.code(), Some(0), "{text}");
     assert_eq!(
@@ -111,13 +111,13 @@ fn copies_used_packages_and_builds_offline_with_them() {
 
     // Without the user's packages, the site still builds.
     let empty = tempfile::tempdir().unwrap();
-    let out = tfw(root, empty.path(), &["build", "--offline", "--drafts"]);
+    let out = typeset(root, empty.path(), &["build", "--offline", "--drafts"]);
     assert_eq!(out.status.code(), Some(0), "{}", stderr(&out));
     let html = fs::read_to_string(root.join("dist/index.html")).unwrap();
     assert!(html.contains("Hello dep part"), "{html}");
 
     // A second run has nothing to copy.
-    let out = tfw(root, home.path(), &["vendor", "--offline"]);
+    let out = typeset(root, home.path(), &["vendor", "--offline"]);
     let text = stderr(&out);
     assert_eq!(out.status.code(), Some(0), "{text}");
     assert!(
@@ -145,7 +145,7 @@ fn missing_packages_are_errors() {
         "#import \"@preview/nowhere:0.1.0\": x\n#x",
     )
     .unwrap();
-    let out = tfw(root, home.path(), &["vendor", "--offline"]);
+    let out = typeset(root, home.path(), &["vendor", "--offline"]);
     let text = stderr(&out);
     assert_eq!(out.status.code(), Some(1), "{text}");
     assert!(text.contains("@preview/nowhere:0.1.0"), "{text}");

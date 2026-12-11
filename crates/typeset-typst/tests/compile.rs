@@ -98,32 +98,6 @@ fn unsupported_elements_become_svg_with_a_warning() {
     );
 }
 
-/// The built-in package by its old name, `@tfw/web` (until 0.6): it works,
-/// with a warning at the import.
-#[test]
-fn the_old_package_name_works_with_a_warning() {
-    let compiled = compile("Text\n#import \"@tfw/web:0.1.0\": class\n#class(\"x\")[Hi]");
-    assert_eq!(
-        typeset_html::serialize(&compiled.output.unwrap().body),
-        "<p>Text</p>\n<div class=\"x\">\n<p>Hi</p>\n</div>"
-    );
-    let [warning] = &compiled.warnings[..] else {
-        panic!("{:#?}", compiled.warnings);
-    };
-    assert_eq!(
-        warning.message,
-        "`@tfw/` was renamed to `@typeset/`; the old name stops working in 0.6"
-    );
-    assert_eq!(warning.hints, ["write \"@typeset/web:0.1.0\""]);
-    assert_eq!(warning.location.as_ref().unwrap().line, 2);
-
-    assert!(
-        compile("#import \"@typeset/web:0.1.0\": class\n#class(\"x\")[Hi]")
-            .warnings
-            .is_empty()
-    );
-}
-
 #[test]
 fn drawings_become_svg_without_a_warning() {
     let compiled = compile("#rect()");
@@ -310,7 +284,7 @@ fn dependencies_are_recorded() {
     let env = Environment::new(&options).unwrap();
     let compiled = env.compile_page(Path::new("main.typ"));
     assert!(compiled.used_today && compiled.read_site);
-    // The built-in package is part of tfw, not a dependency.
+    // The built-in package is part of typeset, not a dependency.
     assert_eq!(compiled.dependencies.len(), 1);
 }
 

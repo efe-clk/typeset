@@ -1,4 +1,4 @@
-// Built into tfw. Marks work through reserved labels that the HTML converter
+// Built into typeset. Marks work through reserved labels that the HTML converter
 // recognizes; in paged output (PDF) they have no effect beyond their content.
 
 // Wraps `body` in an element with the given CSS classes: `<div>`, or
@@ -9,7 +9,7 @@
     message: "class: the class name must be a non-empty string",
   )
   let wrapped = if inline { box(body) } else { block(body) }
-  [#wrapped#label("tfw-class:" + name.trim())]
+  [#wrapped#label("typeset-class:" + name.trim())]
 }
 
 // Puts `code` into the page as HTML, unchecked and unescaped. Between
@@ -17,7 +17,7 @@
 #let raw-html(code, inline: false) = {
   assert(type(code) == str, message: "raw-html: the HTML must be a string")
   let wrapped = if inline { box(metadata(code)) } else { block(metadata(code)) }
-  [#wrapped<tfw-raw-html>]
+  [#wrapped<typeset-raw-html>]
 }
 
 // Shows `body` as an SVG image, laid out exactly like in the PDF. Between
@@ -27,21 +27,21 @@
 #let as-svg(body, inline: false, alt: none) = {
   assert(alt == none or type(alt) == str, message: "as-svg: alt must be a string")
   let wrapped = if inline { box(body) } else { block(body) }
-  [#wrapped#label(if alt == none { "tfw-svg" } else { "tfw-svg:" + alt })]
+  [#wrapped#label(if alt == none { "typeset-svg" } else { "typeset-svg:" + alt })]
 }
 
 // Adds a TypeScript file of the assets (`"js/chart.ts"`) to this page only:
-// tfw writes its `<script type="module">`, and the parts it needs, here.
+// typeset writes its `<script type="module">`, and the parts it needs, here.
 #let script(path) = {
   assert(
     type(path) == str and (path.ends-with(".ts") or path.ends-with(".tsx")),
     message: "script: expected the path of a TypeScript file in the assets, like \"js/chart.ts\"",
   )
-  [#block(metadata(path))<tfw-script>]
+  [#block(metadata(path))<typeset-script>]
 }
 
 // Gives `value` to the page's scripts, as JSON: a script reads it with
-// `import { data } from "tfw"` and `data("<name>")`. Strings, numbers,
+// `import { data } from "typeset"` and `data("<name>")`. Strings, numbers,
 // booleans, none, arrays and dictionaries; content becomes plain text and a
 // datetime ISO 8601 text, as in the frontmatter.
 #let data(name, value) = {
@@ -49,12 +49,12 @@
     type(name) == str and name.match(regex("^[A-Za-z0-9_-]+$")) != none,
     message: "data: the name must be letters, digits, `-` and `_`, like \"chart\"",
   )
-  [#block(metadata((name: name, value: value)))<tfw-data>]
+  [#block(metadata((name: name, value: value)))<typeset-data>]
 }
 
 // ---------------------------------------------------------------------------
-// Site data. tfw provides it as JSON files of this package; when a page is
-// compiled on its own (`tfw util render`) they are empty.
+// Site data. typeset provides it as JSON files of this package; when a page is
+// compiled on its own (`typeset util render`) they are empty.
 
 // An ISO 8601 date (`2026-12-01`, `2026-12-01T09:30:00`) as a datetime.
 #let _datetime(text) = {
@@ -92,14 +92,14 @@
 
 // A link to another page, by its source file: relative to the current page
 // (`"first.typ"`, `"../about.typ"`) or to the site root
-// (`"/content/news/first.typ"`), optionally with a `#fragment`. tfw turns it
+// (`"/content/news/first.typ"`), optionally with a `#fragment`. typeset turns it
 // into the page's URL and reports links to pages that do not exist. Without
 // a body, the target page's title is not known here, so the path is shown.
 #let page-link(path, ..body) = {
   assert(type(path) == str and path != "", message: "page-link: the path must be a non-empty string")
   let body = body.pos()
   assert(body.len() <= 1, message: "page-link: expected the path and at most one body")
-  link("tfw-page:" + path, if body.len() == 1 { body.first() } else { path })
+  link("typeset-page:" + path, if body.len() == 1 { body.first() } else { path })
 }
 
 // The pages of a collection (a folder with `_collection.toml`), sorted as
@@ -145,7 +145,7 @@
 // The built-in layout of a page's PDF: A4, the page's title, date and
 // summary above its content, the site's title and page numbers around it.
 // A site's `templates/pdf.typ` defines `template(body)`; it can start from
-// this one: `#let template(body) = tfw.pdf-template(body)`.
+// this one: `#let template(body) = typeset.pdf-template(body)`.
 #let pdf-template(body) = {
   let data = page()
   let title = data.at("title", default: none)

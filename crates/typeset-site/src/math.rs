@@ -7,7 +7,7 @@
 //!   equation (tables in matrices and multiline equations; a numbered block
 //!   equation keeps its number on its line). Its selectors are in `:where()`
 //!   so any rule of a theme wins.
-//! - Both are published under `/assets/tfw/` with content hashes in their
+//! - Both are published under `/assets/typeset/` with content hashes in their
 //!   names, only if some page has MathML; only those pages load them
 //!   (`page.math` in templates, used by `typeset/head.html`).
 
@@ -18,7 +18,7 @@ use typeset_typst::content_hash;
 use crate::site::SiteAsset;
 
 /// The folder of the files, relative to `base_url`.
-pub const DIR: &str = "assets/tfw";
+pub const DIR: &str = "assets/typeset";
 
 const FONT: &[u8] = include_bytes!("../assets/math/math.woff2");
 
@@ -49,14 +49,14 @@ impl MathFiles {
 pub(crate) static FILES: LazyLock<MathFiles> = LazyLock::new(|| {
     let font_name = format!("math.{}.woff2", &content_hash(FONT)[..10]);
     let css = format!(
-        "@font-face{{font-family:\"tfw math\";src:url({font_name}) format(\"woff2\");\
+        "@font-face{{font-family:\"typeset math\";src:url({font_name}) format(\"woff2\");\
          font-display:swap}}\n\
-         :where(math){{font-family:\"tfw math\",math}}\n\
+         :where(math){{font-family:\"typeset math\",math}}\n\
          :where(div.math>math[display=block]){{display:inline math}}\n\
          :where(mtable){{math-style:inherit}}\n\
-         :where(mtable:not(.tfw-lines)>mtr>mtd){{math-depth:auto-add;math-style:compact;\
+         :where(mtable:not(.typeset-lines)>mtr>mtd){{math-depth:auto-add;math-style:compact;\
          math-shift:compact}}\n\
-         :where(mtable.tfw-lines>mtr>mtd){{padding:0}}\n"
+         :where(mtable.typeset-lines>mtr>mtd){{padding:0}}\n"
     );
     MathFiles {
         css_url: format!("/{DIR}/math.{}.css", &content_hash(css.as_bytes())[..10]),

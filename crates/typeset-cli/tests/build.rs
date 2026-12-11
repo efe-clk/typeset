@@ -4,12 +4,12 @@ use std::fs;
 use std::path::Path;
 use std::process::{Command, Output};
 
-fn tfw(dir: &Path, args: &[&str]) -> Output {
+fn typeset(dir: &Path, args: &[&str]) -> Output {
     Command::new(env!("CARGO_BIN_EXE_typeset"))
         .args(args)
         .current_dir(dir)
         .env("NO_COLOR", "1")
-        .env_remove("TFW_ENV")
+        .env_remove("TYPESET_ENV")
         .env_remove("TYPESET_ENV")
         .output()
         .unwrap()
@@ -32,7 +32,7 @@ fn site(pages: &[(&str, &str)]) -> tempfile::TempDir {
 #[test]
 fn builds_into_dist() {
     let dir = site(&[("index.typ", "Hello"), ("about.typ", "About")]);
-    let out = tfw(dir.path(), &["build", "--offline"]);
+    let out = typeset(dir.path(), &["build", "--offline"]);
     let stderr = String::from_utf8(out.stderr).unwrap();
     assert_eq!(out.status.code(), Some(0), "{stderr}");
     assert!(
@@ -50,7 +50,7 @@ fn builds_into_dist() {
 fn a_failed_build_leaves_the_old_output() {
     let dir = site(&[("index.typ", "Hello")]);
     assert_eq!(
-        tfw(dir.path(), &["build", "--offline"]).status.code(),
+        typeset(dir.path(), &["build", "--offline"]).status.code(),
         Some(0)
     );
     fs::write(
@@ -58,7 +58,7 @@ fn a_failed_build_leaves_the_old_output() {
         "#link(\"/nowhere/\")[x]",
     )
     .unwrap();
-    let out = tfw(dir.path(), &["build", "--offline"]);
+    let out = typeset(dir.path(), &["build", "--offline"]);
     assert_eq!(out.status.code(), Some(1));
     let stderr = String::from_utf8(out.stderr).unwrap();
     assert!(
@@ -73,7 +73,7 @@ fn a_failed_build_leaves_the_old_output() {
 #[test]
 fn options_override_the_configuration() {
     let dir = site(&[("index.typ", "Hello")]);
-    let out = tfw(
+    let out = typeset(
         dir.path(),
         &[
             "build",

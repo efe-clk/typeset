@@ -87,7 +87,7 @@ pub(crate) struct Settings<'a> {
     /// Source maps in the scripts, inline: the browser shows the line of
     /// the `.ts` file (`typeset dev`).
     pub source_maps: bool,
-    /// The folder results are kept in between runs (`.tfw/cache/scripts`,
+    /// The folder results are kept in between runs (`.typeset/cache/scripts`,
     /// absolute); none keeps them only in memory.
     pub cache: Option<PathBuf>,
 }
@@ -95,7 +95,7 @@ pub(crate) struct Settings<'a> {
 /// The site's own TypeScript settings, at its root, as editors read them.
 pub(crate) const SITE_TSCONFIG: &str = "tsconfig.json";
 
-/// tfw's compiler options where the site's `tsconfig.json` sets none.
+/// typeset's compiler options where the site's `tsconfig.json` sets none.
 const DEFAULTS: &[(&str, &str)] = &[
     ("target", r#""es2022""#),
     ("lib", r#"["es2023", "dom", "dom.iterable"]"#),
@@ -105,7 +105,7 @@ const DEFAULTS: &[(&str, &str)] = &[
     ("types", "[]"),
 ];
 
-/// Options tfw decides whatever the site's `tsconfig.json` says: how files
+/// Options typeset decides whatever the site's `tsconfig.json` says: how files
 /// are found and where `tsc` writes them.
 const FORCED: &[(&str, &str)] = &[
     ("module", r#""esnext""#),
@@ -432,7 +432,7 @@ type Cached = (blake3::Hash, (Compiled, Vec<AssetError>));
 static CACHE: std::sync::LazyLock<std::sync::Mutex<BTreeMap<PathBuf, Cached>>> =
     std::sync::LazyLock::new(Default::default);
 
-/// A hash of everything the scripts are made from: tfw's and TypeScript's
+/// A hash of everything the scripts are made from: typeset's and TypeScript's
 /// versions, the settings, the files, the resolved `tsconfig.json`s and
 /// the npm lockfiles (for the packages in `node_modules/`).
 fn cache_key(
@@ -600,7 +600,7 @@ fn site_options(
         .map_err(|err| fail(format!("cannot run `{}`: {err}", tsc.display())))?;
     let errors: Vec<AssetError> = diagnostics(&String::from_utf8_lossy(&output.stdout), scripts)
         .into_iter()
-        // "No inputs were found": the site's own `include` is not tfw's.
+        // "No inputs were found": the site's own `include` is not typeset's.
         .filter(|error| !error.message.ends_with("(TS18003)"))
         .collect();
     if !errors.is_empty() {
@@ -633,14 +633,14 @@ fn site_options(
 }
 
 /// The `tsconfig.json` `tsc` compiles with and the one the bundler finds
-/// `paths` shortcuts with: the site's options over tfw's defaults, with
+/// `paths` shortcuts with: the site's options over typeset's defaults, with
 /// the paths moved to the copies in `src/` (and `out/`).
 fn configs(
     site: serde_json::Map<String, serde_json::Value>,
     settings: &Settings<'_>,
 ) -> Result<(String, String), String> {
     use serde_json::{Map, Value, json};
-    let parse = |text: &str| serde_json::from_str::<Value>(text).expect("tfw's own JSON");
+    let parse = |text: &str| serde_json::from_str::<Value>(text).expect("typeset's own JSON");
     let root = std::path::absolute(settings.root).map_err(|err| err.to_string())?;
     let dirs: Vec<PathBuf> = settings
         .dirs
@@ -672,7 +672,7 @@ fn configs(
         match (name.as_str(), &value) {
             ("jsx", Value::String(jsx)) if matches!(jsx.as_str(), "preserve" | "react-native") => {
                 return Err(format!(
-                    "`jsx`: \"{jsx}\" leaves JSX for another tool, but tfw publishes the \
+                    "`jsx`: \"{jsx}\" leaves JSX for another tool, but typeset publishes the \
                      scripts itself; use \"react-jsx\""
                 ));
             }
@@ -737,7 +737,7 @@ fn compiled_name(path: &str) -> String {
 /// The types of `import.meta.env`, for `tsc`.
 fn env_types(env: &BTreeMap<String, serde_json::Value>) -> String {
     let mut text = String::from(
-        "// The values tfw gives scripts (`[scripts.env]` in site.toml and its own).\n\
+        "// The values typeset gives scripts (`[scripts.env]` in site.toml and its own).\n\
          interface ImportMetaEnv {\n",
     );
     for (name, value) in env {
@@ -746,19 +746,15 @@ fn env_types(env: &BTreeMap<String, serde_json::Value>) -> String {
             serde_json::Value::Number(_) => "number",
             _ => "string",
         };
-        if name == "TFW_ENV" {
-            // Editors strike it through.
-            text += "  /** @deprecated Use `TYPESET_ENV`; `TFW_ENV` is removed in 0.6. */\n";
-        }
         text += &format!("  readonly {name}: {kind};\n");
     }
-    text + "}\ninterface ImportMeta {\n  readonly env: ImportMetaEnv;\n}\n" + TFW_MODULE_TYPES
+    text + "}\ninterface ImportMeta {\n  readonly env: ImportMetaEnv;\n}\n" + TYPESET_MODULE_TYPES
 }
 
-/// The types of the `tfw` module scripts can import ([`TfwModule`]).
-const TFW_MODULE_TYPES: &str = r#"
-// What tfw gives scripts: `import { data } from "tfw"`.
-declare module "tfw" {
+/// The types of the `typeset` module scripts can import ([`TypesetModule`]).
+const TYPESET_MODULE_TYPES: &str = r#"
+// What typeset gives scripts: `import { data } from "typeset"`.
+declare module "typeset" {
   /**
    * The value `data("<name>", …)` of `@typeset/web` put into this page, as
    * JSON. Throws if the page has no data by that name.
@@ -767,26 +763,26 @@ declare module "tfw" {
 }
 "#;
 
-/// The `tfw` module: what tfw gives scripts.
-const TFW_MODULE: &str = r#"export function data(name) {
-  const element = document.getElementById("tfw-data-" + name);
+/// The `typeset` module: what typeset gives scripts.
+const TYPESET_MODULE: &str = r#"export function data(name) {
+  const element = document.getElementById("typeset-data-" + name);
   if (element === null) {
-    throw new Error(`tfw: this page has no data("${name}")`);
+    throw new Error(`typeset: this page has no data("${name}")`);
   }
   return JSON.parse(element.textContent);
 }
 "#;
 
-/// The id of the `tfw` module in the bundle.
-const TFW_MODULE_ID: &str = "\0tfw";
+/// The id of the `typeset` module in the bundle.
+const TYPESET_MODULE_ID: &str = "\0typeset";
 
-/// Gives scripts the `tfw` module ([`TFW_MODULE`]).
+/// Gives scripts the `typeset` module ([`TYPESET_MODULE`]).
 #[derive(Debug)]
-struct TfwModule;
+struct TypesetModule;
 
-impl Plugin for TfwModule {
+impl Plugin for TypesetModule {
     fn name(&self) -> Cow<'static, str> {
-        Cow::Borrowed("tfw:module")
+        Cow::Borrowed("typeset:module")
     }
 
     fn register_hook_usage(&self) -> HookUsage {
@@ -798,12 +794,12 @@ impl Plugin for TfwModule {
         _ctx: &PluginContext,
         args: &HookResolveIdArgs<'_>,
     ) -> HookResolveIdReturn {
-        Ok((args.specifier == "tfw").then(|| HookResolveIdOutput::from_id(TFW_MODULE_ID)))
+        Ok((args.specifier == "typeset").then(|| HookResolveIdOutput::from_id(TYPESET_MODULE_ID)))
     }
 
     async fn load(&self, _ctx: SharedLoadPluginContext, args: &HookLoadArgs<'_>) -> HookLoadReturn {
-        Ok((args.id == TFW_MODULE_ID).then(|| HookLoadOutput {
-            code: TFW_MODULE.into(),
+        Ok((args.id == TYPESET_MODULE_ID).then(|| HookLoadOutput {
+            code: TYPESET_MODULE.into(),
             ..HookLoadOutput::default()
         }))
     }
@@ -949,7 +945,7 @@ async fn generate(
         Arc::new(Pluginable::new(Workers {
             out: work.join("out"),
         })),
-        Arc::new(Pluginable::new(TfwModule)),
+        Arc::new(Pluginable::new(TypesetModule)),
     ];
     let mut sourcemap = None;
     let mut sourcemap_path_transform = None;
@@ -1139,7 +1135,7 @@ struct Workers {
 
 impl Plugin for Workers {
     fn name(&self) -> Cow<'static, str> {
-        Cow::Borrowed("tfw:workers")
+        Cow::Borrowed("typeset:workers")
     }
 
     fn register_hook_usage(&self) -> HookUsage {
@@ -1210,7 +1206,7 @@ struct TscMaps;
 
 impl Plugin for TscMaps {
     fn name(&self) -> Cow<'static, str> {
-        Cow::Borrowed("tfw:tsc-maps")
+        Cow::Borrowed("typeset:tsc-maps")
     }
 
     fn register_hook_usage(&self) -> HookUsage {
@@ -1379,7 +1375,7 @@ mod tests {
             package_dir("/s/node_modules/a/node_modules/@b/c/x.js"),
             Some(PathBuf::from("/s/node_modules/a/node_modules/@b/c"))
         );
-        assert_eq!(package_dir("/s/.tfw/scripts/out/js/main.js"), None);
+        assert_eq!(package_dir("/s/.typeset/scripts/out/js/main.js"), None);
     }
 
     #[test]

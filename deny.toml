@@ -15,7 +15,7 @@ ignore = [
   # writes; it is fixed when Typst is upgraded (typst-* are pinned, KR-3).
   { id = "RUSTSEC-2026-0194", reason = "only the site's own CSL/bibliography files are parsed; waits for a Typst upgrade" },
   { id = "RUSTSEC-2026-0195", reason = "only the site's own CSL/bibliography files are parsed; waits for a Typst upgrade" },
-  # rkyv 0.7 in parcel_sourcemap, which lightningcss always depends on. tfw
+  # rkyv 0.7 in parcel_sourcemap, which lightningcss always depends on. typeset
   # makes no source maps and never reads rkyv archives.
   { id = "RUSTSEC-2026-0235", reason = "rkyv archives are never read; source maps are not used" },
 ]
@@ -46,7 +46,7 @@ allow = [
 confidence-threshold = 0.9
 
 [licenses.private]
-# tfw's own crates are not published.
+# typeset's own crates are not published.
 ignore = true
 
 [bans]

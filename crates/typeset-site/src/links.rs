@@ -1,4 +1,4 @@
-//! Resolving `page-link`s: `<a href="tfw-page:<path>">` becomes a link to the
+//! Resolving `page-link`s: `<a href="typeset-page:<path>">` becomes a link to the
 //! URL of the page compiled from `<path>`.
 //!
 //! The path is relative to the linking page's folder, or to the site root if
@@ -11,12 +11,12 @@ use std::path::{Component, Path, PathBuf};
 use typeset_html::{AttrName, Node};
 
 /// The `href` prefix `page-link` produces.
-const PREFIX: &str = "tfw-page:";
+const PREFIX: &str = "typeset-page:";
 
 /// Rewrites the page links in `nodes`, from the page at `page_path`.
 /// `hrefs` maps source paths (relative to the site root) to link targets,
 /// or to why the page is not published. Each link rewritten is added to
-/// `resolved`: its `href` before (`tfw-page:first.typ`) and after. Returns a
+/// `resolved`: its `href` before (`typeset-page:first.typ`) and after. Returns a
 /// message for each link to a page that does not exist or is not published.
 pub(crate) fn resolve(
     nodes: &mut [Node],

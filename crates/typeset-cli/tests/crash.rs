@@ -13,7 +13,7 @@ fn build(dir: &Path, crash: &str) -> Output {
         .current_dir(dir)
         .env("NO_COLOR", "1")
         .env("TEST_TYPESET_CRASH", crash)
-        .env_remove("TFW_ENV")
+        .env_remove("TYPESET_ENV")
         .env_remove("TYPESET_ENV")
         .output()
         .unwrap()

@@ -10,6 +10,6 @@ main = [
   { title = "About", url = "/about/" },
 ]
 
-# With `tfw dev`, drafts and future posts are shown too.
+# With `typeset dev`, drafts and future posts are shown too.
 [env.development]
 build = { drafts = true, future = true }

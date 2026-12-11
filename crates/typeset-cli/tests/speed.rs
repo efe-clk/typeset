@@ -6,7 +6,7 @@
 //! Timing depends on the machine, so it runs only when asked:
 //! `cargo test --release -p typeset-cli --test speed -- --ignored --nocapture`.
 //! `SPEED_TEST_PAGES` sets the number of pages (1000); the names do not
-//! start with `TFW_`, which tfw reads as settings of `site.toml`. With
+//! start with `TYPESET_`, which typeset reads as settings of `site.toml`. With
 //! `SPEED_TEST_CHECK` set (CI), a measurement over its limit fails the test;
 //! with `GITHUB_STEP_SUMMARY` set, the results are added to the CI job's
 //! summary.
@@ -32,7 +32,7 @@ const LIMITS: &[(&str, Duration)] = &[
     ("cached build", Duration::from_secs(2)),
     ("one page changed", Duration::from_secs(2)),
     ("shared file changed", Duration::from_secs(2)),
-    ("tfw dev: save to reload (p95)", Duration::from_secs(1)),
+    ("typeset dev: save to reload (p95)", Duration::from_secs(1)),
 ];
 
 /// Writes a site of `count` blog posts, a home page and a shared helper file.
@@ -119,7 +119,7 @@ fn build(root: &Path) -> (Duration, serde_json::Value) {
     let output = Command::new(env!("CARGO_BIN_EXE_typeset"))
         .args(["build", "--offline", "--format", "json", "--root"])
         .arg(root)
-        .env_remove("TFW_ENV")
+        .env_remove("TYPESET_ENV")
         .env_remove("TYPESET_ENV")
         .output()
         .unwrap();
@@ -202,7 +202,7 @@ fn speed_of_a_large_site() {
     times.sort();
     let at = |q: f64| times[((times.len() as f64 * q).ceil() as usize - 1).min(times.len() - 1)];
     results.push((
-        "tfw dev: save to reload (p95)",
+        "typeset dev: save to reload (p95)",
         at(0.95),
         format!("p50 {:.0?}", at(0.5)),
     ));

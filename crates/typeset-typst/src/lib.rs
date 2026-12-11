@@ -15,7 +15,7 @@ mod pdf;
 mod routines;
 mod rules;
 mod sandbox;
-mod tfw_pkg;
+mod typeset_pkg;
 mod world;
 
 pub use convert::{DATA_ID_PREFIX, SCRIPT_ATTR};

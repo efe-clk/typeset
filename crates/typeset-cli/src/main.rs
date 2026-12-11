@@ -7,7 +7,6 @@ mod dev;
 mod doctor;
 mod highlight_css;
 mod info;
-mod legacy;
 mod new;
 mod npm_cmd;
 mod preview;
@@ -62,7 +61,7 @@ enum Command {
     Info(info::InfoArgs),
     /// Check the site, its fonts, packages and cache, without compiling pages.
     Doctor(doctor::DoctorArgs),
-    /// Remove the output folder (`dist/`) and the cache (`.tfw/`).
+    /// Remove the output folder (`dist/`) and the cache (`.typeset/`).
     Clean(clean::CleanArgs),
     /// Tools for checking pages and making theme files.
     #[command(subcommand)]
@@ -94,13 +93,7 @@ pub(crate) const EXIT_FAILED: u8 = 1;
 pub(crate) const EXIT_SETUP: u8 = 2;
 
 fn main() -> ExitCode {
-    let (args, warnings) = legacy::rewrite(std::env::args_os().collect());
-    let env_warning =
-        legacy::env_warning(std::env::vars_os().filter_map(|(name, _)| name.into_string().ok()));
-    for warning in warnings.iter().chain(&env_warning) {
-        report::warning(warning);
-    }
-    let cli = Cli::parse_from(args);
+    let cli = Cli::parse();
     match cli.command {
         Command::Create(args) => new::create(&args),
         Command::Dev(args) => dev::run(&args),
@@ -121,22 +114,14 @@ fn main() -> ExitCode {
     }
 }
 
-/// The given root folder, or the current directory. A site's old working
-/// folder `.tfw/` is renamed to `.typeset/` here, on the first command that
-/// uses the site (until 0.6).
+/// The given root folder, or the current directory.
 pub(crate) fn root(root: Option<&PathBuf>) -> Result<PathBuf, String> {
-    let root = match root {
-        Some(root) => root.clone(),
-        None => std::env::current_dir()
-            .map_err(|err| format!("cannot read current directory: {err}"))?,
-    };
-    if typeset_site::output::migrate_work_dir(&root)? {
-        report::warning("renamed the cache folder `.tfw/` to `.typeset/`, its new name");
+    match root {
+        Some(root) => Ok(root.clone()),
+        None => {
+            std::env::current_dir().map_err(|err| format!("cannot read current directory: {err}"))
+        }
     }
-    for warning in legacy::site_warnings(&root) {
-        report::warning(&warning);
-    }
-    Ok(root)
 }
 
 /// Reads `SOURCE_DATE_EPOCH` (reproducible builds), if set.

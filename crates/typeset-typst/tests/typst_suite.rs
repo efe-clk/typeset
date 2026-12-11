@@ -1,5 +1,5 @@
-//! Typst's own test suite through tfw (8.3): thousands of small documents
-//! that use every corner of the language. None may crash tfw (a panic, a
+//! Typst's own test suite through typeset (8.3): thousands of small documents
+//! that use every corner of the language. None may crash typeset (a panic, a
 //! stack overflow) or take too long; errors are fine, and Typst's expected
 //! output is not compared.
 //!
@@ -17,7 +17,7 @@ use std::time::{Duration, Instant};
 
 use typeset_typst::{Environment, EnvironmentOptions, PackageOptions};
 
-/// The suite's own helper functions, which tfw does not have: without them
+/// The suite's own helper functions, which typeset does not have: without them
 /// most tests would end at their first line. Files a test imports do not get
 /// them (`module.typ` uses `conifer`): those tests end in an error.
 const PRELUDE: &str = "\
@@ -77,7 +77,7 @@ fn suite_files(dir: &Path, out: &mut Vec<PathBuf>) {
                 .file_name()
                 .unwrap()
                 .to_string_lossy()
-                .starts_with(".tfw-")
+                .starts_with(".typeset-")
         {
             out.push(path);
         }
@@ -87,9 +87,8 @@ fn suite_files(dir: &Path, out: &mut Vec<PathBuf>) {
 #[test]
 #[ignore = "needs Typst's test suite: run scripts/typst-suite.sh"]
 fn typst_suite() {
-    let root =
-        fs::canonicalize(std::env::var("TFW_TYPST_SUITE").expect("TFW_TYPST_SUITE")).unwrap();
-    let filter = std::env::var("TFW_TYPST_SUITE_FILTER").unwrap_or_default();
+    let root = fs::canonicalize(std::env::var("TYPST_SUITE").expect("TYPST_SUITE")).unwrap();
+    let filter = std::env::var("TYPST_SUITE_FILTER").unwrap_or_default();
 
     let mut files = Vec::new();
     suite_files(&root.join("tests/suite"), &mut files);
@@ -129,10 +128,10 @@ fn typst_suite() {
                 while let Some(test) = tests.get(next.fetch_add(1, Ordering::Relaxed)) {
                     running.lock().unwrap()[worker] = Some((test.name.clone(), Instant::now()));
                     // Next to the test's file, so its relative paths work.
-                    let file = test.dir.join(format!(".tfw-{}.typ", test.name));
+                    let file = test.dir.join(format!(".typeset-{}.typ", test.name));
                     fs::write(&file, &test.source).unwrap();
                     let path = file.strip_prefix(root).unwrap().to_owned();
-                    // A thread named after the test, with the stack `tfw
+                    // A thread named after the test, with the stack `typeset
                     // build` gives its threads: a stack overflow names it.
                     let compiled = std::thread::scope(|inner| {
                         std::thread::Builder::new()

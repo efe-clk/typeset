@@ -1,9 +1,9 @@
 //! TypeScript's own compiler, `tsc` (KR-13).
 //!
 //! TypeScript 7 is a single, statically linked program that needs no
-//! Node.js. tfw uses one pinned version and finds it, in order:
+//! Node.js. typeset uses one pinned version and finds it, in order:
 //!
-//! 1. in tfw's `share` folder next to the program
+//! 1. in typeset's `share` folder next to the program
 //!    (`<prefix>/bin/typeset` → `<prefix>/share/typeset/typescript/<version>/`),
 //!    where the Docker image installs it;
 //! 2. in the user's cache (`~/.cache/typeset/typescript/<version>/`);
@@ -170,7 +170,7 @@ fn download(target: &Path) -> Result<(), String> {
     }
     match fs::rename(&inner, target) {
         Ok(()) => {}
-        // Another tfw got there first.
+        // Another typeset got there first.
         Err(_) if target.join("lib/tsc").is_file() => {}
         Err(err) => {
             let _ = fs::remove_dir_all(&temporary);

@@ -57,7 +57,7 @@ Sayfada iki satır yeter:
 Betik veriyi türüyle okur:
 
 ```ts
-import { data } from "tfw";
+import { data } from "typeset";
 
 interface Sales { title: string; months: string[]; values: number[] }
 const sales = data<Sales>("satislar");

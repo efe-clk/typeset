@@ -253,7 +253,7 @@ Faz 8 ve 11'in denetimleri yeni parçalara uygulanır; public yüzey dondurulur;
 - [ ] 17.3 Public yüzey dondurulur (13.1 envanteri 1.0 yüzeyi olur); yüzey değişikliğini yakalayan anlık görüntü testi (`@typeset/web` işlevleri, `site.toml` şeması, CLI `--help` çıktısı)
 - [ ] 17.4 Uyumluluk politikası (`docs/compatibility.md`): 1.0+ SemVer; minor/patch'te kırıcı değişiklik yok; kırıcı = major + geçiş rehberi + en az bir major süre uyarılı eski yol; Typst sürüm yükseltmesi minor (çıktı değişirse belirtilir)
 - [ ] 17.5 Yönetişim: `CONTRIBUTING.md`, issue/PR şablonları, `SECURITY.md`; lisans (MIT/Apache-2.0) README ve ARCHITECTURE'da tutarlı
-- [ ] 17.6 Belge tutarlılığı: tüm `tfw` → Typeset; Faz 13–16'nın getirdikleri belgelerde (ARCHITECTURE durum başlığı, depo adı, KR-11 notu ve `content.md`'deki sayfa dili notu 11.12.2026'da düzeltildi)
+- [ ] 17.6 Belge tutarlılığı: tüm `tfw` → Typeset (11.12.2026'da yapıldı: eski adlar ve uyumluluk katmanı kaldırıldı); Faz 13–16'nın getirdikleri belgelerde (ARCHITECTURE durum başlığı, depo adı, KR-11 notu ve `content.md`'deki sayfa dili notu 11.12.2026'da düzeltildi)
 - [ ] 17.7 Hız: FOG-2 (1.000 sayfada kaydet→yenile < 300 ms) kancalar, tema ve island'larla korunuyor; V-1 varsayımı 5.000 sayfada ölçülür, sonuç belgeye
 - [ ] 17.8 Sürüm 1.0.0, GitHub Release, imaj `:1` ve `:latest`
 

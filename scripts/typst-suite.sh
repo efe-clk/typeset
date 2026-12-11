@@ -1,13 +1,13 @@
 #!/bin/sh
-# Runs every test of Typst's own test suite through tfw (PLAN 8.3): none may
-# crash tfw or hang. Typst's expected results are not compared; errors are
+# Runs every test of Typst's own test suite through typeset (PLAN 8.3): none may
+# crash typeset or hang. Typst's expected results are not compared; errors are
 # fine. Run from the repository root:
 #
 #     scripts/typst-suite.sh            # all tests
 #     scripts/typst-suite.sh math/      # only files whose path contains this
 #
 # The suite is fetched once into target/typst-suite, for the Typst version
-# tfw is pinned to.
+# typeset is pinned to.
 set -eu
 
 version=$(sed -n 's/^typst-library = "=\(.*\)"$/\1/p' Cargo.toml)
@@ -30,7 +30,7 @@ if [ ! -d "$dir/assets" ]; then
     rm -rf "$dir/dev-assets"
 fi
 
-# The suite's `@test/name:version` packages, laid out as tfw looks for them.
+# The suite's `@test/name:version` packages, laid out as typeset looks for them.
 if [ ! -d "$dir/packages" ]; then
     for package in "$dir"/tests/packages/*-*; do
         base=$(basename "$package")
@@ -40,5 +40,5 @@ if [ ! -d "$dir/packages" ]; then
     done
 fi
 
-TFW_TYPST_SUITE="$(pwd)/$dir" TFW_TYPST_SUITE_FILTER="${1:-}" \
+TYPST_SUITE="$(pwd)/$dir" TYPST_SUITE_FILTER="${1:-}" \
     cargo test --locked -p typeset-typst --test typst_suite -- --ignored --nocapture

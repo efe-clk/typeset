@@ -1,6 +1,6 @@
-// Settings for the TypeScript scripts in assets/. tfw compiles the
+// Settings for the TypeScript scripts in assets/. typeset compiles the
 // scripts with them, and editors read this file too. Where files are
-// found and written is decided by tfw itself.
+// found and written is decided by typeset itself.
 {
   "compilerOptions": {
     "target": "es2022",

@@ -1,6 +1,6 @@
-# Fonts in tfw
+# Fonts in Typeset
 
-`tfw` contains the fonts of Typst's `typst-assets` 0.15.1 crate (Libertinus
+`typeset` contains the fonts of Typst's `typst-assets` 0.15.1 crate (Libertinus
 Serif, New Computer Modern, New Computer Modern Math, DejaVu Sans Mono and
 the PDF standard font substitutes), so pages look the same on every machine.
 It also publishes New Computer Modern Math, unchanged, as a WOFF2 file for

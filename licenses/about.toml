@@ -1,4 +1,4 @@
-# cargo-about: the licenses of every crate compiled into `tfw`, for
+# cargo-about: the licenses of every crate compiled into `typeset`, for
 # licenses/THIRD-PARTY.md. Regenerate after dependency changes (some license
 # texts have Windows line ends; the repository keeps LF):
 #   cargo about generate -c licenses/about.toml licenses/about.hbs -o licenses/THIRD-PARTY.md
@@ -25,7 +25,7 @@ accepted = [
   "Unlicense",
   "Zlib",
 ]
-# Only what the `tfw` program contains: no dev or build-only dependencies.
+# Only what the `typeset` program contains: no dev or build-only dependencies.
 ignore-dev-dependencies = true
 ignore-build-dependencies = true
 targets = [
@@ -37,5 +37,5 @@ targets = [
 ]
 
 [private]
-# tfw's own crates.
+# typeset's own crates.
 ignore = true

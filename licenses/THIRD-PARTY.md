@@ -1,7 +1,7 @@
 # Third-party licenses
 
-`tfw` contains the following Rust crates. Their licenses follow, each once,
-with the crates it applies to. The fonts built into `tfw` are listed in
+`typeset` contains the following Rust crates. Their licenses follow, each once,
+with the crates it applies to. The fonts built into `typeset` are listed in
 `FONTS.md`.
 
 - Apache License 2.0: 394 crates

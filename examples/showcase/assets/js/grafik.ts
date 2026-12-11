@@ -1,7 +1,7 @@
 // A bar chart drawn from the data the page gives (`data("satislar", ...)`
 // in content/rehber/betikler.typ). It replaces the page's table; without
 // scripts, the table stays.
-import { data } from "tfw";
+import { data } from "typeset";
 import { el } from "./_dom";
 
 interface Sales {

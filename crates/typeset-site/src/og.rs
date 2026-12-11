@@ -10,7 +10,7 @@
 //!   (`/og/news/first.1a2b3c4d5e.png`, the home page at
 //!   `/og/index.<hash>.png`); the content hash in the name lets servers
 //!   keep it for good.
-//! - Images are kept in `.tfw/cache/og/` with every file the template read;
+//! - Images are kept in `.typeset/cache/og/` with every file the template read;
 //!   one is made again only when the page's data, the site settings, a file
 //!   it read or (if it read them) the other pages changed.
 

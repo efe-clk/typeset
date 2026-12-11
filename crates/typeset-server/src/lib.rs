@@ -6,7 +6,7 @@
 //! - A file watcher rebuilds the site when the project changes (changes
 //!   within 100 ms are taken together). If the build succeeds, it replaces
 //!   the served site and browsers reload; if not, the last good site stays.
-//! - HTML pages get a small script that listens to `/__tfw/events`
+//! - HTML pages get a small script that listens to `/__typeset/events`
 //!   (Server-Sent Events) and reloads the page. It exists only here, never in
 //!   `typeset build`.
 //! - When only stylesheets changed (the changed files are `.css`, and the
@@ -55,7 +55,7 @@ mod preview;
 pub use preview::{PreviewOptions, preview};
 
 /// The path of the live reload events.
-const EVENTS_PATH: &str = "/__tfw/events";
+const EVENTS_PATH: &str = "/__typeset/events";
 
 /// The client side of live reload and the error panel.
 const LIVE_SCRIPT: &str = include_str!("client/live.js");
@@ -463,7 +463,7 @@ fn errors_json(errors: &[typeset_typst::Diagnostic]) -> String {
     serde_json::Value::Array(errors).to_string()
 }
 
-/// `/__tfw/events`: `reload` after a successful build (`css` if only
+/// `/__typeset/events`: `reload` after a successful build (`css` if only
 /// stylesheets changed), `errors` after a failed one; a browser connecting while the site has errors gets them
 /// first.
 async fn events(
@@ -555,7 +555,7 @@ async fn respond(path: &str, file: &OutputFile) -> Response {
 /// A short HTML message that reloads with the site.
 fn page(status: StatusCode, message: &str) -> Response {
     let html = format!(
-        "<!doctype html><html><head><meta charset=\"utf-8\"><title>tfw dev</title></head>\
+        "<!doctype html><html><head><meta charset=\"utf-8\"><title>typeset dev</title></head>\
          <body><p>{message}</p></body></html>"
     );
     (

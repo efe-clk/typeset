@@ -55,7 +55,7 @@ impl Converter<'_, '_> {
             return;
         };
         let name = label.resolve();
-        if name.as_str().starts_with("tfw-") || self.anchors.contains_key(&location) {
+        if name.as_str().starts_with("typeset-") || self.anchors.contains_key(&location) {
             return;
         }
         let id = self.anchor(location, name.as_str());

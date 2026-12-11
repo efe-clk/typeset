@@ -149,21 +149,3 @@ Kod renklendirme CSS'ini yazar ([Şablonlar ve temalar](templates.md#kod-renkler
 | `TYPESET_<AYAR>` | `site.toml` ayarı: `TYPESET_BASE_URL`, `TYPESET_BUILD__MINIFY=false` ([Yapılandırma](configuration.md#ortam-değişkenleri)) |
 | `SOURCE_DATE_EPOCH` | Derleme zamanı yerine sabit an (Unix saniyesi) |
 | `NO_COLOR` | Renksiz çıktı |
-
-## Eski adlar (0.6'ya kadar)
-
-Program 0.5'te `tfw` adından `typeset` adına geçti. Eski adlar 0.6'ya kadar aynı işi yapar, her biri yeni adı söyleyen bir uyarıyla:
-
-| Eski | Yeni |
-|---|---|
-| `tfw …` | `typeset …` |
-| `tfw new <klasör>` | `typeset create <klasör>` |
-| `tfw new-page <yol>` | `typeset new page <yol>` |
-| `tfw new-page --collection <yol>` | `typeset new collection <yol>` |
-| `tfw render`, `tfw highlight-css` | `typeset util render`, `typeset util highlight-css` |
-| `TFW_ENV`, `TFW_<AYAR>` | `TYPESET_ENV`, `TYPESET_<AYAR>` |
-| `#import "@tfw/web:0.1.0"` | `#import "@typeset/web:0.1.0"` |
-| `{% include "tfw/head.html" %}` | `{% include "typeset/head.html" %}` (uyarısız) |
-| `.tfw/` önbellek klasörü | `.typeset/`: ilk komutta kendiliğinden taşınır |
-
-Eski bir sitede ayrıca `tsconfig.json`'daki `.tfw/scripts/env.d.ts`'i `.typeset/scripts/env.d.ts` yapın ve `.gitignore`'a `/.typeset/` ekleyin; program bunlar için de uyarır.

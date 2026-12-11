@@ -1,7 +1,7 @@
 //! PDF versions of pages, with Typst's own PDF export.
 //!
 //! The page is not compiled on its own but included by a small main file
-//! that tfw writes ([`wrapper`]):
+//! that typeset writes ([`wrapper`]):
 //!
 //! - the document's title, authors, keywords and date come from the page's
 //!   data (`page()` of `@typeset/web`);
@@ -40,7 +40,7 @@ pub struct PdfRequest<'a> {
     pub template: Option<&'a Path>,
     /// The page's site data, as for compiling the page.
     pub data: &'a SiteData,
-    /// `page-link` targets as written (`tfw-page:first.typ`) and the full
+    /// `page-link` targets as written (`typeset-page:first.typ`) and the full
     /// URLs they lead to.
     pub links: &'a [(String, String)],
     /// The site's `base_url`, ending in `/`.
@@ -109,11 +109,7 @@ impl Environment {
         };
         Rendered {
             output: output.map_err(|errors| without_main(diag::convert(&world, errors))),
-            warnings: without_main(diag::convert(&world, {
-                let mut warnings = sink.warnings();
-                warnings.extend(world.old_namespace_warnings());
-                warnings
-            })),
+            warnings: without_main(diag::convert(&world, sink.warnings())),
             dependencies,
             read_site: world.read_site(),
             read_index: world.read_pages(),
@@ -122,7 +118,7 @@ impl Environment {
     }
 }
 
-/// Problems found in the main file tfw wrote, such as a template without
+/// Problems found in the main file typeset wrote, such as a template without
 /// `template`: its lines mean nothing to the user, and their messages say
 /// what is wrong.
 fn without_main(mut diagnostics: Vec<Diagnostic>) -> Vec<Diagnostic> {
@@ -171,7 +167,7 @@ fn project_path(env: &Environment, path: &Path) -> Option<String> {
 /// The main file that makes the PDF of the page at `page` (a path from the
 /// project root).
 fn wrapper(page: &str, template: Option<&str>, links: &[(String, String)], base: &str) -> String {
-    let mut out = String::from("#import \"@typeset/web:0.1.0\" as tfw\n");
+    let mut out = String::from("#import \"@typeset/web:0.1.0\" as typeset\n");
     match template {
         Some(path) => {
             let message = format!(
@@ -180,25 +176,25 @@ fn wrapper(page: &str, template: Option<&str>, links: &[(String, String)], base:
             );
             let _ = writeln!(
                 out,
-                "#import {} as tfw-template\n\
-                 #assert(\"template\" in dictionary(tfw-template), message: {})\n\
-                 #let template = tfw-template.template",
+                "#import {} as typeset-template\n\
+                 #assert(\"template\" in dictionary(typeset-template), message: {})\n\
+                 #let template = typeset-template.template",
                 string(path),
                 string(&message)
             );
         }
-        None => out.push_str("#let template = tfw.pdf-template\n"),
+        None => out.push_str("#let template = typeset.pdf-template\n"),
     }
     out.push_str(
-        "#let tfw-data = tfw.page()\n\
+        "#let typeset-data = typeset.page()\n\
          #set document(\n  \
-           title: tfw-data.at(\"title\", default: none),\n  \
-           author: tfw-data.at(\"authors\", default: ()),\n  \
-           keywords: tfw-data.at(\"terms\", default: (:)).values().flatten(),\n  \
-           date: tfw-data.at(\"date\", default: none),\n\
+           title: typeset-data.at(\"title\", default: none),\n  \
+           author: typeset-data.at(\"authors\", default: ()),\n  \
+           keywords: typeset-data.at(\"terms\", default: (:)).values().flatten(),\n  \
+           date: typeset-data.at(\"date\", default: none),\n\
          )\n",
     );
-    out.push_str("#let tfw-links = (");
+    out.push_str("#let typeset-links = (");
     for (target, url) in links {
         let _ = write!(out, "{}: {}, ", string(target), string(url));
     }
@@ -206,14 +202,14 @@ fn wrapper(page: &str, template: Option<&str>, links: &[(String, String)], base:
         out.push(':');
     }
     out.push_str(")\n");
-    let _ = writeln!(out, "#let tfw-base = {}", string(base));
+    let _ = writeln!(out, "#let typeset-base = {}", string(base));
     out.push_str(
         "#show link: it => {\n  \
            if type(it.dest) != str { return it }\n  \
-           if it.dest in tfw-links { return link(tfw-links.at(it.dest), it.body) }\n  \
-           if it.dest.starts-with(\"tfw-page:\") { return it.body }\n  \
+           if it.dest in typeset-links { return link(typeset-links.at(it.dest), it.body) }\n  \
+           if it.dest.starts-with(\"typeset-page:\") { return it.body }\n  \
            if it.dest.starts-with(\"/\") and not it.dest.starts-with(\"//\") {\n    \
-             return link(tfw-base + it.dest.slice(1), it.body)\n  \
+             return link(typeset-base + it.dest.slice(1), it.body)\n  \
            }\n  \
            it\n\
          }\n",
@@ -252,12 +248,12 @@ mod tests {
         let text = wrapper(
             "/content/a.typ",
             Some("/templates/pdf.typ"),
-            &[("tfw-page:b.typ".into(), "https://x.org/b/".into())],
+            &[("typeset-page:b.typ".into(), "https://x.org/b/".into())],
             "https://x.org/",
         );
-        assert!(text.contains("#import \"/templates/pdf.typ\" as tfw-template\n"));
-        assert!(text.contains("(\"tfw-page:b.typ\": \"https://x.org/b/\", )"));
+        assert!(text.contains("#import \"/templates/pdf.typ\" as typeset-template\n"));
+        assert!(text.contains("(\"typeset-page:b.typ\": \"https://x.org/b/\", )"));
         assert!(text.ends_with("#show: template\n#include \"/content/a.typ\"\n"));
-        assert!(wrapper("/a.typ", None, &[], "/").contains("#let tfw-links = (:)\n"));
+        assert!(wrapper("/a.typ", None, &[], "/").contains("#let typeset-links = (:)\n"));
     }
 }

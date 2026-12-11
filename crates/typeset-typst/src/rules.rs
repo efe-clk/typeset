@@ -29,10 +29,10 @@ use typst_library::text::{
 };
 use typst_utils::PicoStr;
 
-/// Label of the box wrapping an inline-level element. Reserved for tfw.
-const INLINE_LABEL: &str = "tfw-inline";
-/// Label of the block wrapping a block-level element. Reserved for tfw.
-const BLOCK_LABEL: &str = "tfw-block";
+/// Label of the box wrapping an inline-level element. Reserved for typeset.
+const INLINE_LABEL: &str = "typeset-inline";
+/// Label of the block wrapping a block-level element. Reserved for typeset.
+const BLOCK_LABEL: &str = "typeset-block";
 
 fn label(name: &str) -> Label {
     Label::new(PicoStr::intern(name)).expect("label name is not empty")

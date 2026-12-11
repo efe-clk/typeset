@@ -54,10 +54,10 @@ pub const DEFAULT_TEMPLATE: &str = "page.html";
 pub(crate) const ASSETS_VAR: &str = "__typeset_assets";
 
 /// The context variable with the parts each script imports, for `script()`.
-pub(crate) const PRELOAD_VAR: &str = "__tfw_preload";
+pub(crate) const PRELOAD_VAR: &str = "__typeset_preload";
 /// The hidden variable `script()` finds `integrity` values in: URL →
 /// `sha384-…` (`[scripts] integrity`).
-pub(crate) const INTEGRITY_VAR: &str = "__tfw_integrity";
+pub(crate) const INTEGRITY_VAR: &str = "__typeset_integrity";
 
 /// The name prefix of the theme's templates.
 pub const THEME_PREFIX: &str = "@theme/";
@@ -80,9 +80,6 @@ const BUILT_IN: &[(&str, &str)] = &[
         "typeset/search.html",
         include_str!("templates/typeset/search.html"),
     ),
-    // The old names, until 0.6.
-    ("tfw/head.html", "{% include \"typeset/head.html\" %}"),
-    ("tfw/search.html", "{% include \"typeset/search.html\" %}"),
 ];
 
 /// The loaded templates of a site.
@@ -110,14 +107,12 @@ impl Templates {
                 )
             })
             .collect();
-        // The built-in templates under their own names; not the old aliases.
+        // The built-in templates under their own names too.
         for (name, source) in BUILT_IN {
-            if !name.starts_with("tfw/") {
-                sources.insert(
-                    format!("{BUILT_IN_PREFIX}{name}"),
-                    ((*source).to_owned(), "built into typeset".to_owned()),
-                );
-            }
+            sources.insert(
+                format!("{BUILT_IN_PREFIX}{name}"),
+                ((*source).to_owned(), "built into typeset".to_owned()),
+            );
         }
         let mut errors = Vec::new();
         let i18n = Arc::new(I18n::load(root, config).unwrap_or_else(|i18n_errors| {
@@ -665,7 +660,7 @@ mod tests {
             .unwrap(),
             "Dec 3"
         );
-        // English month names for a language tfw has none for are an error:
+        // English month names for a language typeset has none for are an error:
         // the site must give them.
         let message = render_date_in("de", "2026-12-03", long)
             .unwrap_err()

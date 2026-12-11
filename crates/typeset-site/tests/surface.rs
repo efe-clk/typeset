@@ -7,7 +7,7 @@ use typeset_site::collections::CollectionConfig;
 use typeset_site::{Config, ConfigError, LoadOptions};
 
 const SURFACE: &str = include_str!("../../../docs/reference/surface.md");
-const WEB_PACKAGE: &str = include_str!("../../typeset-typst/src/tfw_pkg/web/0.1.0/lib.typ");
+const WEB_PACKAGE: &str = include_str!("../../typeset-typst/src/typeset_pkg/web/0.1.0/lib.typ");
 
 /// The part of the page under the heading `## <title>`, up to the next one.
 fn section(title: &str) -> &'static str {

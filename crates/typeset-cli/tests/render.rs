@@ -3,7 +3,7 @@
 use std::fs;
 use std::process::{Command, Output};
 
-fn tfw(dir: &std::path::Path, args: &[&str]) -> Output {
+fn typeset(dir: &std::path::Path, args: &[&str]) -> Output {
     Command::new(env!("CARGO_BIN_EXE_typeset"))
         .args(args)
         .current_dir(dir)
@@ -16,7 +16,7 @@ fn tfw(dir: &std::path::Path, args: &[&str]) -> Output {
 fn renders_html_to_stdout() {
     let dir = tempfile::tempdir().unwrap();
     fs::write(dir.path().join("a.typ"), "= Title\n\nSome *bold* text.").unwrap();
-    let out = tfw(dir.path(), &["util", "render", "a.typ", "--offline"]);
+    let out = typeset(dir.path(), &["util", "render", "a.typ", "--offline"]);
     assert_eq!(out.status.code(), Some(0));
     assert_eq!(
         String::from_utf8(out.stdout).unwrap(),
@@ -35,7 +35,7 @@ fn a_file_through_a_symbolic_link_is_inside_the_root() {
     let link = links.path().join("site");
     std::os::unix::fs::symlink(dir.path(), &link).unwrap();
     let file = link.join("a.typ");
-    let out = tfw(
+    let out = typeset(
         links.path(),
         &[
             "util",
@@ -55,7 +55,7 @@ fn a_file_through_a_symbolic_link_is_inside_the_root() {
 fn compile_error_exits_with_1_and_points_at_the_source() {
     let dir = tempfile::tempdir().unwrap();
     fs::write(dir.path().join("bad.typ"), "ok\n#let x = ").unwrap();
-    let out = tfw(dir.path(), &["util", "render", "bad.typ", "--offline"]);
+    let out = typeset(dir.path(), &["util", "render", "bad.typ", "--offline"]);
     assert_eq!(out.status.code(), Some(1));
     let stderr = String::from_utf8(out.stderr).unwrap();
     assert!(stderr.contains("error: "), "{stderr}");
@@ -66,7 +66,7 @@ fn compile_error_exits_with_1_and_points_at_the_source() {
 #[test]
 fn missing_root_exits_with_2() {
     let dir = tempfile::tempdir().unwrap();
-    let out = tfw(
+    let out = typeset(
         dir.path(),
         &["util", "render", "a.typ", "--root", "does-not-exist"],
     );

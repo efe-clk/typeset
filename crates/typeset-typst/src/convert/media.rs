@@ -46,7 +46,7 @@ impl Converter<'_, '_> {
                 match id.root() {
                     VirtualRoot::Project => id.vpath().get_with_slash().to_owned(),
                     VirtualRoot::Package(spec) => format!(
-                        "/_tfw/packages/{}/{}/{}{}",
+                        "/_typeset/packages/{}/{}/{}{}",
                         spec.namespace,
                         spec.name,
                         spec.version,
@@ -122,7 +122,7 @@ impl Converter<'_, '_> {
 /// The path of a file made from data in the document.
 fn generated(data: &[u8], extension: &str) -> String {
     format!(
-        "/_tfw/generated/{:016x}.{extension}",
+        "/_typeset/generated/{:016x}.{extension}",
         typst_utils::hash128(data) as u64
     )
 }

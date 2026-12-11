@@ -1,6 +1,6 @@
-// assets/ içindeki TypeScript betiklerinin ayarları. tfw betikleri bu
+// assets/ içindeki TypeScript betiklerinin ayarları. Typeset betikleri bu
 // ayarlarla derler; düzenleyiciler de bu dosyayı okur. Dosyaların nerede
-// bulunduğunu ve nereye yazıldığını tfw kendisi belirler.
+// bulunduğunu ve nereye yazıldığını Typeset kendisi belirler.
 {
   "compilerOptions": {
     "target": "es2022",

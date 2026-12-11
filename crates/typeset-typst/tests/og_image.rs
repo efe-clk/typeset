@@ -52,7 +52,7 @@ fn the_built_in_template_makes_a_1200_by_630_png() {
     assert!(rendered.dependencies.is_empty());
     let png = png(rendered);
     assert_eq!(size(&png), (1200, 630));
-    if let Ok(out) = std::env::var("TFW_OG_PREVIEW") {
+    if let Ok(out) = std::env::var("OG_PREVIEW") {
         fs::write(out, &png).unwrap();
     }
 }
@@ -75,10 +75,10 @@ fn a_site_template_sets_its_own_size_and_reads_files() {
     fs::write(dir.path().join("templates/colour.txt"), "red").unwrap();
     fs::write(
         dir.path().join("templates/og.typ"),
-        "#import \"@typeset/web:0.1.0\" as tfw\n\
+        "#import \"@typeset/web:0.1.0\" as typeset\n\
          #set page(width: 100pt, height: 50pt)\n\
          #let colour = read(\"colour.txt\")\n\
-         #tfw.page().title #tfw.pages().len() #colour",
+         #typeset.page().title #typeset.pages().len() #colour",
     )
     .unwrap();
     let rendered = env(dir.path()).render_og_image(

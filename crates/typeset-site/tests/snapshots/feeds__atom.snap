@@ -10,7 +10,7 @@ expression: "text(&output, \"news/atom.xml\")"
 <id>https://example.com/blog/news/</id>
 <updated>2026-12-02T00:00:00Z</updated>
 <author><name>Ada</name></author>
-<generator>tfw</generator>
+<generator>typeset</generator>
 <entry>
 <title type="text">Second</title>
 <link href="https://example.com/blog/news/second/" rel="alternate" type="text/html"/>

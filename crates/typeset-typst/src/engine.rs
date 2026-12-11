@@ -38,7 +38,7 @@ impl Environment {
     }
 
     /// Compiles one page with the data of its site, for `@typeset/web`. A crash
-    /// in Typst or tfw becomes an error of the page.
+    /// in Typst or typeset becomes an error of the page.
     pub fn compile_page_with(&self, path: &Path, data: &SiteData) -> Compiled {
         let what = format!("while compiling `{}`", path.display());
         catch_panic(&what, || self.compile_page_unguarded(path, data)).unwrap_or_else(|error| {
@@ -81,8 +81,6 @@ impl Environment {
         } else {
             Vec::new()
         };
-        let mut warnings = warnings;
-        warnings.extend(world.old_namespace_warnings());
         Compiled {
             output: output.map_err(|errors| diag::convert(&world, errors)),
             warnings: diag::convert(&world, warnings),

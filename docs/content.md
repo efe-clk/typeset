@@ -181,7 +181,7 @@ $ integral_0^1 x^2 dif x = 1/3 $ <integral>
 
 Satır içi denklemler metnin çizgisine oturur; blok denklemler ortalanır, numaraları aynı satırda sağdadır.
 
-- **MathML (varsayılan):** denklemler tarayıcının kendi matematik dilinde yazılır: metin seçilip kopyalanabilir, yazı boyutuyla büyür, ekran okuyucular denklemi yapısıyla okur. Görünüm Typst'inkine yakındır, çünkü matematik içeren sayfalar Typst'in matematik fontunu (New Computer Modern Math, `/assets/tfw/` altında, yaklaşık 660 KB, bir kez indirilir) yükler. Matematiksiz sayfalar bu fontu yüklemez.
+- **MathML (varsayılan):** denklemler tarayıcının kendi matematik dilinde yazılır: metin seçilip kopyalanabilir, yazı boyutuyla büyür, ekran okuyucular denklemi yapısıyla okur. Görünüm Typst'inkine yakındır, çünkü matematik içeren sayfalar Typst'in matematik fontunu (New Computer Modern Math, `/assets/typeset/` altında, yaklaşık 660 KB, bir kez indirilir) yükler. Matematiksiz sayfalar bu fontu yüklemez.
 - **Denklemde metin:** denklem içindeki `#strong[...]`, `#emph[...]`, `#text(fill: ...)[...]`, `#underline`, `#strike`, `#highlight`, `#smallcaps` biçimleriyle; `#link(...)` bağlantı olarak; `#box[...]` görünüşüyle; şekiller satır içi çizim olarak MathML'de kalır. `frac(1, 2, style: "skewed")` 1⁄2 olarak yazılır. Matematikteki yazı boyutu ve yazı tipi değişiklikleri taşınmaz; denklem matematik fontuyla yazılır.
 - **Yedek olarak SVG:** MathML'de karşılığı olmayan bir yapı (`cancel`) içeren denklemin tamamı SVG çizimi olur; sayfanın geri kalanı MathML kalır.
 - **Hepsi SVG:** `site.toml`'da `[build] math = "svg"`. Her denklem bir çizimdir; font yüklenmez, ama metin seçilemez.
@@ -268,7 +268,7 @@ Bir betik yalnızca bazı sayfalarda gerekiyorsa (bir grafik, bir harita) şablo
 #script("js/grafik.ts")
 ```
 
-Betik veriyi `import { data } from "tfw"` ile okur. Ayrıntılar: [TypeScript betikleri](scripts.md#sayfada-script-ve-data).
+Betik veriyi `import { data } from "typeset"` ile okur. Ayrıntılar: [TypeScript betikleri](scripts.md#sayfada-script-ve-data).
 
 ### Typst'in `html` modülü
 

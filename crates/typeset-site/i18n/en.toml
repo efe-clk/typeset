@@ -1,4 +1,4 @@
-# Words of tfw's built-in templates and month names, in English. A site
+# Words of typeset's built-in templates and month names, in English. A site
 # replaces any of them in its own `i18n/en.toml`.
 
 [not_found]

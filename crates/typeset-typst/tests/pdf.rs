@@ -79,7 +79,7 @@ fn the_built_in_template_makes_a_pdf_of_the_page() {
     write(dir.path(), "content/news/first.typ", PAGE);
     write(dir.path(), "content/news/dot.svg", DOT);
     let links = [(
-        "tfw-page:second.typ".to_owned(),
+        "typeset-page:second.typ".to_owned(),
         "https://example.com/news/second/".to_owned(),
     )];
     let env = env(dir.path());
@@ -94,7 +94,7 @@ fn the_built_in_template_makes_a_pdf_of_the_page() {
     assert_eq!(files, ["dot.svg", "first.typ"]);
     assert!(!rendered.used_today);
     let pdf = pdf(rendered);
-    if let Ok(out) = std::env::var("TFW_PDF_PREVIEW") {
+    if let Ok(out) = std::env::var("PDF_PREVIEW") {
         fs::write(out, &pdf).unwrap();
     }
     assert!(pdf.starts_with(b"%PDF-"));
@@ -108,8 +108,8 @@ fn the_built_in_template_makes_a_pdf_of_the_page() {
         text.contains("https://example.com/hakkinda/"),
         "root-relative link"
     );
-    assert!(!text.contains("tfw-page:"), "unresolved page-link");
-    if let Ok(out) = std::env::var("TFW_PDF_PREVIEW") {
+    assert!(!text.contains("typeset-page:"), "unresolved page-link");
+    if let Ok(out) = std::env::var("PDF_PREVIEW") {
         fs::write(out, &pdf).unwrap();
     }
 
@@ -125,8 +125,8 @@ fn a_site_template_defines_template() {
     write(
         dir.path(),
         "templates/pdf.typ",
-        "#import \"@typeset/web:0.1.0\" as tfw\n\
-         #let template(body) = { set page(width: 10cm, height: 5cm); tfw.page().title; pagebreak(); body }",
+        "#import \"@typeset/web:0.1.0\" as typeset\n\
+         #let template(body) = { set page(width: 10cm, height: 5cm); typeset.page().title; pagebreak(); body }",
     );
     let rendered = render(&env(dir.path()), Some("templates/pdf.typ"), &[]);
     let files: Vec<_> = rendered

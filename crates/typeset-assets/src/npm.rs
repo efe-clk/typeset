@@ -1,7 +1,7 @@
 //! npm packages without Node.js (PLAN 9.5, KR-13).
 //!
-//! tfw reads and writes npm's own lockfile, `package-lock.json` (version 3),
-//! so a site's packages are the same whichever of npm and tfw installed
+//! typeset reads and writes npm's own lockfile, `package-lock.json` (version 3),
+//! so a site's packages are the same whichever of npm and typeset installed
 //! them:
 //!
 //! - [`Npm::install`] (`typeset install`) resolves `package.json`'s
@@ -363,11 +363,11 @@ impl Npm {
     }
 
     /// Makes `node_modules/` hold exactly the lockfile's packages (those for
-    /// this machine), as far as tfw or npm put them there.
+    /// this machine), as far as typeset or npm put them there.
     fn sync(&self, lock: &Lockfile) -> Result<Summary, String> {
         if let Some((path, _)) = lock.packages.iter().find(|(_, entry)| entry.link) {
             return Err(format!(
-                "{LOCKFILE}: `{path}` is a link (npm workspaces); tfw installs packages from the \
+                "{LOCKFILE}: `{path}` is a link (npm workspaces); typeset installs packages from the \
                  registry only"
             ));
         }
@@ -694,7 +694,7 @@ impl Npm {
         }
         .map_err(|_| {
             format!(
-                "`{name}@{spec}`: tfw installs packages from the registry by version; git, file, \
+                "`{name}@{spec}`: typeset installs packages from the registry by version; git, file, \
                  URL and `npm:` alias dependencies are not supported"
             )
         })?;

@@ -58,7 +58,7 @@ crates/typeset-typst   the only crate using typst-*: World, compile loop, conver
 crates/typeset-site    config, routing, site index, two-pass build, templates, generators, cache
 crates/typeset-assets  CSS processing, image variants, fingerprinting
 crates/typeset-server  `typeset dev`: axum, file watching, live reload
-crates/typeset-cli     the `typeset` binary (and `tfw`, the old name, until 0.6)
+crates/typeset-cli     the `typeset` binary
 examples/showcase      generic example site exercising every feature
 ```
 

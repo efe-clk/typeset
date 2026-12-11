@@ -74,7 +74,7 @@ pub struct Options {
     /// Compute [`Assets::integrity`] for the scripts (SRI).
     pub scripts_integrity: bool,
     /// Where compiled scripts are kept between runs, relative to the site
-    /// root (`.tfw/cache/scripts`); none keeps them only in memory.
+    /// root (`.typeset/cache/scripts`); none keeps them only in memory.
     pub scripts_cache: Option<PathBuf>,
 }
 

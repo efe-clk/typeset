@@ -27,7 +27,6 @@ Ayrıntı: [Komutlar](../commands.md).
 | `typeset util render`, `typeset util highlight-css` | Araçlar | kararlı |
 | `--format json` çıktısının alanları | Makinenin okuyacağı çıktı | kararlı |
 | İnsan için yazılan mesajların metni | Hata ve uyarı cümleleri | iç |
-| `tfw` ve eski komut adları | 0.6'da kalkar ([eski adlar](../commands.md#eski-adlar-06ya-kadar)) | kararlı (0.6'ya kadar) |
 
 ## Çıkış kodları
 
@@ -43,7 +42,6 @@ Ayrıntı: [Komutlar](../commands.md).
 |---|---|---|
 | `TYPESET_ENV` | Varsayılan profil | kararlı |
 | `TYPESET_<AYAR>` | `site.toml` ayarı (`TYPESET_BUILD__MINIFY`) | kararlı |
-| `TFW_ENV`, `TFW_<AYAR>` | Eski adlar, 0.6'ya kadar | kararlı (0.6'ya kadar) |
 | `SOURCE_DATE_EPOCH` | Sabit derleme anı | kararlı |
 | `NO_COLOR` | Renksiz çıktı | kararlı |
 
@@ -199,7 +197,6 @@ Ayrıntı: [İçerik yazmak](../content.md#frontmatter-alanları). Listede olmay
 | `data` | işlev | Betiğe veri verir | kararlı |
 | `pdf-template` | işlev | Gömülü PDF düzeni (`pdf.typ` için) | kararlı |
 | `_` ile başlayan adlar | | Paketin kendi yardımcıları | iç |
-| `@tfw/web` | | Eski ad, 0.6'ya kadar | kararlı (0.6'ya kadar) |
 
 ## Şablonlar
 
@@ -241,7 +238,6 @@ Ayrıntı: [Şablonlar ve temalar](../templates.md), genişletme kuralları: [Ş
 | `base.html`, `page.html`, `collection.html`, `taxonomy.html`, `term.html`, `404.html` | Gömülü şablonlar; site ya da tema aynı adla ezer | kararlı (ad ve blokları); içeriği iç |
 | `typeset/head.html` | `<head>`'in SEO bölümü | kararlı (ad); içeriği iç |
 | `typeset/search.html` | Arama kutusu | kararlı (ad); içeriği iç |
-| `tfw/head.html`, `tfw/search.html` | Eski adlar, 0.6'ya kadar | kararlı (0.6'ya kadar) |
 | `@theme/<ad>` | Temanın kendi şablonu (sitedeki aynı adlı şablon onu genişletebilir) | kararlı |
 | `@typeset/<ad>` | Gömülü şablon ya da parça (`@typeset/typeset/head.html`) | kararlı |
 | `base.html`'in blokları: `head`, `main` | Gömülü şablonları genişletmek | kararlı |
@@ -263,5 +259,5 @@ Ayrıntı: [Şablonlar ve temalar](../templates.md), genişletme kuralları: [Ş
 | [HTML'deki sınıf adları](../templates.md#htmlde-sınıf-adları) (`math`, `frame`, `footnotes`, `hl-*`…) | kararlı |
 | `_redirects.caddy` biçimi | kararlı |
 | `/assets/` altındaki dosyaların özetli adları | iç (şablonda `asset()` kullanın) |
-| `/assets/tfw/` (matematik fontu), `data-tfw-script`, `tfw-data-<ad>` | iç |
-| Betiklerin `import { data } from "tfw"` modülü | kararlı |
+| `/assets/typeset/` (matematik fontu), `data-typeset-script`, `typeset-data-<ad>` | iç |
+| Betiklerin `import { data } from "typeset"` modülü | kararlı |

@@ -2,7 +2,7 @@
 //!
 //! - A page belongs to the nearest enclosing collection folder, subfolders
 //!   included. The folder's `index.typ` is not a member but the collection's
-//!   list page; without one, tfw generates the list page.
+//!   list page; without one, typeset generates the list page.
 //! - A collection exists once per language. `_collection.toml` in
 //!   `content/news/` applies to every language; one in a language folder
 //!   (`content/en/news/`) applies to that language only and wins.

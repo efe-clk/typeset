@@ -12,7 +12,7 @@
 //! - `displaystyle` and `scriptlevel` are written only where Typst's size
 //!   differs from what the browser derives (e.g. `display()`).
 //! - Alignment and the gaps in multiline equations and matrices are
-//!   `style` attributes. What is the same everywhere is in tfw's math
+//!   `style` attributes. What is the same everywhere is in typeset's math
 //!   stylesheet (see `typeset-site`), which pages with math load.
 //! - The equation is resolved for the paged target, so `strong`, `emph`,
 //!   `underline`, `highlight` and friends become text styles, like in the
@@ -824,7 +824,7 @@ impl<'c, 'a, 'e> Writer<'c, 'a, 'e> {
             rows.push(tr.into());
         }
         Ok(Element::new("mtable")
-            .attr("class", "tfw-lines")
+            .attr("class", "typeset-lines")
             .children(rows))
     }
 

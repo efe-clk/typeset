@@ -20,19 +20,17 @@ RUN --mount=type=cache,target=/usr/local/cargo/registry \
     --mount=type=cache,target=/src/target \
     find crates -name '*.rs' -exec touch {} + \
     && cargo build --release --locked -j "$JOBS" -p typeset-cli \
-    && cp target/release/typeset target/release/tfw /usr/local/bin/
+    && cp target/release/typeset /usr/local/bin/
 
 # Node.js runs the site's TypeScript and JavaScript build hooks (`[hooks]`).
 FROM node:26-trixie-slim AS site
-COPY --from=typeset /usr/local/bin/typeset /usr/local/bin/tfw /usr/local/bin/
+COPY --from=typeset /usr/local/bin/typeset /usr/local/bin/
 WORKDIR /src
 COPY . .
 ARG SITE=examples/showcase
 # The address the site is published at, if not `base_url` in site.toml
-# (e.g. a Coolify build variable). Unset, site.toml decides. `TFW_BASE_URL`
-# is the old name, read until 0.6.
+# (e.g. a Coolify build variable). Unset, site.toml decides.
 ARG TYPESET_BASE_URL
-ARG TFW_BASE_URL
 RUN typeset build --root "$SITE" --out /dist --env production \
     && if [ -f /dist/_redirects.caddy ]; then \
          mv /dist/_redirects.caddy /redirects.caddy; \

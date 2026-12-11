@@ -1,8 +1,8 @@
-// Added to every page by `tfw dev` (never by `tfw build`): reloads the page
+// Added to every page by `typeset dev` (never by `typeset build`): reloads the page
 // after a successful build and shows the errors of a failed one. When only
 // stylesheets changed, swaps them in place instead.
 (() => {
-  const events = new EventSource("/__tfw/events");
+  const events = new EventSource("/__typeset/events");
   let host = null;
 
   events.addEventListener("reload", () => location.reload());
@@ -23,10 +23,10 @@
         const replacement = document.importNode(next[i]);
         const url = new URL(replacement.getAttribute("href"), location.href);
         const last = new URL(link.href);
-        last.searchParams.delete("tfw");
+        last.searchParams.delete("typeset");
         if (url.href === last.href) {
           if (url.origin !== location.origin) return;
-          url.searchParams.set("tfw", Date.now());
+          url.searchParams.set("typeset", Date.now());
           replacement.setAttribute("href", url.href);
         }
         const done = () => link.remove();
@@ -42,7 +42,7 @@
   events.addEventListener("errors", (event) => {
     const errors = JSON.parse(event.data);
     if (host) host.remove();
-    host = document.createElement("tfw-errors");
+    host = document.createElement("typeset-errors");
     // A shadow root keeps the site's styles out of the panel.
     const root = host.attachShadow({ mode: "open" });
     const element = (tag, text, className) => {

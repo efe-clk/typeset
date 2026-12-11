@@ -1,2 +1,2 @@
 /* TEAM */
-Site: tfw showcase, copied as it is from static/.
+Site: Typeset showcase, copied as it is from static/.

@@ -1,7 +1,7 @@
 // Elements of the standard library that no other element test uses by name
 // (see src/convert/coverage.rs). Some outputs here are known gaps, fixed in
 // later steps of phase 7; this snapshot shows each change.
-#set document(title: [Coverage], author: "tfw")
+#set document(title: [Coverage], author: "typeset")
 #set par.line(numbering: "1")
 #show footnote.entry: set text(size: 0.9em)
 #show outline.entry: set text(weight: "bold")

@@ -56,7 +56,7 @@ pub struct RenderedPage {
     /// Whether the page belongs in the search index: a compiled page in
     /// the sitemap, not a 404 page.
     pub search: bool,
-    /// Whether the page has MathML and loads tfw's math files
+    /// Whether the page has MathML and loads typeset's math files
     /// ([`crate::math`]).
     pub math: bool,
 }

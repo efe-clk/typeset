@@ -4,12 +4,12 @@ use std::fs;
 use std::path::Path;
 use std::process::{Command, Output};
 
-fn tfw(dir: &Path, args: &[&str]) -> Output {
+fn typeset(dir: &Path, args: &[&str]) -> Output {
     Command::new(env!("CARGO_BIN_EXE_typeset"))
         .args(args)
         .current_dir(dir)
         .env("NO_COLOR", "1")
-        .env_remove("TFW_ENV")
+        .env_remove("TYPESET_ENV")
         .env_remove("TYPESET_ENV")
         .output()
         .unwrap()
@@ -37,7 +37,7 @@ fn a_healthy_site() {
     fs::create_dir_all(root.join("content")).unwrap();
     fs::write(root.join("content/index.typ"), "Hello").unwrap();
 
-    let out = tfw(root, &["doctor"]);
+    let out = typeset(root, &["doctor"]);
     assert_eq!(out.status.code(), Some(0));
     let header = String::from_utf8(out.stdout.clone()).unwrap();
     assert!(header.starts_with("typeset "), "{header}");
@@ -67,7 +67,7 @@ fn problems_are_reported_and_fail() {
     fs::create_dir_all(root.join("content")).unwrap();
     fs::create_dir_all(root.join("fonts")).unwrap();
 
-    let out = tfw(root, &["doctor", "--out", "content"]);
+    let out = typeset(root, &["doctor", "--out", "content"]);
     assert_eq!(out.status.code(), Some(1));
     let lines = report(&out);
     for expected in [
@@ -87,7 +87,7 @@ fn problems_are_reported_and_fail() {
 
     // A broken `site.toml` is reported; the rest is still checked.
     fs::write(root.join("site.toml"), "nonsense").unwrap();
-    let out = tfw(root, &["doctor"]);
+    let out = typeset(root, &["doctor"]);
     assert_eq!(out.status.code(), Some(1));
     let lines = report(&out);
     assert!(lines.iter().any(|line| line.starts_with("error site ")));

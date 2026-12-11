@@ -91,7 +91,7 @@ fn copy_package(source: &Path, target: &Path) -> io::Result<()> {
         .file_name()
         .expect("the target has a name")
         .to_string_lossy();
-    let temporary = parent.join(format!(".{name}.tfw-partial"));
+    let temporary = parent.join(format!(".{name}.typeset-partial"));
     if temporary.exists() {
         fs::remove_dir_all(&temporary)?;
     }

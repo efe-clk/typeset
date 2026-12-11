@@ -205,7 +205,7 @@ fn typst_pages_see_their_translations() {
         &[
             (
                 "content/index.typ",
-                "#import \"@tfw/web:0.1.0\": page\n\
+                "#import \"@typeset/web:0.1.0\": page\n\
                  #context for t in page().translations [#t.lang #t.url]",
             ),
             ("content/en/index.typ", "Home"),
@@ -291,14 +291,14 @@ fn each_language_has_its_own_title_and_menus() {
         menu.main = [{ title = \"Posts\", url = \"/en/posts/\" }]\n";
     let template = "{{ site.title }}|{% for name, items in site.menus | items %}{{ name }}:\
         {% for item in items %}{{ item.title }} {% endfor %}{% endfor %}";
-    let typst = "#import \"@tfw/web:0.1.0\": site\n#site.title";
+    let typst = "#import \"@typeset/web:0.1.0\": site\n#site.title";
     let dir = site(
         config,
         &[
             ("templates/page.html", template),
             (
                 "templates/collection.html",
-                "{% include \"tfw/head.html\" %}",
+                "{% include \"typeset/head.html\" %}",
             ),
             ("content/index.typ", typst),
             ("content/en/index.typ", typst),

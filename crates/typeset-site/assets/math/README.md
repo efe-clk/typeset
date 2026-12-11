@@ -11,5 +11,5 @@ f = TTFont('NewCMMath-Regular.otf'); f.flavor = 'woff2'; f.save('math.woff2')"
 
 (fontTools 4.67.0 with `brotli`.) Its license is in `LICENSE.txt`.
 
-tfw publishes it, with a small stylesheet, only when a page of the site has
+typeset publishes it, with a small stylesheet, only when a page of the site has
 MathML, and those pages alone load it (see `src/math.rs`).

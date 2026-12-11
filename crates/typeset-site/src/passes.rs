@@ -116,7 +116,7 @@ fn scripts_in(
     *nodes = out;
 }
 
-/// Drops the repeats of tfw's own module scripts and preloads in a rendered
+/// Drops the repeats of typeset's own module scripts and preloads in a rendered
 /// page: a page script and the template's `script()` may load the same
 /// script or shared chunk, which the page then loads once.
 pub(crate) fn dedupe_scripts(html: &str) -> String {
@@ -456,8 +456,8 @@ mod tests {
         assert_eq!(asset_url("/content/news/a.jpg"), "/news/a.jpg");
         assert_eq!(asset_url("/images/logo.svg"), "/images/logo.svg");
         assert_eq!(
-            asset_url("/_tfw/packages/preview/x/1.0.0/a.png"),
-            "/_tfw/packages/preview/x/1.0.0/a.png"
+            asset_url("/_typeset/packages/preview/x/1.0.0/a.png"),
+            "/_typeset/packages/preview/x/1.0.0/a.png"
         );
     }
 

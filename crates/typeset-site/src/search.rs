@@ -10,8 +10,8 @@
 //! - The index, Pagefind's JavaScript and its search interface are
 //!   published under `/pagefind/` (see [`BUNDLE_DIR`]). The files have
 //!   content hashes in their names; the same pages give the same files.
-//! - The last index is kept in `.tfw/cache/search.bin`, with a key of
-//!   everything it is made from: `tfw` itself, the base path and every
+//! - The last index is kept in `.typeset/cache/search.bin`, with a key of
+//!   everything it is made from: `typeset` itself, the base path and every
 //!   indexed page's URL and HTML. A build whose pages are the same takes it
 //!   from there instead of running Pagefind.
 //! - `typeset dev` does not wait for the index ([`PendingSearch`]): it serves
@@ -69,7 +69,7 @@ impl std::fmt::Debug for PendingSearch {
 impl PendingSearch {
     /// The index of `pages`: those with `search` set. `cache_dir` is the
     /// cache folder if the cache is used; `fingerprint` that of the
-    /// environment (which includes `tfw` itself, so Pagefind's version).
+    /// environment (which includes `typeset` itself, so Pagefind's version).
     pub(crate) fn new(
         base: String,
         pages: &[RenderedPage],

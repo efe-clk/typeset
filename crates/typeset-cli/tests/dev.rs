@@ -31,7 +31,7 @@ fn serves_reloads_and_keeps_the_last_good_version() {
     // Served at the server's own address, with the reload script.
     assert!(home.contains("<a href=\"/\">T</a>"), "{home}");
     assert!(
-        home.contains("new EventSource(\"/__tfw/events\")"),
+        home.contains("new EventSource(\"/__typeset/events\")"),
         "{home}"
     );
     // Drafts are shown with --drafts (or a profile with `build.drafts`).

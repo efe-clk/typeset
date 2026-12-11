@@ -20,7 +20,7 @@ fn run(root: &Path, minify: bool) -> (Assets, Vec<String>) {
         &[PathBuf::from("themes/t/assets"), PathBuf::from("assets")],
         &Options {
             minify,
-            scripts_dir: PathBuf::from(".tfw/scripts"),
+            scripts_dir: PathBuf::from(".typeset/scripts"),
             online: true,
             ..Options::default()
         },
@@ -137,7 +137,7 @@ fn type_errors_can_be_warnings_or_unchecked() {
             root,
             &[PathBuf::from("assets")],
             &Options {
-                scripts_dir: PathBuf::from(".tfw/scripts"),
+                scripts_dir: PathBuf::from(".typeset/scripts"),
                 online: true,
                 type_check,
                 ..Options::default()
@@ -238,7 +238,7 @@ fn without_typescript_nothing_runs() {
     let (assets, errors) = run(root, false);
     assert_eq!(errors, Vec::<String>::new());
     assert!(assets.files.is_empty());
-    assert!(!root.join(".tfw").exists());
+    assert!(!root.join(".typeset").exists());
 }
 
 fn part<'a>(assets: &'a Assets, prefix: &str) -> Vec<&'a str> {
@@ -370,7 +370,7 @@ fn run_with(root: &Path, options: Options) -> (Assets, Vec<String>) {
         root,
         &[PathBuf::from("themes/t/assets"), PathBuf::from("assets")],
         &Options {
-            scripts_dir: PathBuf::from(".tfw/scripts"),
+            scripts_dir: PathBuf::from(".typeset/scripts"),
             online: true,
             ..options
         },
@@ -487,14 +487,14 @@ fn import_meta_env_and_script_minify() {
             "assets/js/main.ts",
             "const retries: number = import.meta.env.RETRIES;\n\
              if (import.meta.env.DEV) { console.log(\"only while developing\"); }\n\
-             console.log(import.meta.env.API_URL, retries, import.meta.env.TFW_ENV);\n",
+             console.log(import.meta.env.API_URL, retries, import.meta.env.TYPESET_ENV);\n",
         )],
     );
     let env: std::collections::BTreeMap<String, serde_json::Value> = [
         ("API_URL", serde_json::json!("https://api.example.com")),
         ("RETRIES", serde_json::json!(3)),
         ("DEV", serde_json::json!(false)),
-        ("TFW_ENV", serde_json::json!("production")),
+        ("TYPESET_ENV", serde_json::json!("production")),
     ]
     .into_iter()
     .map(|(name, value)| (name.to_owned(), value))
@@ -727,7 +727,7 @@ fn unchanged_scripts_are_not_compiled_again() {
     let first = text(&assets, "js/main.ts");
 
     // Compiling empties the working folder; a hit leaves it alone.
-    let marker = root.join(".tfw/scripts/out/marker");
+    let marker = root.join(".typeset/scripts/out/marker");
     let again = |minify: bool| {
         fs::write(&marker, "").unwrap();
         let (assets, errors) = run(root, minify);
@@ -879,7 +879,7 @@ fn the_same_sources_give_the_same_files() {
     );
     assert_eq!(first, build(&two.path().join("elsewhere")));
     // Again in the same place, from scratch.
-    fs::remove_dir_all(one.path().join(".tfw")).unwrap();
+    fs::remove_dir_all(one.path().join(".typeset")).unwrap();
     assert_eq!(first, build(one.path()));
 }
 
@@ -910,7 +910,7 @@ fn compiled_scripts_are_kept_on_disk() {
             &[PathBuf::from("assets")],
             &Options {
                 scripts_dir: PathBuf::from(work),
-                scripts_cache: Some(PathBuf::from(".tfw/cache/scripts")),
+                scripts_cache: Some(PathBuf::from(".typeset/cache/scripts")),
                 online: true,
                 ..Options::default()
             },
@@ -925,10 +925,10 @@ fn compiled_scripts_are_kept_on_disk() {
         files.sort();
         (files, assets.preload)
     };
-    let first = run_in(".tfw/one");
-    assert!(root.join(".tfw/one/out").is_dir());
+    let first = run_in(".typeset/one");
+    assert!(root.join(".typeset/one/out").is_dir());
     let cached = || {
-        fs::read_dir(root.join(".tfw/cache/scripts"))
+        fs::read_dir(root.join(".typeset/cache/scripts"))
             .unwrap()
             .count()
     };
@@ -936,33 +936,33 @@ fn compiled_scripts_are_kept_on_disk() {
 
     // From the disk: nothing compiled, the same result; editors still get
     // the types.
-    assert_eq!(run_in(".tfw/two"), first);
-    assert!(!root.join(".tfw/two/out").exists());
-    assert!(root.join(".tfw/two/env.d.ts").is_file());
+    assert_eq!(run_in(".typeset/two"), first);
+    assert!(!root.join(".typeset/two/out").exists());
+    assert!(root.join(".typeset/two/env.d.ts").is_file());
 
     // A damaged file is compiled again.
-    let file = fs::read_dir(root.join(".tfw/cache/scripts"))
+    let file = fs::read_dir(root.join(".typeset/cache/scripts"))
         .unwrap()
         .next()
         .unwrap()
         .unwrap()
         .path();
     fs::write(&file, "{").unwrap();
-    assert_eq!(run_in(".tfw/three"), first);
-    assert!(root.join(".tfw/three/out").is_dir());
+    assert_eq!(run_in(".typeset/three"), first);
+    assert!(root.join(".typeset/three/out").is_dir());
 
     // Other inputs replace the kept result.
     write(
         root,
         &[("assets/js/_s.ts", "export const s: string = \"new\";\n")],
     );
-    assert_ne!(run_in(".tfw/four"), first);
+    assert_ne!(run_in(".typeset/four"), first);
     assert_eq!(cached(), 1);
 }
 
 /// A site that cannot be written to (a read-only mount, as in the Docker
 /// image's test) still gets its scripts: TypeScript works in the user's
-/// cache instead of `.tfw/scripts`, and still finds `node_modules/`.
+/// cache instead of `.typeset/scripts`, and still finds `node_modules/`.
 #[cfg(unix)]
 #[test]
 fn a_read_only_site_is_compiled_elsewhere() {
@@ -1001,5 +1001,5 @@ fn a_read_only_site_is_compiled_elsewhere() {
     let code = text(&assets, "js/main.ts");
     assert!(code.contains("read-only"), "{code}");
     assert!(code.contains("n * 2"), "{code}");
-    assert!(!root.join(".tfw").exists());
+    assert!(!root.join(".typeset").exists());
 }

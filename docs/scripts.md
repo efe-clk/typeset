@@ -52,11 +52,11 @@ Bir betik yalnızca bazı sayfalarda gerekiyorsa (bir grafik, bir harita) şablo
 ```
 
 - `script("js/grafik.ts")`: `assets/js/grafik.ts`'i bu sayfaya ekler, çağrıldığı yere; şablondaki `script()` gibi yazılır. Aynı betik sayfaya bir kez eklenir. Frontmatter'daki `scripts: "js/grafik.ts"` (ya da bir liste) de aynısını yapar, sayfanın sonuna.
-- `data("grafik", değer)`: değeri sayfaya JSON olarak yazar (`<script type="application/json" id="tfw-data-grafik">`). Değer metin, sayı, `true`/`false`, `none`, dizi ve sözlük olabilir; içerik düz metne, `datetime` `2026-12-01` gibi metne dönüşür (frontmatter'daki gibi). Ad harf, rakam, `-` ve `_`'dir; bir sayfada her ad bir kez kullanılır.
-- Betik veriyi Typeset'in verdiği `tfw` modülüyle, türüyle okur:
+- `data("grafik", değer)`: değeri sayfaya JSON olarak yazar (`<script type="application/json" id="typeset-data-grafik">`). Değer metin, sayı, `true`/`false`, `none`, dizi ve sözlük olabilir; içerik düz metne, `datetime` `2026-12-01` gibi metne dönüşür (frontmatter'daki gibi). Ad harf, rakam, `-` ve `_`'dir; bir sayfada her ad bir kez kullanılır.
+- Betik veriyi Typeset'in verdiği `typeset` modülüyle, türüyle okur:
 
   ```ts
-  import { data } from "tfw";
+  import { data } from "typeset";
 
   const grafik = data<{ baslik: string; degerler: number[] }>("grafik");
   ```
@@ -116,7 +116,7 @@ Sitenin kökünde bir `tsconfig.json` varsa Typeset onu TypeScript'in okuduğu g
 
 - **`paths` kısayolları** çalışır: `"paths": { "@/*": ["./assets/js/*"] }` ile `import { x } from "@/_yardimci"`. Yollar `assets/`'e ya da temanın `assets/`'ine gösterebilir; sitenin dosyası temanınkinin yerine geçtiği için ikisi de aynı yerdir.
 - Dosyaların nerede bulunduğunu ve nereye yazıldığını Typeset belirler; şu ayarlar yok sayılır: `module`, `moduleResolution`, `rootDir`, `outDir`, `outFile`, `noEmit`, `baseUrl`, `rootDirs`, `declaration…`, `sourceMap…`, `composite`, `incremental`, `allowImportingTsExtensions`. Bu sayede editör için yazılan `"noEmit": true` gibi ayarlar sorun çıkarmaz.
-- `include`'daki `.typeset/scripts/env.d.ts`: tfw her derlemede `import.meta.env`'in ve `tfw` modülünün türlerini bu dosyaya yazar; düzenleyici de onları böylece tanır.
+- `include`'daki `.typeset/scripts/env.d.ts`: Typeset her derlemede `import.meta.env`'in ve `typeset` modülünün türlerini bu dosyaya yazar; düzenleyici de onları böylece tanır.
 
 ## `import.meta.env`
 

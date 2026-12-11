@@ -7,11 +7,11 @@ use std::process::Command;
 
 use common::Server;
 
-fn tfw(args: &[&str]) -> std::process::Output {
+fn typeset(args: &[&str]) -> std::process::Output {
     Command::new(env!("CARGO_BIN_EXE_typeset"))
         .args(args)
         .env("NO_COLOR", "1")
-        .env_remove("TFW_ENV")
+        .env_remove("TYPESET_ENV")
         .env_remove("TYPESET_ENV")
         .output()
         .unwrap()
@@ -37,7 +37,7 @@ fn serves_the_built_site_like_caddy() {
     fs::write(root.join("content/404.typ"), "Sayfa yok").unwrap();
     fs::write(root.join("content/en/index.typ"), "Home").unwrap();
     fs::write(root.join("content/en/404.typ"), "No such page").unwrap();
-    let built = tfw(&["build", "--offline", "--root", root.to_str().unwrap()]);
+    let built = typeset(&["build", "--offline", "--root", root.to_str().unwrap()]);
     assert!(
         built.status.success(),
         "{}",
@@ -74,7 +74,7 @@ fn serves_the_built_site_like_caddy() {
 #[test]
 fn without_a_build_it_says_to_build_first() {
     let dir = tempfile::tempdir().unwrap();
-    let out = tfw(&["preview", "--root", dir.path().to_str().unwrap()]);
+    let out = typeset(&["preview", "--root", dir.path().to_str().unwrap()]);
     assert_eq!(out.status.code(), Some(2));
     let stderr = String::from_utf8_lossy(&out.stderr);
     assert!(stderr.contains("run `typeset build` first"), "{stderr}");

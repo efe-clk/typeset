@@ -14,11 +14,11 @@ use std::sync::{Arc, Mutex};
 use typst_kit::datetime::Time;
 use typst_kit::files::{FileLoader, FileStore};
 use typst_kit::fonts::FontStore;
-use typst_library::diag::{FileResult, SourceDiagnostic};
+use typst_library::diag::FileResult;
 use typst_library::foundations::{Bytes, Datetime, Duration};
 use typst_library::text::{Font, FontBook};
 use typst_library::{Library, World};
-use typst_syntax::{FileId, RootedPath, Source, SyntaxKind, VirtualPath, VirtualRoot};
+use typst_syntax::{FileId, RootedPath, Source, VirtualPath, VirtualRoot};
 use typst_utils::LazyHash;
 
 use crate::packages::{PackageOptions, Packages, UsedPackage};
@@ -108,7 +108,7 @@ pub struct FontSummary {
     pub site_families: Vec<String>,
     /// How many font faces come from the system (with `--system-fonts`).
     pub system_faces: usize,
-    /// How many font faces are built into `tfw`.
+    /// How many font faces are built into `typeset`.
     pub embedded_faces: usize,
 }
 
@@ -203,7 +203,7 @@ impl Environment {
     pub(crate) fn real_path(&self, id: FileId) -> Option<PathBuf> {
         let root = match id.root() {
             VirtualRoot::Project => self.root.path().to_owned(),
-            VirtualRoot::Package(spec) if crate::tfw_pkg::is_built_in(&spec.namespace) => {
+            VirtualRoot::Package(spec) if crate::typeset_pkg::is_built_in(&spec.namespace) => {
                 return None;
             }
             VirtualRoot::Package(spec) => self.packages.obtain(spec).ok()?.path().to_owned(),
@@ -219,14 +219,14 @@ impl Environment {
 
 /// See [`Environment::fingerprint`]. The program is identified by its
 /// version and its executable's size and modification time, so a rebuilt
-/// `tfw` never uses pages cached by an older one.
+/// `typeset` never uses pages cached by an older one.
 fn fingerprint(options: &EnvironmentOptions) -> String {
     let mut hasher = blake3::Hasher::new();
     let mut add = |text: &str| {
         hasher.update(text.as_bytes());
         hasher.update(b"\0");
     };
-    add("tfw page cache 1");
+    add("typeset page cache 1");
     add(env!("CARGO_PKG_VERSION"));
     let stamp = |path: &Path| {
         std::fs::metadata(path).ok().map(|meta| {
@@ -288,23 +288,23 @@ impl FileLoader for Loader {
     fn load(&self, id: FileId) -> FileResult<Bytes> {
         match id.root() {
             VirtualRoot::Project => self.project.load(id.vpath()),
-            VirtualRoot::Package(spec) if crate::tfw_pkg::is_built_in(&spec.namespace) => {
-                crate::tfw_pkg::load(spec, id.vpath())
+            VirtualRoot::Package(spec) if crate::typeset_pkg::is_built_in(&spec.namespace) => {
+                crate::typeset_pkg::load(spec, id.vpath())
             }
             VirtualRoot::Package(spec) => self.packages.obtain(spec)?.load(id.vpath()),
         }
     }
 }
 
-/// The path of a main file made by tfw ([`PageWorld::generated`]); no
+/// The path of a main file made by typeset ([`PageWorld::generated`]); no
 /// project file can have it.
-pub(crate) const GENERATED_MAIN: &str = "/<tfw>.typ";
+pub(crate) const GENERATED_MAIN: &str = "/<typeset>.typ";
 
 /// The world for compiling one page of a site.
 pub(crate) struct PageWorld<'a> {
     env: &'a Environment,
     main: FileId,
-    /// The main file's text, when it is not a file but made by tfw.
+    /// The main file's text, when it is not a file but made by typeset.
     generated: Option<Source>,
     data: &'a SiteData,
     /// Whether the page read `page.json` or `index.json`.
@@ -339,13 +339,13 @@ impl<'a> PageWorld<'a> {
     /// Creates a world whose main file is a file of the built-in `@typeset/web`
     /// package, such as `og.typ`.
     pub(crate) fn built_in(env: &'a Environment, path: &str, data: &'a SiteData) -> Self {
-        let spec = crate::tfw_pkg::web_spec();
+        let spec = crate::typeset_pkg::web_spec();
         let vpath = VirtualPath::new(path).expect("a valid built-in path");
         let main = RootedPath::new(VirtualRoot::Package(spec), vpath).intern();
         Self::with_main(env, main, data)
     }
 
-    /// Creates a world whose main file is `text`, made by tfw. It lives in
+    /// Creates a world whose main file is `text`, made by typeset. It lives in
     /// the project root as [`GENERATED_MAIN`], so it can include and import
     /// project files by their paths from the root.
     pub(crate) fn generated(env: &'a Environment, text: String, data: &'a SiteData) -> Self {
@@ -391,59 +391,6 @@ impl<'a> PageWorld<'a> {
         self.used_today.load(Ordering::Relaxed)
     }
 
-    /// A warning at every string naming the built-in packages by their old
-    /// name (`"@tfw/web:0.1.0"`) in the files the page read, if it loaded
-    /// one of them by that name.
-    pub(crate) fn old_namespace_warnings(&self) -> Vec<SourceDiagnostic> {
-        let accessed = self.accessed.lock().expect("not poisoned");
-        let used_old = accessed.iter().any(|id| {
-            matches!(id.root(), VirtualRoot::Package(spec)
-                if spec.namespace == crate::tfw_pkg::OLD_NAMESPACE)
-        });
-        if !used_old {
-            return Vec::new();
-        }
-        let mut files: Vec<FileId> = accessed
-            .iter()
-            .copied()
-            .filter(|id| matches!(id.root(), VirtualRoot::Project))
-            .collect();
-        drop(accessed);
-        files.sort_by(|a, b| {
-            a.vpath()
-                .get_without_slash()
-                .cmp(b.vpath().get_without_slash())
-        });
-        let prefix = format!("\"@{}/", crate::tfw_pkg::OLD_NAMESPACE);
-        let mut warnings = Vec::new();
-        for id in files {
-            let source = match self.generated.as_ref().filter(|_| id == self.main) {
-                Some(source) => source.clone(),
-                None => match self.env.files.source(id) {
-                    Ok(source) => source,
-                    Err(_) => continue,
-                },
-            };
-            let mut stack = vec![source.root()];
-            while let Some(node) = stack.pop() {
-                if node.kind() == SyntaxKind::Str && node.leaf_text().starts_with(&prefix) {
-                    warnings.push(
-                        SourceDiagnostic::warning(
-                            node.span(),
-                            "`@tfw/` was renamed to `@typeset/`; the old name stops working in 0.6",
-                        )
-                        .with_hint(format!(
-                            "write {}",
-                            node.leaf_text().replacen("@tfw/", "@typeset/", 1)
-                        )),
-                    );
-                }
-                stack.extend(node.children().rev());
-            }
-        }
-        warnings
-    }
-
     /// The files the page read, with where they are and a hash of what was
     /// read, in path order. The built-in `@typeset` packages are left out: they
     /// belong to this program.
@@ -470,7 +417,7 @@ impl<'a> PageWorld<'a> {
         let VirtualRoot::Package(spec) = id.root() else {
             return None;
         };
-        if !crate::tfw_pkg::is_built_in(&spec.namespace) || spec.name != "web" {
+        if !crate::typeset_pkg::is_built_in(&spec.namespace) || spec.name != "web" {
             return None;
         }
         let text = match id.vpath().get_without_slash() {
@@ -634,9 +581,9 @@ mod tests {
     }
 
     #[test]
-    fn tfw_packages_are_built_in_and_cannot_be_overridden() {
+    fn typeset_packages_are_built_in_and_cannot_be_overridden() {
         let dir = tempfile::tempdir().unwrap();
-        let pkg = dir.path().join("vendor/packages/tfw/web/0.1.0");
+        let pkg = dir.path().join("vendor/packages/typeset/web/0.1.0");
         fs::create_dir_all(&pkg).unwrap();
         fs::write(pkg.join("lib.typ"), "#let fake = 1").unwrap();
         fs::write(dir.path().join("main.typ"), "").unwrap();

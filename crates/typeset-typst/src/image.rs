@@ -111,7 +111,6 @@ impl Environment {
             &styles,
         );
         let mut warnings: Vec<SourceDiagnostic> = sink.warnings().into_iter().collect();
-        warnings.extend(world.old_namespace_warnings());
         let output = output.and_then(|document| {
             let pages = document.pages();
             if pages.len() > 1 {

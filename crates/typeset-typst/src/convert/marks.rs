@@ -1,12 +1,12 @@
 //! Marks from the built-in `@typeset/web` package: a `box` (inline) or `block`
 //! carrying a reserved label.
 //!
-//! - `tfw-class:<classes>`: the body in a `<span>` or `<div>` with classes,
-//! - `tfw-raw-html`: the string of the `metadata` body, as raw HTML,
-//! - `tfw-svg` / `tfw-svg:<alt>`: the body as an SVG image,
-//! - `tfw-script`: a `<script data-tfw-script="js/x.ts">` the site engine
+//! - `typeset-class:<classes>`: the body in a `<span>` or `<div>` with classes,
+//! - `typeset-raw-html`: the string of the `metadata` body, as raw HTML,
+//! - `typeset-svg` / `typeset-svg:<alt>`: the body as an SVG image,
+//! - `typeset-script`: a `<script data-typeset-script="js/x.ts">` the site engine
 //!   turns into the published script,
-//! - `tfw-data`: `<script type="application/json" id="tfw-data-<name>">`.
+//! - `typeset-data`: `<script type="application/json" id="typeset-data-<name>">`.
 
 use typeset_html::{Element, Node};
 use typst_library::diag::{SourceResult, bail};
@@ -17,9 +17,9 @@ use typst_library::introspection::{MetadataElem, SplitLocator};
 use super::{Converter, Mode};
 
 /// The attribute of a page's `script()` before the site engine resolves it.
-pub const SCRIPT_ATTR: &str = "data-tfw-script";
+pub const SCRIPT_ATTR: &str = "data-typeset-script";
 /// The start of the `id` of a page's `data()`.
-pub const DATA_ID_PREFIX: &str = "tfw-data-";
+pub const DATA_ID_PREFIX: &str = "typeset-data-";
 
 impl Converter<'_, '_> {
     /// Converts `wrapper` (a box or block with `body`) if it carries a mark.
@@ -40,7 +40,7 @@ impl Converter<'_, '_> {
         let label = label.as_str();
         let span = wrapper.span();
 
-        if let Some(classes) = label.strip_prefix("tfw-class:") {
+        if let Some(classes) = label.strip_prefix("typeset-class:") {
             let element = if inline {
                 let outer = std::mem::replace(&mut self.inline, true);
                 let children = self.children(locator.next(&span), body, styles, Mode::Fragment);
@@ -52,7 +52,7 @@ impl Converter<'_, '_> {
                 Element::new("div").children(children)
             };
             out.push(element.attr("class", classes).into());
-        } else if label == "tfw-raw-html" {
+        } else if label == "typeset-raw-html" {
             let Some(Value::Str(code)) = body
                 .to_packed::<MetadataElem>()
                 .map(|metadata| &metadata.value)
@@ -63,7 +63,7 @@ impl Converter<'_, '_> {
             // and `raw-html` is an explicit choice of the author.
             out.push(Node::Raw(code.as_str().to_owned()));
             self.last_char = None;
-        } else if label == "tfw-script" {
+        } else if label == "typeset-script" {
             let Some(Value::Str(path)) = body
                 .to_packed::<MetadataElem>()
                 .map(|metadata| &metadata.value)
@@ -75,7 +75,7 @@ impl Converter<'_, '_> {
                     .attr(SCRIPT_ATTR, path.as_str())
                     .into(),
             );
-        } else if label == "tfw-data" {
+        } else if label == "typeset-data" {
             let Some(Value::Dict(dict)) = body
                 .to_packed::<MetadataElem>()
                 .map(|metadata| &metadata.value)
@@ -108,8 +108,8 @@ impl Converter<'_, '_> {
                     .child(Node::Raw(json))
                     .into(),
             );
-        } else if label == "tfw-svg" || label.starts_with("tfw-svg:") {
-            let alt = match label.strip_prefix("tfw-svg:") {
+        } else if label == "typeset-svg" || label.starts_with("typeset-svg:") {
+            let alt = match label.strip_prefix("typeset-svg:") {
                 Some(alt) => alt.to_owned(),
                 None => body.plain_text().to_string(),
             };

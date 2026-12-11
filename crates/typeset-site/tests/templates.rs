@@ -306,7 +306,7 @@ fn using_internal_values_is_a_warning() {
             ("content/index.typ", "Hello."),
             (
                 "templates/page.html",
-                "{% extends \"base.html\" %}{% block main %}{{ __tfw_preload | length }}<code>__init__</code>{% endblock %}",
+                "{% extends \"base.html\" %}{% block main %}{{ __typeset_preload | length }}<code>__init__</code>{% endblock %}",
             ),
         ],
     );
@@ -320,7 +320,7 @@ fn using_internal_values_is_a_warning() {
     assert_eq!(
         warnings,
         [
-            "templates/page.html: `__tfw_preload` is internal to typeset and may change in any release; use the documented values and functions (docs/reference/surface.md)"
+            "templates/page.html: `__typeset_preload` is internal to typeset and may change in any release; use the documented values and functions (docs/reference/surface.md)"
         ]
     );
 }

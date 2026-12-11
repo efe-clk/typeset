@@ -72,7 +72,7 @@ fn run(root: &Path, type_check: TypeCheck) -> Outcome {
         &[PathBuf::from("assets")],
         &Options {
             minify: true,
-            scripts_dir: PathBuf::from(".tfw/scripts"),
+            scripts_dir: PathBuf::from(".typeset/scripts"),
             // Only for the first download of TypeScript.
             online: true,
             type_check,
@@ -247,7 +247,7 @@ const TS_TOKENS: &[&str] = &[
     "import ",
     "export ",
     "from \"./missing\";",
-    "from \"tfw\";",
+    "from \"typeset\";",
     "await ",
     "async ",
     "type ",
@@ -273,7 +273,7 @@ const TS_TOKENS: &[&str] = &[
 const TS_LINES: &[&str] = &[
     "import { el } from \"./_dom\";",
     "import { el } from \"./_dom.ts\";",
-    "import { data } from \"tfw\";",
+    "import { data } from \"typeset\";",
     "import settings from \"./settings.json\";",
     "import * as self from \"./main\";",
     "export * from \"./second\";",

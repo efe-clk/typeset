@@ -20,12 +20,6 @@ dist = true
 name = "typeset"
 path = "src/main.rs"
 
-# The old name: runs `typeset` with the same arguments, after a warning.
-# Kept for one minor version (removed in 0.6).
-[[bin]]
-name = "tfw"
-path = "src/bin/tfw.rs"
-
 [dependencies]
 typeset-html.workspace = true
 typeset-typst.workspace = true

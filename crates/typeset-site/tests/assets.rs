@@ -137,7 +137,7 @@ fn typescript_is_compiled_and_linked() {
             ),
             (
                 "assets/js/main.ts",
-                "import { greet } from \"./_greet\";\ndocument.title = greet(\"tfw\");\n",
+                "import { greet } from \"./_greet\";\ndocument.title = greet(\"typeset\");\n",
             ),
             (
                 "assets/js/_greet.ts",
@@ -295,7 +295,7 @@ fn scripts_know_the_profile_and_base_url() {
             (
                 "assets/js/main.tsx",
                 "const base: string = import.meta.env.BASE_URL;\n\
-                 document.title = <b>{import.meta.env.GREETING + import.meta.env.TFW_ENV + base}</b>;\n",
+                 document.title = <b>{import.meta.env.GREETING + import.meta.env.TYPESET_ENV + base}</b>;\n",
             ),
         ],
     );
@@ -370,7 +370,7 @@ fn type_errors_follow_typecheck() {
 }
 
 /// A page's own scripts (`script()`, `scripts` in the frontmatter) and its
-/// data for them (`data()`), read with `import { data } from "tfw"`.
+/// data for them (`data()`), read with `import { data } from "typeset"`.
 #[test]
 fn pages_add_their_own_scripts_and_data() {
     let dir = site(
@@ -389,7 +389,7 @@ fn pages_add_their_own_scripts_and_data() {
             ("templates/page.html", "<main>{{ page.content }}</main>"),
             (
                 "assets/js/chart.ts",
-                "import { data } from \"tfw\";\nimport { shared } from \"./_shared.ts\";\n\
+                "import { data } from \"typeset\";\nimport { shared } from \"./_shared.ts\";\n\
                  const chart = data<{ points: number[]; label: string }>(\"chart\");\n\
                  console.log(chart.points.length, chart.label, shared);\n",
             ),
@@ -424,7 +424,7 @@ fn pages_add_their_own_scripts_and_data() {
     );
     assert!(
         page.contains(
-            "<script type=\"application/json\" id=\"tfw-data-chart\">\
+            "<script type=\"application/json\" id=\"typeset-data-chart\">\
              {\"points\":[1,2.5],\"label\":\"Sales \\u003c/script\\u003e\",\"when\":\"2026-12-01\"}</script>"
         ),
         "{page}"
@@ -439,8 +439,8 @@ fn pages_add_their_own_scripts_and_data() {
         panic!()
     };
     assert!(
-        std::str::from_utf8(code).unwrap().contains("tfw-data-"),
-        "the `tfw` module is bundled"
+        std::str::from_utf8(code).unwrap().contains("typeset-data-"),
+        "the `typeset` module is bundled"
     );
 
     // A script that is not there.

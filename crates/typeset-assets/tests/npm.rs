@@ -430,7 +430,7 @@ fn the_build_installs_and_bundles_packages() {
         &site.root,
         &[PathBuf::from("assets")],
         &Options {
-            scripts_dir: PathBuf::from(".tfw/scripts"),
+            scripts_dir: PathBuf::from(".typeset/scripts"),
             online: false,
             npm_cache: Some(site.cache.clone()),
             ..Options::default()

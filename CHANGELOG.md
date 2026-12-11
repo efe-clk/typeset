@@ -2,6 +2,27 @@
 
 Typeset'in (0.4'e kadar adı `tfw`) her sürümünde neyin değiştiği. Sürümler [SemVer](https://semver.org/lang/tr/) ile numaralanır; 1.0'a kadar küçük sürümler (0.2, 0.3…) kırıcı olabilir, öyleyse geçiş notu buradadır.
 
+## 0.6.0 - yayımlanmadı
+
+### Kırıcı değişiklikler
+
+- 0.5'te uyarıyla çalışmaya devam eden eski adların hepsi kaldırıldı: `tfw` programı, `@tfw/web` paketi, `TFW_ENV` / `TFW_BASE_URL` / `TFW_<AYAR>` değişkenleri, `tfw/head.html` ve `tfw/search.html` şablon adları, `.tfw/` klasörünün `.typeset/`'e kendiliğinden taşınması. Bunlar artık hata verir ya da yok sayılır.
+- Sitenin çıktısındaki iç adlar da değişti: betik modülü `"tfw"` → `"typeset"` (`import … from "typeset"`), program dosyaları `/assets/tfw/` → `/assets/typeset/`, HTML öznitelikleri `tfw-data-…` → `typeset-data-…`. Kendi CSS'iniz ya da betiğiniz bu adları kullanıyorsa güncelleyin.
+- Docker imajında artık `tfw` programı yok.
+
+### Geçiş
+
+0.5'in geçiş adımlarını (aşağıda) yapmadıysanız şimdi yapın; 0.6'da eski adlar çalışmaz. Ek olarak:
+
+1. Betiklerde `from "tfw"` yerine `from "typeset"` yazın.
+2. Sitede `/assets/tfw/` ya da `tfw-data-` geçen kendi kodunuz varsa yeni adlara çevirin.
+3. Docker: `ghcr.io/efe-clk/typeset:0.6`.
+
+### Özellikler
+
+- Derleme kancaları (`[hooks]`): derlemeden önce ve sonra ayrı süreç olarak çalışan komutlar; TypeScript kancaları Node.js, Bun ya da Deno ile çalışır. Ayrıntı: [docs/extending.md](docs/extending.md).
+- Şablonlar temanın (`@theme/<ad>`) ya da yerleşik (`@typeset/<ad>`) sürümünü adıyla genişletebilir.
+
 ## 0.5.0 - 2026-12-11
 
 ### Kırıcı değişiklikler

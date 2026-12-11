@@ -5,4 +5,4 @@
   tags: ("announcement",),
 ))<frontmatter>
 
-To add a post: `tfw new page posts/name-of-the-post`.
+To add a post: `typeset new page posts/name-of-the-post`.

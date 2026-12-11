@@ -29,7 +29,7 @@ fn build(out: &Path, extra: &[&str]) -> BTreeMap<String, Vec<u8>> {
         .args(extra)
         .env("SOURCE_DATE_EPOCH", NOW)
         .env("NO_COLOR", "1")
-        .env_remove("TFW_ENV")
+        .env_remove("TYPESET_ENV")
         .env_remove("TYPESET_ENV")
         .output()
         .unwrap();
@@ -72,14 +72,14 @@ fn the_blog_builds_the_same_every_time() {
     let math: Vec<&str> = first
         .keys()
         .map(String::as_str)
-        .filter(|name| name.starts_with("assets/tfw/math."))
+        .filter(|name| name.starts_with("assets/typeset/math."))
         .collect();
     assert_eq!(math.len(), 2, "{math:?}");
     let names: Vec<&str> = first
         .keys()
         .map(String::as_str)
         .filter(|name| !name.starts_with("pagefind/") || *name == "pagefind/pagefind-entry.json")
-        .filter(|name| !name.starts_with("assets/tfw/"))
+        .filter(|name| !name.starts_with("assets/typeset/"))
         .collect();
     assert_eq!(
         names,

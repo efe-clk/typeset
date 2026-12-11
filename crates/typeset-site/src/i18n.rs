@@ -2,7 +2,7 @@
 //! month names of the `date` filter.
 //!
 //! - Words come from `i18n/<lang>.toml` of the site, then of the theme
-//!   (`themes/<theme>/i18n/<lang>.toml`), then from tfw (Turkish and
+//!   (`themes/<theme>/i18n/<lang>.toml`), then from typeset (Turkish and
 //!   English: the words of the built-in templates and month names).
 //! - Tables are flattened into dotted keys: `[nav] next = "…"` is
 //!   `nav.next`. A value is a text or a list of texts.
@@ -22,13 +22,13 @@ use crate::templates::THEMES_DIR;
 /// The folder with the words, in a site and in a theme.
 pub const I18N_DIR: &str = "i18n";
 
-/// tfw's own words.
+/// typeset's own words.
 const BUILT_IN: &[(&str, &str)] = &[
     ("en", include_str!("../i18n/en.toml")),
     ("tr", include_str!("../i18n/tr.toml")),
 ];
 
-/// The language tfw's own words fall back to.
+/// The language typeset's own words fall back to.
 const FALLBACK: &str = "en";
 
 /// A word: a text or a list of texts.
@@ -49,9 +49,9 @@ struct Entry {
 #[derive(Debug, Default)]
 pub struct I18n {
     /// Per file language: key → word, the site's over the theme's over
-    /// tfw's.
+    /// typeset's.
     languages: HashMap<String, BTreeMap<String, Entry>>,
-    /// The keys of tfw's own words.
+    /// The keys of typeset's own words.
     built_in: Vec<String>,
 }
 
@@ -63,7 +63,7 @@ impl I18n {
         hasher.update(format!("{languages:?}{:?}", self.built_in).as_bytes());
     }
 
-    /// Reads tfw's words, then the theme's and the site's. Reports every
+    /// Reads typeset's words, then the theme's and the site's. Reports every
     /// broken file.
     pub fn load(root: &Path, config: &Config) -> Result<Self, Vec<String>> {
         let mut i18n = Self::built_in();
@@ -117,7 +117,7 @@ impl I18n {
         }
     }
 
-    /// tfw's own words only.
+    /// typeset's own words only.
     pub fn built_in() -> Self {
         let mut i18n = Self::default();
         for (lang, text) in BUILT_IN {

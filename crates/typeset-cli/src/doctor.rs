@@ -320,7 +320,7 @@ fn writable(dir: &Path) -> std::io::Result<()> {
     if !dir.exists() {
         return Ok(());
     }
-    let probe = dir.join(format!(".tfw-doctor-{}", std::process::id()));
+    let probe = dir.join(format!(".typeset-doctor-{}", std::process::id()));
     fs::write(&probe, b"")?;
     fs::remove_file(probe)
 }

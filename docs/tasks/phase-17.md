@@ -23,7 +23,7 @@ Faz 8 ve 11'in yaklaşımı (çökme yalıtımı, `proptest`, "dev = temiz derle
 
 - [ ] `docs/reference/surface.md`'deki `kararlı` satırlar 1.0 yüzeyi olarak kilitlenir
 - [ ] Anlık görüntü testleri: `@typeset/web` dışa aktarımları, `site.toml` şeması, `theme.toml` şeması, her alt komutun `--help` çıktısı
-- [ ] Faz 12.6'daki `tfw` alias'ları 1.0'dan önce kaldırılmış olmalı (CHANGELOG'da)
+- [x] Faz 12.6'daki `tfw` alias'ları 1.0'dan önce kaldırılmış olmalı (CHANGELOG'da; 0.6.0'da kaldırıldı)
 
 ### 17.4 Uyumluluk politikası
 
@@ -39,7 +39,7 @@ Faz 8 ve 11'in yaklaşımı (çökme yalıtımı, `proptest`, "dev = temiz derle
 
 ### 17.6 Belge tutarlılığı
 
-- [ ] `docs/ARCHITECTURE.md`: kalan `tfw` adları; KR-11'in Faz 13'te yazılan kanca bölümü (durum başlığı, depo adı, KR-11 notu ve `content.md`'deki çelişkiler 11.12.2026'da düzeltildi)
+- [ ] `docs/ARCHITECTURE.md`: ~~kalan `tfw` adları~~ (11.12.2026'da yapıldı); KR-11'in Faz 13'te yazılan kanca bölümü (durum başlığı, depo adı, KR-11 notu ve `content.md`'deki çelişkiler 11.12.2026'da düzeltildi)
 - [ ] Bütün `docs/` bağlantı ve çapa denetimi (5.10'daki yöntemle)
 
 ### 17.7 Ölçek ve hız

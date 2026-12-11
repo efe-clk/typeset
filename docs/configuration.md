@@ -287,8 +287,6 @@ TYPESET_BUILD__MINIFY=false typeset build
 
 Değer TOML gibi okunur (`true`, `3`, `["a", "b"]`); okunamazsa düz metin sayılır.
 
-Eski önek `TFW_` (`TFW_BASE_URL`, `TFW_ENV`) 0.6'ya kadar okunur ve bir uyarı verir; ikisi birden verilirse `TYPESET_` kazanır.
-
 ## Hangi ayar kazanır?
 
 Komut satırı seçeneği (`--base-url`, `--drafts`) > ortam değişkeni > profil > `site.toml` > varsayılan.
