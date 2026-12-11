@@ -8,7 +8,7 @@ theme = "default"
 
 Site, temanın herhangi bir dosyasını kendi aynı yoldaki dosyasıyla ezebilir: sitenin `templates/page.html`'i temanınkinin yerine geçer ([Şablonlar](templates.md#şablonlar-nerede-aranır)).
 
-Temalar `typeset theme add` ile kurulur ([aşağıda](#tema-kurmak)); güncelleme komutları yapım aşamasında.
+Temalar `typeset theme add` ile kurulur ([aşağıda](#tema-kurmak)), `typeset theme upgrade` ile güncellenir.
 
 ## Tema kurmak
 
@@ -76,6 +76,38 @@ typeset theme remove belge
 `list` temaları sürümleri, kaynakları, sitenin hangisini kullandığı ve elle değişmiş olanlarla gösterir. `remove` temayı siler. Tema site ya da başka bir tema tarafından kullanılıyorsa önce sorar.
 
 Yeni bir site bir temayla da başlayabilir: `typeset create site --theme <kaynak>`.
+
+## Temayı güncellemek
+
+```sh
+typeset theme upgrade belge --dry-run       # yalnızca göster
+typeset theme upgrade belge                 # göster, sor, kur
+typeset theme upgrade belge --to v2.0.0     # git'te başka bir sürüme geç
+```
+
+Typeset temanın yeni halini kurulduğu yerden indirir (`typeset.lock`'taki kaynak). Önce neyin değişeceğini gösterir, sonra sorar:
+
+- **Eklenen, değişen ve silinen tema dosyaları.**
+- **Sitenin kendi kopyası olan dosyalar.** Sitenin kendi kopyasını tuttuğu bir tema dosyası değişmişse, temanın eski ve yeni hali arasındaki fark gösterilir. Böylece hangi değişikliği kendi kopyanıza taşıyacağınızı görürsünüz.
+- **Ayarlar.**
+  - Yeni sürüm bir ayarın adını değiştirdiyse (`renamed_from`) güncelleme `site.toml`'daki adı da değiştirir; yorumlar korunur.
+  - Sitenin kullandığı bir ayar yeni sürümde yoksa güncelleme yapılmaz: önce o ayarı `site.toml`'dan çıkarın.
+  - Yeni sürüm zorunlu bir ayar eklediyse ya da bir ayarın türünü değiştirdiyse, güncellemeden sonra `site.toml`'a ne yazılması gerektiği söylenir.
+
+Temanın dosyaları kurulduktan sonra elle değiştirilmişse güncelleme durur, çünkü o değişiklikler silinir. Değişiklikleri sitenin kendi kopyasına taşıyın (aşağıda), sonra `--force` ile güncelleyin.
+
+Git'ten kurulan bir tema, kurulduğu sürüm adına (`#main` gibi bir dal ya da `#v1.2.0` gibi bir etiket) bağlı kalır. Bir dal ilerledikçe güncelleme yenisini getirir; bir etiket aynı kalır. Başka bir sürüme geçmek için `--to` kullanılır.
+
+## Temanın bir dosyasını değiştirmek
+
+Tema dosyalarını yerinde değiştirmeyin: güncellemede silinirler. Dosyayı siteye alın ve orada değiştirin:
+
+```sh
+typeset theme eject belge assets/css/style.css
+typeset theme eject belge templates/page.html --extend
+```
+
+İlki dosyayı sitenin aynı yoluna kopyalar; site artık kendi kopyasını kullanır. Şablonlarda `--extend` daha iyidir: temanınkini kopyalamak yerine onu genişleten boş bir şablon yazar (`{% extends "@theme/page.html" %}`) ve temanın blok adlarını listeler. Yalnızca değiştirmek istediğiniz bloğu yazarsınız; tema güncellendiğinde geri kalanı güncel kalır.
 
 ## Bir temanın klasörü
 

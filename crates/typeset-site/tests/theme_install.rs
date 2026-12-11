@@ -345,3 +345,222 @@ fn site_toml_gets_the_theme_in_any_form() {
     install::set_site_theme(root, "docs").unwrap();
     assert_eq!(install::site_theme(root).as_deref(), Some("docs"));
 }
+
+/// The site in `setup()`, with `docs` installed from its folder and used,
+/// a setting set and its own copy of the theme's `page.html`.
+fn installed_site(dir: &Path) -> std::path::PathBuf {
+    let site = dir.join("site");
+    let src = dir.join("src/docs");
+    write(
+        &src,
+        "theme.toml",
+        &theme_toml(
+            "docs",
+            "\n[options.accent]\ntype = \"color\"\ndefault = \"#111111\"\n\n\
+             [options.wide]\ntype = \"bool\"\ndefault = false\n",
+        ),
+    );
+    write(&src, "templates/gone.html", "gone");
+    write(&src, "assets/logo.svg", "<svg/>");
+    install::install(&site, "../src/docs", &site).unwrap();
+    install::set_site_theme(&site, "docs").unwrap();
+    let toml = fs::read_to_string(site.join("site.toml")).unwrap();
+    fs::write(
+        site.join("site.toml"),
+        format!(
+            "{}\n[theme]\nname = \"docs\"\n\n[theme.options]\n# brand colour\naccent = \"#ff0000\"\n",
+            toml.replace("theme = \"docs\" # keep this\n", "")
+        ),
+    )
+    .unwrap();
+    write(&site, "templates/page.html", "the site's own page");
+    write(&site, "templates/gone.html", "the site's own gone");
+    dir.join("src/docs")
+}
+
+/// Version 1.3.0 of `docs` in `src`: `accent` renamed to `color`, a new
+/// required setting, a changed, an added and a removed file.
+fn new_version(src: &Path) {
+    write(
+        src,
+        "theme.toml",
+        &theme_toml(
+            "docs",
+            "\n[options.color]\ntype = \"color\"\ndefault = \"#111111\"\nrenamed_from = \"accent\"\n\n\
+             [options.wide]\ntype = \"bool\"\ndefault = false\n\n\
+             [options.title]\ntype = \"string\"\nrequired = true\n",
+        )
+        .replace("1.2.0", "1.3.0"),
+    );
+    write(
+        src,
+        "templates/page.html",
+        "<!DOCTYPE html><html><head><title>t</title></head><body>NEW {{ page.content }}</body></html>",
+    );
+    write(src, "templates/new.html", "new");
+    fs::remove_file(src.join("templates/gone.html")).unwrap();
+}
+
+#[test]
+fn upgrades_show_what_changes_then_apply() {
+    let dir = setup();
+    let src = installed_site(dir.path());
+    let site = dir.path().join("site");
+    new_version(&src);
+
+    let plan = typeset_site::upgrade::plan(&site, "docs", None).unwrap();
+    assert_eq!(
+        (plan.old_version.as_str(), plan.new_version.as_str()),
+        ("1.2.0", "1.3.0")
+    );
+    assert_eq!(plan.added, ["templates/new.html"]);
+    assert_eq!(plan.changed, ["templates/page.html", "theme.toml"]);
+    assert_eq!(plan.removed, ["templates/gone.html"]);
+    assert!(!plan.changed_by_hand);
+    let overridden: Vec<&str> = plan.overridden.iter().map(|o| o.path.as_str()).collect();
+    assert_eq!(overridden, ["templates/page.html", "templates/gone.html"]);
+    let diff = &plan.overridden[0].diff;
+    assert!(
+        diff.contains("--- docs 1.2.0/templates/page.html")
+            && diff.contains("-<!DOCTYPE html><html><head><title>t</title></head><body>DOCS")
+            && diff.contains("+<!DOCTYPE html><html><head><title>t</title></head><body>NEW"),
+        "{diff}"
+    );
+    assert!(plan.errors.is_empty(), "{:?}", plan.errors);
+    assert_eq!(plan.renames, [("accent".to_owned(), "color".to_owned())]);
+    assert_eq!(plan.notes.len(), 1);
+    assert!(plan.notes[0].contains("title"), "{:?}", plan.notes);
+
+    plan.apply(&site, false).unwrap();
+    assert!(site.join("themes/docs/templates/new.html").is_file());
+    assert!(!site.join("themes/docs/templates/gone.html").exists());
+    let toml = fs::read_to_string(site.join("site.toml")).unwrap();
+    assert!(toml.contains("color = \"#ff0000\""), "{toml}");
+    assert!(!toml.contains("accent"), "{toml}");
+    let lock = Lock::read(&site).unwrap().unwrap();
+    assert_eq!(lock.get("docs").unwrap().version, "1.3.0");
+    assert!(lock::check(&site).warnings.is_empty());
+    assert!(!site.join(".typeset/tmp").read_dir().unwrap().any(|_| true));
+
+    let plan = typeset_site::upgrade::plan(&site, "docs", None).unwrap();
+    assert!(plan.is_same());
+}
+
+#[test]
+fn upgrades_stop_on_removed_settings_and_hand_changes() {
+    let dir = setup();
+    let src = installed_site(dir.path());
+    let site = dir.path().join("site");
+    write(
+        &src,
+        "theme.toml",
+        &theme_toml("docs", "\n[options.wide]\ntype = \"bool\"\n").replace("1.2.0", "1.3.0"),
+    );
+    let plan = typeset_site::upgrade::plan(&site, "docs", None).unwrap();
+    assert_eq!(plan.errors.len(), 1);
+    assert!(plan.errors[0].contains("`accent`"), "{:?}", plan.errors);
+    assert!(plan.apply(&site, true).is_err());
+    assert!(site.join("themes/docs/templates/gone.html").is_file());
+
+    // Without the setting, a theme changed by hand still needs --force.
+    let toml = fs::read_to_string(site.join("site.toml")).unwrap();
+    fs::write(
+        site.join("site.toml"),
+        toml.replace("accent = \"#ff0000\"\n", ""),
+    )
+    .unwrap();
+    write(&site, "themes/docs/templates/mine.html", "mine");
+    let plan = typeset_site::upgrade::plan(&site, "docs", None).unwrap();
+    assert!(plan.changed_by_hand);
+    let err = plan.apply(&site, false).unwrap_err();
+    assert!(err.contains("--force"), "{err}");
+    let plan = typeset_site::upgrade::plan(&site, "docs", None).unwrap();
+    plan.apply(&site, true).unwrap();
+    assert!(!site.join("themes/docs/templates/mine.html").exists());
+
+    let err = typeset_site::upgrade::plan(&site, "docs", Some("v2"))
+        .err()
+        .unwrap();
+    assert!(err.contains("not a git address"), "{err}");
+    let err = typeset_site::upgrade::plan(&site, "old", None)
+        .err()
+        .unwrap();
+    assert!(err.contains("not in typeset.lock"), "{err}");
+}
+
+#[test]
+fn git_themes_upgrade_to_a_tag() {
+    if !has_git() {
+        return;
+    }
+    let dir = setup();
+    let site = dir.path().join("site");
+    let repo = dir.path().join("src/docs");
+    fs::remove_dir_all(repo.join(".git")).unwrap();
+    git(&repo, &["init", "--quiet"]);
+    git(&repo, &["add", "."]);
+    git(&repo, &["commit", "--quiet", "-m", "one"]);
+    git(&repo, &["tag", "v1.2.0"]);
+    write(
+        &repo,
+        "theme.toml",
+        &theme_toml("docs", "").replace("1.2.0", "1.3.0"),
+    );
+    git(&repo, &["commit", "--quiet", "-am", "two"]);
+    git(&repo, &["tag", "v1.3.0"]);
+
+    let url = format!("file://{}", repo.display());
+    install::install(&site, &format!("{url}#v1.2.0"), &site).unwrap();
+    let plan = typeset_site::upgrade::plan(&site, "docs", None).unwrap();
+    assert!(plan.is_same());
+    let plan = typeset_site::upgrade::plan(&site, "docs", Some("v1.3.0")).unwrap();
+    assert_eq!(plan.new_version, "1.3.0");
+    plan.apply(&site, false).unwrap();
+    let lock = Lock::read(&site).unwrap().unwrap();
+    let locked = lock.get("docs").unwrap();
+    assert_eq!(locked.reference.as_deref(), Some("v1.3.0"));
+    assert_eq!(locked.version, "1.3.0");
+}
+
+#[test]
+fn eject_copies_or_extends() {
+    let dir = setup();
+    let site = dir.path().join("site");
+    write(
+        &dir.path().join("src/docs"),
+        "templates/list.html",
+        "{% block main %}{% endblock %}{% block aside %}{% endblock %}",
+    );
+    install::install(&site, "../src/docs", &site).unwrap();
+    let eject = typeset_site::upgrade::eject;
+
+    assert_eq!(
+        eject(&site, "docs", "templates/page.html", false).unwrap(),
+        "templates/page.html"
+    );
+    assert_eq!(
+        fs::read(site.join("templates/page.html")).unwrap(),
+        fs::read(site.join("themes/docs/templates/page.html")).unwrap()
+    );
+    let err = eject(&site, "docs", "templates/page.html", false).unwrap_err();
+    assert!(err.contains("already has"), "{err}");
+
+    eject(&site, "docs", "templates/list.html", true).unwrap();
+    let text = fs::read_to_string(site.join("templates/list.html")).unwrap();
+    assert!(
+        text.starts_with("{% extends \"@theme/list.html\" %}"),
+        "{text}"
+    );
+    assert!(text.contains("main, aside"), "{text}");
+
+    for (file, message) in [
+        ("../site.toml", "not a path inside the theme"),
+        ("theme.toml", "describes the theme"),
+        ("templates/none.html", "has no file"),
+    ] {
+        let err = eject(&site, "docs", file, false).unwrap_err();
+        assert!(err.contains(message), "{file}: {err}");
+    }
+    let err = eject(&site, "docs", "theme.toml", true).unwrap_err();
+    assert!(err.contains("describes the theme"), "{err}");
+}

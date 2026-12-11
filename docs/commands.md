@@ -104,6 +104,25 @@ Kurulu temaları gösterir: adı, sürümü, nereden geldiği, sitenin kullandı
 
 Temayı `themes/`'ten ve `typeset.lock`'tan siler. Site ya da başka bir tema onu kullanıyorsa sorar; `--yes` sormadan siler.
 
+## `typeset theme upgrade <ad>`
+
+Temanın yeni sürümünü geldiği yerden indirir, neyin değiştiğini gösterir ve onay alınca kurar. Ayrıntı: [Temalar](themes.md#temayı-güncellemek).
+
+| Seçenek | Ne yapar |
+|---|---|
+| `--to <ref>` | Git'ten kurulan temada istenen etiket, dal ya da commit (ör. `--to v2.0.0`) |
+| `--dry-run` | Yalnızca neyin değişeceğini gösterir, hiçbir şey yazmaz |
+| `--yes`, `-y` | Sormadan günceller |
+| `--force` | Tema dosyaları elle değiştirilmiş olsa da günceller (o değişiklikler kaybolur) |
+
+## `typeset theme eject <ad> <dosya>`
+
+Temanın bir dosyasını (`templates/page.html`, `assets/css/style.css`…) sitenin aynı yoluna kopyalar; artık sitenin kopyası kullanılır. Site o dosyaya zaten sahipse üzerine yazmaz.
+
+| Seçenek | Ne yapar |
+|---|---|
+| `--extend` | Şablonu kopyalamak yerine temanınkini genişleten (`{% extends "@theme/…" %}`) boş bir şablon yazar; temanın blok adlarını da listeler |
+
 ## `typeset info`
 
 `typeset`, Typst, TypeScript ve rolldown sürümlerini, programın derlendiği hedefi ve önbellek klasörlerini gösterir. Hata bildirirken eklemek için. `--format json` aynı bilgiyi tek satır JSON olarak yazar.

@@ -36,6 +36,7 @@ pub mod taxonomies;
 pub mod templates;
 pub mod theme;
 pub mod translations;
+pub mod upgrade;
 pub mod vendor;
 
 pub use config::{Config, ConfigError, LoadOptions};

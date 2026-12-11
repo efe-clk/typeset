@@ -114,3 +114,54 @@ fn create_installs_a_theme() {
     let out = typeset(&site, &["build"]);
     assert_eq!(out.status.code(), Some(0), "{}", text(&out));
 }
+
+#[test]
+fn themes_are_upgraded_and_ejected() {
+    let dir = tempfile::tempdir().unwrap();
+    theme(dir.path());
+    let out = typeset(dir.path(), &["create", "site", "--theme", "docs"]);
+    assert_eq!(out.status.code(), Some(0), "{}", text(&out));
+    let site = dir.path().join("site");
+
+    let out = typeset(&site, &["theme", "eject", "docs", "templates/page.html"]);
+    assert_eq!(out.status.code(), Some(0), "{}", text(&out));
+    assert!(site.join("templates/page.html").is_file());
+
+    let theme = dir.path().join("docs");
+    fs::write(
+        theme.join("theme.toml"),
+        "schema_version = 1\nname = \"docs\"\nversion = \"0.4.0\"\n",
+    )
+    .unwrap();
+    fs::write(
+        theme.join("templates/page.html"),
+        "{% extends \"@typeset/page.html\" %}{% block main %}NEW {{ page.content }}{% endblock %}",
+    )
+    .unwrap();
+
+    let out = typeset(&site, &["theme", "upgrade", "docs", "--dry-run"]);
+    assert_eq!(out.status.code(), Some(0), "{}", text(&out));
+    let report = text(&out);
+    assert!(report.contains("0.3.0 -> 0.4.0"), "{report}");
+    assert!(report.contains("changed  templates/page.html"), "{report}");
+    assert!(report.contains("+{% extends"), "{report}");
+    assert!(report.contains("nothing was written"), "{report}");
+    assert!(
+        fs::read_to_string(site.join("themes/docs/theme.toml"))
+            .unwrap()
+            .contains("0.3.0")
+    );
+
+    // Without a terminal, only `--yes` upgrades.
+    let out = typeset(&site, &["theme", "upgrade", "docs"]);
+    assert_eq!(out.status.code(), Some(1), "{}", text(&out));
+    let out = typeset(&site, &["theme", "upgrade", "docs", "--yes"]);
+    assert_eq!(out.status.code(), Some(0), "{}", text(&out));
+    assert!(text(&out).contains("upgraded the theme `docs` to 0.4.0"));
+    let out = typeset(&site, &["theme", "upgrade", "docs"]);
+    assert!(
+        text(&out).contains("is up to date (0.4.0)"),
+        "{}",
+        text(&out)
+    );
+}

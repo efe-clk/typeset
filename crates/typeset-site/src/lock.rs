@@ -117,9 +117,7 @@ impl Lock {
 /// A hash of every file below `dir`: their paths (sorted, `/`-separated)
 /// and contents. `blake3:<hex>`.
 pub fn tree_hash(dir: &Path) -> io::Result<String> {
-    let mut files = Vec::new();
-    collect(dir, "", &mut files)?;
-    files.sort();
+    let files = files(dir)?;
     let mut hasher = blake3::Hasher::new();
     for path in files {
         let data = fs::read(dir.join(&path))?;
@@ -129,6 +127,14 @@ pub fn tree_hash(dir: &Path) -> io::Result<String> {
         hasher.update(&data);
     }
     Ok(format!("blake3:{}", hasher.finalize().to_hex()))
+}
+
+/// The files below `dir`, as sorted `/`-separated relative paths.
+pub fn files(dir: &Path) -> io::Result<Vec<String>> {
+    let mut files = Vec::new();
+    collect(dir, "", &mut files)?;
+    files.sort();
+    Ok(files)
 }
 
 fn collect(dir: &Path, prefix: &str, files: &mut Vec<String>) -> io::Result<()> {

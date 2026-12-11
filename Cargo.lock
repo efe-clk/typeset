@@ -6662,6 +6662,7 @@ dependencies = [
  "scraper",
  "serde",
  "serde_json",
+ "similar",
  "strsim",
  "tar",
  "tempfile",

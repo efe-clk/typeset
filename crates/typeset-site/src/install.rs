@@ -85,8 +85,68 @@ pub struct Installed {
 /// file.
 pub fn install(root: &Path, source: &str, cwd: &Path) -> Result<Installed, String> {
     let parsed = Source::parse(source, cwd);
+    let fetched = fetch_theme(root, &parsed)?;
+    let Fetched {
+        dir,
+        manifest,
+        raw,
+        commit,
+        ..
+    } = &fetched;
+    let name = manifest.name.clone();
+    let target = root.join(THEMES_DIR).join(&name);
+    if target.exists() {
+        return Err(format!(
+            "the theme `{name}` is already installed in `{THEMES_DIR}/{name}/`; remove it first \
+             with `typeset theme remove {name}`"
+        ));
+    }
+    let hash = lock::tree_hash(dir).map_err(|err| format!("cannot read the theme: {err}"))?;
+    let mut lock = Lock::read_or_default(root)?;
+    fs::create_dir_all(root.join(THEMES_DIR))
+        .and_then(|()| fs::rename(dir, &target))
+        .map_err(|err| format!("cannot write `{THEMES_DIR}/{name}/`: {err}"))?;
+    let (source, reference) = lock_source(&parsed, source, root);
+    lock.set(LockedTheme {
+        name: name.clone(),
+        version: manifest.version.to_string(),
+        source,
+        reference,
+        commit: commit.clone(),
+        hash,
+    });
+    lock.write(root)?;
+
+    let missing_parent = manifest
+        .extends
+        .clone()
+        .filter(|parent| !root.join(THEMES_DIR).join(parent).is_dir());
+    Ok(Installed {
+        name,
+        version: manifest.version.to_string(),
+        missing_parent,
+        missing_npm: missing_npm(root, raw),
+    })
+}
+
+/// A theme fetched into the site's staging folder and checked.
+pub(crate) struct Fetched {
+    /// Removed with the fetched files when dropped.
+    _staging: Staging,
+    /// The theme's folder (in the staging folder).
+    pub dir: PathBuf,
+    pub manifest: Manifest,
+    /// `theme.toml` as a table.
+    pub raw: toml::Table,
+    /// The commit, for git sources.
+    pub commit: Option<String>,
+}
+
+/// Fetches the theme from `source` and checks its `theme.toml` and the
+/// typeset versions it works with.
+pub(crate) fn fetch_theme(root: &Path, source: &Source) -> Result<Fetched, String> {
     let staging = Staging::new(root)?;
-    let commit = fetch(&parsed, staging.path())?;
+    let commit = fetch(source, staging.path())?;
     let dir = theme_root(staging.path())?;
     let (manifest, raw) = read_manifest(&dir)?;
     if !manifest.compatible() {
@@ -103,43 +163,55 @@ pub fn install(root: &Path, source: &str, cwd: &Path) -> Result<Installed, Strin
             env!("CARGO_PKG_VERSION")
         ));
     }
-    let name = manifest.name.clone();
-    let target = root.join(THEMES_DIR).join(&name);
-    if target.exists() {
-        return Err(format!(
-            "the theme `{name}` is already installed in `{THEMES_DIR}/{name}/`; remove it first \
-             with `typeset theme remove {name}`"
-        ));
-    }
-    let hash = lock::tree_hash(&dir).map_err(|err| format!("cannot read the theme: {err}"))?;
-    let mut lock = Lock::read_or_default(root)?;
-    fs::create_dir_all(root.join(THEMES_DIR))
-        .and_then(|()| fs::rename(&dir, &target))
-        .map_err(|err| format!("cannot write `{THEMES_DIR}/{name}/`: {err}"))?;
-    let (source, reference) = match &parsed {
-        Source::Git { url, reference } => (url.clone(), reference.clone()),
-        _ => (source.to_owned(), None),
-    };
-    lock.set(LockedTheme {
-        name: name.clone(),
-        version: manifest.version.to_string(),
-        source,
-        reference,
+    Ok(Fetched {
+        _staging: staging,
+        dir,
+        manifest,
+        raw,
         commit,
-        hash,
-    });
-    lock.write(root)?;
-
-    let missing_parent = manifest
-        .extends
-        .clone()
-        .filter(|parent| !root.join(THEMES_DIR).join(parent).is_dir());
-    Ok(Installed {
-        name,
-        version: manifest.version.to_string(),
-        missing_parent,
-        missing_npm: missing_npm(root, &raw),
     })
+}
+
+/// How the lock file records `source` (as `text` was written): git as its
+/// address and ref; folders and files relative to the site, so that
+/// `typeset theme upgrade` finds them from anywhere.
+fn lock_source(source: &Source, text: &str, root: &Path) -> (String, Option<String>) {
+    match source {
+        Source::Git { url, reference } => (url.clone(), reference.clone()),
+        Source::Dir(path) | Source::ArchiveFile(path) => (relative(path, root), None),
+        Source::ArchiveUrl(_) => (text.to_owned(), None),
+    }
+}
+
+/// `path` relative to `base` (`/`-separated), or absolute if they share
+/// nothing.
+fn relative(path: &Path, base: &Path) -> String {
+    let absolute = |path: &Path| -> Vec<std::ffi::OsString> {
+        let path = fs::canonicalize(path).unwrap_or_else(|_| path.to_owned());
+        path.components()
+            .map(|component| component.as_os_str().to_owned())
+            .collect()
+    };
+    let (path_parts, base_parts) = (absolute(path), absolute(base));
+    let common = path_parts
+        .iter()
+        .zip(&base_parts)
+        .take_while(|(a, b)| a == b)
+        .count();
+    if common <= 1 {
+        return path.to_string_lossy().replace('\\', "/");
+    }
+    let mut parts: Vec<String> = vec!["..".to_owned(); base_parts.len() - common];
+    parts.extend(
+        path_parts[common..]
+            .iter()
+            .map(|part| part.to_string_lossy().into_owned()),
+    );
+    if parts.is_empty() {
+        ".".to_owned()
+    } else {
+        parts.join("/")
+    }
 }
 
 /// Removes the theme `name` from `themes/` and the lock file.
@@ -249,10 +321,10 @@ pub fn set_site_theme(root: &Path, name: &str) -> Result<bool, String> {
 }
 
 /// A folder in [`STAGING_DIR`], removed when dropped.
-struct Staging(PathBuf);
+pub(crate) struct Staging(PathBuf);
 
 impl Staging {
-    fn new(root: &Path) -> Result<Self, String> {
+    pub(crate) fn new(root: &Path) -> Result<Self, String> {
         static COUNT: AtomicU32 = AtomicU32::new(0);
         let dir = root.join(STAGING_DIR).join(format!(
             "theme-{}-{}",
@@ -265,7 +337,7 @@ impl Staging {
         Ok(Self(dir))
     }
 
-    fn path(&self) -> &Path {
+    pub(crate) fn path(&self) -> &Path {
         &self.0
     }
 }
@@ -498,7 +570,7 @@ fn theme_root(dir: &Path) -> Result<PathBuf, String> {
 }
 
 /// Reads and checks the `theme.toml` in `dir`. Also returns it as a table.
-fn read_manifest(dir: &Path) -> Result<(Manifest, toml::Table), String> {
+pub(crate) fn read_manifest(dir: &Path) -> Result<(Manifest, toml::Table), String> {
     let path = dir.join(THEME_FILE);
     let text =
         fs::read_to_string(&path).map_err(|err| format!("cannot read `{THEME_FILE}`: {err}"))?;

@@ -72,6 +72,8 @@ toml = "1"
 # Editing `site.toml` without losing its comments (`typeset theme add`).
 # Already in the tree through proc-macro-crate.
 toml_edit = "0.25"
+# Diffs of theme files in `typeset theme upgrade`. Already in the tree through insta.
+similar = "2.7"
 # Schemas (typeset-site): `pattern` of a field, and "did you mean" for
 # unknown keys. Both were already in the tree through other crates.
 regex = "1"

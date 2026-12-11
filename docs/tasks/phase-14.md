@@ -151,7 +151,7 @@ Faz 16 (koleksiyon şemaları, veri dosyası şemaları) aynı motoru kullanır.
 
 ### 14.5 Güncelleme
 
-- [ ] `typeset theme upgrade <ad> [--to <ref>] [--dry-run] [--yes]`:
+- [x] `typeset theme upgrade <ad> [--to <ref>] [--dry-run] [--yes]`:
   - Yeni sürüm geçici klasöre iner.
   - Liste: eklenen, değişen ve silinen tema dosyaları.
   - **Sitenin ezdiği dosyalardan temada değişenler** ayrıca işaretlenir; temanın eski ve yeni hali arasındaki fark gösterilir. Kullanıcı kendi kopyasına neyi taşıyacağını görür.
@@ -161,7 +161,7 @@ Faz 16 (koleksiyon şemaları, veri dosyası şemaları) aynı motoru kullanır.
     - Yeni zorunlu ayar için ne yazılacağı söylenir.
   - Tema dosyası elle değiştirilmişse (özet uyuşmuyorsa) `--force` olmadan durur.
   - Onaysız yazılmaz; kilit güncellenir.
-- [ ] `typeset theme eject <ad> <dosya>`: temanın bir dosyasını sitenin aynı yoluna kopyalar ki site onu ezsin. Varsa üzerine yazmaz. Bir şablon için `{% extends "@theme/…" %}` ile başlayan iskelet de önerilebilir (`--extend`).
+- [x] `typeset theme eject <ad> <dosya>`: temanın bir dosyasını sitenin aynı yoluna kopyalar ki site onu ezsin. Varsa üzerine yazmaz. Bir şablon için `{% extends "@theme/…" %}` ile başlayan iskelet de önerilebilir (`--extend`).
 
 ### 14.6 Tema yazarı araçları
 

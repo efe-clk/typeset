@@ -4,7 +4,7 @@
 with the crates it applies to. The fonts built into `typeset` are listed in
 `FONTS.md`.
 
-- Apache License 2.0: 395 crates
+- Apache License 2.0: 396 crates
 - MIT License: 210 crates
 - Unicode License v3: 32 crates
 - ISC License: 29 crates
@@ -7080,6 +7080,7 @@ Used by:
 - [servo_arc 0.4.3](https://github.com/servo/stylo)
 - [servo_arc 0.5.0](https://github.com/servo/stylo)
 - [signal-hook-registry 1.4.8](https://github.com/vorner/signal-hook)
+- [similar 2.7.0](https://github.com/mitsuhiko/similar)
 - [simplecss 0.2.2](https://github.com/linebender/simplecss)
 - [smallvec 1.16.6](https://github.com/smallvec/smallvec)
 - [socket2 0.6.5](https://github.com/rust-lang/socket2)

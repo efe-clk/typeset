@@ -49,6 +49,54 @@ pub(crate) struct RemoveArgs {
     root: Option<PathBuf>,
 }
 
+#[derive(Debug, clap::Args)]
+pub(crate) struct UpgradeArgs {
+    /// The theme's name.
+    name: String,
+
+    /// The git tag, branch or commit to upgrade to. Defaults to the one it
+    /// was installed from (a branch moves on; a tag stays).
+    #[arg(long)]
+    to: Option<String>,
+
+    /// Show what would change, write nothing.
+    #[arg(long)]
+    dry_run: bool,
+
+    /// Upgrade without asking.
+    #[arg(long, short = 'y')]
+    yes: bool,
+
+    /// Upgrade even if the theme's files were changed by hand (the changes
+    /// are lost).
+    #[arg(long)]
+    force: bool,
+
+    /// The site folder (with `site.toml`). Defaults to the current directory.
+    #[arg(long)]
+    root: Option<PathBuf>,
+}
+
+#[derive(Debug, clap::Args)]
+pub(crate) struct EjectArgs {
+    /// The theme's name.
+    name: String,
+
+    /// The theme's file, relative to its folder: `templates/page.html`,
+    /// `assets/css/style.css`, `i18n/en.toml`…
+    file: String,
+
+    /// For a template: instead of a copy, write one that extends the
+    /// theme's (`{% extends "@theme/…" %}`), so that it keeps getting the
+    /// theme's updates.
+    #[arg(long)]
+    extend: bool,
+
+    /// The site folder (with `site.toml`). Defaults to the current directory.
+    #[arg(long)]
+    root: Option<PathBuf>,
+}
+
 pub(crate) fn add(args: &AddArgs) -> ExitCode {
     let (root, cwd) = match roots(args.root.as_ref()) {
         Ok(roots) => roots,
@@ -205,6 +253,117 @@ pub(crate) fn remove(args: &RemoveArgs) -> ExitCode {
         say("site.toml still names it: choose another theme there before building");
     }
     ExitCode::SUCCESS
+}
+
+pub(crate) fn upgrade(args: &UpgradeArgs) -> ExitCode {
+    let root = match crate::root(args.root.as_ref()) {
+        Ok(root) => root,
+        Err(message) => return report::setup_error(&message),
+    };
+    let plan = match typeset_site::upgrade::plan(&root, &args.name, args.to.as_deref()) {
+        Ok(plan) => plan,
+        Err(message) => return failed(&message),
+    };
+    let name = &plan.name.clone();
+    if plan.is_same() {
+        say(&format!(
+            "the theme `{name}` is up to date ({})",
+            plan.new_version
+        ));
+        if args.dry_run || !plan.errors.is_empty() {
+            return ExitCode::SUCCESS;
+        }
+        // Records the ref and commit asked for.
+        return match plan.apply(&root, true) {
+            Ok(()) => ExitCode::SUCCESS,
+            Err(message) => failed(&message),
+        };
+    }
+    let mut text = format!(
+        "upgrade of the theme `{name}`: {} -> {}\n",
+        plan.old_version, plan.new_version
+    );
+    for (label, files) in [
+        ("added", &plan.added),
+        ("changed", &plan.changed),
+        ("removed", &plan.removed),
+    ] {
+        for file in files {
+            text += &format!("  {label:<8} {file}\n");
+        }
+    }
+    if !plan.overridden.is_empty() {
+        text += "\nthe site has its own copy of these theme files, which this version \
+                 changes;\nsee whether to carry the changes over to your copy:\n";
+        for file in &plan.overridden {
+            text += &format!("\n  {}\n", file.path);
+            for line in file.diff.lines() {
+                text += &format!("    {line}\n");
+            }
+        }
+    }
+    for (old, new) in &plan.renames {
+        text +=
+            &format!("\nthe setting `{old}` is now `{new}`; the upgrade renames it in site.toml\n");
+    }
+    for note in &plan.notes {
+        text += &format!("\n{note}\n");
+    }
+    if plan.changed_by_hand {
+        text += &format!(
+            "\nwarning: the theme's files were changed by hand since it was installed; the \
+             upgrade replaces them{}\n",
+            if args.force {
+                ""
+            } else {
+                " (only with --force)"
+            }
+        );
+    }
+    let _ = anstream::stdout().lock().write_all(text.as_bytes());
+    if let Some(error) = plan.errors.first() {
+        return failed(error);
+    }
+    if args.dry_run {
+        say("dry run: nothing was written");
+        return ExitCode::SUCCESS;
+    }
+    if plan.changed_by_hand && !args.force {
+        return failed(&format!(
+            "the theme `{name}` was changed by hand; copy your changes into the site, then \
+             upgrade with --force"
+        ));
+    }
+    if !ask(
+        args.yes,
+        &format!("upgrade `{name}` to {}?", plan.new_version),
+    ) {
+        return failed("nothing was written (`--yes` upgrades without asking)");
+    }
+    let version = plan.new_version.clone();
+    match plan.apply(&root, args.force) {
+        Ok(()) => {
+            say(&format!("upgraded the theme `{name}` to {version}"));
+            ExitCode::SUCCESS
+        }
+        Err(message) => failed(&message),
+    }
+}
+
+pub(crate) fn eject(args: &EjectArgs) -> ExitCode {
+    let root = match crate::root(args.root.as_ref()) {
+        Ok(root) => root,
+        Err(message) => return report::setup_error(&message),
+    };
+    match typeset_site::upgrade::eject(&root, &args.name, &args.file, args.extend) {
+        Ok(path) => {
+            say(&format!(
+                "wrote `{path}`; the site's copy now replaces the theme's"
+            ));
+            ExitCode::SUCCESS
+        }
+        Err(message) => failed(&message),
+    }
 }
 
 /// The site folder and the current directory.

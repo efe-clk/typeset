@@ -91,6 +91,10 @@ enum ThemeCommand {
     List(theme_cmd::ListArgs),
     /// Remove an installed theme.
     Remove(theme_cmd::RemoveArgs),
+    /// Install a new version of a theme, after showing what changes.
+    Upgrade(theme_cmd::UpgradeArgs),
+    /// Copy a theme's file into the site, to change it there.
+    Eject(theme_cmd::EjectArgs),
 }
 
 /// `util`: tools.
@@ -120,6 +124,8 @@ fn main() -> ExitCode {
         Command::Theme(ThemeCommand::Add(args)) => theme_cmd::add(&args),
         Command::Theme(ThemeCommand::List(args)) => theme_cmd::list(&args),
         Command::Theme(ThemeCommand::Remove(args)) => theme_cmd::remove(&args),
+        Command::Theme(ThemeCommand::Upgrade(args)) => theme_cmd::upgrade(&args),
+        Command::Theme(ThemeCommand::Eject(args)) => theme_cmd::eject(&args),
         Command::Add(args) => npm_cmd::add(&args),
         Command::Remove(args) => npm_cmd::remove(&args),
         Command::Install(args) => npm_cmd::install(&args),
