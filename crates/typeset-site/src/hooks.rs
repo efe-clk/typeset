@@ -13,7 +13,7 @@ use std::io::{self, Read};
 use std::path::{Path, PathBuf};
 use std::process::{Child, Command, ExitStatus, Stdio};
 use std::sync::Arc;
-use std::thread::JoinHandle;
+use std::sync::mpsc::{self, Receiver};
 use std::time::{Duration, Instant};
 
 use typeset_typst::Diagnostic;
@@ -26,6 +26,12 @@ pub const HOOKS_DIR: &str = ".typeset/hooks";
 
 /// How many of the last lines of a failed hook's stderr are shown.
 const STDERR_LINES: usize = 20;
+
+/// How much of the end of a hook's stderr is kept, in bytes.
+const STDERR_KEPT: usize = 64 * 1024;
+
+/// How long to wait, after a hook ended, for its pipes to close.
+const PIPE_GRACE: Duration = Duration::from_secs(1);
 
 /// When a hook runs.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -179,17 +185,35 @@ pub fn run(stage: Stage, context: &Context<'_>, dist: Option<&Output>) -> Ran {
 }
 
 /// Adds the files of `ran` to `output`. A file typeset already writes is
-/// an error: a hook adds to the site, it does not replace its files.
+/// an error: a hook adds to the site, it does not replace its files. So is
+/// a file where the site has a folder, or a folder where it has a file.
 pub fn add_files(output: &mut Output, ran: &Ran, stage: Stage) -> Vec<Diagnostic> {
     let mut errors = Vec::new();
     for file in &ran.files {
-        if output.files.contains_key(&file.path) {
-            errors.push(Diagnostic::error(format!(
-                "{}: hook `{}` wrote `{}`, which is already part of the site; \
+        let problem = if output.files.contains_key(&file.path) {
+            Some(format!(
+                "`{}`, which is already part of the site; \
                  a hook can add files, not replace them",
+                file.path
+            ))
+        } else if let Some(inside) = file_inside(output, &file.path) {
+            Some(format!(
+                "`{}`, but the site has `{inside}` in a folder of that name",
+                file.path
+            ))
+        } else {
+            parent_file(output, &file.path).map(|parent| {
+                format!(
+                    "`{}`, but `{parent}` is a file of the site, not a folder",
+                    file.path
+                )
+            })
+        };
+        if let Some(problem) = problem {
+            errors.push(Diagnostic::error(format!(
+                "{}: hook `{}` wrote {problem}",
                 stage.name(),
                 file.hook,
-                file.path
             )));
             continue;
         }
@@ -204,6 +228,26 @@ pub fn add_files(output: &mut Output, ran: &Ran, stage: Stage) -> Vec<Diagnostic
         output.files.insert(file.path.clone(), entry);
     }
     errors
+}
+
+/// A file of `output` inside the folder `path`, if there is one.
+fn file_inside(output: &Output, path: &str) -> Option<String> {
+    let folder = format!("{path}/");
+    output
+        .files
+        .range(folder.clone()..)
+        .next()
+        .map(|(other, _)| other)
+        .filter(|other| other.starts_with(&folder))
+        .cloned()
+}
+
+/// A file of `output` where `path` needs a folder: `a` for `a/b.json`.
+fn parent_file(output: &Output, path: &str) -> Option<String> {
+    path.match_indices('/')
+        .map(|(end, _)| &path[..end])
+        .find(|parent| output.files.contains_key(*parent))
+        .map(str::to_owned)
 }
 
 /// The URL an HTML file is served at: `a/index.html` → `/a/`,
@@ -318,11 +362,17 @@ fn run_one(
             };
             (message, String::new())
         })?;
-    let stdout = drain(child.stdout.take());
-    let stderr = drain(child.stderr.take());
+    let stdout = drain(child.stdout.take(), 0);
+    let stderr = drain(child.stderr.take(), STDERR_KEPT);
     let status = wait(&mut child, timeout);
-    let _ = stdout.join();
-    let stderr = stderr.join().unwrap_or_default();
+    // What the hook started and left running would hold its pipes open,
+    // and nothing it does after the hook ended may reach the site.
+    stop_group(&child);
+    let deadline = Instant::now() + PIPE_GRACE;
+    let _ = stdout.recv_timeout(deadline.saturating_duration_since(Instant::now()));
+    let stderr = stderr
+        .recv_timeout(deadline.saturating_duration_since(Instant::now()))
+        .unwrap_or_default();
     let tail = last_lines(&String::from_utf8_lossy(&stderr), STDERR_LINES);
     match status {
         Ok(status) if status.success() => Ok(()),
@@ -338,15 +388,34 @@ fn run_one(
 }
 
 /// Reads a pipe to its end on a thread of its own, so that a hook that
-/// writes a lot never blocks.
-fn drain(pipe: Option<impl Read + Send + 'static>) -> JoinHandle<Vec<u8>> {
+/// writes a lot never blocks, and sends the last `keep` bytes when the pipe
+/// closes. A pipe a stray process keeps open is given up on, not waited for.
+fn drain(pipe: Option<impl Read + Send + 'static>, keep: usize) -> Receiver<Vec<u8>> {
+    let (send, receive) = mpsc::channel();
     std::thread::spawn(move || {
-        let mut bytes = Vec::new();
+        let mut kept = Vec::new();
         if let Some(mut pipe) = pipe {
-            let _ = pipe.read_to_end(&mut bytes);
+            let mut buffer = [0; 8192];
+            while let Ok(read) = pipe.read(&mut buffer) {
+                if read == 0 {
+                    break;
+                }
+                kept.extend_from_slice(&buffer[..read]);
+                if kept.len() > keep {
+                    kept.drain(..kept.len() - keep);
+                }
+            }
         }
-        bytes
-    })
+        let _ = send.send(kept);
+    });
+    receive
+}
+
+/// Stops every process left in the hook's process group.
+fn stop_group(child: &Child) {
+    if let Some(group) = rustix::process::Pid::from_raw(child.id() as i32) {
+        let _ = rustix::process::kill_process_group(group, rustix::process::Signal::KILL);
+    }
 }
 
 /// Waits for `child`; after `timeout`, stops its whole process group.
@@ -359,10 +428,7 @@ fn wait(child: &mut Child, timeout: Duration) -> Result<ExitStatus, ()> {
                 std::thread::sleep(Duration::from_millis(10));
             }
             _ => {
-                if let Some(group) = rustix::process::Pid::from_raw(child.id() as i32) {
-                    let _ =
-                        rustix::process::kill_process_group(group, rustix::process::Signal::KILL);
-                }
+                stop_group(child);
                 let _ = child.kill();
                 let _ = child.wait();
                 return Err(());
@@ -402,6 +468,84 @@ mod tests {
             Some("/a/myindex.html")
         );
         assert_eq!(html_url("stats.json"), None);
+    }
+
+    fn output(paths: &[&str]) -> Output {
+        let mut output = Output::default();
+        for path in paths {
+            output
+                .files
+                .insert((*path).to_owned(), OutputFile::Data(Arc::from(&b""[..])));
+        }
+        output
+    }
+
+    fn hook_files(paths: &[&str]) -> Ran {
+        Ran {
+            files: paths
+                .iter()
+                .map(|path| HookFile {
+                    path: (*path).to_owned(),
+                    data: Arc::from(&b"{}"[..]),
+                    hook: "h".to_owned(),
+                })
+                .collect(),
+            ..Ran::default()
+        }
+    }
+
+    #[test]
+    fn hook_files_cannot_clash_with_the_site() {
+        let mut site = output(&["index.html", "api/a.json", "feed.xml", "apix"]);
+        let errors = add_files(
+            &mut site,
+            &hook_files(&["index.html", "api", "feed.xml/x.json", "ap", "new.json"]),
+            Stage::PostBuild,
+        );
+        let messages: Vec<String> = errors.iter().map(|e| e.message.clone()).collect();
+        assert_eq!(messages.len(), 3, "{messages:#?}");
+        assert!(messages[0].contains("already part of the site"));
+        assert!(messages[1].contains("the site has `api/a.json`"));
+        assert!(messages[2].contains("`feed.xml` is a file of the site"));
+        assert!(site.files.contains_key("ap"));
+        assert!(site.files.contains_key("new.json"));
+    }
+
+    fn sh(script: &str) -> HookCommand {
+        HookCommand::WithArgs(vec!["sh".into(), "-c".into(), script.into()])
+    }
+
+    #[test]
+    fn processes_a_hook_leaves_behind_are_stopped() {
+        let dir = std::env::current_dir().unwrap();
+        let started = Instant::now();
+        // The background `sleep` holds stdout and stderr open.
+        let result = run_one(
+            &dir,
+            &sh("sleep 30 & echo done >&2"),
+            &[],
+            Duration::from_secs(20),
+        );
+        assert!(result.is_ok(), "{result:?}");
+        assert!(started.elapsed() < Duration::from_secs(5));
+    }
+
+    #[test]
+    fn only_the_end_of_a_long_stderr_is_kept() {
+        let dir = std::env::current_dir().unwrap();
+        let script = "i=0; while [ $i -lt 20000 ]; do echo line $i; i=$((i+1)); done >&2; exit 1";
+        let (message, tail) = run_one(&dir, &sh(script), &[], Duration::from_secs(20)).unwrap_err();
+        assert_eq!(message, "failed with exit code 1");
+        assert!(tail.ends_with("line 19999"), "{tail}");
+        assert_eq!(tail.lines().count(), STDERR_LINES);
+    }
+
+    #[test]
+    fn a_crashing_hook_is_an_error() {
+        let dir = std::env::current_dir().unwrap();
+        let (message, _) =
+            run_one(&dir, &sh("kill -SEGV $$"), &[], Duration::from_secs(20)).unwrap_err();
+        assert_eq!(message, "was stopped by signal 11");
     }
 
     #[test]

@@ -202,8 +202,9 @@ timeout = 60
 
 Her kanca ya bir program (`"scripts/build.sh"`) ya da program ve argümanlarıdır (`["node", "scripts/stats.mjs"]`). İçinde `/` olan bir yol sitenin klasörüne göredir; olmayan bir ad (`node`) `PATH`'te aranır. Betiğin çalıştırılabilir olması gerekir (`chmod +x`).
 
-- Kanca `TYPESET_OUT` klasörüne ne yazarsa sitenin çıktısına eklenir: `TYPESET_OUT/stats.json` → `dist/stats.json`. `.html` dosyaları sayfa sayılır: bağlantıları denetlenir (Typeset onları küçültmez). Typeset'in kendi ürettiği bir dosyanın üzerine yazmak hatadır.
+- Kanca `TYPESET_OUT` klasörüne ne yazarsa sitenin çıktısına eklenir: `TYPESET_OUT/stats.json` → `dist/stats.json`. `.html` dosyaları sayfa sayılır: bağlantıları denetlenir (Typeset onları küçültmez). Typeset'in ya da önceki bir kancanın ürettiği bir dosyanın üzerine yazmak, sitede klasör olan bir yere dosya (ya da dosya olan bir yere klasör) yazmak hatadır. Dosyalar her derlemede aynı sırayla (kanca sırası, sonra dosya yolu) eklenir.
 - Bir kanca başarısız olursa (sıfır olmayan çıkış kodu, zaman aşımı) derleme durur ve hiçbir dosya yazılmaz; hata mesajında kancanın stderr'e yazdığı son satırlar görünür. Sonraki kancalar çalışmaz.
+- Kanca bittiğinde başlattığı ve arkada bıraktığı süreçler de durdurulur; kancadan sonra siteye hiçbir şey yazılamaz. Kanca çökerse (örneğin bir sinyalle) bu da derleme hatasıdır; Typeset etkilenmez.
 - `typeset dev`'de kancalar her yeniden derlemede çalışır; `TYPESET_CHANGED` hangi dosyaların değiştiğini söyler. Kanca çalışırken sitenin klasörüne yazdığı dosyalar yeni bir derleme başlatmaz.
 - `--no-hooks` kancaları atlar. Profille de ayarlanabilir: `[env.development.hooks]` ile `typeset dev`'de başka kancalar çalıştırılabilir.
 - `typeset doctor` ve `typeset vendor` kancaları çalıştırmaz.
