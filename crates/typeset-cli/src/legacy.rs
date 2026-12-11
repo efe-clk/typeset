@@ -2,6 +2,7 @@
 //! each is rewritten to its new form, with a warning on stderr.
 
 use std::ffi::OsString;
+use std::path::Path;
 
 /// Rewrites old command names in `args` (with the program name first) to
 /// their new form and returns the warnings to print, one per old name.
@@ -73,6 +74,28 @@ pub(crate) fn env_warning(names: impl IntoIterator<Item = String>) -> Option<Str
     ))
 }
 
+/// Warnings for a site whose files still name the old working folder
+/// `.tfw/`: `tsconfig.json` for the types of `import.meta.env`, and a
+/// `.gitignore` that would let `.typeset/` into git.
+pub(crate) fn site_warnings(root: &Path) -> Vec<String> {
+    let read = |name: &str| std::fs::read_to_string(root.join(name)).unwrap_or_default();
+    let mut warnings = Vec::new();
+    if read("tsconfig.json").contains(".tfw/scripts/env.d.ts") {
+        warnings.push(
+            "tsconfig.json: change `.tfw/scripts/env.d.ts` to `.typeset/scripts/env.d.ts` \
+             so that editors find the types of `import.meta.env`"
+                .to_owned(),
+        );
+    }
+    let gitignore = read(".gitignore");
+    if gitignore.contains(".tfw") && !gitignore.contains(".typeset") {
+        warnings.push(
+            ".gitignore: add `/.typeset/`, the new name of the cache folder `.tfw/`".to_owned(),
+        );
+    }
+    warnings
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -125,6 +148,22 @@ mod tests {
             run(&["highlight-css"]),
             (vec!["util".into(), "highlight-css".into()], 1)
         );
+    }
+
+    #[test]
+    fn site_files_naming_the_old_folder_warn() {
+        let dir = tempfile::tempdir().unwrap();
+        assert!(site_warnings(dir.path()).is_empty());
+        std::fs::write(dir.path().join(".gitignore"), "/dist/\n/.tfw/\n").unwrap();
+        std::fs::write(
+            dir.path().join("tsconfig.json"),
+            r#"{ "include": ["assets", ".tfw/scripts/env.d.ts"] }"#,
+        )
+        .unwrap();
+        assert_eq!(site_warnings(dir.path()).len(), 2);
+        std::fs::write(dir.path().join(".gitignore"), "/.tfw/\n/.typeset/\n").unwrap();
+        std::fs::write(dir.path().join("tsconfig.json"), "{}").unwrap();
+        assert!(site_warnings(dir.path()).is_empty());
     }
 
     #[test]

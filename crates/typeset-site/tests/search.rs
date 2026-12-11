@@ -191,7 +191,7 @@ fn search_files(output: &Output) -> Vec<(String, Vec<u8>)> {
 fn the_index_of_the_same_pages_is_stored() {
     let dir = site("", &[("content/a.typ", &page("Bir", ""))]);
     let first = load(dir.path(), true).build();
-    let stored = dir.path().join(".tfw/cache/search.bin");
+    let stored = dir.path().join(".typeset/cache/search.bin");
     assert!(stored.is_file());
     let first = search_files(first.output.as_ref().unwrap());
 

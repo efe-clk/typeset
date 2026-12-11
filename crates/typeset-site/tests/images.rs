@@ -120,7 +120,7 @@ fn images_become_pictures_with_variants() {
         ),
         "{html}"
     );
-    assert!(dir.path().join(".tfw/cache/images").is_dir());
+    assert!(dir.path().join(".typeset/cache/images").is_dir());
 
     // From the cache: the same.
     let again = build_again(dir.path());

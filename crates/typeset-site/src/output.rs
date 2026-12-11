@@ -363,7 +363,8 @@ fn resolve(path: &Path) -> PathBuf {
 
 /// `typeset clean`: removes the output folder `out` (relative to the site
 /// folder), what an interrupted build left next to it, and the cache folder
-/// `.tfw/`. Only folders inside the site are removed. Returns what was
+/// `.typeset/` (and its old name `.tfw/`). Only folders inside the site are
+/// removed. Returns what was
 /// removed.
 pub fn clean(root: &Path, out: &Path) -> Result<Vec<PathBuf>, String> {
     if !root.join(crate::config::CONFIG_FILE).is_file() {
@@ -390,7 +391,8 @@ pub fn clean(root: &Path, out: &Path) -> Result<Vec<PathBuf>, String> {
         targets.push(parent.join(format!(".{name}.tmp")));
         targets.push(parent.join(format!(".{name}.old")));
     }
-    targets.push(root.join(TFW_DIR));
+    targets.push(root.join(WORK_DIR));
+    targets.push(root.join(OLD_WORK_DIR));
     let mut removed = Vec::new();
     for target in targets {
         if target.symlink_metadata().is_ok() {
@@ -415,8 +417,33 @@ pub fn check_out(root: &Path, out: &Path) -> Result<(), String> {
     check_out_dir(root, &absolute(root, out))
 }
 
-/// The folder of `tfw`'s own working files (the cache), in the site folder.
-pub const TFW_DIR: &str = ".tfw";
+/// The folder of typeset's own working files (the cache), in the site
+/// folder.
+pub const WORK_DIR: &str = ".typeset";
+
+/// The old name of [`WORK_DIR`], renamed by [`migrate_work_dir`] (until 0.6).
+pub const OLD_WORK_DIR: &str = ".tfw";
+
+/// Renames the old working folder `.tfw/` of a site to `.typeset/`, if the
+/// site has only the old one. Returns whether it did.
+pub fn migrate_work_dir(root: &Path) -> Result<bool, String> {
+    let old = root.join(OLD_WORK_DIR);
+    let new = root.join(WORK_DIR);
+    if !root.join(crate::config::CONFIG_FILE).is_file()
+        || !old.is_dir()
+        || new.symlink_metadata().is_ok()
+    {
+        return Ok(false);
+    }
+    fs::rename(&old, &new).map_err(|err| {
+        format!(
+            "cannot rename `{}` to `{}`: {err}",
+            old.display(),
+            new.display()
+        )
+    })?;
+    Ok(true)
+}
 
 /// Refuses output folders whose replacement would destroy something: the
 /// site itself, a folder containing it, one of its source folders, or a

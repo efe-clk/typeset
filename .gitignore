@@ -2,6 +2,7 @@
 dist/
 .claude/settings.local.json
 # tfw page cache (also inside test sites).
+.typeset/
 .tfw/
 
 # Binaries the tfw image is built from (.github/workflows/docker.yml).

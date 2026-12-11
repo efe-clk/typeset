@@ -4,7 +4,7 @@ use std::io::Write;
 use std::path::PathBuf;
 use std::process::ExitCode;
 
-use typeset_site::output::{DEFAULT_OUT_DIR, TFW_DIR};
+use typeset_site::output::{DEFAULT_OUT_DIR, WORK_DIR};
 
 use crate::report;
 
@@ -28,7 +28,7 @@ pub(crate) fn run(args: &CleanArgs) -> ExitCode {
         Ok(removed) => {
             let message = if removed.is_empty() {
                 format!(
-                    "nothing to clean: no `{}` or `{TFW_DIR}`\n",
+                    "nothing to clean: no `{}` or `{WORK_DIR}`\n",
                     args.out.display()
                 )
             } else {

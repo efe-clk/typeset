@@ -37,10 +37,10 @@ use crate::discover::Source;
 use crate::site::slash_path;
 
 /// The cache folder, relative to the site root.
-pub const CACHE_DIR: &str = ".tfw/cache";
+pub const CACHE_DIR: &str = ".typeset/cache";
 
 /// The working folder of TypeScript (`typeset_assets::Options::scripts_dir`).
-pub const SCRIPTS_DIR: &str = ".tfw/scripts";
+pub const SCRIPTS_DIR: &str = ".typeset/scripts";
 
 /// Changes whenever the record layout changes.
 const FORMAT: u32 = 2;

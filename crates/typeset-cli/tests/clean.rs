@@ -31,23 +31,49 @@ fn removes_the_output_and_the_cache() {
     let root = dir.path();
     assert!(tfw(root, &["build", "--offline"]).status.success());
     assert!(root.join("dist/index.html").is_file());
-    assert!(root.join(".tfw/cache").is_dir());
+    assert!(root.join(".typeset/cache").is_dir());
 
     let out = tfw(root, &["clean"]);
     assert!(out.status.success());
     assert_eq!(
         String::from_utf8(out.stderr).unwrap(),
-        "removed dist, .tfw\n"
+        "removed dist, .typeset\n"
     );
     assert!(!root.join("dist").exists());
-    assert!(!root.join(".tfw").exists());
+    assert!(!root.join(".typeset").exists());
     assert!(root.join("content/index.typ").is_file());
 
     let out = tfw(root, &["clean"]);
     assert!(out.status.success());
     assert_eq!(
         String::from_utf8(out.stderr).unwrap(),
-        "nothing to clean: no `dist` or `.tfw`\n"
+        "nothing to clean: no `dist` or `.typeset`\n"
+    );
+}
+
+/// The old cache folder `.tfw/` becomes `.typeset/` on the first command
+/// (until 0.6); `clean` removes both when both are there.
+#[test]
+fn the_old_cache_folder_is_renamed() {
+    let dir = site();
+    let root = dir.path();
+    fs::create_dir_all(root.join(".tfw/cache")).unwrap();
+    fs::write(root.join(".tfw/cache/marker"), "").unwrap();
+    let out = tfw(root, &["check", "--offline"]);
+    assert!(out.status.success());
+    assert!(
+        String::from_utf8(out.stderr).unwrap().starts_with(
+            "warning: renamed the cache folder `.tfw/` to `.typeset/`, its new name\n"
+        )
+    );
+    assert!(root.join(".typeset/cache/marker").is_file());
+    assert!(!root.join(".tfw").exists());
+
+    fs::create_dir_all(root.join(".tfw")).unwrap();
+    let out = tfw(root, &["clean"]);
+    assert_eq!(
+        String::from_utf8(out.stderr).unwrap(),
+        "removed .typeset, .tfw\n"
     );
 }
 

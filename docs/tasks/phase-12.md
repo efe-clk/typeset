@@ -52,7 +52,7 @@ Komut yapısı burada; ikili ve clap adı `typeset`'e 12.6'da, `tfw` yönlendiri
 - [x] Gizli alias'lar, her biri bir kez uyarıyla: `new <klasör>` → `create` (ilk argüman `page` ya da `collection` değilse), `new-page` → `new page`, `render` → `util render`, `highlight-css` → `util highlight-css`
 - [ ] `@tfw/web` içe aktarımı çalışır + uyarı; asıl ad `@typeset/web`. `@tfw` ve `@typeset` ad alanları ayrılmış
 - [x] Ortam değişkenleri: `TYPESET_ENV`, `TYPESET_BASE_URL` öncelikli; `TFW_ENV`, `TFW_BASE_URL` okunur + uyarı. `import.meta.env`'deki `TFW_ENV` (Faz 9.4) aynı kurala uyar. Yapılan: genel `TYPESET_<ANAHTAR>` öneki (eski `TFW_<ANAHTAR>` da okunur); `TFW_*` görülürse bir kez uyarı; betiklerde `TYPESET_ENV` ve `@deprecated` işaretli `TFW_ENV`
-- [ ] Önbellek: `.tfw/` varsa ve `.typeset/` yoksa ilk çalıştırmada yeniden adlandırılır; `typeset clean` ikisini de siler
+- [x] Önbellek: `.tfw/` varsa ve `.typeset/` yoksa ilk çalıştırmada yeniden adlandırılır; `typeset clean` ikisini de siler. Ayrıca `tsconfig.json` eski yolu, `.gitignore` yalnızca `.tfw`'yi anıyorsa uyarı
 - [ ] Gömülü şablon parçası `tfw/head.html` → `typeset/head.html`; eski yol bir sürüm boyunca çalışır
 - [ ] Her alias için test (uyarı metni + aynı çıktı)
 

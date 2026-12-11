@@ -33,7 +33,7 @@ fn copy(from: &Path, to: &Path) {
     for entry in fs::read_dir(from).unwrap() {
         let entry = entry.unwrap();
         let name = entry.file_name();
-        if name == ".tfw" || name == "dist" {
+        if name == ".typeset" || name == ".tfw" || name == "dist" {
             continue;
         }
         let path = entry.path();

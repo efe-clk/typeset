@@ -75,7 +75,7 @@ fn new_sites_are_ready_for_typescript() {
     )
     .unwrap();
 
-    // A relative `--root` too: `tsc` and the bundler run in `.tfw/scripts`.
+    // A relative `--root` too: `tsc` and the bundler run in `.typeset/scripts`.
     let out = tfw(dir.path(), &["build", "--root", "site"]);
     assert_eq!(out.status.code(), Some(0), "{}", stderr(&out));
     let cache = std::env::var_os("XDG_CACHE_HOME").map_or_else(

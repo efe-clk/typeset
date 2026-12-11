@@ -1,6 +1,6 @@
-# Built by `tfw build`.
+# Built by `typeset build`.
 /dist/
-# tfw's cache.
-/.tfw/
-# npm packages, installed by `tfw install` from package-lock.json.
+# typeset's cache.
+/.typeset/
+# npm packages, installed by `typeset install` from package-lock.json.
 /node_modules/

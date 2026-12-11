@@ -15,6 +15,6 @@
     "forceConsistentCasingInFileNames": true,
     "types": []
   },
-  // The types of import.meta.env: tfw writes .tfw/scripts/env.d.ts on every build.
-  "include": ["assets", "themes/*/assets", ".tfw/scripts/env.d.ts"]
+  // The types of import.meta.env: typeset writes .typeset/scripts/env.d.ts on every build.
+  "include": ["assets", "themes/*/assets", ".typeset/scripts/env.d.ts"]
 }

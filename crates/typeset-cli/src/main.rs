@@ -121,14 +121,22 @@ fn main() -> ExitCode {
     }
 }
 
-/// The given root folder, or the current directory.
+/// The given root folder, or the current directory. A site's old working
+/// folder `.tfw/` is renamed to `.typeset/` here, on the first command that
+/// uses the site (until 0.6).
 pub(crate) fn root(root: Option<&PathBuf>) -> Result<PathBuf, String> {
-    match root {
-        Some(root) => Ok(root.clone()),
-        None => {
-            std::env::current_dir().map_err(|err| format!("cannot read current directory: {err}"))
-        }
+    let root = match root {
+        Some(root) => root.clone(),
+        None => std::env::current_dir()
+            .map_err(|err| format!("cannot read current directory: {err}"))?,
+    };
+    if typeset_site::output::migrate_work_dir(&root)? {
+        report::warning("renamed the cache folder `.tfw/` to `.typeset/`, its new name");
     }
+    for warning in legacy::site_warnings(&root) {
+        report::warning(&warning);
+    }
+    Ok(root)
 }
 
 /// Reads `SOURCE_DATE_EPOCH` (reproducible builds), if set.

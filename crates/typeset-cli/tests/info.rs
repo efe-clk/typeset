@@ -29,5 +29,5 @@ fn shows_versions_target_and_caches() {
     assert_eq!(json["typescript"], typeset_assets::typescript::VERSION);
     assert_eq!(json["rolldown"], typeset_assets::ROLLDOWN_VERSION);
     assert!(json["target"].as_str().unwrap().contains("linux"), "{json}");
-    assert_eq!(json["cache"]["site"], ".tfw/cache");
+    assert_eq!(json["cache"]["site"], ".typeset/cache");
 }

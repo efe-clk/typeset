@@ -60,7 +60,7 @@ fn check(dir: &Path, what: &str) -> Result<(), TestCaseError> {
         .collect();
     for entry in &entries {
         prop_assert!(
-            ["site.toml", "content", "dist", ".tfw"].contains(&entry.as_str()),
+            ["site.toml", "content", "dist", ".typeset"].contains(&entry.as_str()),
             "unexpected {entry} in the site folder\n--- {what}"
         );
     }
