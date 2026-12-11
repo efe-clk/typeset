@@ -120,7 +120,7 @@ fn show(event: Event<'_>, open: bool) {
 
 /// Opens `url` with the desktop's web browser (`xdg-open`; Linux only);
 /// failures are only reported.
-fn open_browser(url: &str) {
+pub(crate) fn open_browser(url: &str) {
     if let Err(err) = std::process::Command::new("xdg-open").arg(url).spawn() {
         report::diagnostics(&[typeset_typst::Diagnostic::error(format!(
             "cannot open the web browser: {err}"

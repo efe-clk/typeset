@@ -540,6 +540,8 @@ tfw install [--root] [--offline]    package.json'daki npm paketlerini kurar, pac
 tfw add <paket>… [-D] [--root]      Paketleri package.json'a ekler ve kurar
 tfw remove <paket>… [--root]        Paketleri package.json'dan ve node_modules/'dan çıkarır
 tfw clean [--root] [--out dist]     dist/ (ve yarım kalmış derlemenin artıklarını) ve .tfw/ siler; yalnızca site klasörünün içindekileri
+tfw preview [--root] [--out dist] [--port 1111] [--host 127.0.0.1] [--open]   dist/'i Caddy gibi sunar: _redirects.caddy 301'leri, dil klasörüne göre 404, klasöre / yönlendirmesi (12.5, typeset-server/src/preview.rs)
+tfw info [--format human|json]      Sürümler (tfw, Typst, TypeScript, rolldown), hedef, önbellek klasörleri (12.5)
 tfw doctor [--root] [--env] [--out dist]   Sayfaları derlemeden denetler: site.toml, içerik, şablonlar, çıktı klasörü, fontlar, paket klasörleri, önbellek
 ```
 
@@ -1378,3 +1380,4 @@ Her faz kendi içinde küçük adımlara bölünür (ayrıntı: `PLAN.md`). Her 
 | 0.73 | 07.12.2026 | 11.4: art arda kaydetme testleri (§Test); Faz 11 bitti |
 | 0.74 | 11.12.2026 | Belge tutarlılığı: durum onaylı, depo adı `efe-clk/typeset`, KR-11'e 09.12.2026 güncellemesi (kancalar, in-process eklenti yok), §16'ya Faz 12–18 |
 | 0.75 | 11.12.2026 | 12.3: crate'ler `typeset-*`; 12.4: gruplu CLI (`create`, `new page`/`new collection`, `util render`/`util highlight-css`; §10.1) |
+| 0.76 | 11.12.2026 | 12.5: `tfw preview` (dist/'i Caddyfile'daki gibi sunar) ve `tfw info` (§10.1) |

@@ -6,10 +6,10 @@ Komutlar gruplara ayrılır:
 
 | Grup | Komutlar |
 |---|---|
-| Sitenin yaşamı | `create`, `dev`, `build`, `check` |
+| Sitenin yaşamı | `create`, `dev`, `build`, `check`, `preview` |
 | İçerik | `new page`, `new collection` |
 | Paketler | `add`, `remove`, `install`, `vendor` |
-| Bakım | `doctor`, `clean` |
+| Bakım | `info`, `doctor`, `clean` |
 | Araçlar | `util render`, `util highlight-css` |
 
 ## `tfw create <klasör>`
@@ -67,6 +67,28 @@ Siteyi `dist/` klasörüne derler. Hata varsa hiçbir şey yazmaz ve çıkış k
 | `--external` | Başka sitelere verilen bağlantıları da dener (ağ gerekir; çalışanlar bir gün hatırlanır) |
 
 Kırık dış bağlantılar uyarıdır; `--strict` ile derlemeyi başarısız sayar (çıkış kodu `1`).
+
+## `tfw preview`
+
+Derlenmiş siteyi (`dist/`) bilgisayarınızda, sunucudaki Caddy'nin sunduğu gibi sunar: yayından önce son bir bakış için. `tfw dev`'den farkı: sayfaları derlemez, değişiklikleri izlemez, sayfalara betik eklemez; `dist/`'te ne varsa onu gösterir.
+
+- Eski adreslerin (`aliases`) yönlendirmeleri `_redirects.caddy`'deki gibi gerçek 301 olur; dosyanın kendisi sunulmaz.
+- Olmayan bir adres, dil klasörünün 404 sayfasını (`/en/…` → `en/404.html`), yoksa `404.html`'i gösterir.
+- `/yazilar` gibi eğik çizgisiz klasör adresi `/yazilar/`'a yönlendirilir.
+- `dist/` yoksa önce `tfw build` çalıştırmanızı söyler (çıkış kodu `2`).
+
+| Seçenek | Ne yapar |
+|---|---|
+| `--port 1111` | Port (varsayılan 1111; `0` boş bir port seçer) |
+| `--host 127.0.0.1` | Dinlenen adres |
+| `--out <klasör>` | Sunulacak klasör (varsayılan `dist`) |
+| `--open` | Tarayıcıda açar |
+
+Mutlak adresler (paylaşım kartları, kanonik adres, beslemeler) `base_url`'deki gerçek adresi gösterir; sayfalar arası bağlantılar yerelde çalışır.
+
+## `tfw info`
+
+`tfw`, Typst, TypeScript ve rolldown sürümlerini, programın derlendiği hedefi ve önbellek klasörlerini gösterir. Hata bildirirken eklemek için. `--format json` aynı bilgiyi tek satır JSON olarak yazar.
 
 ## `tfw doctor`
 

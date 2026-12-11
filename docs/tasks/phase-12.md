@@ -41,9 +41,9 @@ Komut yapısı burada; ikili ve clap adı `typeset`'e 12.6'da, `tfw` yönlendiri
 
 ### 12.5 Yeni komutlar
 
-- [ ] `typeset preview [--root] [--out dist] [--port]`: `dist/`'i yerelde sunar (`typeset-server`'daki axum altyapısıyla). `_redirects.caddy`'deki yönlendirmeleri ve dil klasörüne göre `404.html`'i uygular. `dist/` yoksa kurulum hatası (çıkış kodu 2) ve "önce `typeset build`" mesajı
-- [ ] `typeset info [--format json]`: typeset, Typst, `tsc`, `rolldown` sürümleri; hedef üçlü; önbellek konumu
-- [ ] İkisi için CLI testi (`crates/typeset-cli/tests/`)
+- [x] `typeset preview [--root] [--out dist] [--port]`: `dist/`'i yerelde sunar (`typeset-server`'daki axum altyapısıyla). `_redirects.caddy`'deki yönlendirmeleri ve dil klasörüne göre `404.html`'i uygular. `dist/` yoksa kurulum hatası (çıkış kodu 2) ve "önce `typeset build`" mesajı
+- [x] `typeset info [--format json]`: typeset, Typst, `tsc`, `rolldown` sürümleri; hedef üçlü; önbellek konumu
+- [x] İkisi için CLI testi (`crates/typeset-cli/tests/`)
 
 ### 12.6 Geriye uyumluluk (bir minor sürüm; 0.6'da kaldırılır)
 

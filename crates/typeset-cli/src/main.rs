@@ -6,8 +6,10 @@ mod clean;
 mod dev;
 mod doctor;
 mod highlight_css;
+mod info;
 mod new;
 mod npm_cmd;
+mod preview;
 mod render;
 mod report;
 mod site_cmd;
@@ -38,6 +40,9 @@ enum Command {
     Build(site_cmd::BuildArgs),
     /// Compile every page of the site and report problems, without writing anything.
     Check(site_cmd::CheckArgs),
+    /// Serve the built site (`dist/`) as it is deployed: redirects and 404
+    /// pages like the Caddy server.
+    Preview(preview::PreviewArgs),
     /// Create a new page or collection in a site.
     #[command(subcommand)]
     New(NewCommand),
@@ -51,6 +56,9 @@ enum Command {
     /// Copy the packages the site uses into `vendor/packages/`, for builds
     /// without network access.
     Vendor(vendor::VendorArgs),
+    /// Show the versions of tfw, Typst, TypeScript and rolldown, the target
+    /// and the cache folders.
+    Info(info::InfoArgs),
     /// Check the site, its fonts, packages and cache, without compiling pages.
     Doctor(doctor::DoctorArgs),
     /// Remove the output folder (`dist/`) and the cache (`.tfw/`).
@@ -91,12 +99,14 @@ fn main() -> ExitCode {
         Command::Dev(args) => dev::run(&args),
         Command::Build(args) => site_cmd::build(&args),
         Command::Check(args) => site_cmd::check(&args),
+        Command::Preview(args) => preview::run(&args),
         Command::New(NewCommand::Page(args)) => new::new_page(&args),
         Command::New(NewCommand::Collection(args)) => new::new_collection(&args),
         Command::Add(args) => npm_cmd::add(&args),
         Command::Remove(args) => npm_cmd::remove(&args),
         Command::Install(args) => npm_cmd::install(&args),
         Command::Vendor(args) => vendor::run(&args),
+        Command::Info(args) => info::run(&args),
         Command::Doctor(args) => doctor::run(&args),
         Command::Clean(args) => clean::run(&args),
         Command::Util(UtilCommand::Render(args)) => render::run(&args),

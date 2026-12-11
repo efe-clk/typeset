@@ -25,11 +25,12 @@ typeset-html.workspace = true
 typeset-typst.workspace = true
 typeset-site.workspace = true
 typeset-server.workspace = true
+typeset-assets.workspace = true
 anstream.workspace = true
 anstyle.workspace = true
 clap.workspace = true
+dirs.workspace = true
 serde_json.workspace = true
 
 [dev-dependencies]
-typeset-assets.workspace = true
 tempfile.workspace = true

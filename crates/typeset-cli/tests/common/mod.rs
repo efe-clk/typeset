@@ -1,4 +1,4 @@
-//! Helpers shared by the tests that run `tfw dev`.
+//! Helpers shared by the tests that run `tfw dev` and `tfw preview`.
 
 // Each test binary uses only some of them.
 #![allow(dead_code)]
@@ -25,9 +25,25 @@ impl Drop for Server {
 }
 
 impl Server {
+    /// `tfw dev` for the site at `root`.
     pub fn start(root: &Path) -> Self {
+        Self::spawn(
+            &["dev", "--offline", "--drafts", "--port", "0", "--root"],
+            root,
+            "serving the site at",
+        )
+    }
+
+    /// `tfw preview` of the built site at `root`.
+    pub fn preview(root: &Path) -> Self {
+        Self::spawn(&["preview", "--port", "0", "--root"], root, "serving")
+    }
+
+    /// Runs `tfw <args> <root>` and waits for the line with `ready` and the
+    /// server's URL.
+    fn spawn(args: &[&str], root: &Path, ready: &str) -> Self {
         let mut child = Command::new(env!("CARGO_BIN_EXE_tfw"))
-            .args(["dev", "--offline", "--drafts", "--port", "0", "--root"])
+            .args(args)
             .arg(root)
             .env("NO_COLOR", "1")
             .env_remove("TFW_ENV")
@@ -49,8 +65,11 @@ impl Server {
             address: String::new(),
             lines,
         };
-        let line = server.wait_for("serving the site at");
-        let url = line.split_whitespace().nth(4).unwrap();
+        let line = server.wait_for(ready);
+        let url = line
+            .split_whitespace()
+            .find(|word| word.starts_with("http://"))
+            .unwrap();
         server.address = url
             .trim_start_matches("http://")
             .trim_end_matches('/')
@@ -86,6 +105,12 @@ impl Server {
 
     /// `GET path`: the status code and body.
     pub fn get(&self, path: &str) -> (u16, String) {
+        let (status, _, body) = self.request(path);
+        (status, body)
+    }
+
+    /// `GET path`: the status code, the header lines and the body.
+    pub fn request(&self, path: &str) -> (u16, String, String) {
         let mut stream = TcpStream::connect(&self.address).unwrap();
         write!(
             stream,
@@ -96,11 +121,8 @@ impl Server {
         let mut response = String::new();
         stream.read_to_string(&mut response).unwrap();
         let status = response[9..12].parse().unwrap();
-        let body = response
-            .split_once("\r\n\r\n")
-            .map(|(_, body)| body.to_owned())
-            .unwrap_or_default();
-        (status, body)
+        let (head, body) = response.split_once("\r\n\r\n").unwrap_or((&response, ""));
+        (status, head.to_owned(), body.to_owned())
     }
 
     /// Subscribes to the live reload events.

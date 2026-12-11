@@ -1,4 +1,4 @@
-//! Development server: `tfw dev`.
+//! Development server: `tfw dev`; and `tfw preview` ([`preview`]).
 //!
 //! - The site is built in memory and served from there; nothing is written.
 //! - The server listens first, so the site is built with its address as
@@ -49,6 +49,10 @@ use typeset_site::reuse::Reuse;
 use typeset_site::search::{PendingSearch, is_search_file};
 use typeset_site::site::{SearchIndex, SiteAsset};
 use typeset_site::{Site, SiteOptions};
+
+mod preview;
+
+pub use preview::{PreviewOptions, preview};
 
 /// The path of the live reload events.
 const EVENTS_PATH: &str = "/__tfw/events";

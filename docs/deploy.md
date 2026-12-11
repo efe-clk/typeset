@@ -6,6 +6,7 @@
 
 - `site.toml`'daki `base_url` sitenin gerçek adresi olmalı (`https://ornek.com`). Beslemeler, site haritası, paylaşım kartları ve kanonik adresler bununla yazılır.
 - `tfw check --strict` uyarıları da hata sayar. Kırık bağlantı, eksik `alt` ya da atlanan başlık düzeyi kalmadığından emin olmak için çalıştırın.
+- `tfw build` ardından `tfw preview`: `dist/`'i Caddy'nin sunduğu gibi (yönlendirmeler, dile göre 404) yerelde gösterir.
 - Taslaklar ve ileri tarihli yazılar yayında görünmez. İleri tarihli bir yazı, tarihi geldikten sonraki ilk derlemede yayına girer.
 
 ## `dist/` klasöründe ne var?

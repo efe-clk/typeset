@@ -97,6 +97,7 @@ tfw build
 - Taslaklar ve ileri tarihli yazılar dışarıda kalır.
 - Özet terminalde görünür: `built 3 pages: 0 errors, 0 warnings; wrote 9 files to dist in 0.1 s`.
 - Hata varsa `dist/` değişmez; eski sürüm olduğu gibi kalır.
+- `tfw preview` derlenen siteyi yayındaki gibi (yönlendirmeler ve 404 sayfalarıyla) bilgisayarınızda gösterir.
 
 Yayından önce `site.toml`'daki `base_url`'i sitenin gerçek adresiyle değiştirin. Bağlantılar, beslemeler ve site haritası bu adresle yazılır.
 

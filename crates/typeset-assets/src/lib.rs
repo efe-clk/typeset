@@ -45,6 +45,9 @@ use lightningcss::targets::{Browsers, Targets};
 /// The folder of assets in a site (and in a theme).
 pub const ASSETS_DIR: &str = "assets";
 
+/// The rolldown version scripts are bundled with (pinned in `Cargo.toml`).
+pub const ROLLDOWN_VERSION: &str = "1.3.2";
+
 /// How to process assets.
 #[derive(Debug, Clone, Default)]
 pub struct Options {
@@ -678,6 +681,13 @@ fn escape_string(text: &str) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn rolldown_version_matches_the_pinned_crate() {
+        let manifest = include_str!("../../../Cargo.toml");
+        let pin = format!("rolldown = \"={}\"", ROLLDOWN_VERSION);
+        assert!(manifest.contains(&pin), "update ROLLDOWN_VERSION");
+    }
 
     #[test]
     fn fingerprints() {
