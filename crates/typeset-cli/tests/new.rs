@@ -82,7 +82,7 @@ fn new_sites_are_ready_for_typescript() {
         || Path::new(&std::env::var_os("HOME").unwrap()).join(".cache"),
         Into::into,
     );
-    let editor = Command::new(cache.join("tfw/typescript/7.0.2/lib/tsc"))
+    let editor = Command::new(cache.join("typeset/typescript/7.0.2/lib/tsc"))
         .args(["-p", "tsconfig.json", "--pretty", "false"])
         .current_dir(&site)
         .output()
