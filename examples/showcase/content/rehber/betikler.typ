@@ -1,4 +1,4 @@
-#import "@tfw/web:0.1.0": script, data, page-link
+#import "@typeset/web:0.1.0": script, data, page-link
 
 #metadata((
   title: "TypeScript betikleri",

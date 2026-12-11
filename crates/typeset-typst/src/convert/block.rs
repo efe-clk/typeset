@@ -161,7 +161,7 @@ impl Converter<'_, '_> {
         {
             out.push(self.block_quote(locator, elem, styles)?.into());
         } else if let Some(elem) = content.to_packed::<BlockElem>() {
-            // A layout wrapper (unless it is an `@tfw/web` mark): its look
+            // A layout wrapper (unless it is an `@typeset/web` mark): its look
             // (background, border, padding, size) on a `<div>`; without one,
             // only its content.
             if let Some(BlockBody::Content(body)) = elem.body.get_ref(styles)

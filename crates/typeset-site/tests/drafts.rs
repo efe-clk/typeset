@@ -65,7 +65,7 @@ const FILES: &[(&str, &str)] = &[
     ),
     (
         "index.typ",
-        "#import \"@tfw/web:0.1.0\": pages\n#pages().map(p => p.url).join(\" \")",
+        "#import \"@typeset/web:0.1.0\": pages\n#pages().map(p => p.url).join(\" \")",
     ),
 ];
 
@@ -122,7 +122,7 @@ fn links_to_left_out_pages_are_errors() {
         ("draft.typ", "#metadata((draft: true))<frontmatter>"),
         (
             "a.typ",
-            "#import \"@tfw/web:0.1.0\": page-link\n#page-link(\"draft.typ\")[x]",
+            "#import \"@typeset/web:0.1.0\": page-link\n#page-link(\"draft.typ\")[x]",
         ),
     ]);
     let compilation = compile(dir.path(), "production", vec![]);

@@ -1,4 +1,4 @@
-//! Marks from the built-in `@tfw/web` package: a `box` (inline) or `block`
+//! Marks from the built-in `@typeset/web` package: a `box` (inline) or `block`
 //! carrying a reserved label.
 //!
 //! - `tfw-class:<classes>`: the body in a `<span>` or `<div>` with classes,

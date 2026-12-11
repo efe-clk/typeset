@@ -102,7 +102,7 @@ fn pages_reading_other_pages_follow_them_and_the_date_is_never_cached() {
     let dir = site(&[
         (
             "content/index.typ",
-            "#import \"@tfw/web:0.1.0\": pages\n#pages().len()",
+            "#import \"@typeset/web:0.1.0\": pages\n#pages().len()",
         ),
         ("content/today.typ", "#datetime.today().year()"),
         ("content/a.typ", "A"),
@@ -124,7 +124,7 @@ fn site_settings_invalidate_only_pages_that_read_them() {
     let dir = site(&[
         (
             "content/a.typ",
-            "#import \"@tfw/web:0.1.0\": site\n#site.title",
+            "#import \"@typeset/web:0.1.0\": site\n#site.title",
         ),
         ("content/b.typ", "B"),
     ]);

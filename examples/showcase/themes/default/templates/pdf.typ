@@ -1,8 +1,8 @@
-// The PDF of a page: tfw's own layout (`pdf-template` of `@tfw/web`) with
+// The PDF of a page: tfw's own layout (`pdf-template` of `@typeset/web`) with
 // the theme's colour for headings and links, and the page's address at the
 // end. A site can replace it with its own `templates/pdf.typ`.
 
-#import "@tfw/web:0.1.0" as tfw
+#import "@typeset/web:0.1.0" as tfw
 
 #let accent = rgb("#0b5cad")
 

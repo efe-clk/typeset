@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>{% if page.title and page.url != url("/") %}{{ page.title }} · {% endif %}{{ site.title }}</title>
-{% include "tfw/head.html" %}{% block head %}{% endblock %}
+{% include "typeset/head.html" %}{% block head %}{% endblock %}
 </head>
 <body>
 <header>
@@ -14,7 +14,7 @@
 {% for item in site.menus.main %}<li><a href="{{ url(item.url) }}"{% if url(item.url) == page.url %} aria-current="page"{% endif %}>{{ item.title }}</a></li>
 {% endfor %}</ul>
 </nav>
-{% endif %}{% include "tfw/search.html" %}</header>
+{% endif %}{% include "typeset/search.html" %}</header>
 <main id="main" data-pagefind-body>
 {% block main %}{% endblock %}
 </main>

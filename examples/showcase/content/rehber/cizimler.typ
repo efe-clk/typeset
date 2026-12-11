@@ -1,11 +1,11 @@
-#import "@tfw/web:0.1.0": class, raw-html, as-svg
+#import "@typeset/web:0.1.0": class, raw-html, as-svg
 #import "@local/guide-kit:0.1.0": callout, badge
 
 #metadata((
   title: "Çizimler ve işaretler",
   weight: 7,
   date: datetime(year: 2026, month: 11, day: 21),
-  summary: "Şekiller SVG olur; @tfw/web ile sınıf, ham HTML ve zorla SVG; sitenin kendi paketi.",
+  summary: "Şekiller SVG olur; @typeset/web ile sınıf, ham HTML ve zorla SVG; sitenin kendi paketi.",
   tags: ("Typst", "görsel", "paketler"),
   categories: "içerik",
 ))<frontmatter>
@@ -25,7 +25,7 @@ Typst'in çizim öğeleri satır içi SVG olarak yazılır; siyah renk temanın 
   caption: [Dikdörtgen, daire ve üçgen.],
 )
 
-= `@tfw/web` işaretleri
+= `@typeset/web` işaretleri
 
 #class("note")[`class` bir bloğu `<div class="note">` yapar; görünümü temadan gelir.]
 

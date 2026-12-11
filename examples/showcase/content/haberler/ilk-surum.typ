@@ -1,4 +1,4 @@
-#import "@tfw/web:0.1.0": page-link
+#import "@typeset/web:0.1.0": page-link
 #import "@local/guide-kit:0.1.0": badge
 
 #metadata((

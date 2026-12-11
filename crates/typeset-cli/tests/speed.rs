@@ -55,7 +55,7 @@ fn generate(root: &Path, count: usize) {
     .unwrap();
     fs::write(
         content.join("index.typ"),
-        "#import \"@tfw/web:0.1.0\": collection, page-link\n\
+        "#import \"@typeset/web:0.1.0\": collection, page-link\n\
          #metadata((title: \"Ana sayfa\"))<frontmatter>\n\
          = Son yazılar\n\
          #let posts = collection(\"yazilar\")\n\
@@ -72,7 +72,7 @@ fn generate(root: &Path, count: usize) {
     for i in 0..count {
         let mut page = format!(
             "#import \"../_lib.typ\": note\n\
-             #import \"@tfw/web:0.1.0\": page-link\n\
+             #import \"@typeset/web:0.1.0\": page-link\n\
              #metadata((\n\
                title: \"Yazı {i}\",\n\
                date: datetime(year: 2025, month: {month}, day: {day}),\n\

@@ -9,7 +9,7 @@
 //!   so any rule of a theme wins.
 //! - Both are published under `/assets/tfw/` with content hashes in their
 //!   names, only if some page has MathML; only those pages load them
-//!   (`page.math` in templates, used by `tfw/head.html`).
+//!   (`page.math` in templates, used by `typeset/head.html`).
 
 use std::sync::{Arc, LazyLock};
 

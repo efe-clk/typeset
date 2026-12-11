@@ -1,4 +1,4 @@
-#import "@tfw/web:0.1.0": collection, page-link
+#import "@typeset/web:0.1.0": collection, page-link
 
 #metadata((
   title: "Guide",

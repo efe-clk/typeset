@@ -50,11 +50,11 @@ Komut yapısı burada; ikili ve clap adı `typeset`'e 12.6'da, `tfw` yönlendiri
 - [x] İkili adı `typeset` (`[[bin]]`, clap `#[command(name = "typeset")]`, testlerde `CARGO_BIN_EXE_typeset`; `Dockerfile`, `docker.yml` ve `docker/tfw.Dockerfile`'daki ikili yolu)
 - [x] `tfw` ikilisi: `typeset`'i aynı argümanlarla çalıştıran küçük bir yönlendirici ya da `argv[0]`'a bakan tek ikili (hangisi daha basitse); stderr'e bir kez uyarı. Yapılan: `src/bin/tfw.rs`, yanındaki `typeset`'i `exec` eder
 - [x] Gizli alias'lar, her biri bir kez uyarıyla: `new <klasör>` → `create` (ilk argüman `page` ya da `collection` değilse), `new-page` → `new page`, `render` → `util render`, `highlight-css` → `util highlight-css`
-- [ ] `@tfw/web` içe aktarımı çalışır + uyarı; asıl ad `@typeset/web`. `@tfw` ve `@typeset` ad alanları ayrılmış
+- [x] `@tfw/web` içe aktarımı çalışır + uyarı; asıl ad `@typeset/web`. `@tfw` ve `@typeset` ad alanları ayrılmış. Yapılan: uyarı içe aktarma satırını gösterir; kod, testler ve örnek site `@typeset/web`'e geçti
 - [x] Ortam değişkenleri: `TYPESET_ENV`, `TYPESET_BASE_URL` öncelikli; `TFW_ENV`, `TFW_BASE_URL` okunur + uyarı. `import.meta.env`'deki `TFW_ENV` (Faz 9.4) aynı kurala uyar. Yapılan: genel `TYPESET_<ANAHTAR>` öneki (eski `TFW_<ANAHTAR>` da okunur); `TFW_*` görülürse bir kez uyarı; betiklerde `TYPESET_ENV` ve `@deprecated` işaretli `TFW_ENV`
 - [x] Önbellek: `.tfw/` varsa ve `.typeset/` yoksa ilk çalıştırmada yeniden adlandırılır; `typeset clean` ikisini de siler. Ayrıca `tsconfig.json` eski yolu, `.gitignore` yalnızca `.tfw`'yi anıyorsa uyarı
-- [ ] Gömülü şablon parçası `tfw/head.html` → `typeset/head.html`; eski yol bir sürüm boyunca çalışır
-- [ ] Her alias için test (uyarı metni + aynı çıktı)
+- [x] Gömülü şablon parçası `tfw/head.html` → `typeset/head.html`; eski yol bir sürüm boyunca çalışır. `tfw/search.html` de aynı
+- [x] Her alias için test (uyarı metni + aynı çıktı). `tests/legacy.rs`, `tests/clean.rs`, `typeset-typst/tests/compile.rs`, `typeset-site/tests/config.rs`; eski adları `typeset-site/tests/translations.rs` de kullanır
 
 ### 12.7 Linux-only'nin tamamlanması
 

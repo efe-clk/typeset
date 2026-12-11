@@ -1,7 +1,7 @@
 //! Raster images made from Typst files: the Open Graph images of pages.
 //!
 //! The template is compiled for the paged target with the page's site data
-//! (`page()`, `site`, `pages()` of `@tfw/web`), like the page itself. Its
+//! (`page()`, `site`, `pages()` of `@typeset/web`), like the page itself. Its
 //! first page becomes a PNG at [`PIXELS_PER_POINT`]; by default a page is
 //! [`OG_WIDTH`] × [`OG_HEIGHT`] points, so the image is 1200 × 630 pixels.
 
@@ -111,6 +111,7 @@ impl Environment {
             &styles,
         );
         let mut warnings: Vec<SourceDiagnostic> = sink.warnings().into_iter().collect();
+        warnings.extend(world.old_namespace_warnings());
         let output = output.and_then(|document| {
             let pages = document.pages();
             if pages.len() > 1 {

@@ -87,7 +87,7 @@ const PAGES: &[(&str, &str)] = &[
     (
         "content/news/first.typ",
         "#metadata((title: \"İlk\", summary: \"Özet\"))<frontmatter>\n\
-         #import \"@tfw/web:0.1.0\": page-link\n\
+         #import \"@typeset/web:0.1.0\": page-link\n\
          = Giriş\n#page-link(\"second.typ\")[İkinci] ve yine #page-link(\"second.typ\")[o].",
     ),
     (

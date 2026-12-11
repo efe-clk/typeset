@@ -1,16 +1,16 @@
-#import "@tfw/web:0.1.0": site, page, pages, collection, terms, page-link
+#import "@typeset/web:0.1.0": site, page, pages, collection, terms, page-link
 
 #metadata((
   title: "Site verisi",
   weight: 9,
   date: datetime(year: 2026, month: 11, day: 24),
-  summary: "Sayfalar @tfw/web ile siteyi okur: başlık, sayfalar, koleksiyonlar, terimler.",
+  summary: "Sayfalar @typeset/web ile siteyi okur: başlık, sayfalar, koleksiyonlar, terimler.",
   tags: ("site verisi", "Typst"),
   categories: "içerik",
   series: "İleri konular",
 ))<frontmatter>
 
-Bu sayfa kendisini ve siteyi `@tfw/web` paketinden okur; aşağıdaki her değer derlemede hesaplanır.
+Bu sayfa kendisini ve siteyi `@typeset/web` paketinden okur; aşağıdaki her değer derlemede hesaplanır.
 
 = Bu sayfa
 

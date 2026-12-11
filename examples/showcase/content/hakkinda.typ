@@ -1,4 +1,4 @@
-#import "@tfw/web:0.1.0": site, page-link
+#import "@typeset/web:0.1.0": site, page-link
 
 #metadata((
   title: "Hakkında",

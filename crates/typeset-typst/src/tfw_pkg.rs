@@ -1,7 +1,8 @@
-//! The built-in `@tfw` packages, served from the binary.
+//! The built-in `@typeset` packages, served from the binary.
 //!
-//! The `@tfw` namespace is reserved: these packages are never looked up on
-//! disk or online, so they always match the `tfw` that compiles the page.
+//! The `@typeset` namespace, and its old name `@tfw` (until 0.6), are
+//! reserved: these packages are never looked up on disk or online, so they
+//! always match the `typeset` that compiles the page.
 
 use typst_library::diag::{FileError, FileResult, PackageError};
 use typst_library::foundations::Bytes;
@@ -9,7 +10,15 @@ use typst_syntax::VirtualPath;
 use typst_syntax::package::PackageSpec;
 
 /// The namespace of the built-in packages.
-pub(crate) const NAMESPACE: &str = "tfw";
+pub(crate) const NAMESPACE: &str = "typeset";
+
+/// The old name of [`NAMESPACE`]: it still works, with a warning (until 0.6).
+pub(crate) const OLD_NAMESPACE: &str = "tfw";
+
+/// Whether `namespace` is that of the built-in packages.
+pub(crate) fn is_built_in(namespace: &str) -> bool {
+    namespace == NAMESPACE || namespace == OLD_NAMESPACE
+}
 
 /// `(name, version, path, contents)` of every built-in file.
 const FILES: &[(&str, &str, &str, &str)] = &[
@@ -33,9 +42,10 @@ const FILES: &[(&str, &str, &str, &str)] = &[
     ),
 ];
 
-/// `@tfw/web:0.1.0`, whose files include the built-in Open Graph template.
+/// `@typeset/web:0.1.0`, whose files include the built-in Open Graph
+/// template.
 pub(crate) fn web_spec() -> PackageSpec {
-    "@tfw/web:0.1.0".parse().expect("a valid package spec")
+    "@typeset/web:0.1.0".parse().expect("a valid package spec")
 }
 
 /// Loads a file of a built-in package.

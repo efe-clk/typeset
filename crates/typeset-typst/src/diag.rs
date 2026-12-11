@@ -14,13 +14,13 @@ pub struct Compiled {
     pub warnings: Vec<Diagnostic>,
     /// The files the page read; only filled when compilation succeeded.
     pub dependencies: Vec<Dependency>,
-    /// Whether the page read the site settings (`site` of `@tfw/web`).
+    /// Whether the page read the site settings (`site` of `@typeset/web`).
     pub read_site: bool,
     /// Whether the page asked for the current date; its result can change
     /// without any file changing.
     pub used_today: bool,
     /// Whether the page used data about the site's pages (`page()` or
-    /// `pages()` of `@tfw/web`). Such a page has to be compiled again once
+    /// `pages()` of `@typeset/web`). Such a page has to be compiled again once
     /// the site index is complete.
     pub read_index: bool,
 }

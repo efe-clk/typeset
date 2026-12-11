@@ -14,11 +14,11 @@ use std::sync::{Arc, Mutex};
 use typst_kit::datetime::Time;
 use typst_kit::files::{FileLoader, FileStore};
 use typst_kit::fonts::FontStore;
-use typst_library::diag::FileResult;
+use typst_library::diag::{FileResult, SourceDiagnostic};
 use typst_library::foundations::{Bytes, Datetime, Duration};
 use typst_library::text::{Font, FontBook};
 use typst_library::{Library, World};
-use typst_syntax::{FileId, RootedPath, Source, VirtualPath, VirtualRoot};
+use typst_syntax::{FileId, RootedPath, Source, SyntaxKind, VirtualPath, VirtualRoot};
 use typst_utils::LazyHash;
 
 use crate::packages::{PackageOptions, Packages, UsedPackage};
@@ -192,18 +192,18 @@ impl Environment {
         &self.package_options
     }
 
-    /// Every package pages used so far (the built-in `@tfw` packages are no
+    /// Every package pages used so far (the built-in `@typeset` packages are no
     /// packages on disk), in spec order.
     pub fn used_packages(&self) -> Vec<UsedPackage> {
         self.packages.used()
     }
 
     /// Where a file the World served lives on disk, if it does (not for the
-    /// built-in `@tfw` packages).
+    /// built-in `@typeset` packages).
     pub(crate) fn real_path(&self, id: FileId) -> Option<PathBuf> {
         let root = match id.root() {
             VirtualRoot::Project => self.root.path().to_owned(),
-            VirtualRoot::Package(spec) if spec.namespace == crate::tfw_pkg::NAMESPACE => {
+            VirtualRoot::Package(spec) if crate::tfw_pkg::is_built_in(&spec.namespace) => {
                 return None;
             }
             VirtualRoot::Package(spec) => self.packages.obtain(spec).ok()?.path().to_owned(),
@@ -288,7 +288,7 @@ impl FileLoader for Loader {
     fn load(&self, id: FileId) -> FileResult<Bytes> {
         match id.root() {
             VirtualRoot::Project => self.project.load(id.vpath()),
-            VirtualRoot::Package(spec) if spec.namespace == crate::tfw_pkg::NAMESPACE => {
+            VirtualRoot::Package(spec) if crate::tfw_pkg::is_built_in(&spec.namespace) => {
                 crate::tfw_pkg::load(spec, id.vpath())
             }
             VirtualRoot::Package(spec) => self.packages.obtain(spec)?.load(id.vpath()),
@@ -336,7 +336,7 @@ impl<'a> PageWorld<'a> {
         Some(Self::with_main(env, main, data))
     }
 
-    /// Creates a world whose main file is a file of the built-in `@tfw/web`
+    /// Creates a world whose main file is a file of the built-in `@typeset/web`
     /// package, such as `og.typ`.
     pub(crate) fn built_in(env: &'a Environment, path: &str, data: &'a SiteData) -> Self {
         let spec = crate::tfw_pkg::web_spec();
@@ -381,7 +381,7 @@ impl<'a> PageWorld<'a> {
         self.read_pages.load(Ordering::Relaxed)
     }
 
-    /// Whether the page read the site settings (`site` in `@tfw/web`).
+    /// Whether the page read the site settings (`site` in `@typeset/web`).
     pub(crate) fn read_site(&self) -> bool {
         self.read_site.load(Ordering::Relaxed)
     }
@@ -391,8 +391,61 @@ impl<'a> PageWorld<'a> {
         self.used_today.load(Ordering::Relaxed)
     }
 
+    /// A warning at every string naming the built-in packages by their old
+    /// name (`"@tfw/web:0.1.0"`) in the files the page read, if it loaded
+    /// one of them by that name.
+    pub(crate) fn old_namespace_warnings(&self) -> Vec<SourceDiagnostic> {
+        let accessed = self.accessed.lock().expect("not poisoned");
+        let used_old = accessed.iter().any(|id| {
+            matches!(id.root(), VirtualRoot::Package(spec)
+                if spec.namespace == crate::tfw_pkg::OLD_NAMESPACE)
+        });
+        if !used_old {
+            return Vec::new();
+        }
+        let mut files: Vec<FileId> = accessed
+            .iter()
+            .copied()
+            .filter(|id| matches!(id.root(), VirtualRoot::Project))
+            .collect();
+        drop(accessed);
+        files.sort_by(|a, b| {
+            a.vpath()
+                .get_without_slash()
+                .cmp(b.vpath().get_without_slash())
+        });
+        let prefix = format!("\"@{}/", crate::tfw_pkg::OLD_NAMESPACE);
+        let mut warnings = Vec::new();
+        for id in files {
+            let source = match self.generated.as_ref().filter(|_| id == self.main) {
+                Some(source) => source.clone(),
+                None => match self.env.files.source(id) {
+                    Ok(source) => source,
+                    Err(_) => continue,
+                },
+            };
+            let mut stack = vec![source.root()];
+            while let Some(node) = stack.pop() {
+                if node.kind() == SyntaxKind::Str && node.leaf_text().starts_with(&prefix) {
+                    warnings.push(
+                        SourceDiagnostic::warning(
+                            node.span(),
+                            "`@tfw/` was renamed to `@typeset/`; the old name stops working in 0.6",
+                        )
+                        .with_hint(format!(
+                            "write {}",
+                            node.leaf_text().replacen("@tfw/", "@typeset/", 1)
+                        )),
+                    );
+                }
+                stack.extend(node.children().rev());
+            }
+        }
+        warnings
+    }
+
     /// The files the page read, with where they are and a hash of what was
-    /// read, in path order. The built-in `@tfw` packages are left out: they
+    /// read, in path order. The built-in `@typeset` packages are left out: they
     /// belong to this program.
     pub(crate) fn dependencies(&self) -> Vec<crate::diag::Dependency> {
         let accessed = self.accessed.lock().expect("not poisoned");
@@ -412,12 +465,12 @@ impl<'a> PageWorld<'a> {
         deps
     }
 
-    /// The site data files of `@tfw/web`, which differ from page to page.
+    /// The site data files of `@typeset/web`, which differ from page to page.
     fn data_file(&self, id: FileId) -> Option<Bytes> {
         let VirtualRoot::Package(spec) = id.root() else {
             return None;
         };
-        if spec.namespace != crate::tfw_pkg::NAMESPACE || spec.name != "web" {
+        if !crate::tfw_pkg::is_built_in(&spec.namespace) || spec.name != "web" {
             return None;
         }
         let text = match id.vpath().get_without_slash() {
@@ -447,7 +500,7 @@ impl AsRef<[u8]> for Json {
     }
 }
 
-/// What a page can know about its site, as JSON, for the `@tfw/web` package.
+/// What a page can know about its site, as JSON, for the `@typeset/web` package.
 /// The site engine provides it; a page compiled on its own gets empty data.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct SiteData {
@@ -597,14 +650,14 @@ mod tests {
             )
             .intern()
         };
-        let lib = world.source(file("@tfw/web:0.1.0", "lib.typ")).unwrap();
+        let lib = world.source(file("@typeset/web:0.1.0", "lib.typ")).unwrap();
         assert!(lib.text().contains("#let class("));
         assert!(matches!(
-            world.file(file("@tfw/web:9.9.9", "lib.typ")),
+            world.file(file("@typeset/web:9.9.9", "lib.typ")),
             Err(FileError::Package(PackageError::NotFound(_)))
         ));
         assert!(matches!(
-            world.file(file("@tfw/web:0.1.0", "missing.typ")),
+            world.file(file("@typeset/web:0.1.0", "missing.typ")),
             Err(FileError::NotFound(_))
         ));
     }

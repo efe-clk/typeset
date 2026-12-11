@@ -378,7 +378,7 @@ fn pages_add_their_own_scripts_and_data() {
         &[
             (
                 "content/index.typ",
-                "#import \"@tfw/web:0.1.0\": script, data\n\
+                "#import \"@typeset/web:0.1.0\": script, data\n\
                  #metadata((title: \"Home\", scripts: \"js/extra.ts\"))<frontmatter>\n\
                  Hello\n\n\
                  #script(\"js/chart.ts\")\n\
@@ -446,7 +446,7 @@ fn pages_add_their_own_scripts_and_data() {
     // A script that is not there.
     fs::write(
         dir.path().join("content/other.typ"),
-        "#import \"@tfw/web:0.1.0\": script\n#script(\"js/nothing.ts\")",
+        "#import \"@typeset/web:0.1.0\": script\n#script(\"js/nothing.ts\")",
     )
     .unwrap();
     let build = build_online(dir.path());
@@ -482,7 +482,7 @@ fn scripts_carry_their_integrity() {
         &[
             (
                 "content/index.typ",
-                "#import \"@tfw/web:0.1.0\": script\nHello\n#script(\"js/b.ts\")",
+                "#import \"@typeset/web:0.1.0\": script\nHello\n#script(\"js/b.ts\")",
             ),
             (
                 "templates/page.html",

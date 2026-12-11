@@ -1,4 +1,4 @@
-#import "@tfw/web:0.1.0": site, collection, terms, page-link, class
+#import "@typeset/web:0.1.0": site, collection, terms, page-link, class
 #import "@local/guide-kit:0.1.0": callout
 
 #metadata((

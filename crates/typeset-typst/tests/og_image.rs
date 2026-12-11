@@ -75,7 +75,7 @@ fn a_site_template_sets_its_own_size_and_reads_files() {
     fs::write(dir.path().join("templates/colour.txt"), "red").unwrap();
     fs::write(
         dir.path().join("templates/og.typ"),
-        "#import \"@tfw/web:0.1.0\" as tfw\n\
+        "#import \"@typeset/web:0.1.0\" as tfw\n\
          #set page(width: 100pt, height: 50pt)\n\
          #let colour = read(\"colour.txt\")\n\
          #tfw.page().title #tfw.pages().len() #colour",

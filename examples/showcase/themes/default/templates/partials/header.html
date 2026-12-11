@@ -6,6 +6,6 @@
 {% for item in site.menus.main %}<li><a href="{{ url(item.url) }}"{% if url(item.url) == page.url %} aria-current="page"{% endif %}>{{ item.title }}</a></li>
 {% endfor %}</ul>
 </nav>
-{% endif %}<div class="site-search">{% include "tfw/search.html" %}</div>
+{% endif %}<div class="site-search">{% include "typeset/search.html" %}</div>
 </div>
 </header>

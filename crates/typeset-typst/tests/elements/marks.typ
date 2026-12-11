@@ -1,4 +1,4 @@
-#import "@tfw/web:0.1.0": class, raw-html, as-svg
+#import "@typeset/web:0.1.0": class, raw-html, as-svg
 
 #class("note")[A *block* with a class.]
 

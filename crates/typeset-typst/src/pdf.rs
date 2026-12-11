@@ -4,12 +4,12 @@
 //! that tfw writes ([`wrapper`]):
 //!
 //! - the document's title, authors, keywords and date come from the page's
-//!   data (`page()` of `@tfw/web`);
+//!   data (`page()` of `@typeset/web`);
 //! - links between pages become full URLs: `page-link`s by the targets the
 //!   site resolved, root-relative links (`"/about/"`) by `base_url`; a link
 //!   to a page that is not published keeps only its text;
 //! - the template lays the page out: `template` of the site's or theme's
-//!   `templates/pdf.typ`, else `pdf-template` of `@tfw/web`;
+//!   `templates/pdf.typ`, else `pdf-template` of `@typeset/web`;
 //! - then the page itself, so its relative paths work as on the web.
 //!
 //! The PDF is tagged (accessible) and reproducible: its identifier comes
@@ -109,7 +109,11 @@ impl Environment {
         };
         Rendered {
             output: output.map_err(|errors| without_main(diag::convert(&world, errors))),
-            warnings: without_main(diag::convert(&world, sink.warnings())),
+            warnings: without_main(diag::convert(&world, {
+                let mut warnings = sink.warnings();
+                warnings.extend(world.old_namespace_warnings());
+                warnings
+            })),
             dependencies,
             read_site: world.read_site(),
             read_index: world.read_pages(),
@@ -167,7 +171,7 @@ fn project_path(env: &Environment, path: &Path) -> Option<String> {
 /// The main file that makes the PDF of the page at `page` (a path from the
 /// project root).
 fn wrapper(page: &str, template: Option<&str>, links: &[(String, String)], base: &str) -> String {
-    let mut out = String::from("#import \"@tfw/web:0.1.0\" as tfw\n");
+    let mut out = String::from("#import \"@typeset/web:0.1.0\" as tfw\n");
     match template {
         Some(path) => {
             let message = format!(

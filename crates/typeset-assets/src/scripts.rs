@@ -760,7 +760,7 @@ const TFW_MODULE_TYPES: &str = r#"
 // What tfw gives scripts: `import { data } from "tfw"`.
 declare module "tfw" {
   /**
-   * The value `data("<name>", …)` of `@tfw/web` put into this page, as
+   * The value `data("<name>", …)` of `@typeset/web` put into this page, as
    * JSON. Throws if the page has no data by that name.
    */
   export function data<T = unknown>(name: string): T;

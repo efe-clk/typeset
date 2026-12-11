@@ -6,7 +6,7 @@
 //! - the environment's fingerprint is the same (same `tfw` executable,
 //!   fonts and package locations),
 //! - every file it read still has the same contents, and
-//! - if it read the site settings (`site` of `@tfw/web`), they are the same.
+//! - if it read the site settings (`site` of `@typeset/web`), they are the same.
 //!
 //! A page that read the site data (`page()`, `pages()`, `collection()`,
 //! `terms()`) is stored with a hash of that data, and used again only for

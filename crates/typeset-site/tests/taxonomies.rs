@@ -132,7 +132,7 @@ fn pages_link_to_their_terms() {
             (
                 "content/a.typ",
                 &format!(
-                    "{}\n#import \"@tfw/web:0.1.0\": page\n\
+                    "{}\n#import \"@typeset/web:0.1.0\": page\n\
                      #for t in page().term_links.tags [#link(t.url, t.name) ]",
                     post("A", 1, "(\"Typst\", \"Web Sites\")")
                 ),
@@ -226,12 +226,12 @@ fn terms_in_typst() {
             ("content/b.typ", &post("B", 2, "\"Typst\"")),
             (
                 "content/index.typ",
-                "#import \"@tfw/web:0.1.0\": terms\n\
+                "#import \"@typeset/web:0.1.0\": terms\n\
                  #for t in terms(\"tags\") [#t.name (#t.pages.map(p => p.title).join(\",\")) ]",
             ),
             (
                 "content/bad.typ",
-                "#import \"@tfw/web:0.1.0\": terms\n#terms(\"tag\")",
+                "#import \"@typeset/web:0.1.0\": terms\n#terms(\"tag\")",
             ),
         ],
     );

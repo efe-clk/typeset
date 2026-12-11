@@ -1,4 +1,4 @@
-#import "@tfw/web:0.1.0": collection, site
+#import "@typeset/web:0.1.0": collection, site
 
 #metadata((title: "Ana sayfa"))<frontmatter>
 #set text(lang: "tr")

@@ -1,4 +1,4 @@
-//! The site data pages see through `@tfw/web`, as JSON.
+//! The site data pages see through `@typeset/web`, as JSON.
 //!
 //! In this data, `path` is the source file relative to the site root with a
 //! leading `/` (`/content/news/first.typ`, ready for `page-link`), and `url`

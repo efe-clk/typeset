@@ -229,7 +229,7 @@ fn results_do_not_depend_on_parallelism() {
     assert_eq!(one.index, many.index);
 }
 
-const IMPORT: &str = "#import \"@tfw/web:0.1.0\": site, page, pages, page-link\n";
+const IMPORT: &str = "#import \"@typeset/web:0.1.0\": site, page, pages, page-link\n";
 
 /// The HTML body of the page compiled from `content/<path>`.
 fn body(compilation: &typeset_site::Compilation, path: &str) -> String {

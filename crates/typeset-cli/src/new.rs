@@ -181,7 +181,7 @@ fn new_content(path: &str, root: Option<&PathBuf>, collection: bool) -> ExitCode
             (
                 content.join(&relative).join("index.typ"),
                 format!(
-                    "#import \"@tfw/web:0.1.0\": collection\n\n\
+                    "#import \"@typeset/web:0.1.0\": collection\n\n\
                      #metadata((title: \"{title}\"))<frontmatter>\n\n\
                      #for item in collection(\"{}\") [\n  - #link(item.url, item.title)\n]\n",
                     collection.join("/")

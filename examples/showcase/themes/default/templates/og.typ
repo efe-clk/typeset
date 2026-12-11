@@ -1,9 +1,9 @@
 // The theme's Open Graph image: the preview shown when a page is shared.
 // tfw lays it out on a 600 × 315 pt page and saves a 1200 × 630 px PNG.
-// It reads the page like any page does, through `@tfw/web`. (Imported
+// It reads the page like any page does, through `@typeset/web`. (Imported
 // under a name: `page` would hide Typst's own `page` function.)
 
-#import "@tfw/web:0.1.0" as tfw
+#import "@typeset/web:0.1.0" as tfw
 
 #let this = tfw.page()
 #let title = this.at("title", default: none)

@@ -98,6 +98,32 @@ fn unsupported_elements_become_svg_with_a_warning() {
     );
 }
 
+/// The built-in package by its old name, `@tfw/web` (until 0.6): it works,
+/// with a warning at the import.
+#[test]
+fn the_old_package_name_works_with_a_warning() {
+    let compiled = compile("Text\n#import \"@tfw/web:0.1.0\": class\n#class(\"x\")[Hi]");
+    assert_eq!(
+        typeset_html::serialize(&compiled.output.unwrap().body),
+        "<p>Text</p>\n<div class=\"x\">\n<p>Hi</p>\n</div>"
+    );
+    let [warning] = &compiled.warnings[..] else {
+        panic!("{:#?}", compiled.warnings);
+    };
+    assert_eq!(
+        warning.message,
+        "`@tfw/` was renamed to `@typeset/`; the old name stops working in 0.6"
+    );
+    assert_eq!(warning.hints, ["write \"@typeset/web:0.1.0\""]);
+    assert_eq!(warning.location.as_ref().unwrap().line, 2);
+
+    assert!(
+        compile("#import \"@typeset/web:0.1.0\": class\n#class(\"x\")[Hi]")
+            .warnings
+            .is_empty()
+    );
+}
+
 #[test]
 fn drawings_become_svg_without_a_warning() {
     let compiled = compile("#rect()");
@@ -185,7 +211,7 @@ fn pdf_and_pixel_images_become_web_images() {
 
 #[test]
 fn class_name_must_not_be_empty() {
-    let compiled = compile("#import \"@tfw/web:0.1.0\": class\n#class(\" \")[x]");
+    let compiled = compile("#import \"@typeset/web:0.1.0\": class\n#class(\" \")[x]");
     let errors = compiled.output.unwrap_err();
     assert!(
         errors[0]
@@ -198,15 +224,16 @@ fn class_name_must_not_be_empty() {
 #[test]
 fn marks_have_no_effect_on_svg_output() {
     // A class inside a forced SVG only affects HTML; the SVG still renders.
-    let out = html("#import \"@tfw/web:0.1.0\": class, as-svg\n#as-svg[#class(\"x\")[Hi]]");
+    let out = html("#import \"@typeset/web:0.1.0\": class, as-svg\n#as-svg[#class(\"x\")[Hi]]");
     assert!(out.starts_with("<div class=\"frame\"><svg"), "{out}");
 }
 
 #[test]
 fn only_pages_using_site_data_need_a_second_pass() {
-    let marks = compile("#import \"@tfw/web:0.1.0\": class, site, page-link\n#class(\"x\")[Hi]");
+    let marks =
+        compile("#import \"@typeset/web:0.1.0\": class, site, page-link\n#class(\"x\")[Hi]");
     assert!(marks.output.is_ok() && !marks.read_index);
-    let data = compile("#import \"@tfw/web:0.1.0\": pages\n#pages().len()");
+    let data = compile("#import \"@typeset/web:0.1.0\": pages\n#pages().len()");
     assert!(data.read_index);
     assert_eq!(
         data.output
@@ -277,7 +304,7 @@ fn dependencies_are_recorded() {
 
     fs::write(
         dir.path().join("main.typ"),
-        "#import \"@tfw/web:0.1.0\": site\n#datetime.today().year()",
+        "#import \"@typeset/web:0.1.0\": site\n#datetime.today().year()",
     )
     .unwrap();
     let env = Environment::new(&options).unwrap();
@@ -332,7 +359,7 @@ fn content_that_contains_itself_is_an_error() {
 
 #[test]
 fn page_scripts_and_data_are_checked() {
-    let import = "#import \"@tfw/web:0.1.0\": script, data\n";
+    let import = "#import \"@typeset/web:0.1.0\": script, data\n";
     assert!(
         error(&format!("{import}#script(\"js/chart.js\")"))
             .contains("expected the path of a TypeScript file")

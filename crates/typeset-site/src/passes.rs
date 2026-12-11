@@ -53,7 +53,7 @@ pub(crate) fn root_relative(nodes: &mut [Node], base: &str, assets: &HashMap<&st
 }
 
 /// A placeholder for one of the page's own scripts (`script()` of
-/// `@tfw/web`, `scripts` in the frontmatter), resolved by [`scripts`].
+/// `@typeset/web`, `scripts` in the frontmatter), resolved by [`scripts`].
 pub(crate) fn script_placeholder(logical: &str) -> Node {
     Element::new("script")
         .attr(typeset_typst::SCRIPT_ATTR, logical)

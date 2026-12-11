@@ -661,7 +661,7 @@ impl Site {
         let want_pdf = pages
             .iter()
             .any(|page| crate::pdf::wanted(&page.source, &page.meta, config));
-        // What `@tfw/web` gives Open Graph and PDF templates about a page.
+        // What `@typeset/web` gives Open Graph and PDF templates about a page.
         let all = (config.build.og_images || want_pdf)
             .then(|| data::index(&index.pages, &groups, &terms, config));
         let entries: HashMap<&str, &IndexEntry> = index

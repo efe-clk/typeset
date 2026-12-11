@@ -65,7 +65,7 @@ fn pages(pdf: &[u8]) -> usize {
 }
 
 const PAGE: &str = "#metadata((title: \"İlk yazı\"))<frontmatter>\n\
-    #import \"@tfw/web:0.1.0\": page-link\n\
+    #import \"@typeset/web:0.1.0\": page-link\n\
     = Giriş\n\
     Bir #page-link(\"second.typ\")[bağlantı], bir #link(\"/hakkinda/\")[kök bağlantı], \
     bir #page-link(\"gone.typ\")[yok] ve #image(\"dot.svg\", width: 1cm).\n";
@@ -125,7 +125,7 @@ fn a_site_template_defines_template() {
     write(
         dir.path(),
         "templates/pdf.typ",
-        "#import \"@tfw/web:0.1.0\" as tfw\n\
+        "#import \"@typeset/web:0.1.0\" as tfw\n\
          #let template(body) = { set page(width: 10cm, height: 5cm); tfw.page().title; pagebreak(); body }",
     );
     let rendered = render(&env(dir.path()), Some("templates/pdf.typ"), &[]);

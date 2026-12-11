@@ -5,7 +5,7 @@
 //!   `pdf: true`. Generated list and term pages have none.
 //! - The PDF is Typst's own output of the page, laid out by `template` of
 //!   `templates/pdf.typ` of the site, else of its theme, else by
-//!   `pdf-template` of `@tfw/web` (see `typeset_typst::PdfRequest`).
+//!   `pdf-template` of `@typeset/web` (see `typeset_typst::PdfRequest`).
 //! - It is published next to the page, named after its last URL segment:
 //!   `/news/first/first.pdf`, the home page's `/index.pdf`. Templates find
 //!   its URL in `page.pdf`.

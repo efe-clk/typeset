@@ -198,7 +198,7 @@ fn blog(dir: &Path) -> PathBuf {
     // change of the settings must invalidate it.
     fs::write(
         root.join("content/kunye.typ"),
-        "#import \"@tfw/web:0.1.0\": site\n#metadata((title: \"Künye\"))<frontmatter>\n\
+        "#import \"@typeset/web:0.1.0\": site\n#metadata((title: \"Künye\"))<frontmatter>\n\
          #site.title — #site.extra.author",
     )
     .unwrap();

@@ -259,12 +259,12 @@ fn collections_in_typst() {
             ("content/news/b.typ", &post("New", Some((2026, 1, 1)), None)),
             (
                 "content/index.typ",
-                "#import \"@tfw/web:0.1.0\": collection\n\
+                "#import \"@typeset/web:0.1.0\": collection\n\
                  #for p in collection(\"news\") [#p.title (#p.date.year()) ]",
             ),
             (
                 "content/bad.typ",
-                "#import \"@tfw/web:0.1.0\": collection\n#collection(\"nws\")",
+                "#import \"@typeset/web:0.1.0\": collection\n#collection(\"nws\")",
             ),
         ],
     );
@@ -293,7 +293,7 @@ fn collections_in_typst() {
 /// pages that read the index.
 #[test]
 fn pages_failing_in_pass_one_are_in_the_index() {
-    let reader = "#import \"@tfw/web:0.1.0\": collection, page\n\
+    let reader = "#import \"@typeset/web:0.1.0\": collection, page\n\
                   #for p in collection(\"news\") [#p.title (#p.date.year()) ]\n\
                   #page().url";
     let dir = site(
@@ -339,7 +339,7 @@ fn collections_per_language() {
             ("content/en/news/b.typ", &post("B-en", None, None)),
             (
                 "content/en/index.typ",
-                "#import \"@tfw/web:0.1.0\": collection\n\
+                "#import \"@typeset/web:0.1.0\": collection\n\
                  #collection(\"news\").map(p => p.title).join(\", \") / \
                  #collection(\"news\", lang: \"tr\").map(p => p.title).join(\", \")",
             ),

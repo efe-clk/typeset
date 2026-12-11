@@ -4,7 +4,7 @@
 //!   pages. Generated list and term pages keep `[seo] image`.
 //! - The template is `templates/og.typ` of the site, else of its theme, else
 //!   the one built into typeset. It reads the page like a page does
-//!   (`page()`, `site`, `pages()` of `@tfw/web`) and is laid out on a
+//!   (`page()`, `site`, `pages()` of `@typeset/web`) and is laid out on a
 //!   600 × 315 pt page by default, which becomes a 1200 × 630 px PNG.
 //! - The image is published at `/og/<page URL>.<hash>.png`
 //!   (`/og/news/first.1a2b3c4d5e.png`, the home page at

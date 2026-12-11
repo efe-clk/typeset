@@ -142,7 +142,7 @@ fn pages_without_their_own_image_get_one() {
 fn the_site_template_wins_over_the_theme_one() {
     let template = |width: u32| {
         format!(
-            "#import \"@tfw/web:0.1.0\" as tfw\n#set page(width: {width}pt, height: 10pt)\n\
+            "#import \"@typeset/web:0.1.0\" as tfw\n#set page(width: {width}pt, height: 10pt)\n\
              #tfw.page().title"
         )
     };
@@ -185,7 +185,7 @@ fn images_are_cached_until_what_they_read_changes() {
     files.push(("templates/colour.txt", "#ff0000"));
     files.push((
         "templates/og.typ",
-        "#import \"@tfw/web:0.1.0\" as tfw\n#set page(fill: rgb(read(\"colour.txt\").trim()))\n\
+        "#import \"@typeset/web:0.1.0\" as tfw\n#set page(fill: rgb(read(\"colour.txt\").trim()))\n\
          #tfw.page().title",
     ));
     let dir = site("[build]\nog_images = true", &files);
