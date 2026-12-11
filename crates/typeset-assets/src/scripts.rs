@@ -85,7 +85,7 @@ pub(crate) struct Settings<'a> {
     pub env: &'a BTreeMap<String, serde_json::Value>,
     pub type_check: TypeCheck,
     /// Source maps in the scripts, inline: the browser shows the line of
-    /// the `.ts` file (`tfw dev`).
+    /// the `.ts` file (`typeset dev`).
     pub source_maps: bool,
     /// The folder results are kept in between runs (`.tfw/cache/scripts`,
     /// absolute); none keeps them only in memory.
@@ -195,8 +195,8 @@ pub(crate) fn compile(
         ("tsconfig.bundle.json", bundler),
         ("env.d.ts", env_types(settings.env)),
     ];
-    // The same inputs give the same scripts: `tfw dev` does not compile
-    // them again when only pages changed, nor `tfw build` when only pages
+    // The same inputs give the same scripts: `typeset dev` does not compile
+    // them again when only pages changed, nor `typeset build` when only pages
     // changed since the last build.
     let key = cache_key(settings, scripts, &files);
     let cache = || {
@@ -622,7 +622,7 @@ fn site_options(
     }
     let config: serde_json::Value = serde_json::from_str(&text).map_err(|err| {
         fail(format!(
-            "TypeScript showed it in a way tfw cannot read: {err}"
+            "TypeScript showed it in a way typeset cannot read: {err}"
         ))
     })?;
     Ok(config
@@ -913,7 +913,7 @@ fn bundle(
         .into(),
     ));
     // rolldown is asynchronous: its own runtime, on its own thread, so this
-    // also works when called from within one (`tfw dev`).
+    // also works when called from within one (`typeset dev`).
     // A crash there is caught there: the guard only sees its own thread.
     let run = std::thread::spawn(move || {
         typeset_html::guard::catch("while bundling the scripts", || {

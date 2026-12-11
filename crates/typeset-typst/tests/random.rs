@@ -41,7 +41,7 @@ fn outcome(compiled: &Compiled) -> String {
     out
 }
 
-/// Compiles on a thread with the stack `tfw build` gives its threads.
+/// Compiles on a thread with the stack `typeset build` gives its threads.
 fn compile(env: &Environment, name: &str) -> Compiled {
     std::thread::scope(|scope| {
         std::thread::Builder::new()
@@ -68,7 +68,7 @@ fn check(source: &str) -> Result<(), TestCaseError> {
     if let Err(errors) = &compiled.output {
         for error in errors {
             prop_assert!(
-                !error.message.starts_with("tfw crashed"),
+                !error.message.starts_with("typeset crashed"),
                 "{}\n--- source:\n{source}",
                 error.message
             );

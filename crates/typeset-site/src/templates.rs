@@ -49,7 +49,7 @@ pub(crate) const PRELOAD_VAR: &str = "__tfw_preload";
 /// `sha384-…` (`[scripts] integrity`).
 pub(crate) const INTEGRITY_VAR: &str = "__tfw_integrity";
 
-/// Templates built into tfw.
+/// Templates built into typeset.
 const BUILT_IN: &[(&str, &str)] = &[
     ("base.html", include_str!("templates/base.html")),
     ("page.html", include_str!("templates/page.html")),
@@ -80,7 +80,7 @@ impl Templates {
             .map(|(name, source)| {
                 (
                     (*name).to_owned(),
-                    ((*source).to_owned(), "built into tfw".to_owned()),
+                    ((*source).to_owned(), "built into typeset".to_owned()),
                 )
             })
             .collect();

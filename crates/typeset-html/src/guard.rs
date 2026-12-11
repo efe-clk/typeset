@@ -1,7 +1,7 @@
 //! Turning a crash (a Rust panic) into an error.
 //!
-//! A bug in tfw or in a library it uses can panic on some input. One page or
-//! file must not stop the whole build or `tfw dev`: [`catch`] turns the
+//! A bug in typeset or in a library it uses can panic on some input. One page or
+//! file must not stop the whole build or `typeset dev`: [`catch`] turns the
 //! panic into a [`Crash`], with where it happened, for the caller to report
 //! as that page's or file's error.
 //!
@@ -16,7 +16,7 @@ use std::sync::Once;
 
 /// What to tell the user after a crash.
 pub const REPORT: &str =
-    "this is a bug in tfw, not in your site; please report it with the file that caused it";
+    "this is a bug in typeset, not in your site; please report it with the file that caused it";
 
 thread_local! {
     /// Whether this thread is inside [`catch`].
@@ -38,7 +38,7 @@ pub struct Crash {
 
 impl fmt::Display for Crash {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        write!(f, "tfw crashed {}: {}", self.what, self.message)?;
+        write!(f, "typeset crashed {}: {}", self.what, self.message)?;
         if let Some(location) = &self.location {
             write!(f, " (at {location})")?;
         }
@@ -105,7 +105,7 @@ mod tests {
         assert!(
             crash
                 .to_string()
-                .starts_with("tfw crashed while testing: boom 1 (at "),
+                .starts_with("typeset crashed while testing: boom 1 (at "),
             "{crash}"
         );
     }

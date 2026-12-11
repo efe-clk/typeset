@@ -51,7 +51,7 @@ pub struct SiteOptions {
     pub jobs: Option<usize>,
     /// Use the page cache in `.tfw/cache/` (see [`crate::cache`]).
     pub cache: bool,
-    /// Building for `tfw dev`: type errors in scripts are warnings, unless
+    /// Building for `typeset dev`: type errors in scripts are warnings, unless
     /// `[scripts] typecheck = "always"`.
     pub dev: bool,
 }
@@ -97,7 +97,7 @@ pub struct Site {
     collection_defs: Vec<CollectionDef>,
     jobs: Option<usize>,
     pub(crate) use_cache: bool,
-    /// Built for `tfw dev` ([`SiteOptions::dev`]).
+    /// Built for `typeset dev` ([`SiteOptions::dev`]).
     dev: bool,
     /// Never download (packages, TypeScript).
     offline: bool,

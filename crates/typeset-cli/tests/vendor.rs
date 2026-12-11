@@ -1,4 +1,4 @@
-//! `tfw vendor` end to end. The user's package folders are faked with
+//! `typeset vendor` end to end. The user's package folders are faked with
 //! `XDG_DATA_HOME` and `XDG_CACHE_HOME`, which only Linux reads.
 #![cfg(target_os = "linux")]
 
@@ -7,7 +7,7 @@ use std::path::Path;
 use std::process::{Command, Output};
 
 fn tfw(dir: &Path, home: &Path, args: &[&str]) -> Output {
-    Command::new(env!("CARGO_BIN_EXE_tfw"))
+    Command::new(env!("CARGO_BIN_EXE_typeset"))
         .args(args)
         .current_dir(dir)
         .env("NO_COLOR", "1")

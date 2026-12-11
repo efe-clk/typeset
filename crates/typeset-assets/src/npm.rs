@@ -4,13 +4,13 @@
 //! so a site's packages are the same whichever of npm and tfw installed
 //! them:
 //!
-//! - [`Npm::install`] (`tfw install`) resolves `package.json`'s
+//! - [`Npm::install`] (`typeset install`) resolves `package.json`'s
 //!   dependencies, writes the lockfile and puts the packages in
 //!   `node_modules/`; [`Npm::add`] and [`Npm::remove`] change `package.json`
 //!   first.
 //! - [`Npm::prepare`], before a build, makes `node_modules/` match the
 //!   lockfile. It never changes the lockfile: a `package.json` the lockfile
-//!   does not match is an error that says to run `tfw install`.
+//!   does not match is an error that says to run `typeset install`.
 //!
 //! Packages come from the registry (`https://registry.npmjs.org`, or
 //! `registry=` in the site's `.npmrc`), are checked against their integrity
@@ -191,19 +191,19 @@ impl Npm {
         }
         let Some(lock) = self.lockfile()? else {
             return Err(format!(
-                "{MANIFEST} lists packages but there is no {LOCKFILE}; run `tfw install`"
+                "{MANIFEST} lists packages but there is no {LOCKFILE}; run `typeset install`"
             ));
         };
         if !matches_manifest(&lock, &manifest) {
             return Err(format!(
-                "{MANIFEST} has changed since {LOCKFILE} was written; run `tfw install`"
+                "{MANIFEST} has changed since {LOCKFILE} was written; run `typeset install`"
             ));
         }
         let summary = self.sync(&lock)?;
         Ok((!summary.installed.is_empty() || !summary.removed.is_empty()).then_some(summary))
     }
 
-    /// `tfw install`: resolves `package.json`'s dependencies (keeping the
+    /// `typeset install`: resolves `package.json`'s dependencies (keeping the
     /// lockfile's versions where they still fit), writes `package-lock.json`
     /// and installs.
     pub fn install(&self) -> Result<Summary, String> {
@@ -214,7 +214,7 @@ impl Npm {
         }
         let Some(manifest) = self.manifest()? else {
             return Err(format!(
-                "there is no {MANIFEST}; `tfw add <package>` makes one"
+                "there is no {MANIFEST}; `typeset add <package>` makes one"
             ));
         };
         let old = self.lockfile()?;
@@ -229,7 +229,7 @@ impl Npm {
         self.sync(&lock)
     }
 
-    /// `tfw add`: adds packages (`name`, `name@^1.2`, `@scope/name@latest`)
+    /// `typeset add`: adds packages (`name`, `name@^1.2`, `@scope/name@latest`)
     /// to `package.json` (`devDependencies` with `dev`), then installs. A
     /// package without a version gets `^` and its latest version.
     pub fn add(&self, specs: &[String], dev: bool) -> Result<Summary, String> {
@@ -274,7 +274,7 @@ impl Npm {
         self.install()
     }
 
-    /// `tfw remove`: takes packages out of `package.json`, then installs
+    /// `typeset remove`: takes packages out of `package.json`, then installs
     /// (which removes them from `node_modules/`).
     pub fn remove(&self, names: &[String]) -> Result<Summary, String> {
         let Some(mut manifest) = self.manifest()? else {
@@ -352,7 +352,7 @@ impl Npm {
         let shown = path.strip_prefix(&self.root).unwrap_or(path).display();
         let text =
             serde_json::to_string_pretty(value).map_err(|err| format!("{shown}: {err}"))? + "\n";
-        // Unchanged files are left alone: `tfw dev` rebuilds when they change.
+        // Unchanged files are left alone: `typeset dev` rebuilds when they change.
         if fs::read_to_string(path).is_ok_and(|old| old == text) {
             return Ok(());
         }
@@ -486,8 +486,11 @@ impl Npm {
             .integrity
             .as_deref()
             .ok_or_else(|| fail(format!("{LOCKFILE} gives no `integrity`")))?;
-        let name = cache_name(integrity)
-            .ok_or_else(|| fail(format!("`{integrity}` is not an integrity tfw can check")))?;
+        let name = cache_name(integrity).ok_or_else(|| {
+            fail(format!(
+                "`{integrity}` is not an integrity typeset can check"
+            ))
+        })?;
         let cached = cache.join(&name);
         let data = match fs::read(&cached) {
             Ok(data) if check(&data, integrity) => data,
@@ -838,7 +841,7 @@ fn read_lockfile(path: &Path, shown: &str) -> Result<Option<Lockfile>, String> {
     let lock: Lockfile = serde_json::from_slice(&data).map_err(|err| format!("{shown}: {err}"))?;
     if lock.lockfile_version < 2 {
         return Err(format!(
-            "{shown} is an old npm lockfile (version {}); run `tfw install` to write it again",
+            "{shown} is an old npm lockfile (version {}); run `typeset install` to write it again",
             lock.lockfile_version
         ));
     }

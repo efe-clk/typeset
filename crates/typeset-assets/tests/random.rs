@@ -104,7 +104,10 @@ fn run(root: &Path, type_check: TypeCheck) -> Outcome {
 fn check(root: &Path, type_check: TypeCheck, what: &str) -> Result<(), TestCaseError> {
     let first = run(root, type_check);
     for problem in &first.1 {
-        prop_assert!(!problem.contains("tfw crashed"), "{problem}\n--- {what}");
+        prop_assert!(
+            !problem.contains("typeset crashed"),
+            "{problem}\n--- {what}"
+        );
     }
     let second = run(root, type_check);
     prop_assert!(first == second, "two runs differ\n--- {what}");

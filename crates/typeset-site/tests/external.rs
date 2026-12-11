@@ -1,4 +1,4 @@
-//! `tfw check --external` against a small local server.
+//! `typeset check --external` against a small local server.
 
 use std::collections::BTreeMap;
 use std::fs;

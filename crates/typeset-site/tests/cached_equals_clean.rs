@@ -2,9 +2,9 @@
 //! change to a site, a build that uses the cache gives exactly what a clean
 //! build gives — every output byte, every error and every warning.
 //!
-//! And its phase 11 twin (11.3) for `tfw dev`: builds that keep the
+//! And its phase 11 twin (11.3) for `typeset dev`: builds that keep the
 //! renders in memory ([`Reuse`]) and make the search index later, as
-//! `tfw dev` does, serve exactly what a clean build gives.
+//! `typeset dev` does, serve exactly what a clean build gives.
 
 use std::collections::BTreeMap;
 use std::fs;
@@ -33,7 +33,7 @@ fn copy(from: &Path, to: &Path) {
     }
 }
 
-/// The options of `tfw build` (`dev` false) or `tfw dev`.
+/// The options of `typeset build` (`dev` false) or `typeset dev`.
 fn options(cache: bool, dev: bool) -> SiteOptions {
     SiteOptions {
         config: LoadOptions {
@@ -118,7 +118,7 @@ fn check(root: &Path, step: &str) -> u64 {
     cached.cached
 }
 
-/// What `tfw dev` keeps between builds: the renders, and what it serves.
+/// What `typeset dev` keeps between builds: the renders, and what it serves.
 #[derive(Default)]
 struct Dev {
     reuse: Reuse,
@@ -126,7 +126,7 @@ struct Dev {
 }
 
 impl Dev {
-    /// Builds as `tfw dev` does after a change and requires that what it
+    /// Builds as `typeset dev` does after a change and requires that what it
     /// then serves, once the search index is made, is what a clean build
     /// gives; a failed build must fail the same way. Returns how many
     /// pages were rendered from memory.

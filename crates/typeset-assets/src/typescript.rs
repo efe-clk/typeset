@@ -38,7 +38,7 @@ fn package() -> Result<(&'static str, &'static str), String> {
             "421e1e538ff2df20e39df8e3c8f62284c8f9fce0c8966b7e073bb5ece23e7e24910d6e7b4265394a237addec4f44d24f294cdc73520d6b535776b27e32a1e351",
         )),
         arch => Err(format!(
-            "TypeScript {VERSION} is not available for this processor ({arch}); tfw supports x86_64 and aarch64 Linux"
+            "TypeScript {VERSION} is not available for this processor ({arch}); typeset supports x86_64 and aarch64 Linux"
         )),
     }
 }

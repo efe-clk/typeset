@@ -1,4 +1,4 @@
-//! `tfw vendor`: copies the packages the site uses into `vendor/packages/`.
+//! `typeset vendor`: copies the packages the site uses into `vendor/packages/`.
 
 use std::io::Write;
 use std::path::PathBuf;

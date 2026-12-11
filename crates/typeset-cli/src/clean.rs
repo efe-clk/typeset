@@ -1,4 +1,4 @@
-//! `tfw clean`: removes the built site and the cache.
+//! `typeset clean`: removes the built site and the cache.
 
 use std::io::Write;
 use std::path::PathBuf;

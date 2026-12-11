@@ -67,7 +67,7 @@ pub struct Options {
     pub npm_cache: Option<PathBuf>,
     /// What TypeScript's type errors are.
     pub type_check: TypeCheck,
-    /// Put source maps into the scripts (for `tfw dev`): browsers show the
+    /// Put source maps into the scripts (for `typeset dev`): browsers show the
     /// TypeScript line.
     pub scripts_source_maps: bool,
     /// Compute [`Assets::integrity`] for the scripts (SRI).
@@ -84,7 +84,7 @@ pub enum TypeCheck {
     /// Errors: nothing is published.
     #[default]
     Errors,
-    /// Warnings: the scripts are still published (for `tfw dev`).
+    /// Warnings: the scripts are still published (for `typeset dev`).
     Warnings,
     /// Types are not checked.
     Off,

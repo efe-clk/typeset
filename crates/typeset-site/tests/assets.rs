@@ -326,7 +326,7 @@ fn scripts_know_the_profile_and_base_url() {
 }
 
 /// `[scripts] typecheck`: type errors stop the build, are warnings in
-/// `tfw dev`, or are not looked for.
+/// `typeset dev`, or are not looked for.
 #[test]
 fn type_errors_follow_typecheck() {
     let build = |typecheck: &str, dev: bool| {

@@ -101,7 +101,7 @@ pub struct Environment {
     math: MathOutput,
 }
 
-/// Which fonts an [`Environment`] has, for `tfw doctor`.
+/// Which fonts an [`Environment`] has, for `typeset doctor`.
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct FontSummary {
     /// Font families from the site's font folders, sorted, each once.

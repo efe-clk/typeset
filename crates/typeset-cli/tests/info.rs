@@ -1,9 +1,9 @@
-//! `tfw info` end to end.
+//! `typeset info` end to end.
 
 use std::process::Command;
 
 fn info(args: &[&str]) -> String {
-    let out = Command::new(env!("CARGO_BIN_EXE_tfw"))
+    let out = Command::new(env!("CARGO_BIN_EXE_typeset"))
         .arg("info")
         .args(args)
         .output()
@@ -16,7 +16,7 @@ fn info(args: &[&str]) -> String {
 fn shows_versions_target_and_caches() {
     let text = info(&[]);
     assert!(
-        text.contains(&format!("tfw         {}", env!("CARGO_PKG_VERSION"))),
+        text.contains(&format!("typeset     {}", env!("CARGO_PKG_VERSION"))),
         "{text}"
     );
     for name in ["Typst", "TypeScript", "rolldown", "target", "cache folders"] {
@@ -24,7 +24,7 @@ fn shows_versions_target_and_caches() {
     }
 
     let json: serde_json::Value = serde_json::from_str(&info(&["--format", "json"])).unwrap();
-    assert_eq!(json["tfw"], env!("CARGO_PKG_VERSION"));
+    assert_eq!(json["typeset"], env!("CARGO_PKG_VERSION"));
     assert_eq!(json["typst"], typeset_typst::TYPST_VERSION);
     assert_eq!(json["typescript"], typeset_assets::typescript::VERSION);
     assert_eq!(json["rolldown"], typeset_assets::ROLLDOWN_VERSION);

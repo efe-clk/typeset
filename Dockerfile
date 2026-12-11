@@ -20,14 +20,14 @@ RUN --mount=type=cache,target=/usr/local/cargo/registry \
     --mount=type=cache,target=/src/target \
     find crates -name '*.rs' -exec touch {} + \
     && cargo build --release --locked -j "$JOBS" -p typeset-cli \
-    && cp target/release/tfw /usr/local/bin/tfw
+    && cp target/release/typeset target/release/tfw /usr/local/bin/
 
 FROM tfw AS site
 ARG SITE=examples/showcase
 # The address the site is published at, if not `base_url` in site.toml
 # (e.g. a Coolify build variable). Unset, site.toml decides.
 ARG TFW_BASE_URL
-RUN tfw build --root "$SITE" --out /dist --env production \
+RUN typeset build --root "$SITE" --out /dist --env production \
     && if [ -f /dist/_redirects.caddy ]; then \
          mv /dist/_redirects.caddy /redirects.caddy; \
        else \

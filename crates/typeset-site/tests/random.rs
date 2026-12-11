@@ -43,7 +43,7 @@ fn check(dir: &Path, what: &str) -> Result<(), TestCaseError> {
     let build = site.build();
     for error in &build.errors {
         prop_assert!(
-            !error.message.starts_with("tfw crashed"),
+            !error.message.starts_with("typeset crashed"),
             "{}\n--- {what}",
             error.message
         );

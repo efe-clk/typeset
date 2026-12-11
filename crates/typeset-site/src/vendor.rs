@@ -1,4 +1,4 @@
-//! `tfw vendor`: copying the packages a site uses into `vendor/packages/`,
+//! `typeset vendor`: copying the packages a site uses into `vendor/packages/`,
 //! so that it builds without network access (in Docker, for example).
 //!
 //! - Every page is compiled, drafts and future pages included, without the

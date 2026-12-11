@@ -1,5 +1,5 @@
 //! A crash (a Rust panic) in any part of a build becomes the error of the
-//! page or file it happened in; `tfw build` reports it like any other error
+//! page or file it happened in; `typeset build` reports it like any other error
 //! and does not stop with a panic. `TEST_TYPESET_CRASH` (debug builds only)
 //! makes the guarded call whose description contains it crash.
 
@@ -8,7 +8,7 @@ use std::path::Path;
 use std::process::{Command, Output};
 
 fn build(dir: &Path, crash: &str) -> Output {
-    Command::new(env!("CARGO_BIN_EXE_tfw"))
+    Command::new(env!("CARGO_BIN_EXE_typeset"))
         .args(["build", "--no-cache"])
         .current_dir(dir)
         .env("NO_COLOR", "1")
@@ -56,7 +56,7 @@ fn crashes(crash: &str, file: &str, code: i32) -> String {
     assert!(!stderr.contains("panicked"), "{crash}: {stderr}");
     let line = stderr
         .lines()
-        .find(|line| line.contains("tfw crashed"))
+        .find(|line| line.contains("typeset crashed"))
         .unwrap_or_else(|| panic!("{crash}: no crash reported: {stderr}"));
     assert!(line.contains(file), "{crash}: {line}");
     assert!(stderr.contains("please report it"), "{crash}: {stderr}");

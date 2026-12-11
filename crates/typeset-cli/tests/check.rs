@@ -1,11 +1,11 @@
-//! `tfw check` end to end.
+//! `typeset check` end to end.
 
 use std::fs;
 use std::path::Path;
 use std::process::{Command, Output};
 
 fn tfw(dir: &Path, args: &[&str]) -> Output {
-    Command::new(env!("CARGO_BIN_EXE_tfw"))
+    Command::new(env!("CARGO_BIN_EXE_typeset"))
         .args(args)
         .current_dir(dir)
         .env("NO_COLOR", "1")

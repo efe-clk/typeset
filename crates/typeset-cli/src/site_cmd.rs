@@ -1,4 +1,4 @@
-//! `tfw check` and `tfw build`: compile, render and check a whole site; the
+//! `typeset check` and `typeset build`: compile, render and check a whole site; the
 //! build also writes it.
 
 use std::io::Write;
@@ -14,7 +14,7 @@ use typeset_site::{LoadOptions, Site, SiteOptions};
 
 use crate::{EXIT_FAILED, EXIT_SETUP, report};
 
-/// Options shared by `tfw check` and `tfw build`.
+/// Options shared by `typeset check` and `typeset build`.
 #[derive(Debug, clap::Args)]
 pub(crate) struct SiteArgs {
     /// The site folder (with `site.toml`). Defaults to the current directory.
@@ -22,7 +22,7 @@ pub(crate) struct SiteArgs {
     root: Option<PathBuf>,
 
     /// Configuration profile: `[env.<name>]` in `site.toml`.
-    /// Defaults to `TFW_ENV`, then `production` (`development` for `tfw dev`).
+    /// Defaults to `TFW_ENV`, then `production` (`development` for `typeset dev`).
     #[arg(long)]
     env: Option<String>,
 
@@ -67,7 +67,7 @@ pub(crate) struct SiteArgs {
     format: Format,
 }
 
-/// How `tfw check` and `tfw build` report.
+/// How `typeset check` and `typeset build` report.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, clap::ValueEnum)]
 pub(crate) enum Format {
     Human,
@@ -95,12 +95,12 @@ pub(crate) struct BuildArgs {
     out: PathBuf,
 }
 
-/// `tfw check`.
+/// `typeset check`.
 pub(crate) fn check(args: &CheckArgs) -> ExitCode {
     run(&args.site, None, args.external)
 }
 
-/// `tfw build`.
+/// `typeset build`.
 pub(crate) fn build(args: &BuildArgs) -> ExitCode {
     run(&args.site, Some(&args.out), false)
 }

@@ -32,7 +32,7 @@ const VAR_PREFIX: &str = "TFW_";
 /// Environment variables with the prefix that are not configuration keys.
 const RESERVED_VARS: &[&str] = &["TFW_ENV"];
 
-/// The profiles of tfw's own commands (`tfw build`, `tfw dev`): they can be
+/// The profiles of tfw's own commands (`typeset build`, `typeset dev`): they can be
 /// chosen with `--env` or `TFW_ENV` even when `site.toml` does not define
 /// them.
 const BUILT_IN_PROFILES: &[&str] = &["production", "development"];
@@ -283,11 +283,11 @@ pub struct Scripts {
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Deserialize)]
 #[serde(rename_all = "lowercase")]
 pub enum Typecheck {
-    /// `tfw check` and `tfw build` stop; `tfw dev` warns and still serves
+    /// `typeset check` and `typeset build` stop; `typeset dev` warns and still serves
     /// the scripts.
     #[default]
     Auto,
-    /// Every command stops, `tfw dev` too.
+    /// Every command stops, `typeset dev` too.
     Always,
     /// Types are not checked.
     Off,
@@ -375,7 +375,7 @@ pub struct LoadOptions {
     /// decides, then `default_profile`.
     pub profile: Option<String>,
     /// The profile of the command when nothing else chooses one, e.g.
-    /// `production` for `tfw build`. It need not exist in `site.toml`.
+    /// `production` for `typeset build`. It need not exist in `site.toml`.
     pub default_profile: String,
     /// The process environment (`std::env::vars()`); only `TFW_*` variables
     /// are used.
@@ -540,12 +540,12 @@ fn validate(raw: Raw, profile: String) -> Result<Config, String> {
         Some(SCHEMA_VERSION) => {}
         Some(version) if version > SCHEMA_VERSION => {
             return Err(format!(
-                "`schema_version = {version}` is for a newer tfw; this one understands {SCHEMA_VERSION}"
+                "`schema_version = {version}` is for a newer typeset; this one understands {SCHEMA_VERSION}"
             ));
         }
         Some(version) => {
             return Err(format!(
-                "`schema_version = {version}` is not supported; this tfw understands {SCHEMA_VERSION}"
+                "`schema_version = {version}` is not supported; this typeset understands {SCHEMA_VERSION}"
             ));
         }
     }
@@ -745,7 +745,7 @@ fn validate(raw: Raw, profile: String) -> Result<Config, String> {
         }
         if SCRIPT_ENV_NAMES.contains(&name.as_str()) {
             return Err(format!(
-                "scripts.env: `{name}` is set by tfw (import.meta.env.{name}); choose another name"
+                "scripts.env: `{name}` is set by typeset (import.meta.env.{name}); choose another name"
             ));
         }
         if !matches!(

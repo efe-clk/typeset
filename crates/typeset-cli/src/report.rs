@@ -30,6 +30,11 @@ pub(crate) fn diagnostics(diags: &[Diagnostic]) {
     }
 }
 
+/// Prints one warning that has no place in a file.
+pub(crate) fn warning(message: &str) {
+    diagnostics(&[Diagnostic::warning(message)]);
+}
+
 /// Reports a setup problem and returns the matching exit code.
 pub(crate) fn setup_error(message: &str) -> ExitCode {
     diagnostics(&[Diagnostic::error(message)]);

@@ -1,7 +1,7 @@
 //! Turning a crash (a Rust panic) into an error.
 //!
 //! A bug in Typst or in tfw can panic on some input. One page must not stop
-//! the whole build or `tfw dev`: [`catch_panic`] turns the panic into an
+//! the whole build or `typeset dev`: [`catch_panic`] turns the panic into an
 //! error of that page, with where it happened, and asks for a report.
 
 use crate::diag::Diagnostic;
@@ -14,7 +14,7 @@ pub fn catch_panic<T>(what: &str, f: impl FnOnce() -> T) -> Result<T, Box<Diagno
     typeset_html::guard::catch(what, f).map_err(|crash| {
         let mut error = Diagnostic::error(crash.to_string());
         error.hints.push(
-            "this is a bug in tfw or Typst, not in your site; please report it with the file that caused it"
+            "this is a bug in typeset or Typst, not in your site; please report it with the file that caused it"
                 .into(),
         );
         Box::new(error)
@@ -31,7 +31,7 @@ mod tests {
         assert!(
             error
                 .message
-                .starts_with("tfw crashed while testing: boom 1 (at "),
+                .starts_with("typeset crashed while testing: boom 1 (at "),
             "{}",
             error.message
         );

@@ -1,4 +1,4 @@
-//! `tfw preview` end to end: the built site served as Caddy serves it.
+//! `typeset preview` end to end: the built site served as Caddy serves it.
 
 mod common;
 
@@ -8,7 +8,7 @@ use std::process::Command;
 use common::Server;
 
 fn tfw(args: &[&str]) -> std::process::Output {
-    Command::new(env!("CARGO_BIN_EXE_tfw"))
+    Command::new(env!("CARGO_BIN_EXE_typeset"))
         .args(args)
         .env("NO_COLOR", "1")
         .env_remove("TFW_ENV")
@@ -76,5 +76,5 @@ fn without_a_build_it_says_to_build_first() {
     let out = tfw(&["preview", "--root", dir.path().to_str().unwrap()]);
     assert_eq!(out.status.code(), Some(2));
     let stderr = String::from_utf8_lossy(&out.stderr);
-    assert!(stderr.contains("run `tfw build` first"), "{stderr}");
+    assert!(stderr.contains("run `typeset build` first"), "{stderr}");
 }

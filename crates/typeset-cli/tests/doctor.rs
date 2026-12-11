@@ -1,11 +1,11 @@
-//! `tfw doctor` end to end.
+//! `typeset doctor` end to end.
 
 use std::fs;
 use std::path::Path;
 use std::process::{Command, Output};
 
 fn tfw(dir: &Path, args: &[&str]) -> Output {
-    Command::new(env!("CARGO_BIN_EXE_tfw"))
+    Command::new(env!("CARGO_BIN_EXE_typeset"))
         .args(args)
         .current_dir(dir)
         .env("NO_COLOR", "1")
@@ -39,7 +39,7 @@ fn a_healthy_site() {
     let out = tfw(root, &["doctor"]);
     assert_eq!(out.status.code(), Some(0));
     let header = String::from_utf8(out.stdout.clone()).unwrap();
-    assert!(header.starts_with("tfw "), "{header}");
+    assert!(header.starts_with("typeset "), "{header}");
     assert!(header.contains("(Typst 0.15.1)"), "{header}");
     let lines = report(&out);
     assert!(
@@ -71,8 +71,8 @@ fn problems_are_reported_and_fail() {
     let lines = report(&out);
     for expected in [
         "warning site `base_url` uses http; browsers warn on sites without https",
-        "warning content no pages in `content/`; `tfw new page` creates one",
-        "ok fonts `fonts/` has no font files; pages use only the fonts built into tfw",
+        "warning content no pages in `content/`; `typeset new page` creates one",
+        "ok fonts `fonts/` has no font files; pages use only the fonts built into typeset",
         "1 error, 2 warnings",
     ] {
         assert!(lines.contains(&expected.into()), "{expected}\n{lines:#?}");

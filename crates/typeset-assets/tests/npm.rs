@@ -251,7 +251,7 @@ fn installs_a_tree_like_npm() {
         "{again:#?}"
     );
     assert_eq!(again.unchanged, 6);
-    // Nothing is written either: `tfw dev` would see a change and build
+    // Nothing is written either: `typeset dev` would see a change and build
     // again, forever.
     let written = |path: &str| {
         fs::metadata(site.root.join(path))
@@ -351,7 +351,7 @@ fn problems_are_explained() {
 
     // No lockfile yet: the build says what to run.
     let err = site.npm(true).prepare().unwrap_err();
-    assert!(err.contains("run `tfw install`"), "{err}");
+    assert!(err.contains("run `typeset install`"), "{err}");
     site.npm(true).install().unwrap();
 
     // package.json changed since.
@@ -362,7 +362,7 @@ fn problems_are_explained() {
     .unwrap();
     let err = site.npm(true).prepare().unwrap_err();
     assert!(
-        err.contains("has changed") && err.contains("tfw install"),
+        err.contains("has changed") && err.contains("typeset install"),
         "{err}"
     );
     // Offline, nothing can be looked up.

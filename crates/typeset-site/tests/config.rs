@@ -212,7 +212,7 @@ fn schema_version_is_required_and_checked() {
     let message = error("title = \"x\"\nbase_url = \"https://a.b\"\n", &options("p"));
     assert!(message.contains("`schema_version` is missing"), "{message}");
     let message = error(&MINIMAL.replace("= 1", "= 2"), &options("p"));
-    assert!(message.contains("is for a newer tfw"), "{message}");
+    assert!(message.contains("is for a newer typeset"), "{message}");
 }
 
 #[test]
@@ -333,7 +333,7 @@ fn scripts_env_names_and_values_are_checked() {
     let production = options("production");
     for (env, wanted) in [
         ("{ \"api-url\" = \"x\" }", "must be a name like `API_URL`"),
-        ("{ DEV = true }", "`DEV` is set by tfw"),
+        ("{ DEV = true }", "`DEV` is set by typeset"),
         (
             "{ LIST = [1, 2] }",
             "must be a string, a number or true/false",

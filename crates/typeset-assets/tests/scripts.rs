@@ -715,7 +715,7 @@ fn source_maps_lead_to_the_typescript() {
     assert!(!text(&assets, "js/main.ts").contains("sourceMappingURL"));
 }
 
-/// The same inputs are not compiled again (`tfw dev` rebuilding after a
+/// The same inputs are not compiled again (`typeset dev` rebuilding after a
 /// page changed); a changed script, setting or lockfile is.
 #[test]
 fn unchanged_scripts_are_not_compiled_again() {

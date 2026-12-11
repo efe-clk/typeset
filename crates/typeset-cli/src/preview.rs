@@ -1,4 +1,4 @@
-//! `tfw preview`: serve the built site (`dist/`) the way the deployed Caddy
+//! `typeset preview`: serve the built site (`dist/`) the way the deployed Caddy
 //! server does, to see it before publishing.
 
 use std::io::Write;
@@ -42,7 +42,7 @@ pub(crate) fn run(args: &PreviewArgs) -> ExitCode {
     let dir = root.join(&args.out);
     if !dir.is_dir() {
         return report::setup_error(&format!(
-            "`{}` does not exist; run `tfw build` first",
+            "`{}` does not exist; run `typeset build` first",
             dir.display()
         ));
     }

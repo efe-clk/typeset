@@ -1,4 +1,4 @@
-//! Helpers shared by the tests that run `tfw dev` and `tfw preview`.
+//! Helpers shared by the tests that run `typeset dev` and `typeset preview`.
 
 // Each test binary uses only some of them.
 #![allow(dead_code)]
@@ -25,7 +25,7 @@ impl Drop for Server {
 }
 
 impl Server {
-    /// `tfw dev` for the site at `root`.
+    /// `typeset dev` for the site at `root`.
     pub fn start(root: &Path) -> Self {
         Self::spawn(
             &["dev", "--offline", "--drafts", "--port", "0", "--root"],
@@ -34,15 +34,15 @@ impl Server {
         )
     }
 
-    /// `tfw preview` of the built site at `root`.
+    /// `typeset preview` of the built site at `root`.
     pub fn preview(root: &Path) -> Self {
         Self::spawn(&["preview", "--port", "0", "--root"], root, "serving")
     }
 
-    /// Runs `tfw <args> <root>` and waits for the line with `ready` and the
+    /// Runs `typeset <args> <root>` and waits for the line with `ready` and the
     /// server's URL.
     fn spawn(args: &[&str], root: &Path, ready: &str) -> Self {
-        let mut child = Command::new(env!("CARGO_BIN_EXE_tfw"))
+        let mut child = Command::new(env!("CARGO_BIN_EXE_typeset"))
             .args(args)
             .arg(root)
             .env("NO_COLOR", "1")

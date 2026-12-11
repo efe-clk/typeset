@@ -121,7 +121,7 @@ impl I18n {
     pub fn built_in() -> Self {
         let mut i18n = Self::default();
         for (lang, text) in BUILT_IN {
-            let words = parse(text, "built into tfw").expect("the built-in words are valid");
+            let words = parse(text, "built into typeset").expect("the built-in words are valid");
             i18n.built_in.extend(words.keys().cloned());
             i18n.languages.insert((*lang).to_owned(), words);
         }

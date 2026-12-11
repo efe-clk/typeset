@@ -1,4 +1,4 @@
-//! `tfw dev` end to end: serving, live reload and keeping the last good
+//! `typeset dev` end to end: serving, live reload and keeping the last good
 //! version.
 
 mod common;
@@ -154,7 +154,7 @@ const PAGES: usize = 12;
 
 /// 11.4: saves in quick succession, many while a build or a search index
 /// is still being made, one of them breaking a page. Once it is quiet,
-/// `tfw dev` serves what a clean build of the last sources gives: every
+/// `typeset dev` serves what a clean build of the last sources gives: every
 /// page, every text file and the search index.
 #[test]
 fn quick_saves_end_in_what_a_clean_build_gives() {
@@ -200,7 +200,7 @@ fn quick_saves_end_in_what_a_clean_build_gives() {
     server.wait_until_quiet(Duration::from_secs(2));
 
     // A clean build of the same sources, at the server's address.
-    let out = Command::new(env!("CARGO_BIN_EXE_tfw"))
+    let out = Command::new(env!("CARGO_BIN_EXE_typeset"))
         .args([
             "build",
             "--offline",

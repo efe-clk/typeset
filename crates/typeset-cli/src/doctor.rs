@@ -1,4 +1,4 @@
-//! `tfw doctor`: checks the site and the machine without compiling pages,
+//! `typeset doctor`: checks the site and the machine without compiling pages,
 //! and explains what is wrong.
 
 use std::fs;
@@ -75,7 +75,7 @@ pub(crate) fn run(args: &DoctorArgs) -> ExitCode {
     check_cache(&mut report, &root);
 
     let mut out = format!(
-        "tfw {} (Typst {}) in {}\n\n",
+        "typeset {} (Typst {}) in {}\n\n",
         env!("CARGO_PKG_VERSION"),
         typeset_typst::TYPST_VERSION,
         root.display()
@@ -98,7 +98,7 @@ pub(crate) fn run(args: &DoctorArgs) -> ExitCode {
     }
     let (errors, warnings) = (report.count(Level::Error), report.count(Level::Warning));
     out += &if errors + warnings == 0 {
-        "\nno problems found; `tfw check` compiles every page\n".to_owned()
+        "\nno problems found; `typeset check` compiles every page\n".to_owned()
     } else {
         format!(
             "\n{}, {}\n",
@@ -159,7 +159,7 @@ fn check_site(report: &mut Report, root: &Path, args: &DoctorArgs) {
         report.add(
             Level::Warning,
             "content",
-            "no pages in `content/`; `tfw new page` creates one",
+            "no pages in `content/`; `typeset new page` creates one",
         );
     } else {
         report.add(
@@ -208,9 +208,9 @@ fn check_environment(report: &mut Report, root: &Path) {
     let fonts = env.fonts();
     if fonts.site_families.is_empty() {
         let message = if root.join("fonts").is_dir() {
-            "`fonts/` has no font files; pages use only the fonts built into tfw"
+            "`fonts/` has no font files; pages use only the fonts built into typeset"
         } else {
-            "no `fonts/` folder; pages use only the fonts built into tfw"
+            "no `fonts/` folder; pages use only the fonts built into typeset"
         };
         report.add(Level::Ok, "fonts", message);
     } else {
@@ -287,7 +287,7 @@ fn check_cache(report: &mut Report, root: &Path) {
             Level::Ok,
             "cache",
             format!(
-                "{} in `{CACHE_DIR}`, {:.1} MB; `tfw clean` removes it",
+                "{} in `{CACHE_DIR}`, {:.1} MB; `typeset clean` removes it",
                 plural(files, "page", "pages"),
                 bytes as f64 / 1_000_000.0
             ),

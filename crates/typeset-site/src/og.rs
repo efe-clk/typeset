@@ -3,7 +3,7 @@
 //! - Every page without its own frontmatter `image` gets one, except 404
 //!   pages. Generated list and term pages keep `[seo] image`.
 //! - The template is `templates/og.typ` of the site, else of its theme, else
-//!   the one built into tfw. It reads the page like a page does
+//!   the one built into typeset. It reads the page like a page does
 //!   (`page()`, `site`, `pages()` of `@tfw/web`) and is laid out on a
 //!   600 × 315 pt page by default, which becomes a 1200 × 630 px PNG.
 //! - The image is published at `/og/<page URL>.<hash>.png`

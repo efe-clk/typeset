@@ -42,9 +42,10 @@ jobs:
             target=${pair#*:}
             mkdir -p "docker/context/$arch"
             tar -xJf "target/distrib/typeset-cli-$target.tar.xz" \
-              -C "docker/context/$arch" --strip-components=1 "typeset-cli-$target/tfw"
+              -C "docker/context/$arch" --strip-components=1 \
+              "typeset-cli-$target/typeset" "typeset-cli-$target/tfw"
           done
-          ls -l docker/context/*/tfw
+          ls -l docker/context/*/typeset docker/context/*/tfw
 
       - name: Fetch TypeScript for the image
         id: typescript

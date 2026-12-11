@@ -1,4 +1,4 @@
-//! `tfw check --external`: whether links to other sites still work.
+//! `typeset check --external`: whether links to other sites still work.
 //!
 //! Every external http(s) link is requested once, several at a time: `HEAD`
 //! first and, if that does not succeed, `GET` (some servers do not answer

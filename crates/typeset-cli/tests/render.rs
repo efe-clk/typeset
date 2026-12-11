@@ -1,10 +1,10 @@
-//! `tfw util render` end to end: output, diagnostics and exit codes.
+//! `typeset util render` end to end: output, diagnostics and exit codes.
 
 use std::fs;
 use std::process::{Command, Output};
 
 fn tfw(dir: &std::path::Path, args: &[&str]) -> Output {
-    Command::new(env!("CARGO_BIN_EXE_tfw"))
+    Command::new(env!("CARGO_BIN_EXE_typeset"))
         .args(args)
         .current_dir(dir)
         .env("NO_COLOR", "1")
@@ -77,7 +77,7 @@ fn missing_root_exits_with_2() {
 fn invalid_source_date_epoch_exits_with_2() {
     let dir = tempfile::tempdir().unwrap();
     fs::write(dir.path().join("a.typ"), "x").unwrap();
-    let out = Command::new(env!("CARGO_BIN_EXE_tfw"))
+    let out = Command::new(env!("CARGO_BIN_EXE_typeset"))
         .args(["util", "render", "a.typ", "--offline"])
         .current_dir(dir.path())
         .env("SOURCE_DATE_EPOCH", "yesterday")

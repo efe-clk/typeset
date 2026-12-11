@@ -1,4 +1,4 @@
-//! What `tfw dev` keeps from one build to the next, to do less work.
+//! What `typeset dev` keeps from one build to the next, to do less work.
 //!
 //! - A page's template runs only if what it gets has changed: a page's
 //!   HTML is kept with a hash of everything that went into it (the
@@ -6,7 +6,7 @@
 //!   settings) and used again for the same hash. Writing in one page
 //!   renders that page again; changing a title, which lists show,
 //!   renders every page that lists it, through the context.
-//! - Only `tfw dev` keeps one; `tfw build` always renders every page.
+//! - Only `typeset dev` keeps one; `typeset build` always renders every page.
 
 use std::collections::HashMap;
 use std::sync::atomic::{AtomicUsize, Ordering};

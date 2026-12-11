@@ -1,4 +1,4 @@
-//! `tfw util highlight-css`: print the stylesheet for highlighted code.
+//! `typeset util highlight-css`: print the stylesheet for highlighted code.
 
 use std::io::Write;
 use std::process::ExitCode;
@@ -33,7 +33,7 @@ pub(crate) fn run(args: &HighlightCssArgs) -> ExitCode {
             Some(css) => css,
             None => {
                 return report::setup_error(
-                    "unknown theme; see `tfw util highlight-css --list` for the available ones",
+                    "unknown theme; see `typeset util highlight-css --list` for the available ones",
                 );
             }
         }

@@ -152,7 +152,7 @@ fn typst_suite() {
                                 .unwrap()
                                 .entry(error.message.clone())
                                 .or_default() += 1;
-                            if error.message.starts_with("tfw crashed") {
+                            if error.message.starts_with("typeset crashed") {
                                 crashes
                                     .lock()
                                     .unwrap()

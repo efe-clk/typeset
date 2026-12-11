@@ -1,4 +1,4 @@
-//! The `tfw` command-line tool.
+//! The `typeset` command-line tool.
 //!
 //! Exit codes: 0 success, 1 compilation failed, 2 usage or setup error.
 
@@ -7,6 +7,7 @@ mod dev;
 mod doctor;
 mod highlight_css;
 mod info;
+mod legacy;
 mod new;
 mod npm_cmd;
 mod preview;
@@ -22,7 +23,7 @@ use clap::{Parser, Subcommand};
 
 /// Build static websites from Typst documents.
 #[derive(Debug, Parser)]
-#[command(name = "tfw", version)]
+#[command(name = "typeset", version)]
 struct Cli {
     #[command(subcommand)]
     command: Command,
@@ -56,7 +57,7 @@ enum Command {
     /// Copy the packages the site uses into `vendor/packages/`, for builds
     /// without network access.
     Vendor(vendor::VendorArgs),
-    /// Show the versions of tfw, Typst, TypeScript and rolldown, the target
+    /// Show the versions of typeset, Typst, TypeScript and rolldown, the target
     /// and the cache folders.
     Info(info::InfoArgs),
     /// Check the site, its fonts, packages and cache, without compiling pages.
@@ -93,7 +94,11 @@ pub(crate) const EXIT_FAILED: u8 = 1;
 pub(crate) const EXIT_SETUP: u8 = 2;
 
 fn main() -> ExitCode {
-    let cli = Cli::parse();
+    let (args, warnings) = legacy::rewrite(std::env::args_os().collect());
+    for warning in warnings {
+        report::warning(&warning);
+    }
+    let cli = Cli::parse_from(args);
     match cli.command {
         Command::Create(args) => new::create(&args),
         Command::Dev(args) => dev::run(&args),

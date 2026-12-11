@@ -361,7 +361,7 @@ fn resolve(path: &Path) -> PathBuf {
     }
 }
 
-/// `tfw clean`: removes the output folder `out` (relative to the site
+/// `typeset clean`: removes the output folder `out` (relative to the site
 /// folder), what an interrupted build left next to it, and the cache folder
 /// `.tfw/`. Only folders inside the site are removed. Returns what was
 /// removed.

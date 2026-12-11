@@ -1,4 +1,4 @@
-//! `tfw preview`: serve a built site (`dist/`) the way the deployed Caddy
+//! `typeset preview`: serve a built site (`dist/`) the way the deployed Caddy
 //! server does (`deploy/Caddyfile`), without Caddy.
 //!
 //! - Files are read from disk on every request; nothing is cached or

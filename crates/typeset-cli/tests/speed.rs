@@ -1,6 +1,6 @@
 //! Speed measurements (8.4) on a generated site of many pages: a clean build,
 //! a cached build with nothing changed, a build after one page changed, a
-//! build after a file every page imports changed, and `tfw dev` from saving
+//! build after a file every page imports changed, and `typeset dev` from saving
 //! a page to the reload.
 //!
 //! Timing depends on the machine, so it runs only when asked:
@@ -113,10 +113,10 @@ fn generate(root: &Path, count: usize) {
     }
 }
 
-/// Runs `tfw build`; returns how long it took and the report.
+/// Runs `typeset build`; returns how long it took and the report.
 fn build(root: &Path) -> (Duration, serde_json::Value) {
     let started = Instant::now();
-    let output = Command::new(env!("CARGO_BIN_EXE_tfw"))
+    let output = Command::new(env!("CARGO_BIN_EXE_typeset"))
         .args(["build", "--offline", "--format", "json", "--root"])
         .arg(root)
         .env_remove("TFW_ENV")
@@ -184,7 +184,7 @@ fn speed_of_a_large_site() {
         format!("{} from the cache", report["cached"]),
     ));
 
-    // `tfw dev`: from saving a page to the browser being told to reload.
+    // `typeset dev`: from saving a page to the browser being told to reload.
     let server = Server::start(root);
     let mut events = server.events();
     std::thread::sleep(Duration::from_millis(300));

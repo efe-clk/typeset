@@ -1,11 +1,11 @@
-//! `tfw create`, `tfw new page` and `tfw new collection` end to end.
+//! `typeset create`, `typeset new page` and `typeset new collection` end to end.
 
 use std::fs;
 use std::path::Path;
 use std::process::{Command, Output};
 
 fn tfw(dir: &Path, args: &[&str]) -> Output {
-    Command::new(env!("CARGO_BIN_EXE_tfw"))
+    Command::new(env!("CARGO_BIN_EXE_typeset"))
         .args(args)
         .current_dir(dir)
         .env("NO_COLOR", "1")
@@ -53,7 +53,7 @@ fn new_sites_build_cleanly() {
     }
 }
 
-/// The starter `tsconfig.json` compiles scripts in `tfw build`, and an
+/// The starter `tsconfig.json` compiles scripts in `typeset build`, and an
 /// editor reading it (`tsc` in the site folder) knows `import.meta.env`.
 #[test]
 fn new_sites_are_ready_for_typescript() {
@@ -92,7 +92,7 @@ fn new_sites_are_ready_for_typescript() {
         String::from_utf8_lossy(&editor.stdout)
     );
 
-    // A type error stops `tfw check`, but not `tfw dev`'s build (tested
+    // A type error stops `typeset check`, but not `typeset dev`'s build (tested
     // with the server).
     fs::write(
         site.join("assets/js/_util.ts"),

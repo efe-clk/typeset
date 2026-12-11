@@ -47,9 +47,9 @@ Komut yapısı burada; ikili ve clap adı `typeset`'e 12.6'da, `tfw` yönlendiri
 
 ### 12.6 Geriye uyumluluk (bir minor sürüm; 0.6'da kaldırılır)
 
-- [ ] İkili adı `typeset` (`[[bin]]`, clap `#[command(name = "typeset")]`, testlerde `CARGO_BIN_EXE_typeset`; `Dockerfile`, `docker.yml` ve `docker/tfw.Dockerfile`'daki ikili yolu)
-- [ ] `tfw` ikilisi: `typeset`'i aynı argümanlarla çalıştıran küçük bir yönlendirici ya da `argv[0]`'a bakan tek ikili (hangisi daha basitse); stderr'e bir kez uyarı
-- [ ] Gizli alias'lar, her biri bir kez uyarıyla: `new <klasör>` → `create` (ilk argüman `page` ya da `collection` değilse), `new-page` → `new page`, `render` → `util render`, `highlight-css` → `util highlight-css`
+- [x] İkili adı `typeset` (`[[bin]]`, clap `#[command(name = "typeset")]`, testlerde `CARGO_BIN_EXE_typeset`; `Dockerfile`, `docker.yml` ve `docker/tfw.Dockerfile`'daki ikili yolu)
+- [x] `tfw` ikilisi: `typeset`'i aynı argümanlarla çalıştıran küçük bir yönlendirici ya da `argv[0]`'a bakan tek ikili (hangisi daha basitse); stderr'e bir kez uyarı. Yapılan: `src/bin/tfw.rs`, yanındaki `typeset`'i `exec` eder
+- [x] Gizli alias'lar, her biri bir kez uyarıyla: `new <klasör>` → `create` (ilk argüman `page` ya da `collection` değilse), `new-page` → `new page`, `render` → `util render`, `highlight-css` → `util highlight-css`
 - [ ] `@tfw/web` içe aktarımı çalışır + uyarı; asıl ad `@typeset/web`. `@tfw` ve `@typeset` ad alanları ayrılmış
 - [ ] Ortam değişkenleri: `TYPESET_ENV`, `TYPESET_BASE_URL` öncelikli; `TFW_ENV`, `TFW_BASE_URL` okunur + uyarı. `import.meta.env`'deki `TFW_ENV` (Faz 9.4) aynı kurala uyar
 - [ ] Önbellek: `.tfw/` varsa ve `.typeset/` yoksa ilk çalıştırmada yeniden adlandırılır; `typeset clean` ikisini de siler

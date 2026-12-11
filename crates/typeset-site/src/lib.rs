@@ -36,5 +36,5 @@ pub mod vendor;
 pub use config::{Config, ConfigError, LoadOptions};
 pub use render::{RenderedPage, Rendering};
 pub use site::{Compilation, LoadError, Site, SiteOptions};
-/// npm packages for the site's scripts (`tfw install`, `tfw add`).
+/// npm packages for the site's scripts (`typeset install`, `typeset add`).
 pub use typeset_assets::npm;

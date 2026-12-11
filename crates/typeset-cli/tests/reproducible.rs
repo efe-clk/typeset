@@ -17,7 +17,7 @@ fn blog() -> PathBuf {
 
 /// Builds the blog into `out` (outside the site) and returns every file.
 fn build(out: &Path, extra: &[&str]) -> BTreeMap<String, Vec<u8>> {
-    let output = Command::new(env!("CARGO_BIN_EXE_tfw"))
+    let output = Command::new(env!("CARGO_BIN_EXE_typeset"))
         .arg("build")
         .arg("--root")
         .arg(blog())

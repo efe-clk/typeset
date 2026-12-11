@@ -14,7 +14,7 @@
 //!   everything it is made from: `tfw` itself, the base path and every
 //!   indexed page's URL and HTML. A build whose pages are the same takes it
 //!   from there instead of running Pagefind.
-//! - `tfw dev` does not wait for the index ([`PendingSearch`]): it serves
+//! - `typeset dev` does not wait for the index ([`PendingSearch`]): it serves
 //!   the pages with the last index and swaps the new one in once it is
 //!   built.
 //! - `[build] search = false` turns it off.

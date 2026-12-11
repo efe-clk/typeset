@@ -47,7 +47,7 @@ impl PackageOptions {
     }
 }
 
-/// A package pages used, for `tfw vendor`.
+/// A package pages used, for `typeset vendor`.
 #[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord)]
 pub struct UsedPackage {
     pub namespace: String,

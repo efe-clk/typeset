@@ -1,4 +1,4 @@
-//! `tfw dev`: serve the site locally and rebuild it on every change.
+//! `typeset dev`: serve the site locally and rebuild it on every change.
 
 use std::io::Write;
 use std::net::{IpAddr, SocketAddr};
@@ -32,7 +32,7 @@ pub(crate) struct DevArgs {
 pub(crate) fn run(args: &DevArgs) -> ExitCode {
     if site_cmd::has_base_url(&args.site) {
         return report::setup_error(
-            "--base-url has no effect with `tfw dev`: the site is served at the server's address",
+            "--base-url has no effect with `typeset dev`: the site is served at the server's address",
         );
     }
     let (root, mut site) = match site_cmd::site_options(&args.site, "development") {

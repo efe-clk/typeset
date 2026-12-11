@@ -1,4 +1,4 @@
-//! Development server: `tfw dev`; and `tfw preview` ([`preview`]).
+//! Development server: `typeset dev`; and `typeset preview` ([`preview`]).
 //!
 //! - The site is built in memory and served from there; nothing is written.
 //! - The server listens first, so the site is built with its address as
@@ -8,7 +8,7 @@
 //!   the served site and browsers reload; if not, the last good site stays.
 //! - HTML pages get a small script that listens to `/__tfw/events`
 //!   (Server-Sent Events) and reloads the page. It exists only here, never in
-//!   `tfw build`.
+//!   `typeset build`.
 //! - When only stylesheets changed (the changed files are `.css`, and the
 //!   output differs only in CSS files and the `<link>` tags of pages that
 //!   load them), browsers are told `css` instead: the script swaps the
@@ -135,7 +135,7 @@ pub fn serve(mut options: DevOptions, report: Reporter) -> Result<(), String> {
     site_options
         .config
         .overrides
-        .push(Override::new("tfw dev", "base_url", url.as_str()));
+        .push(Override::new("typeset dev", "base_url", url.as_str()));
 
     let state = AppState {
         files: Arc::new(RwLock::new(None)),
@@ -259,7 +259,7 @@ fn rebuild(
         }
     };
     // A crash outside the guarded Typst calls must not end the rebuild
-    // thread: `tfw dev` would keep serving but stop rebuilding.
+    // thread: `typeset dev` would keep serving but stop rebuilding.
     let previous = search_files(state);
     let build = typeset_typst::catch_panic("while building the site", || {
         site.build_with(SearchIndex::Later(previous), Some(&state.reuse))

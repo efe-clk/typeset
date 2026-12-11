@@ -1,4 +1,4 @@
-//! `tfw create` (a new site), `tfw new page` and `tfw new collection`
+//! `typeset create` (a new site), `typeset new page` and `typeset new collection`
 //! (new content in a site).
 
 use std::fs;
@@ -81,7 +81,7 @@ const SKELETON: &[(&str, &str, &str)] = &[
     ),
 ];
 
-/// `tfw create`.
+/// `typeset create`.
 pub(crate) fn create(args: &CreateArgs) -> ExitCode {
     let dir = &args.path;
     let empty = fs::read_dir(dir).map_or(true, |mut entries| entries.next().is_none());
@@ -125,7 +125,7 @@ pub(crate) fn create(args: &CreateArgs) -> ExitCode {
         }
     }
     let message = format!(
-        "created the site `{}`; build it with `tfw build --root {}`\n",
+        "created the site `{}`; build it with `typeset build --root {}`\n",
         title,
         dir.display()
     );
@@ -133,12 +133,12 @@ pub(crate) fn create(args: &CreateArgs) -> ExitCode {
     ExitCode::SUCCESS
 }
 
-/// `tfw new page`.
+/// `typeset new page`.
 pub(crate) fn new_page(args: &NewPageArgs) -> ExitCode {
     new_content(&args.path, args.root.as_ref(), false)
 }
 
-/// `tfw new collection`.
+/// `typeset new collection`.
 pub(crate) fn new_collection(args: &NewCollectionArgs) -> ExitCode {
     new_content(&args.path, args.root.as_ref(), true)
 }

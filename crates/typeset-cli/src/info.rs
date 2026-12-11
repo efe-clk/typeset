@@ -1,4 +1,4 @@
-//! `tfw info`: versions, target and cache folders.
+//! `typeset info`: versions, target and cache folders.
 
 use std::io::Write;
 use std::path::Path;
@@ -21,7 +21,7 @@ pub(crate) fn run(args: &InfoArgs) -> ExitCode {
     let packages = PackageOptions::standard(Path::new(".")).cache;
     let path = |path: Option<&Path>| path.map(|p| p.to_string_lossy().into_owned());
     let info = serde_json::json!({
-        "tfw": env!("CARGO_PKG_VERSION"),
+        "typeset": env!("CARGO_PKG_VERSION"),
         "typst": typeset_typst::TYPST_VERSION,
         "typescript": typeset_assets::typescript::VERSION,
         "rolldown": typeset_assets::ROLLDOWN_VERSION,
@@ -41,9 +41,9 @@ pub(crate) fn run(args: &InfoArgs) -> ExitCode {
                     .map_or_else(|| "(none)".to_owned(), str::to_owned)
             };
             format!(
-                "tfw         {}\nTypst       {}\nTypeScript  {}\nrolldown    {}\ntarget      {}\n\n\
+                "typeset     {}\nTypst       {}\nTypeScript  {}\nrolldown    {}\ntarget      {}\n\n\
                  cache folders\n  user            {}\n  Typst packages  {}\n  site            {} (in the site folder)\n",
-                info["tfw"].as_str().unwrap_or_default(),
+                info["typeset"].as_str().unwrap_or_default(),
                 info["typst"].as_str().unwrap_or_default(),
                 info["typescript"].as_str().unwrap_or_default(),
                 info["rolldown"].as_str().unwrap_or_default(),

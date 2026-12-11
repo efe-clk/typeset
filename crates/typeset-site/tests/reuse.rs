@@ -1,4 +1,4 @@
-//! `tfw dev` renders again only the pages whose inputs changed
+//! `typeset dev` renders again only the pages whose inputs changed
 //! ([`typeset_site::reuse`]); the output is always that of a full build.
 
 use std::collections::BTreeMap;

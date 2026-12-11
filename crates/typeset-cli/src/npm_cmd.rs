@@ -1,4 +1,4 @@
-//! `tfw install`, `tfw add`, `tfw remove`: npm packages for the site's
+//! `typeset install`, `typeset add`, `typeset remove`: npm packages for the site's
 //! scripts, without Node.js.
 
 use std::io::Write;

@@ -1,9 +1,9 @@
-//! `tfw util highlight-css` end to end.
+//! `typeset util highlight-css` end to end.
 
 use std::process::{Command, Output};
 
 fn tfw(args: &[&str]) -> Output {
-    Command::new(env!("CARGO_BIN_EXE_tfw"))
+    Command::new(env!("CARGO_BIN_EXE_typeset"))
         .args(args)
         .env("NO_COLOR", "1")
         .output()
