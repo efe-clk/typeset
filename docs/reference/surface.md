@@ -80,6 +80,8 @@ Ayrıntı: [Yapılandırma: `[hooks]`](../configuration.md#hooks). Typeset bir k
 | `TYPESET_DEV` | `typeset dev`'de `1`, değilse `0` | kararlı |
 | `TYPESET_CHANGED` | `typeset dev`'de değişen dosyaların listesi (satır başına bir yol); ilk derlemede ve `typeset dev` dışında boş | kararlı |
 | `--no-hooks` | Kancaları çalıştırmadan derler | kararlı |
+| `typeset/hooks` modülü: `write`, `distFiles`, `readDist`, `changed`, `root`, `outDir`, `distDir`, `baseUrl`, `env`, `dev` | TypeScript kancalarının yardımcıları ([ayrıntı](../configuration.md#typescript-ve-javascript-kancaları)) | kararlı |
+| `.typeset/cache/hooks/` | Derlenmiş kancalar ve `typeset-hooks.d.ts` | iç (yalnızca `typeset-hooks.d.ts`'in yolu kararlı) |
 
 ## `site.toml`
 
@@ -134,6 +136,7 @@ Ayrıntı: [Yapılandırma](../configuration.md). Her ayar profille (`[env.<ad>]
 | `hooks.pre_build` | komut dizisi | Derlemeden önce çalışan kancalar | kararlı |
 | `hooks.post_build` | komut dizisi | Derlemeden sonra çalışan kancalar | kararlı |
 | `hooks.timeout` | tam sayı (saniye) | Bir kancanın en uzun süresi | kararlı |
+| `hooks.runtime` | `"auto"`/`"node"`/`"bun"`/`"deno"` | TypeScript ve JavaScript kancalarının çalıştırıcısı | kararlı |
 | `extra` | tablo | Serbest değerler | kararlı |
 | `env` | tablo | Profiller: `[env.<ad>]` | kararlı |
 

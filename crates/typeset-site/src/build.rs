@@ -69,7 +69,7 @@ impl Site {
             return Build {
                 output: None,
                 errors: self.pre_build.errors.clone(),
-                warnings: Vec::new(),
+                warnings: self.pre_build.warnings.clone(),
                 excluded: Vec::new(),
                 cached: 0,
                 external_links: BTreeMap::new(),
@@ -94,6 +94,7 @@ impl Site {
         let mut errors = compilation.errors.clone();
         errors.extend(rendering.errors.iter().cloned());
         let mut warnings = compilation.warnings.clone();
+        warnings.extend(self.pre_build.warnings.iter().cloned());
         let mut external = BTreeMap::new();
         let output = match Output::plan(self, &compilation, &rendering) {
             Ok(mut output) => {
@@ -110,11 +111,13 @@ impl Site {
                         root: &self.root,
                         config: &self.config,
                         dev: self.dev,
+                        offline: self.offline,
                         changed: self.changed.as_deref(),
                     };
                     let ran = hooks::run(hooks::Stage::PostBuild, &context, Some(&output));
                     hook_windows.extend(ran.window);
                     errors.extend(ran.errors.iter().cloned());
+                    warnings.extend(ran.warnings.iter().cloned());
                     errors.extend(hooks::add_files(&mut output, &ran, hooks::Stage::PostBuild));
                     if ran.window.is_some() {
                         timings.phases.push(("post_build hooks", started.elapsed()));

@@ -1,7 +1,7 @@
 # typst-for-web (tfw) — Blueprint
 
 - **Durum:** Onaylandı (04.12.2026); uygulama sürüyor
-- **Sürüm:** 0.78
+- **Sürüm:** 0.79
 - **Tarih:** 11.12.2026
 - **Kapsam:** `tfw` aracının tamamı: Typst entegrasyonu, HTML üretimi, site motoru, varlık (asset) hattı, geliştirme sunucusu, dağıtım ve uzun vadeli bakım.
 - **Ad değişikliği (Faz 12, 0.5):** Proje **Typeset**, program `typeset` oldu; crate'ler `typeset-*`, yerleşik paket `@typeset/web`, önbellek `.typeset/`, ortam değişkenleri `TYPESET_*`, Docker imajı `ghcr.io/efe-clk/typeset`, kurulum klasörü `~/.typeset/bin`. Eski adlar (`tfw` ikilisi, `@tfw/web`, `TFW_*`, `tfw/head.html`, `.tfw/`) 0.6'ya kadar uyarıyla çalışır ([commands.md](commands.md#eski-adlar-06ya-kadar)). Bu belgede `tfw` geçen yerler aynı programı anlatır; karar metinleri Faz 13 ve 17.6'da güncellenir. Çıktıdaki iç adlar (`data-tfw-script`, `tfw-data-<ad>`, `/assets/tfw/`, betiklerin `"tfw"` modülü) şimdilik değişmedi.
@@ -998,6 +998,7 @@ count = "{n} yazı"                                      # {{ t("count", n=3) }}
 | KR-11 | Eklenti sistemi yok; kapsamlı tek parça program | Kabul edildi |
 | KR-12 | Görsel varyantları: AVIF + orijinal biçim, WebP yok | Kabul edildi |
 | KR-13 | Betikler: TypeScript'in kendi derleyicisi (`tsc` 7) + `rolldown` ile paketleme | Kabul edildi (9.1) |
+| KR-14 | TypeScript kancaları: `rolldown` + `tsc` derler, sistemdeki Node.js/Bun/Deno çalıştırır | Kabul edildi (13.4) |
 
 ### KR-1: typst-html yerine kendi HTML katmanımız
 
@@ -1127,7 +1128,7 @@ count = "{n} yazı"                                      # {{ t("count", n=3) }}
 - **Karar ve gerekçe:** B. Her özellik aynı testlerden geçer, aynı sürümle gelir; eklenti API'si gibi ayrıca korunması gereken bir sözleşme yoktur. Bu, kararlılığı (FOG-9) doğrudan artırır.
 - **Sonuçlar:** Yeni ihtiyaç = `tfw`'ye yeni özellik + yeni sürüm. Siteye özel küçük ihtiyaçlar şablonlar, tema CSS'i ve `@tfw/web` ile karşılanır.
 - **Güncelleme (sahibinin kararı, 09.12.2026):** Karar iptal edilmez, genişletilir. Dışarıdan Rust/WASM kod yükleyen in-process eklenti sistemi yine yoktur. Genişletme iki yoldan olur: (1) dondurulmuş, belgelenmiş public yüzey (`@typeset/web`, şablon API'si, `site.toml` şeması, frontmatter, dizin düzeni, çıkış kodları); (2) `site.toml`'daki `[hooks]` ile dış komut olarak çalışan derleme kancaları (TypeScript kancaları dahil). Ayrıntı Faz 13'te (`PLAN.md`) yazılır.
-- **Sınır (Faz 13, 11.12.2026, sahibin onayı):** Kanca ayrı bir süreçtir ve kabuk kullanılmaz. Typeset'in belleğine ve iç veri yapılarına (IR) erişemez; yalnızca dosyalar ve `TYPESET_*` değişkenleriyle konuşur. Kanca, site sahibinin güvendiği koddur. Kararlı yüzey `docs/reference/surface.md`'dedir ve bir test onu koddan koparmaz. TypeScript kancaları sistemde kurulu bir JavaScript çalıştırıcısıyla (Node.js, Bun ya da Deno) çalışır; gömülü motor yoktur (karar 13.4'te KR olarak yazılır). Site betikleri için "Node.js gerekmez" sözü değişmez.
+- **Sınır (Faz 13, 11.12.2026, sahibin onayı):** Kanca ayrı bir süreçtir ve kabuk kullanılmaz. Typeset'in belleğine ve iç veri yapılarına (IR) erişemez; yalnızca dosyalar ve `TYPESET_*` değişkenleriyle konuşur. Kanca, site sahibinin güvendiği koddur. Kararlı yüzey `docs/reference/surface.md`'dedir ve bir test onu koddan koparmaz. TypeScript kancaları sistemde kurulu bir JavaScript çalıştırıcısıyla (Node.js, Bun ya da Deno) çalışır; gömülü motor yoktur (KR-14). Site betikleri için "Node.js gerekmez" sözü değişmez.
 
 ### KR-12: Görsel varyantları — AVIF + orijinal biçim, WebP yok
 
@@ -1165,6 +1166,26 @@ count = "{n} yazı"                                      # {{ t("count", n=3) }}
   - Lisans: TypeScript Apache-2.0 (Docker imajında `LICENSE` ve `NOTICE.txt` ile), `rolldown` ve `oxc` MIT.
   - npm paketleri (9.5'te kararlaştırıldı): tfw'nin kendi kurucusu npm'in `package-lock.json`'unu okur ve yazar (npm ile aynı ağaç), paketleri npm deposundan özet denetimiyle kurar, kurulum betiklerini hiç çalıştırmaz (§7.4); npm/pnpm/yarn/bun'un kurduğu `node_modules` da olduğu gibi çalışır.
   - Yeniden değerlendirme: TypeScript bir gün kendi birleştiricisini getirirse ya da `rolldown`'un Rust API'si bozulursa.
+
+### KR-14: TypeScript kancaları — sistemdeki JavaScript çalıştırıcısı
+
+- **Durum:** Kabul edildi (13.4, 11.12.2026; sahibinin kararı: "Node.js, Bun, Deno olsun")
+- **Bağlam:** Faz 13, KR-11'in sınırı. Kanca yazmak için TypeScript bilmek yetmeli (`[hooks] post_build = ["hooks/stats.ts"]`). Bir kancanın dosya okuyup yazması, ağa çıkması, npm paketi kullanması gerekir; yani bir JavaScript çalışma ortamı.
+
+| Seçenek | Kararlılık | Uzun ömür | Esneklik | Karmaşıklık | Maliyet | Ekip yetkinliği |
+|---|---|---|---|---|---|---|
+| A: Sistemdeki Node.js, Bun ya da Deno (kendiliğinden bulunur, `runtime` ile seçilir) | Yüksek (olgun, yaygın programlar) | Yüksek | Yüksek (npm, dosya, ağ: hepsi) | Düşük | Kancayı çalıştıran makinede biri kurulu olmalı; Docker imajı Node.js'li tabana geçer | Claude yazar |
+| B: Typeset'e gömülü bir JavaScript motoru (QuickJS, Boa, V8) | Orta (küçük motorlar olgun değil; V8 ağır) | Orta | Düşük (dosya, ağ, npm uyumluluğu elle yazılmalı) | Yüksek | İkili büyür, derleme uzar | Zor |
+
+- **Karar ve gerekçe:** A. Kanca ayrı bir süreç olarak kalır (KR-11'in sınırı: Typeset'e kod yüklenmez); dil ve kütüphane desteği olgun bir çalıştırıcıdan gelir; Typeset'e yeni ağır bağımlılık girmez.
+- **Nasıl çalışır:**
+  - Programı `.ts`/`.mts` ile biten kanca önce derlenir: `rolldown` kancayı ve göreli yolla aldığı dosyaları tek bir JavaScript modülünde birleştirir (`.typeset/cache/hooks/<yol>.mjs`, platform `node`); npm paketleri ve çalıştırıcının kendi modülleri (`node:fs`) içe aktarma olarak kalır, çalıştırıcı onları sitenin `node_modules/`'ünden bulur. Türleri `tsc` denetler, betiklerden (KR-13) ayrı ve Typeset'in kendi ayarlarıyla (`lib: es2023`, DOM yok); site `@types/node` ya da `@types/bun` kurduysa onlar da kullanılır. Geçen denetim girdilerinin özetiyle hatırlanır. Tür hataları `[scripts] typecheck`'e uyar (`typeset dev`'de uyarı).
+  - `.js`/`.mjs`/`.cjs` kancaları derlenmeden çalıştırılır.
+  - Çalıştırıcı: `[hooks] runtime = "auto"` (varsayılan) `PATH`'te sırayla `node`, `bun`, `deno` arar; `"node"`/`"bun"`/`"deno"` birini zorunlu kılar. Deno `run --allow-all` ile çalışır: kanca site sahibinin kendi kodudur.
+  - `import { write } from "typeset/hooks"`: yalnızca `node:` modülleriyle yazılmış, üç çalıştırıcıda da aynı çalışan küçük yardımcı modül (`write`, `distFiles`, `readDist`, `changed`, `root`, `outDir`, `distDir`, `baseUrl`, `env`, `dev`). Türleri `.typeset/cache/hooks/typeset-hooks.d.ts`'e yazılır.
+- **Neden tür silme için `tsc` değil `rolldown`:** Kanca tek bir dosyaya birleştirilmelidir; `rolldown`'un TypeScript dönüştürücüsü (`oxc`) `enum` dahil kancaların kullandığı her şeyi işler. Dosyalar arası `namespace` birleştirme ve `const enum` gibi tek dosyada çözülemeyenler kancalarda gerekmez.
+- **Sonuçlar:** Docker imajı (`ghcr.io/efe-clk/typeset`) `debian:trixie-slim` yerine aynı Debian'ın üstündeki `node:26-trixie-slim`'den yapılır (imaj ~150 MB büyür; Node.js'in `libatomic` gereksinimi yüzünden yalnızca `node` dosyasını kopyalamak yetmedi ve imaj emülasyonsuz yapıldığı için paket kurulamaz). Site betikleri için "Node.js gerekmez" sözü değişmez: Node.js yalnızca TypeScript/JavaScript kancası olan sitede gerekir.
+- **Yeniden değerlendirme:** Olgun, küçük ve gömülebilir bir JavaScript motoru çıkarsa ya da sahibi Docker imajının boyutunu sorun ederse.
 
 ## 12. Ölçeklenebilirlik ve güvenilirlik
 
@@ -1385,3 +1406,4 @@ Her faz kendi içinde küçük adımlara bölünür (ayrıntı: `PLAN.md`). Her 
 | 0.76 | 11.12.2026 | 12.5: `tfw preview` (dist/'i Caddyfile'daki gibi sunar) ve `tfw info` (§10.1) |
 | 0.77 | 11.12.2026 | 12.6–12.8: ikili `typeset` (eski adlar 0.6'ya kadar uyarıyla), `@typeset/web`, `TYPESET_*`, `.typeset/`, `~/.cache/typeset/`, imaj `ghcr.io/efe-clk/typeset`, kurulum `~/.typeset/bin`; başta ad değişikliği notu |
 | 0.78 | 11.12.2026 | Faz 13 başlangıcı: KR-11'e sınır (kanca = ayrı süreç, kabuksuz, IR'ye erişim yok; TS kancaları sistemdeki Node.js/Bun/Deno ile) |
+| 0.79 | 11.12.2026 | 13.4: KR-14, TypeScript kancaları (`rolldown` + `tsc`, sistemdeki Node.js/Bun/Deno, `typeset/hooks` modülü); Docker imajı `node:26-trixie-slim` tabanlı |

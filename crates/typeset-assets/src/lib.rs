@@ -29,6 +29,7 @@ use std::fs;
 use std::path::{Component, Path, PathBuf};
 use std::sync::Arc;
 
+pub mod hooks;
 mod images;
 pub mod npm;
 mod scripts;

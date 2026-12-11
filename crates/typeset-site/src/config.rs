@@ -308,6 +308,8 @@ pub struct Hooks {
     pub post_build: Vec<HookCommand>,
     /// Seconds each hook may run.
     pub timeout: u64,
+    /// What runs TypeScript and JavaScript hooks (KR-14).
+    pub runtime: Runtime,
 }
 
 impl Default for Hooks {
@@ -316,6 +318,30 @@ impl Default for Hooks {
             pre_build: Vec::new(),
             post_build: Vec::new(),
             timeout: 60,
+            runtime: Runtime::Auto,
+        }
+    }
+}
+
+/// The JavaScript runtime of the hooks, `[hooks] runtime`.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum Runtime {
+    /// The first of Node.js, Bun and Deno found in `PATH`.
+    #[default]
+    Auto,
+    Node,
+    Bun,
+    Deno,
+}
+
+impl Runtime {
+    /// The program, for a runtime that is not `Auto`.
+    pub fn program(self) -> &'static str {
+        match self {
+            Self::Auto | Self::Node => "node",
+            Self::Bun => "bun",
+            Self::Deno => "deno",
         }
     }
 }

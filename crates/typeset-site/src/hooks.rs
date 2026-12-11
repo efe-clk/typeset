@@ -7,7 +7,12 @@
 //! What a hook writes into its `TYPESET_OUT` folder becomes part of the
 //! output; a `post_build` hook also finds the built site, as a copy, in
 //! `TYPESET_DIST`.
+//!
+//! A hook whose program is a TypeScript file (`hooks/stats.ts`) is compiled
+//! first ([`typeset_assets::hooks`]); it and a JavaScript file
+//! (`hooks/a.mjs`) are run by Node.js, Bun or Deno (`[hooks] runtime`, KR-14).
 
+use std::ffi::OsString;
 use std::fs;
 use std::io::{self, Read};
 use std::path::{Path, PathBuf};
@@ -18,7 +23,7 @@ use std::time::{Duration, Instant};
 
 use typeset_typst::Diagnostic;
 
-use crate::config::{Config, HookCommand};
+use crate::config::{Config, HookCommand, Runtime, Typecheck};
 use crate::output::{Output, OutputFile};
 
 /// The working folder of the hooks, relative to the site root.
@@ -58,6 +63,8 @@ pub struct Context<'a> {
     pub config: &'a Config,
     /// Building for `typeset dev`.
     pub dev: bool,
+    /// Never download (TypeScript, for TypeScript hooks).
+    pub offline: bool,
     /// The files that changed since the last build of `typeset dev`,
     /// relative to the site; `None` outside `typeset dev` and for its
     /// first build.
@@ -79,6 +86,8 @@ pub struct HookFile {
 pub struct Ran {
     pub files: Vec<HookFile>,
     pub errors: Vec<Diagnostic>,
+    /// Type errors in TypeScript hooks, in `typeset dev`.
+    pub warnings: Vec<Diagnostic>,
     /// When the hooks started and ended, if any ran: `typeset dev` ignores
     /// the changes they make to the site meanwhile.
     pub window: Option<(Instant, Instant)>,
@@ -142,7 +151,7 @@ pub fn run(stage: Stage, context: &Context<'_>, dist: Option<&Output>) -> Ran {
                 .push(fail(format!("cannot prepare `{}`: {err}", out.display())));
             break;
         }
-        let mut env: Vec<(&str, std::ffi::OsString)> = vec![
+        let mut env: Vec<(&str, OsString)> = vec![
             ("TYPESET_ROOT", root.as_os_str().to_owned()),
             ("TYPESET_OUT", out.clone().into_os_string()),
             ("TYPESET_BASE_URL", context.config.base_url.as_str().into()),
@@ -153,7 +162,17 @@ pub fn run(stage: Stage, context: &Context<'_>, dist: Option<&Output>) -> Ran {
         if dist.is_some() {
             env.push(("TYPESET_DIST", dist_dir.clone().into_os_string()));
         }
-        if let Err(message) = run_one(root, command, &env, timeout) {
+        let invocation = match invocation(root, command, context, &mut ran.warnings) {
+            Ok(invocation) => invocation,
+            Err(errors) => {
+                ran.errors.extend(errors.into_iter().map(|mut error| {
+                    error.message = format!("{}: {}", stage.name(), error.message);
+                    error
+                }));
+                break;
+            }
+        };
+        if let Err(message) = run_one(root, &invocation, &env, timeout) {
             let mut diagnostic = fail(format!("hook `{command}` {}", message.0));
             if !message.1.is_empty() {
                 diagnostic
@@ -320,25 +339,143 @@ fn collect(dir: &Path) -> io::Result<Vec<(String, Arc<[u8]>)>> {
     Ok(files)
 }
 
+/// What runs for a hook: a program and its arguments.
+#[derive(Debug)]
+struct Invocation {
+    program: PathBuf,
+    args: Vec<OsString>,
+    /// The program as `site.toml` names it, for messages.
+    name: String,
+}
+
+/// Extensions of hooks a JavaScript runtime runs; TypeScript is compiled.
+const TYPESCRIPT: &[&str] = &[".ts", ".mts"];
+const JAVASCRIPT: &[&str] = &[".js", ".mjs", ".cjs"];
+
+/// What runs for `command`: the program itself, or a JavaScript runtime
+/// with the hook (compiled first if it is TypeScript).
+fn invocation(
+    root: &Path,
+    command: &HookCommand,
+    context: &Context<'_>,
+    warnings: &mut Vec<Diagnostic>,
+) -> Result<Invocation, Vec<Diagnostic>> {
+    let (program, args) = command.parts();
+    let lower = program.to_ascii_lowercase();
+    let typescript = TYPESCRIPT.iter().any(|ext| lower.ends_with(ext));
+    if !typescript && !JAVASCRIPT.iter().any(|ext| lower.ends_with(ext)) {
+        // A path is the site's file; a bare name is looked up in `PATH`.
+        return Ok(Invocation {
+            program: if program.contains('/') {
+                root.join(program)
+            } else {
+                PathBuf::from(program)
+            },
+            args: args.iter().map(OsString::from).collect(),
+            name: program.to_owned(),
+        });
+    }
+    let module = if typescript {
+        let file = program.trim_start_matches("./");
+        let compiled = typeset_assets::hooks::compile(&typeset_assets::hooks::Hook {
+            root,
+            file,
+            cache: &root.join(crate::cache::CACHE_DIR).join("hooks"),
+            type_check: match (context.config.scripts.typecheck, context.dev) {
+                (Typecheck::Off, _) => typeset_assets::TypeCheck::Off,
+                (Typecheck::Auto, true) => typeset_assets::TypeCheck::Warnings,
+                _ => typeset_assets::TypeCheck::Errors,
+            },
+            online: !context.offline,
+        })
+        .map_err(|errors| errors.into_iter().map(asset_diagnostic).collect::<Vec<_>>())?;
+        warnings.extend(compiled.warnings.into_iter().map(|warning| {
+            let mut diagnostic = asset_diagnostic(warning);
+            diagnostic.severity = typeset_typst::Severity::Warning;
+            diagnostic
+        }));
+        compiled.module
+    } else {
+        root.join(program)
+    };
+    let runtime = context.config.hooks.runtime;
+    let Some(executable) = find_runtime(runtime) else {
+        let message = match runtime {
+            Runtime::Auto => format!(
+                "hook `{program}` needs a JavaScript runtime, but none of Node.js, Bun and Deno \
+                 is installed (looked for `node`, `bun` and `deno` in `PATH`)"
+            ),
+            other => format!(
+                "hook `{program}` needs `{}` (`[hooks] runtime`), which is not in `PATH`",
+                other.program()
+            ),
+        };
+        return Err(vec![Diagnostic::error(message)]);
+    };
+    let name = executable
+        .file_name()
+        .map(|name| name.to_string_lossy().into_owned())
+        .unwrap_or_default();
+    let mut all: Vec<OsString> = match name.as_str() {
+        "bun" => vec!["run".into()],
+        // A hook is the site owner's own code: it may do what they can.
+        "deno" => vec!["run".into(), "--allow-all".into()],
+        _ => Vec::new(),
+    };
+    all.push(module.into_os_string());
+    all.extend(args.iter().map(OsString::from));
+    Ok(Invocation {
+        program: executable,
+        args: all,
+        name: program.to_owned(),
+    })
+}
+
+/// A TypeScript problem as a diagnostic: `hooks/a.ts:3:7: …`.
+fn asset_diagnostic(error: typeset_assets::AssetError) -> Diagnostic {
+    let place = match error.position {
+        Some((line, column)) => format!("{}:{line}:{column}", error.file),
+        None => error.file,
+    };
+    Diagnostic::error(format!("{place}: {}", error.message))
+}
+
+/// The runtime's program in `PATH`; for `Auto` the first of Node.js, Bun
+/// and Deno found.
+fn find_runtime(runtime: Runtime) -> Option<PathBuf> {
+    let names: &[&str] = match runtime {
+        Runtime::Auto => &["node", "bun", "deno"],
+        other => &[other.program()],
+    };
+    names.iter().find_map(|name| find_in_path(name))
+}
+
+/// An executable file `name` in a folder of `PATH`.
+fn find_in_path(name: &str) -> Option<PathBuf> {
+    use std::os::unix::fs::PermissionsExt;
+
+    let path = std::env::var_os("PATH")?;
+    std::env::split_paths(&path)
+        .map(|dir| dir.join(name))
+        .find(|file| {
+            fs::metadata(file)
+                .is_ok_and(|meta| meta.is_file() && meta.permissions().mode() & 0o111 != 0)
+        })
+}
+
 /// Runs one hook and waits for it. The error is what went wrong ("failed
 /// with exit code 3") and the last lines of its stderr.
 fn run_one(
     root: &Path,
-    command: &HookCommand,
-    env: &[(&str, std::ffi::OsString)],
+    invocation: &Invocation,
+    env: &[(&str, OsString)],
     timeout: Duration,
 ) -> Result<(), (String, String)> {
     use std::os::unix::process::CommandExt;
 
-    let (program, args) = command.parts();
-    // A path is the site's file; a bare name is looked up in `PATH`.
-    let path = if program.contains('/') {
-        root.join(program)
-    } else {
-        PathBuf::from(program)
-    };
-    let mut child = Command::new(&path)
-        .args(args)
+    let program = invocation.name.as_str();
+    let mut child = Command::new(&invocation.program)
+        .args(&invocation.args)
         .current_dir(root)
         .envs(env.iter().map(|(name, value)| (name, value)))
         .stdin(Stdio::null())
@@ -511,8 +648,12 @@ mod tests {
         assert!(site.files.contains_key("new.json"));
     }
 
-    fn sh(script: &str) -> HookCommand {
-        HookCommand::WithArgs(vec!["sh".into(), "-c".into(), script.into()])
+    fn sh(script: &str) -> Invocation {
+        Invocation {
+            program: "sh".into(),
+            args: vec!["-c".into(), script.into()],
+            name: "sh".into(),
+        }
     }
 
     #[test]

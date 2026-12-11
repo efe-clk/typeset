@@ -190,8 +190,9 @@ Derleme kancaları: derlemeden önce ya da sonra çalışan kendi programların�
 ```toml
 [hooks]
 pre_build = ["scripts/fetch-data.sh"]
-post_build = [["node", "scripts/stats.mjs"], "scripts/check-links"]
+post_build = ["hooks/stats.ts", "scripts/check-links"]
 timeout = 60
+runtime = "auto"
 ```
 
 | Anahtar | Varsayılan | Ne işe yarar |
@@ -199,6 +200,7 @@ timeout = 60
 | `pre_build` | `[]` | Sayfalar derlenmeden önce, yazılış sırasıyla çalışan kancalar |
 | `post_build` | `[]` | Site hatasız derlendikten sonra, dosyalar yazılmadan önce çalışan kancalar. Derlenmiş siteyi `TYPESET_DIST` klasöründe görür |
 | `timeout` | `60` | Bir kancanın en çok kaç saniye çalışabileceği; aşan kanca durdurulur ve derleme hatayla biter |
+| `runtime` | `"auto"` | TypeScript ve JavaScript kancalarını ne çalıştırır: `"auto"` sırayla Node.js, Bun ve Deno'yu arar; `"node"`, `"bun"` ya da `"deno"` birini seçer |
 
 Her kanca ya bir program (`"scripts/build.sh"`) ya da program ve argümanlarıdır (`["node", "scripts/stats.mjs"]`). İçinde `/` olan bir yol sitenin klasörüne göredir; olmayan bir ad (`node`) `PATH`'te aranır. Betiğin çalıştırılabilir olması gerekir (`chmod +x`).
 
@@ -208,6 +210,49 @@ Her kanca ya bir program (`"scripts/build.sh"`) ya da program ve argümanlarıd�
 - `typeset dev`'de kancalar her yeniden derlemede çalışır; `TYPESET_CHANGED` hangi dosyaların değiştiğini söyler. Kanca çalışırken sitenin klasörüne yazdığı dosyalar yeni bir derleme başlatmaz.
 - `--no-hooks` kancaları atlar. Profille de ayarlanabilir: `[env.development.hooks]` ile `typeset dev`'de başka kancalar çalıştırılabilir.
 - `typeset doctor` ve `typeset vendor` kancaları çalıştırmaz.
+
+### TypeScript ve JavaScript kancaları
+
+Programı `.ts` (ya da `.mts`) ile biten bir kanca TypeScript'tir: Typeset onu derler, türlerini denetler ve sistemde kurulu Node.js, Bun ya da Deno ile çalıştırır (`runtime`). `.js`, `.mjs` ve `.cjs` kancaları derlenmeden çalıştırılır. Docker imajında (`ghcr.io/efe-clk/typeset`) Node.js hazırdır.
+
+```ts
+// hooks/stats.ts
+import { distFiles, readDist, write } from "typeset/hooks";
+
+const pages = distFiles().filter((file) => file.endsWith(".html"));
+write("stats.json", { pages: pages.length });
+```
+
+`typeset/hooks`, Typeset'in kancalara verdiği küçük modüldür; üç çalıştırıcıda da aynı çalışır:
+
+| Ad | Ne verir |
+|---|---|
+| `write(yol, veri)` | Siteye dosya ekler (`TYPESET_OUT`'a yazar). Metin ve baytlar olduğu gibi, başka değerler JSON olarak yazılır |
+| `distFiles()` | Derlenmiş sitenin bütün dosyaları (`post_build`'de) |
+| `readDist(yol)` | Derlenmiş siteden bir dosya, metin olarak (`post_build`'de) |
+| `changed()` | `typeset dev`'de değişen dosyalar; tam derlemede `null` |
+| `root`, `outDir`, `distDir`, `baseUrl`, `env`, `dev` | `TYPESET_*` değişkenlerinin değerleri |
+
+- Kanca başka `.ts` dosyalarını göreli yolla alabilir (`import { say } from "./lib.ts"`); hepsi tek dosyada birleştirilir. npm paketleri (`typeset add` ile) ve `node:fs` gibi modüller çalıştırıcıdan gelir.
+- Türler `tsc` ile denetlenir. Kancalar tarayıcıda çalışmadığından sitenin `tsconfig.json`'u değil, Typeset'in kendi ayarları kullanılır. `node:fs` gibi modüllerin türleri için `typeset add -D @types/node` (Bun için `@types/bun`). Tür hataları betiklerdeki gibi `[scripts] typecheck`'e uyar: `typeset dev`'de uyarıdır.
+- Düzenleyicinin `typeset/hooks`'u tanıması için kanca klasörüne bir `tsconfig.json`:
+
+```jsonc
+// hooks/tsconfig.json
+{
+  "compilerOptions": {
+    "target": "es2022",
+    "lib": ["es2023"],
+    "module": "esnext",
+    "moduleResolution": "bundler",
+    "allowImportingTsExtensions": true,
+    "noEmit": true,
+    "strict": true,
+    "types": ["node"]
+  },
+  "include": [".", "../.typeset/cache/hooks/typeset-hooks.d.ts"]
+}
+```
 
 ## `[extra]`
 

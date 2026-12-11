@@ -1,7 +1,7 @@
 # syntax=docker/dockerfile:1
 #
 # The `typeset` image (ghcr.io/efe-clk/typeset): the released Linux binary
-# on a small Debian, for building sites in Docker without compiling typeset. Built by
+# on a small Debian with Node.js, for building sites in Docker without compiling typeset. Built by
 # .github/workflows/docker.yml from the binaries of a release, which it puts
 # in docker/context/<arch>/ (`typeset` and its old name `tfw`), with
 # TypeScript (docker/typescript.sh).
@@ -14,7 +14,10 @@
 #   RUN typeset build --root /site --out /dist --env production
 # The Caddyfile typeset's sites use is in /usr/share/typeset/Caddyfile.
 
-FROM debian:trixie-slim
+# Node.js's official image is Debian too: TypeScript and JavaScript build
+# hooks (`[hooks]`) find `node` in it. Its current LTS line, pinned to the
+# major version.
+FROM node:26-trixie-slim
 ARG TARGETARCH
 # TypeScript's compiler, put in docker/context/ by docker/typescript.sh:
 # scripts are checked and compiled without downloading it.

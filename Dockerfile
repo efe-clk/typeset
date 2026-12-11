@@ -22,7 +22,11 @@ RUN --mount=type=cache,target=/usr/local/cargo/registry \
     && cargo build --release --locked -j "$JOBS" -p typeset-cli \
     && cp target/release/typeset target/release/tfw /usr/local/bin/
 
-FROM typeset AS site
+# Node.js runs the site's TypeScript and JavaScript build hooks (`[hooks]`).
+FROM node:26-trixie-slim AS site
+COPY --from=typeset /usr/local/bin/typeset /usr/local/bin/tfw /usr/local/bin/
+WORKDIR /src
+COPY . .
 ARG SITE=examples/showcase
 # The address the site is published at, if not `base_url` in site.toml
 # (e.g. a Coolify build variable). Unset, site.toml decides. `TFW_BASE_URL`

@@ -107,7 +107,7 @@ pub struct Site {
     /// Built for `typeset dev` ([`SiteOptions::dev`]).
     pub(crate) dev: bool,
     /// Never download (packages, TypeScript).
-    offline: bool,
+    pub(crate) offline: bool,
     /// The current time in UTC, `YYYY-MM-DDTHH:MM:SS`, for future pages.
     now: String,
     /// Run the `post_build` hooks ([`SiteOptions::hooks`]).
@@ -258,6 +258,7 @@ impl Site {
                 root,
                 config: &config,
                 dev: options.dev,
+                offline: options.offline,
                 changed: options.changed.as_deref(),
             };
             hooks::run(hooks::Stage::PreBuild, &context, None)

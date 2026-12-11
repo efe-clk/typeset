@@ -62,7 +62,7 @@ Sitenize `raw-html` ile başka sitelerden içerik (ör. YouTube videosu) gömüy
 
 ### Ayrı depodaki bir site
 
-Gerçek siteler kendi depolarında durur. Onlar `typeset`'i derlemez, hazır imajı kullanır: `ghcr.io/efe-clk/typeset` (x86_64 ve ARM64, herkese açık). İmajda `typeset` programı ve sitelerin Caddy ayarı (`/usr/share/typeset/Caddyfile`) vardır.
+Gerçek siteler kendi depolarında durur. Onlar `typeset`'i derlemez, hazır imajı kullanır: `ghcr.io/efe-clk/typeset` (x86_64 ve ARM64, herkese açık). İmajda `typeset` programı, sitelerin Caddy ayarı (`/usr/share/typeset/Caddyfile`) ve TypeScript/JavaScript kancaları için Node.js vardır.
 
 Sitenin kökündeki `Dockerfile`:
 
@@ -94,7 +94,7 @@ HEALTHCHECK --interval=30s --timeout=3s \
 - **Derleme süresi:** `typeset` derlenmediği için site birkaç saniyede derlenir; ilk seferde yalnızca imaj indirilir.
 - Sitenin `.dockerignore` dosyası: `.git`, `dist`, `.typeset`, `node_modules`.
 - **Caddy ayarını değiştirmek** (ör. CSP'ye bir adres eklemek): [`deploy/Caddyfile`](../deploy/Caddyfile)'ı sitenize kopyalayın ve Dockerfile'da `COPY --from=typeset ...` yerine `COPY Caddyfile /etc/caddy/Caddyfile` yazın.
-- **npm paketleri:** `package.json` ve `package-lock.json`'ı depoya ekleyin, `node_modules/`'ı eklemeyin (`.gitignore`, `.dockerignore`). `typeset build` paketleri kilit dosyasından kendisi kurar; imajda Node.js gerekmez. TypeScript derleyicisi de imajda hazırdır.
+- **npm paketleri:** `package.json` ve `package-lock.json`'ı depoya ekleyin, `node_modules/`'ı eklemeyin (`.gitignore`, `.dockerignore`). `typeset build` paketleri kilit dosyasından kendisi kurar; bunun için Node.js gerekmez. TypeScript derleyicisi de imajda hazırdır.
 - **Typst paketleri:** derleme sırasında Typst Universe'ten indirilir. Ağsız derlemek için önce `typeset vendor` çalıştırıp `vendor/packages/`'ı depoya ekleyin, sonra `typeset build`'e `--offline` verin.
 - `typeset`'in henüz yayınlanmamış bir halini denemek gerekirse, bu depodaki `Dockerfile` gibi `typeset`'i kaynaktan derleyen bir aşama kullanılabilir.
 

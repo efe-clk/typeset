@@ -479,7 +479,7 @@ fn cache_key(
 
 /// The files that change when the npm packages do: the lockfiles of each
 /// package manager and what they record in `node_modules/`.
-const LOCKFILES: &[&str] = &[
+pub(crate) const LOCKFILES: &[&str] = &[
     "package.json",
     "package-lock.json",
     "node_modules/.package-lock.json",
@@ -813,6 +813,11 @@ impl Plugin for TfwModule {
 /// `src/js/main.ts(4,7): error TS2322: Type …`, continued on indented lines,
 /// or `error TS5023: …` for the whole project.
 fn diagnostics(text: &str, scripts: &[Script<'_>]) -> Vec<AssetError> {
+    diagnostics_by(text, &|file| shown(file, scripts))
+}
+
+/// [`diagnostics`], with `shown` naming the files.
+pub(crate) fn diagnostics_by(text: &str, shown: &dyn Fn(&str) -> String) -> Vec<AssetError> {
     let mut errors: Vec<AssetError> = Vec::new();
     for line in text.lines() {
         if line.starts_with([' ', '\t']) {
@@ -829,7 +834,7 @@ fn diagnostics(text: &str, scripts: &[Script<'_>]) -> Vec<AssetError> {
         });
         if let Some((file, line, column, message)) = located {
             errors.push(AssetError {
-                file: shown(file, scripts),
+                file: shown(file),
                 position: Some((line, column)),
                 message: message_text(message),
             });
@@ -1272,7 +1277,7 @@ impl SourceNames {
 }
 
 /// `a/./b/../c` → `a/c`, without touching the file system.
-fn normalize(path: &Path) -> PathBuf {
+pub(crate) fn normalize(path: &Path) -> PathBuf {
     let mut normal = PathBuf::new();
     for component in path.components() {
         match component {
