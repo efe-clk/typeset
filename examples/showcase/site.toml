@@ -62,6 +62,11 @@ quality = 70
 [scripts]
 integrity = true
 
+# Build hooks: hooks/stats.ts counts the pages and words of the built site
+# and publishes them as /stats.json (Node.js, Bun or Deno runs it).
+[hooks]
+post_build = ["hooks/stats.ts"]
+
 [feeds]
 formats = ["atom", "rss", "json"]
 limit = 20

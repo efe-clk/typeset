@@ -36,6 +36,7 @@ typeset build --root examples/showcase   # dist/ klasörüne
 | Temanın TypeScript betiği (kod kopyalama düğmeleri), ortak parça (`_dom.ts`), `tsconfig.json` | `themes/default/assets/js/`, `themes/default/templates/base.html`, `tsconfig.json` |
 | Sayfanın kendi betiği ve Typst'ten betiğe veri (`script`, `data`), `integrity` | `content/rehber/betikler.typ`, `assets/js/grafik.ts`, `site.toml` (`[scripts]`) |
 | `[extra]` değeri, ikinci menü (`footer`) | `site.toml`, `templates/partials/footer.html` |
+| TypeScript derleme kancası: derlenmiş sitenin sayfa ve kelime sayılarını `/stats.json` olarak yayınlar (`typeset/hooks`, ikinci `.ts` dosyası, kendi `tsconfig.json`'u) | `hooks/stats.ts`, `hooks/words.ts`, `hooks/tsconfig.json`, `site.toml` (`[hooks]`) |
 | Profiller (`development`, `staging`) | `site.toml` (`[env.*]`) |
 | Paylaşım görselleri, PDF sürümleri, arama, site haritası, `robots.txt` | `site.toml` (`[build]`), `themes/default/templates/og.typ`, `themes/default/templates/pdf.typ` |
 | Olduğu gibi kopyalanan dosyalar | `static/` |

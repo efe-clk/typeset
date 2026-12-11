@@ -1,0 +1,16 @@
+// Build hooks run outside the browser: their own settings, for editors.
+// Typeset checks hooks with the same options (docs/extending.md).
+{
+  "compilerOptions": {
+    "target": "es2022",
+    "lib": ["es2023"],
+    "module": "esnext",
+    "moduleResolution": "bundler",
+    "allowImportingTsExtensions": true,
+    "noEmit": true,
+    "strict": true,
+    "skipLibCheck": true,
+    "types": []
+  },
+  "include": [".", "../.typeset/cache/hooks/typeset-hooks.d.ts"]
+}

@@ -200,7 +200,7 @@ Framework'ü statik site üretecinden ayıran şey genişletilebilirliktir. KR-1
 - [x] 13.3 Kanca çıktıları: kancanın yazdığı dosyalar ara klasörde toplanır, çıktı-çakışma ve bağlantı denetiminden geçirilerek `dist/`'e alınır; kanca sırası deterministik (tekrarlanabilirlik korunur); kanca çökmesi çökme yalıtımı altında
 - [x] 13.4 TypeScript kancaları: `[hooks] post_build = "hooks/istatistik.ts"` biçiminde `.ts` dosyası verilirse Typeset onu kendi `tsc` + `rolldown` hattıyla derler ve çalıştırır (Node.js'siz; çalışma zamanı kararı bu adımda araştırılır ve KR olarak yazılır). Böylece kanca yazmak için yalnızca TypeScript bilmek yeter. Karar (KR-14, sahibin onayı): Node.js'siz değil, sistemdeki Node.js, Bun ya da Deno çalıştırır; derleme `rolldown` + `tsc` ile, yardımcı modül `typeset/hooks`; Docker imajı Node.js'li tabana geçti
 - [x] 13.5 Şablon genişletme kuralları belgelenir: tema/site makroları ve parçaları, kararlı filtre listesi, gömülü parçaların (`typeset/head.html`) ezilme yolu; iç olanlara şablondan erişim uyarı verir. `@theme/` ve `@typeset/` adlarıyla temanın ya da gömülünün şablonu genişletilir; `__` değerleri uyarı verir
-- [ ] 13.6 Belgeler (`docs/extending.md`), showcase'te örnek kanca (derleme sonrası istatistik dosyası üreten TypeScript kancası), uçtan uca test; "önbellekli = temiz derleme" testine kanca değişiklikleri eklenir
+- [x] 13.6 Belgeler (`docs/extending.md`), showcase'te örnek kanca (derleme sonrası istatistik dosyası üreten TypeScript kancası), uçtan uca test; "önbellekli = temiz derleme" testine kanca değişiklikleri eklenir
 
 **Çıkış kriteri:** Çekirdeğe dokunmadan, `[hooks]` ile derleme hattına dış bir adım eklenebiliyor ve çıktısı denetimlerden geçiyor; kararlı yüzey listesi hazır.
 

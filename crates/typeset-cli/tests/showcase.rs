@@ -62,6 +62,8 @@ fn the_showcase_builds_cleanly() {
     for path in [
         "index.html",
         "index.pdf",
+        // Made by the TypeScript build hook hooks/stats.ts.
+        "stats.json",
         "404.html",
         "robots.txt",
         "humans.txt",

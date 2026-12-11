@@ -45,6 +45,7 @@ fn options(cache: bool, dev: bool) -> SiteOptions {
         now: Some(NOW),
         cache,
         dev,
+        hooks: true,
         ..SiteOptions::default()
     }
 }
@@ -207,10 +208,36 @@ fn blog(dir: &Path) -> PathBuf {
     fs::create_dir_all(root.join("assets/js")).unwrap();
     fs::write(
         root.join("assets/js/main.ts"),
-        "const name: string = \"blog\";\ndocument.title += name;\n",
+        // A module: its `name` is its own, not the DOM's global `name`.
+        "const name: string = \"blog\";\ndocument.title += name;\nexport {};\n",
     )
     .unwrap();
+    // Build hooks: one makes a page from a file, one counts the pages.
+    fs::create_dir_all(root.join("hooks")).unwrap();
+    fs::write(root.join("hooks/gen.txt"), "Kancanın metni.\n").unwrap();
+    script(
+        &root.join("hooks/gen.sh"),
+        "#!/bin/sh\nset -e\n\
+         { echo '#metadata((title: \"Üretilen\"))<frontmatter>'; cat hooks/gen.txt; } \
+         > content/uretilen.typ\n\
+         echo '{\"from\": \"pre_build\"}' > \"$TYPESET_OUT/pre.json\"\n",
+    );
+    script(
+        &root.join("hooks/stats.sh"),
+        "#!/bin/sh\nset -e\n\
+         find \"$TYPESET_DIST\" -name '*.html' | wc -l | tr -d ' ' > \"$TYPESET_OUT/pages.txt\"\n",
+    );
+    edit(&root, "site.toml", |t| {
+        t + "\n[hooks]\npre_build = [\"hooks/gen.sh\"]\npost_build = [\"hooks/stats.sh\"]\n"
+    });
     root
+}
+
+/// Writes an executable script.
+fn script(path: &Path, text: &str) {
+    use std::os::unix::fs::PermissionsExt;
+    fs::write(path, text).unwrap();
+    fs::set_permissions(path, fs::Permissions::from_mode(0o755)).unwrap();
 }
 
 /// Every kind of change, in order.
@@ -318,6 +345,26 @@ fn steps() -> Vec<(&'static str, Change)> {
             }),
         ),
         (
+            "what a pre_build hook reads changes",
+            Box::new(|root| edit(root, "hooks/gen.txt", |t| t.replace("metni", "yeni metni"))),
+        ),
+        (
+            "a post_build hook changes",
+            Box::new(|root| {
+                edit(root, "hooks/stats.sh", |t| {
+                    t.replace("pages.txt", "sayfalar.txt")
+                })
+            }),
+        ),
+        (
+            "a hook is taken out",
+            Box::new(|root| {
+                edit(root, "site.toml", |t| {
+                    t.replace("post_build = [\"hooks/stats.sh\"]", "")
+                })
+            }),
+        ),
+        (
             "a stylesheet changes",
             Box::new(|root| edit(root, "assets/css/site.css", |t| t.replace("7px", "9px"))),
         ),
@@ -369,6 +416,16 @@ fn cached_builds_equal_clean_builds_after_every_change() {
     assert_eq!(check(root, "first build"), 0);
     let all = check(root, "nothing changed");
     assert!(all >= 7, "the cache was not used: {all} pages");
+    assert!(build(root, false).succeeded(), "the blog has errors");
+    // The hooks ran: their files and the page one of them made are there.
+    let files = everything(&build(root, true)).0;
+    assert_eq!(files["pre.json"], b"{\"from\": \"pre_build\"}\n");
+    assert!(files.contains_key("pages.txt"));
+    assert!(
+        files.contains_key("uretilen/index.html"),
+        "{:?}",
+        files.keys()
+    );
 
     for (step, change) in steps() {
         change(root);
