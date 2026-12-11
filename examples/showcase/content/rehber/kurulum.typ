@@ -26,7 +26,7 @@ Program `~/.tfw/bin` klasörüne kurulur. Docker kullanıyorsanız kurmanız ger
 
 = İlk site
 
-/ #raw("tfw new sitem --lang tr"): Türkçe örnek metinlerle yeni bir site açar.
+/ #raw("tfw create sitem --lang tr"): Türkçe örnek metinlerle yeni bir site açar.
 #komut("tfw dev")[Siteyi `http://localhost:1111` adresinde gösterir; dosyayı kaydettiğinizde sayfa yenilenir.]
 #komut("tfw build")[Siteyi `dist/` klasörüne derler.]
 #komut("tfw doctor")[Kurulumu ve siteyi denetler.]

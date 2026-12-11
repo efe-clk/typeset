@@ -26,36 +26,57 @@ struct Cli {
     command: Command,
 }
 
+/// The commands, in the order `--help` lists them: the site's life cycle,
+/// content, packages, upkeep, then tools.
 #[derive(Debug, Subcommand)]
 enum Command {
+    /// Create a new site.
+    Create(new::CreateArgs),
+    /// Serve the site locally and rebuild it whenever a file changes.
+    Dev(dev::DevArgs),
     /// Build the site into the output folder (`dist/`).
     Build(site_cmd::BuildArgs),
     /// Compile every page of the site and report problems, without writing anything.
     Check(site_cmd::CheckArgs),
-    /// Remove the output folder (`dist/`) and the cache (`.tfw/`).
-    Clean(clean::CleanArgs),
-    /// Serve the site locally and rebuild it whenever a file changes.
-    Dev(dev::DevArgs),
-    /// Check the site, its fonts, packages and cache, without compiling pages.
-    Doctor(doctor::DoctorArgs),
-    /// Install the npm packages of `package.json` for the site's scripts
-    /// (writes `package-lock.json`; no Node.js needed).
-    Install(npm_cmd::InstallArgs),
+    /// Create a new page or collection in a site.
+    #[command(subcommand)]
+    New(NewCommand),
     /// Add npm packages to `package.json` and install them.
     Add(npm_cmd::AddArgs),
     /// Remove npm packages from `package.json` and `node_modules/`.
     Remove(npm_cmd::RemoveArgs),
-    /// Create a new site.
-    New(new::NewArgs),
-    /// Create a new page (or with --collection, a collection) in a site.
-    NewPage(new::NewPageArgs),
+    /// Install the npm packages of `package.json` for the site's scripts
+    /// (writes `package-lock.json`; no Node.js needed).
+    Install(npm_cmd::InstallArgs),
+    /// Copy the packages the site uses into `vendor/packages/`, for builds
+    /// without network access.
+    Vendor(vendor::VendorArgs),
+    /// Check the site, its fonts, packages and cache, without compiling pages.
+    Doctor(doctor::DoctorArgs),
+    /// Remove the output folder (`dist/`) and the cache (`.tfw/`).
+    Clean(clean::CleanArgs),
+    /// Tools for checking pages and making theme files.
+    #[command(subcommand)]
+    Util(UtilCommand),
+}
+
+/// `new`: content in an existing site.
+#[derive(Debug, Subcommand)]
+enum NewCommand {
+    /// Create a new page (as a draft).
+    Page(new::NewPageArgs),
+    /// Create a new collection: a folder with `_collection.toml` and its
+    /// list page `index.typ`.
+    Collection(new::NewCollectionArgs),
+}
+
+/// `util`: tools.
+#[derive(Debug, Subcommand)]
+enum UtilCommand {
     /// Compile one Typst file and print its HTML body (for checking a page).
     Render(render::RenderArgs),
     /// Print the stylesheet for highlighted code (light and dark themes).
     HighlightCss(highlight_css::HighlightCssArgs),
-    /// Copy the packages the site uses into `vendor/packages/`, for builds
-    /// without network access.
-    Vendor(vendor::VendorArgs),
 }
 
 /// Compilation failed; diagnostics were already reported.
@@ -66,19 +87,20 @@ pub(crate) const EXIT_SETUP: u8 = 2;
 fn main() -> ExitCode {
     let cli = Cli::parse();
     match cli.command {
+        Command::Create(args) => new::create(&args),
+        Command::Dev(args) => dev::run(&args),
         Command::Build(args) => site_cmd::build(&args),
         Command::Check(args) => site_cmd::check(&args),
-        Command::Clean(args) => clean::run(&args),
-        Command::Dev(args) => dev::run(&args),
-        Command::Doctor(args) => doctor::run(&args),
-        Command::Install(args) => npm_cmd::install(&args),
+        Command::New(NewCommand::Page(args)) => new::new_page(&args),
+        Command::New(NewCommand::Collection(args)) => new::new_collection(&args),
         Command::Add(args) => npm_cmd::add(&args),
         Command::Remove(args) => npm_cmd::remove(&args),
-        Command::New(args) => new::new_site(&args),
-        Command::NewPage(args) => new::new_page(&args),
-        Command::Render(args) => render::run(&args),
-        Command::HighlightCss(args) => highlight_css::run(&args),
+        Command::Install(args) => npm_cmd::install(&args),
         Command::Vendor(args) => vendor::run(&args),
+        Command::Doctor(args) => doctor::run(&args),
+        Command::Clean(args) => clean::run(&args),
+        Command::Util(UtilCommand::Render(args)) => render::run(&args),
+        Command::Util(UtilCommand::HighlightCss(args)) => highlight_css::run(&args),
     }
 }
 

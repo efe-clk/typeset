@@ -3,7 +3,7 @@
 Typst (`.typ`) ile yazılmış sayfalardan hızlı, erişilebilir ve arama motorlarına hazır statik web siteleri üreten, tek dosyalık bir komut satırı aracı.
 
 ```sh
-tfw new sitem --lang tr     # yeni site
+tfw create sitem --lang tr  # yeni site
 cd sitem
 tfw dev --open              # yazarken tarayıcıda canlı önizleme
 tfw build                   # yayına hazır site: dist/

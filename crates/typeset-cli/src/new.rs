@@ -1,4 +1,5 @@
-//! `tfw new` (a new site) and `tfw new-page` (a new page in a site).
+//! `tfw create` (a new site), `tfw new page` and `tfw new collection`
+//! (new content in a site).
 
 use std::fs;
 use std::io::Write;
@@ -11,7 +12,7 @@ use typeset_site::discover::{COLLECTION_FILE, CONTENT_DIR};
 use crate::report;
 
 #[derive(Debug, clap::Args)]
-pub(crate) struct NewArgs {
+pub(crate) struct CreateArgs {
     /// The folder of the new site. It must not exist or be empty.
     path: PathBuf,
 
@@ -26,10 +27,15 @@ pub(crate) struct NewPageArgs {
     /// The page below `content/`, like `posts/my-post` (`.typ` is added).
     path: String,
 
-    /// Make a collection instead: a folder with `_collection.toml` and its
-    /// list page `index.typ`.
+    /// The site folder (with `site.toml`). Defaults to the current directory.
     #[arg(long)]
-    collection: bool,
+    root: Option<PathBuf>,
+}
+
+#[derive(Debug, clap::Args)]
+pub(crate) struct NewCollectionArgs {
+    /// The collection's folder below `content/`, like `notes`.
+    path: String,
 
     /// The site folder (with `site.toml`). Defaults to the current directory.
     #[arg(long)]
@@ -75,8 +81,8 @@ const SKELETON: &[(&str, &str, &str)] = &[
     ),
 ];
 
-/// `tfw new`.
-pub(crate) fn new_site(args: &NewArgs) -> ExitCode {
+/// `tfw create`.
+pub(crate) fn create(args: &CreateArgs) -> ExitCode {
     let dir = &args.path;
     let empty = fs::read_dir(dir).map_or(true, |mut entries| entries.next().is_none());
     if !empty {
@@ -127,9 +133,19 @@ pub(crate) fn new_site(args: &NewArgs) -> ExitCode {
     ExitCode::SUCCESS
 }
 
-/// `tfw new-page`.
+/// `tfw new page`.
 pub(crate) fn new_page(args: &NewPageArgs) -> ExitCode {
-    let root = match crate::root(args.root.as_ref()) {
+    new_content(&args.path, args.root.as_ref(), false)
+}
+
+/// `tfw new collection`.
+pub(crate) fn new_collection(args: &NewCollectionArgs) -> ExitCode {
+    new_content(&args.path, args.root.as_ref(), true)
+}
+
+/// A new page, or with `collection`, a new collection, below `content/`.
+fn new_content(path: &str, root: Option<&PathBuf>, collection: bool) -> ExitCode {
+    let root = match crate::root(root) {
         Ok(root) => root,
         Err(message) => return report::setup_error(&message),
     };
@@ -139,10 +155,9 @@ pub(crate) fn new_page(args: &NewPageArgs) -> ExitCode {
             root.display()
         ));
     }
-    let Some(relative) = page_path(&args.path) else {
+    let Some(relative) = page_path(path) else {
         return report::setup_error(&format!(
-            "`{}` must be a path below `{CONTENT_DIR}/`, like `posts/my-post`",
-            args.path
+            "`{path}` must be a path below `{CONTENT_DIR}/`, like `posts/my-post`"
         ));
     };
     let name = relative
@@ -153,7 +168,7 @@ pub(crate) fn new_page(args: &NewPageArgs) -> ExitCode {
     let date = typst_date(today());
     let content = root.join(CONTENT_DIR);
 
-    let files: Vec<(PathBuf, String)> = if args.collection {
+    let files: Vec<(PathBuf, String)> = if collection {
         let collection: Vec<String> = relative
             .components()
             .map(|part| typeset_html::slug(&part.as_os_str().to_string_lossy()))

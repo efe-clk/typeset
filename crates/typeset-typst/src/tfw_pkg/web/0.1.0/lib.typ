@@ -54,7 +54,7 @@
 
 // ---------------------------------------------------------------------------
 // Site data. tfw provides it as JSON files of this package; when a page is
-// compiled on its own (`tfw render`) they are empty.
+// compiled on its own (`tfw util render`) they are empty.
 
 // An ISO 8601 date (`2026-12-01`, `2026-12-01T09:30:00`) as a datetime.
 #let _datetime(text) = {

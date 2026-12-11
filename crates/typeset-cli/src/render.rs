@@ -1,4 +1,4 @@
-//! `tfw render`: compile one file and print its HTML.
+//! `tfw util render`: compile one file and print its HTML.
 
 use std::io::Write;
 use std::path::PathBuf;

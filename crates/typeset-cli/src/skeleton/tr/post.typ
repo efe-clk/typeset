@@ -6,4 +6,4 @@
 ))<frontmatter>
 #set text(lang: "tr")
 
-Yeni bir yazı eklemek için: `tfw new-page yazilar/yazinin-adi`.
+Yeni bir yazı eklemek için: `tfw new page yazilar/yazinin-adi`.

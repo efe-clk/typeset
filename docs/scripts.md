@@ -21,7 +21,7 @@ Sitenin tarayıcıda çalışan kodu (bir düğme, bir grafik, bir harita) TypeS
 
 3. `tfw dev` sayfayı yeniler; betik çalışır.
 
-`tfw new` ile kurulan sitelerde kökte bir `tsconfig.json` hazırdır; düzenleyiciler (VS Code gibi) betikleri tfw gibi görür, hataları yazarken gösterir. Eski bir sitede yoksa aşağıdaki [`tsconfig.json`](#tsconfigjson) örneğini kopyalayın.
+`tfw create` ile kurulan sitelerde kökte bir `tsconfig.json` hazırdır; düzenleyiciler (VS Code gibi) betikleri tfw gibi görür, hataları yazarken gösterir. Eski bir sitede yoksa aşağıdaki [`tsconfig.json`](#tsconfigjson) örneğini kopyalayın.
 
 ## Şablonda: `script()`
 
@@ -93,7 +93,7 @@ Bir betik yalnızca bazı sayfalarda gerekiyorsa (bir grafik, bir harita) şablo
 
 Sitenin kökünde bir `tsconfig.json` varsa tfw onu TypeScript'in okuduğu gibi okur (yorumlar, `extends`, sondaki virgüller dahil). Yazılmayan ayarlarda tfw'nin varsayılanları geçerlidir: `"strict": true`, `"target": "es2022"`, `"lib": ["es2023", "dom", "dom.iterable"]`. Ayarlardaki bir yanlış dosya ve satırla derlemeyi durdurur.
 
-`tfw new`'in yazdığı başlangıç dosyası: tfw'nin ayarları ve düzenleyicinin betikleri tfw gibi görmesi için gerekenler.
+`tfw create`'in yazdığı başlangıç dosyası: tfw'nin ayarları ve düzenleyicinin betikleri tfw gibi görmesi için gerekenler.
 
 ```jsonc
 {

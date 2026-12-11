@@ -35,4 +35,4 @@ pdf = true
 <a href="/rehber/" aria-current="page">Rehber</a>
 ```
 
-Renkler temanın `_code.css` dosyasındadır; başka bir renk şeması `tfw highlight-css` ile üretilir.
+Renkler temanın `_code.css` dosyasındadır; başka bir renk şeması `tfw util highlight-css` ile üretilir.

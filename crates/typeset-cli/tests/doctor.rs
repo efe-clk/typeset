@@ -71,7 +71,7 @@ fn problems_are_reported_and_fail() {
     let lines = report(&out);
     for expected in [
         "warning site `base_url` uses http; browsers warn on sites without https",
-        "warning content no pages in `content/`; `tfw new-page` creates one",
+        "warning content no pages in `content/`; `tfw new page` creates one",
         "ok fonts `fonts/` has no font files; pages use only the fonts built into tfw",
         "1 error, 2 warnings",
     ] {

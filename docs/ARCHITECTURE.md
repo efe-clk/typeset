@@ -67,7 +67,7 @@
 
 **Araç**
 
-- [FG-20] Komutlar: `tfw new <isim>`, `tfw build`, `tfw dev`, `tfw check`, `tfw new-page <yol>`, `tfw clean`, `tfw vendor`, `tfw doctor`; betikler için `tfw install`, `tfw add`, `tfw remove` (9.5).
+- [FG-20] Komutlar: `tfw create <isim>`, `tfw build`, `tfw dev`, `tfw check`, `tfw new page <yol>`, `tfw clean`, `tfw vendor`, `tfw doctor`; betikler için `tfw install`, `tfw add`, `tfw remove` (9.5).
 - [FG-21] `tfw dev`: yerel sunucu, dosya izleme, artımlı yeniden derleme, canlı yenileme, tarayıcıda hata ekranı, son başarılı çıktıyı sunmaya devam etme.
 - [FG-22] Hatalar; dosya, satır, sütun, kaynak kesiti ve ipucuyla gösterilir. CI için JSON çıktısı verilebilir (`--format json`).
 
@@ -250,7 +250,7 @@ flowchart TD
   - `import.meta.env` (9.4): değerler `site.toml`'un `[scripts] env`'i (profille değişebilir) ve tfw'ninkiler (`TFW_ENV` = profil, `DEV` = profil `development` mi, `BASE_URL` = sitenin yolu, `/` ile biter). `rolldown`'un `define`'ı hem `import.meta.env.AD`'ı hem `import.meta.env`'in tamamını değerle değiştirir; böylece `if (import.meta.env.DEV)` dalları atılır. Türleri `env.d.ts` olarak üretilir (`ImportMetaEnv`). `[scripts] minify` yalnızca betikleri etkiler; yazılmazsa `[build] minify`.
   - npm paketleri (9.5): `tsc` ve `rolldown` paketleri `.tfw/scripts/`'ten yukarı doğru arayarak sitenin `node_modules/`'unda bulur (`.tfw/` sitenin içinde). `rolldown` `Platform::Browser` ile `exports`'un `browser` koşulunu ve `browser` alanını seçer, CommonJS'i ESM'e çevirir. `process.env.NODE_ENV` `define` ile `"production"` (`DEV`'de `"development"`) olur. Paketlerin lisans yorumları koddan atılır (`rolldown`'un varsayılanı); bunun yerine paketlerdeki her modülün paket klasörü (`…/node_modules/<ad>` ya da `@kapsam/ad`) bulunur, adı, sürümü, `license` alanı ve `LICENSE*`/`LICENCE*`/`COPYING*`/`NOTICE*` dosyaları `assets/scripts-licenses.txt`'e yazılır (bir parça olarak, özetsiz kalıcı adla).
   - npm kurucusu (`npm.rs`, 9.5): npm'in kendi kilit dosyası `package-lock.json` (sürüm 3; 2 de okunur) okunur ve yazılır, böylece npm ile tfw aynı ağacı kurar. Çözme: kökün `dependencies`, `devDependencies`, `optionalDependencies`, `peerDependencies`'i sırayla, sonra her paketin bağımlılıkları genişlik öncelikli; sürüm, eski kilitte olup aralığa uyan, yoksa `latest` uyuyorsa o, yoksa uyan en büyük (`nodejs-semver`, npm'in aralık kuralları). Yerleştirme Node'un arama kuralıyla: bağımlı paketin klasöründen köke doğru ilk görünen aynı adlı paket uyuyorsa kullanılır; uymuyorsa çakışmanın bir altındaki en üst boş yere (gerekirse bağımlının kendi `node_modules/`'una). Peer'ler isteyen paketin yanına (üst klasörüne) konur; isteğe bağlı peer'ler eklenmez. `dev`/`optional` bayrakları sonradan, kökten erişilebilirlikle hesaplanır. `os`/`cpu` kilitte kalır; bu makineye uymayan paket kurulmaz. git, dosya, URL ve `npm:` takma ad bağımlılıkları desteklenmez (açık hata).
-  - Tür denetimi (9.6): `Options::type_check` (`TypeCheck::Errors`/`Warnings`/`Off`), `typeset-site` bunu `[scripts] typecheck` (`auto`/`always`/`off`) ve `SiteOptions::dev`'den seçer: `auto` `tfw check`/`build`'de hata, `tfw dev`'de uyarı. `Off`'ta `tsc --noCheck` çalışır. `Warnings`'te `tsc` normal çalışır (hata olsa da yazar, `noEmitOnError` atılmıştır); hata varsa bir kez daha `--noCheck --noEmit` ile çalışır: orada da kalan hatalar (sözdizimi, bulunamayan dosya) hatadır ve hiçbir şey yayınlanmaz, yoksa ilk çalışmanın hataları `Assets::warnings` olur ve betikler paketlenir. Çalışma klasörü mutlak yoldur (göreli `--root`'ta `rolldown` `tsconfig.bundle.json`'u bulamıyordu). Düzenleyiciler için `env.d.ts` her derlemede `.tfw/scripts/`'te durur; `tfw new`'in yazdığı `tsconfig.json` onu `include` eder. tfw'nin Docker imajı `tsc`'yi `/usr/local/share/tfw/typescript/<sürüm>/`'e koyar (`docker/typescript.sh`, sürüm, adres ve özetleri `typescript.rs`'ten okur).
+  - Tür denetimi (9.6): `Options::type_check` (`TypeCheck::Errors`/`Warnings`/`Off`), `typeset-site` bunu `[scripts] typecheck` (`auto`/`always`/`off`) ve `SiteOptions::dev`'den seçer: `auto` `tfw check`/`build`'de hata, `tfw dev`'de uyarı. `Off`'ta `tsc --noCheck` çalışır. `Warnings`'te `tsc` normal çalışır (hata olsa da yazar, `noEmitOnError` atılmıştır); hata varsa bir kez daha `--noCheck --noEmit` ile çalışır: orada da kalan hatalar (sözdizimi, bulunamayan dosya) hatadır ve hiçbir şey yayınlanmaz, yoksa ilk çalışmanın hataları `Assets::warnings` olur ve betikler paketlenir. Çalışma klasörü mutlak yoldur (göreli `--root`'ta `rolldown` `tsconfig.bundle.json`'u bulamıyordu). Düzenleyiciler için `env.d.ts` her derlemede `.tfw/scripts/`'te durur; `tfw create`'in yazdığı `tsconfig.json` onu `include` eder. tfw'nin Docker imajı `tsc`'yi `/usr/local/share/tfw/typescript/<sürüm>/`'e koyar (`docker/typescript.sh`, sürüm, adres ve özetleri `typescript.rs`'ten okur).
   - `tfw dev` (9.7): `compile` girdilerinin özetini (tfw ve TypeScript sürümleri, ayarlar, betik dosyaları, çözülmüş iki `tsconfig`, kök ve `node_modules/` kilit dosyaları; `blake3`) çalışma klasörü başına bellekte tutar; özet aynıysa önceki sonuç döner, `tsc` ve `rolldown` çalışmaz (yalnızca site ayarları için iki kısa `tsc` çağrısı kalır). `tsc` çalıştırılamadıysa sonuç saklanmaz. Kaynak haritaları (`Options::scripts_source_maps`, yalnızca `tfw dev`): `tsc --sourceMap --inlineSources`, `TscMaps` eklentisinin `load` kancası her `out/` dosyasını haritasıyla (kaynaklar mutlak yola çevrilmiş) `rolldown`'a verir, `rolldown` zinciri birleştirir ve haritayı betiğin içine yazar (`SourceMapType::Inline`); `sourcemap_path_transform` kaynakları sitedeki adlarıyla yazar (`/assets/js/main.ts`, `/themes/t/assets/…`, `/node_modules/…`). `Workers`'ın `transform`'u değişikliğini `string_wizard` (rolldown'un MagicString'i) ile haritalı yapar; haritasız dönüş zinciri o dosya için koparıyordu. Kilit dosyaları içerikleri değişmedikçe yeniden yazılmaz: her derlemede yazılan `node_modules/.package-lock.json` `tfw dev`'i sonsuz yeniden derlemeye sokuyordu (9.5 hatası).
   - Sayfaya özel betikler (9.8): `@tfw/web`'in `script(path)` ve `data(name, value)`'su `raw-html` gibi etiketli `metadata` işaretleridir (`tfw-script`, `tfw-data`). Dönüştürücü `script`'i yer tutucuya (`<script data-tfw-script="js/x.ts">`, `typeset_typst::SCRIPT_ATTR`), `data`'yı `<script type="application/json" id="tfw-data-<ad>">`'a çevirir: değer frontmatter'ın serbest alanları gibi JSON'a döner (`frontmatter::json`), `<`, `>`, `&` JSON kaçışlarıyla yazılır (betik içinde hiçbir şey çözülmez, `</script>` erken kapatamaz); ad sayfada bir kez. Frontmatter'ın `scripts`'i (metin dizisi) sayfa gövdesinin sonuna yer tutucu ekler. `typeset-site` (`passes::scripts`, `root_relative`'den önce) yer tutucuları yayınlanan betiğe ve parçalarının `modulepreload`'larına çevirir, aynı betiği ikinci kez eklemez, olmayan betiği sayfanın hatası yapar; beslemeler betikleri ve önyüklemeleri atar (`passes::without_scripts`). Betikler veriyi `tfw` modülüyle okur: `TfwModule` eklentisi `"tfw"`'yi sanal modüle (`\0tfw`) çözer; türleri `env.d.ts`'te (`declare module "tfw"`).
   - Güvenlik ve tekrarlanabilirlik (9.9): `[scripts] integrity` (`Options::scripts_integrity`) her giriş betiği ve `.js` parçası için SHA-384'ü (`Assets::integrity`, çıktıdaki yola göre) hesaplatır; şablonun `script()`'i (gizli `__tfw_integrity` değişkeni, adrese göre) ve `passes::scripts` betiğe ve `modulepreload`'lara `integrity` yazar. `import()` parçalarına ve worker'lara SRI verilemez (import map'in `integrity`'si satır içi betik ister, CSP'ye aykırı). Çıktı yoldan bağımsızdır: modül adları `out/`'a göre, kaynak haritası adları siteye göre, lisanslar sıralı; aynı kaynakların iki ayrı klasörde aynı baytları verdiği test edilir. Disk önbelleği: `compile`'ın sonucu `.tfw/cache/scripts/<özet>.json`'da (kod ve parçalar base64) saklanır, yalnızca son sonuç kalır, geçici dosyaya yazılıp yeniden adlandırılır, bozuk dosya ıska sayılır; bellekteki önbellekten sonra bakılır. `--no-cache` kapatır. CSP'de değişiklik gerekmedi: betikler, worker'lar `'self'`, WebAssembly `'wasm-unsafe-eval'` (Pagefind için zaten vardı).
@@ -298,7 +298,7 @@ flowchart TD
 
 ### 7.6 typeset-cli
 
-- **Sorumluluk:** Komut satırı ayrıştırma, log/tanılama biçimi, çıkış kodları, `tfw new` iskeletleri (gömülü şablon site).
+- **Sorumluluk:** Komut satırı ayrıştırma, log/tanılama biçimi, çıkış kodları, `tfw create` iskeletleri (gömülü şablon site).
 - **Çıkış kodları:** `0` başarılı, `1` derleme hatası (`--strict` ile uyarı da), `2` yapılandırma/kullanım hatası. Kırık dış bağlantılar (`tfw check --external`) uyarıdır; ayrı bir çıkış kodu yoktur.
 - **Bağımlılıklar:** `clap`, `tracing-subscriber`, diğer tüm crate'ler.
 
@@ -437,16 +437,16 @@ sequenceDiagram
 
 **İskelet ve yeni sayfa** (4.1, `crates/typeset-cli/src/new.rs`):
 
-- **`tfw new`:**
+- **`tfw create`** (eski adı `tfw new`, 12.4):
   - Boş ya da olmayan bir klasöre gömülü iskeleti yazar: `site.toml` (başlık klasör adından, `[env.development]` taslakları gösterir), ana sayfa, hakkında sayfası, bir yazı koleksiyonu ve ilk yazısı, `.gitignore` (`dist/`, `.tfw/`).
   - Şablon kopyalanmaz; gömülü şablonlar kullanılır.
   - `--lang tr` Türkçe, diğer diller İngilizce örnek metin verir.
   - İskelet hatasız ve uyarısız derlenir (test edilir).
-- **`tfw new-page yol`:**
+- **`tfw new page yol`** (eski adı `tfw new-page`, 12.4):
   - `content/yol.typ` dosyasını oluşturur. Başlık dosya adından gelir (`-`/`_` → boşluk; büyük harfe çevrilmez, çünkü bu dile bağlıdır). Tarih bugündür (UTC, `SOURCE_DATE_EPOCH`). `draft: true`'dur.
-  - `--collection` ile `_collection.toml` ve listeleyen bir `index.typ` oluşturur.
+  - `tfw new collection yol` `_collection.toml` ve listeleyen bir `index.typ` oluşturur.
   - Var olan dosyanın üzerine yazmaz; `content/` dışına çıkan yolu reddeder.
-- Temalar dağıtılmaya başlayınca `tfw new --theme` eklenir (Faz 5 ve sonrası).
+- Tema kurulumu `tfw create --theme` ile Faz 14'te gelir.
 
 **Çıktı** (3.10, `output.rs`):
 
@@ -527,12 +527,14 @@ sequenceDiagram
 ### 10.1 CLI
 
 ```text
-tfw new <klasör> [--lang tr]        Yeni site iskeleti (Türkçe ya da İngilizce örnek metinler)
+tfw create <klasör> [--lang tr]     Yeni site iskeleti (Türkçe ya da İngilizce örnek metinler)
 tfw build [--root] [--env] [--drafts] [--future] [--base-url <url>] [--out dist] [--offline] [--no-cache] [-j N] [--strict] [--timings] [--format human|json]
 tfw dev [--port 1111] [--host 127.0.0.1] [--open] [--root] [--env] [--drafts] [--future] [--offline] [-j N]
 tfw check [build ile aynı seçenekler, --out hariç] [--external]   Bütün sayfaları derler, bağlantıları ve erişilebilirliği denetler, yazmaz
-tfw new-page <yol> [--collection] [--root]   Frontmatter'lı yeni sayfa (taslak) ya da koleksiyon
-tfw render <dosya.typ> [--root] [--offline]   Tek dosyanın HTML gövdesini yazar (hata ayıklama)
+tfw new page <yol> [--root]         Frontmatter'lı yeni sayfa (taslak)
+tfw new collection <yol> [--root]   Yeni koleksiyon (_collection.toml + listeleyen index.typ)
+tfw util render <dosya.typ> [--root] [--offline]   Tek dosyanın HTML gövdesini yazar (hata ayıklama)
+tfw util highlight-css [--list] [--light <şema>] [--dark <şema>] [--light-only]   Kod renklendirme CSS'i
 tfw vendor [--root] [--env] [--offline] [-j N]   Sayfaların kullandığı paketleri vendor/packages/'a kopyalar (gerekirse indirir)
 tfw install [--root] [--offline]    package.json'daki npm paketlerini kurar, package-lock.json'u yazar (9.5, Node.js'siz)
 tfw add <paket>… [-D] [--root]      Paketleri package.json'a ekler ve kurar
@@ -647,7 +649,7 @@ Kurallar (`crates/typeset-site/src/config.rs`):
 - `translation_key`'i olmayan sayfa, dil klasörü ve dil eki çıkarıldıktan sonra kaynak yolu aynı olan sayfalarla eşleşir: `content/x.typ`, `content/en/x.typ` ve `content/x.de.typ` aynı sayfadır.
 - Bir dilde aynı `translation_key`'i taşıyan iki sayfa hatadır.
 - `noindex`'li ya da kanonik adresi başka yeri gösteren çeviri `hreflang`'e girmez, ama `page.translations`'ta görünür (dil seçici için).
-- **Typst'te sayfanın dili** (6.1b): Sayfanın dili `text.lang` ve `text.region`'ın varsayılanıdır (`en-GB` → `lang: "en"`, `region: "GB"`; Typst'in tanımadığı parçalar, ör. yazı sistemi, atlanır). Böylece akıllı tırnaklar (`de`: „…“) ve dile bağlı öteki kurallar sayfanın diline uyar. Sayfadaki `#set text(lang: …)` bunu ezer. Siteden bağımsız `tfw render` Typst'in varsayılanını (`en`) kullanır.
+- **Typst'te sayfanın dili** (6.1b): Sayfanın dili `text.lang` ve `text.region`'ın varsayılanıdır (`en-GB` → `lang: "en"`, `region: "GB"`; Typst'in tanımadığı parçalar, ör. yazı sistemi, atlanır). Böylece akıllı tırnaklar (`de`: „…“) ve dile bağlı öteki kurallar sayfanın diline uyar. Sayfadaki `#set text(lang: …)` bunu ezer. Siteden bağımsız `tfw util render` Typst'in varsayılanını (`en`) kullanır.
 
 **İçerik klasörü ve URL'ler** (`discover.rs`, `route.rs`):
 
@@ -766,7 +768,7 @@ Site haritası, `robots.txt` ve kanonik URL (5.3, `sitemap.rs`):
   - Varsayılan sayfanın kendi tam adresidir; sayfalama sayfalarında o sayfanın adresidir.
   - Frontmatter'daki `canonical` bunu değiştirir: `/` ile başlayan site yolu (`base_url`'e göre, `"/haberler/ilk/"`) ya da mutlak `http(s)` adresi (başka bir sitede ilk yayımlanmış yazı). Başka bir şey (göreli yol, `//…`, başka şema) derleme hatasıdır.
 - **`noindex`:** `noindex: true` olan sayfaya `<meta name="robots" content="noindex">` yazılır ve site haritasından çıkar. Sayfa yine yayımlanır ve bağlanabilir.
-- **`tfw new`:** İskelet artık `static/robots.txt` yazmaz; dosya üretilir.
+- **`tfw new` (bugün `tfw create`):** İskelet artık `static/robots.txt` yazmaz; dosya üretilir.
 
 Open Graph ve Twitter kartları (5.4b, `seo.rs`):
 
@@ -930,7 +932,7 @@ count = "{n} yazı"                                      # {{ t("count", n=3) }}
 | `link` | `<a href>` | `/` ile başlayan yollara `base_url`'in yolu eklenir; iç bağlantılar denetlenir (3.10) |
 | `ref` | `<a href="#id">` veya başka sayfaya | Metni Typst üretir ("Şekil 2") |
 | `cite` / `bibliography` | `<span class="citation" id="cite-N"><a href="#bib-N" role="doc-biblioref">` / `<section class="bibliography" role="doc-bibliography"><ul><li id="bib-N">` + ilk atıfa geri bağlantı | Metni Typst'in CSL motoru üretir; yan yana atıflar tek grupta; temanın `ul` işaretlerini gizlemesi gerekir |
-| `raw` (inline / blok) | `<code class="language-x hl-code">` / `<pre class="hl-code"><code class="language-x">` | Her TextMate kapsamı bir `<span>`: `keyword.control` → `class="hl-keyword hl-control"`; Typst kodu da aynı şemada. Bilinmeyen dil veya `theme: none` → düz metin. `raw(syntaxes:)` desteklenir (dosya yeniden yüklenir). Renkler `tfw highlight-css` çıktısından |
+| `raw` (inline / blok) | `<code class="language-x hl-code">` / `<pre class="hl-code"><code class="language-x">` | Her TextMate kapsamı bir `<span>`: `keyword.control` → `class="hl-keyword hl-control"`; Typst kodu da aynı şemada. Bilinmeyen dil veya `theme: none` → düz metin. `raw(syntaxes:)` desteklenir (dosya yeniden yüklenir). Renkler `tfw util highlight-css` çıktısından |
 | `table` | `<table>`, `<thead>`, `<tbody>`, `<tfoot>`, `<th scope>`, `<td colspan rowspan>` | |
 | `grid` | `<div class="grid" data-columns="N">` + hücre başına `<div>` (`data-colspan`, `data-rowspan`) | Okuma sırasıyla; hücre konumları ve birleşmeler Typst'in çözdüğü ızgaradan. Düzeni tema CSS'i kurar (ör. `.grid[data-columns="2"]`), satır içi stil yazılmaz |
 | `figure` | `<figure>` + `<figcaption>` | Numara Typst'ten |
@@ -1107,7 +1109,7 @@ count = "{n} yazı"                                      # {{ t("count", n=3) }}
 - **Bağlam:** FG-3.
 - **Seçenekler:** A: `syntect` + `two-face` (Typst'in kullandığı sözdizimi seti). B: `tree-sitter-highlight` (dil başına C derlemesi). C: Typst'in `raw` çıktısındaki renkleri kullanmak (inline renk, istenmiyor).
 - **Karar ve gerekçe:** A. Typst ile aynı dil kapsamı, saf Rust kurulumu, `ClassedHTMLGenerator` ile CSS sınıflı çıktı. Typst kodu için `typst_syntax::highlight` daha doğru olduğundan o kullanılır. Kullanıcının `raw(syntaxes: ...)` ile verdiği özel sözdizimleri desteklenir.
-- **Sonuçlar:** Tema CSS'i sınıf adlarıyla eşleşmeli; `tfw` hazır açık/koyu tema CSS'leri üretir (`tfw highlight-css`).
+- **Sonuçlar:** Tema CSS'i sınıf adlarıyla eşleşmeli; `tfw` hazır açık/koyu tema CSS'leri üretir (`tfw util highlight-css`).
 
 ### KR-11: Eklenti sistemi yok — kapsamlı tek parça program
 
@@ -1375,3 +1377,4 @@ Her faz kendi içinde küçük adımlara bölünür (ayrıntı: `PLAN.md`). Her 
 | 0.72 | 07.12.2026 | 11.3: "`tfw dev` = temiz derleme" testi (§Test) |
 | 0.73 | 07.12.2026 | 11.4: art arda kaydetme testleri (§Test); Faz 11 bitti |
 | 0.74 | 11.12.2026 | Belge tutarlılığı: durum onaylı, depo adı `efe-clk/typeset`, KR-11'e 09.12.2026 güncellemesi (kancalar, in-process eklenti yok), §16'ya Faz 12–18 |
+| 0.75 | 11.12.2026 | 12.3: crate'ler `typeset-*`; 12.4: gruplu CLI (`create`, `new page`/`new collection`, `util render`/`util highlight-css`; §10.1) |

@@ -159,7 +159,7 @@ fn check_site(report: &mut Report, root: &Path, args: &DoctorArgs) {
         report.add(
             Level::Warning,
             "content",
-            "no pages in `content/`; `tfw new-page` creates one",
+            "no pages in `content/`; `tfw new page` creates one",
         );
     } else {
         report.add(

@@ -33,7 +33,7 @@ Henüz yayınlanmamış değişiklikleri denemek için:
 ## İlk site
 
 ```sh
-tfw new sitem --lang tr
+tfw create sitem --lang tr
 ```
 
 `sitem/` klasörü oluşur:
@@ -80,12 +80,12 @@ tfw dev --open
 ## Yeni sayfa
 
 ```sh
-tfw new-page yazilar/ikinci-yazi
+tfw new page yazilar/ikinci-yazi
 ```
 
 `content/yazilar/ikinci-yazi.typ` oluşur: başlığı dosya adından (`ikinci yazi`; düzeltmeniz gerekebilir), tarihi bugün, `draft: true`. Hazır olunca `draft: true` satırını silin. Sayfanın yapısı [İçerik yazmak](content.md)'ta anlatılıyor.
 
-Yeni bir koleksiyon (ör. `notlar/`) için: `tfw new-page notlar --collection`.
+Yeni bir koleksiyon (ör. `notlar/`) için: `tfw new collection notlar`.
 
 ## Yayına hazır site: `tfw build`
 
@@ -106,7 +106,7 @@ Yayına alma (Docker, Coolify) için: [Yayına almak](deploy.md).
 
 - `tfw check`: siteyi yazmadan derler. Hataları, kırık bağlantıları ve erişilebilirlik uyarılarını gösterir. `--external` başka sitelere verilen bağlantıları da dener.
 - `tfw doctor`: sayfaları derlemeden kurulumu denetler (`site.toml`, klasörler, fontlar, paketler, önbellek) ve ne gördüğünü anlatır.
-- `tfw render content/yazilar/ilk-yazi.typ`: tek bir dosyanın HTML'ini terminale yazar; bir öğenin neye çevrildiğini görmek için.
+- `tfw util render content/yazilar/ilk-yazi.typ`: tek bir dosyanın HTML'ini terminale yazar; bir öğenin neye çevrildiğini görmek için.
 - `tfw clean`: `dist/` ve `.tfw/` (önbellek) klasörlerini siler. Garip bir durumda temiz başlangıç için.
 
 Hata mesajları İngilizcedir; dosyayı, satırı ve sorunlu yeri gösterir:

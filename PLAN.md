@@ -176,14 +176,15 @@ Framework olarak konumlandırmanın ilk adımı. Ad ve komut yapısı repo, ikil
 - [x] 12.1 Ad kararı: **Typeset**. Depo `efe-clk/typeset`, ikili `typeset`, Typst paketi `@typeset/web`, imaj `ghcr.io/efe-clk/typeset`. "framework" sözcüğü README ve depo açıklamasında durur, adın içinde değil
 - [x] 12.2 Ad çakışma denetimi: crates.io `typeset`, Typst Universe `typeset`, GitHub org `typeset`, `typeset.dev`; dolu olan varsa yalnızca o alan için alternatif ad alanı (ikili ve repo adı değişmez). Sonuç: [docs/decisions/12-name-check.md](docs/decisions/12-name-check.md); engel yok, yalnızca alan adı açık (Faz 18'e kadar gerekmez)
 - [x] 12.3 Crate'ler yeniden adlandırılır: `tfw-html` → `typeset-html`, `tfw-typst` → `typeset-typst`, `tfw-site` → `typeset-site`, `tfw-assets` → `typeset-assets`, `tfw-server` → `typeset-server`, `tfw-cli` → `typeset-cli`; `TfwWorld` → `TypesetWorld`; `tfw_html::guard` → `typeset_html::guard`; `TEST_TFW_CRASH` → `TEST_TYPESET_CRASH`; bütün testler yeşil kalır
-- [ ] 12.4 CLI gruplu yapıya taşınır (çıkış kodları 0/1/2 ve `--format json` aynen):
+- [x] 12.4 CLI gruplu yapıya taşınır (çıkış kodları 0/1/2 ve `--format json` aynen):
   - Yaşam döngüsü (düz): `create <klasör>`, `dev`, `build`, `preview`, `check`
-  - İçerik: `new page <yol> [--collection]`, `new collection <yol>`
+  - İçerik: `new page <yol>`, `new collection <yol>`
   - Paket ve tema: `add <npm> [-D]`, `add theme <...>`, `remove <...>`, `upgrade theme <...>`, `install`, `vendor`
   - Bakım: `info`, `doctor`, `clean`
   - Araçlar: `util render <dosya.typ>`, `util highlight-css`
+  - Yapılan: gruplu yapı; `preview`/`info` 12.5'te, tema komutları Faz 14'te. İkili adı `typeset`'e 12.6'da, `tfw` yönlendiricisiyle birlikte geçer (arada Docker ve yayın akışı bozulmasın diye)
 - [ ] 12.5 Yeni komutlar: `preview` (`dist/`'i yerelde sunar; `_redirects.caddy` ve dil klasörüne göre 404 kurallarını uygular, böylece Caddy'siz de yayın hali görülür), `info` (typeset, Typst, `tsc`, `rolldown` sürümleri; hedef; önbellek konumu; `--format json`)
-- [ ] 12.6 Geriye uyumluluk (bir minor sürüm boyunca): `tfw` ikilisi `typeset`'e yönlendirir ve bir kez uyarır; eski komut adları (`new`, `new-page`, `render`, `highlight-css`) gizli alias + uyarı; `@tfw/web` içe aktarımı çalışır + uyarı; `TFW_ENV`/`TFW_BASE_URL` okunur, `TYPESET_*` önceliklidir; `.tfw/` önbelleği ilk çalıştırmada `.typeset/`'e taşınır
+- [ ] 12.6 Geriye uyumluluk (bir minor sürüm boyunca): ikili adı `typeset` olur, `tfw` ikilisi `typeset`'e yönlendirir ve bir kez uyarır; eski komut adları (`new`, `new-page`, `render`, `highlight-css`) gizli alias + uyarı; `@tfw/web` içe aktarımı çalışır + uyarı; `TFW_ENV`/`TFW_BASE_URL` okunur, `TYPESET_*` önceliklidir; `.tfw/` önbelleği ilk çalıştırmada `.typeset/`'e taşınır
 - [x] 12.7 CI'dan macOS ve Windows işleri ile `cargo-dist`'in Linux dışı hedefleri kaldırılır (8.5 kararının tamamlanması); hedefler yalnızca `x86_64-unknown-linux-gnu` ve `aarch64-unknown-linux-gnu`
 - [ ] 12.8 Altyapı yeni adla: `Dockerfile`, `docker/`, `dist-workspace.toml`, kurulum betikleri, `.github/workflows/`, `deploy/Caddyfile`, `CLAUDE.md`, `docs/`, `examples/showcase` (gömülü `tfw/head.html` → `typeset/head.html`, eski ad bir sürüm alias); `ghcr.io/efe-clk/tfw` son kez mevcut sürümle etiketlenir ve README'de yeni imaja yönlendirilir
 - [ ] 12.9 Sürüm 0.5.0 (kırıcı: ad). CHANGELOG'da tek sayfalık geçiş rehberi: ikili adı, imaj adı, `@typeset/web`, ortam değişkenleri, komut adları

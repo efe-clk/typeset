@@ -1,4 +1,4 @@
-//! `tfw highlight-css` end to end.
+//! `tfw util highlight-css` end to end.
 
 use std::process::{Command, Output};
 
@@ -12,7 +12,7 @@ fn tfw(args: &[&str]) -> Output {
 
 #[test]
 fn prints_light_and_dark_css() {
-    let out = tfw(&["highlight-css"]);
+    let out = tfw(&["util", "highlight-css"]);
     assert_eq!(out.status.code(), Some(0));
     let css = String::from_utf8(out.stdout).unwrap();
     assert!(css.contains(".hl-code"), "{css}");
@@ -21,21 +21,21 @@ fn prints_light_and_dark_css() {
 
 #[test]
 fn light_only() {
-    let out = tfw(&["highlight-css", "--light-only"]);
+    let out = tfw(&["util", "highlight-css", "--light-only"]);
     let css = String::from_utf8(out.stdout).unwrap();
     assert!(!css.contains("@media"), "{css}");
 }
 
 #[test]
 fn lists_themes() {
-    let out = tfw(&["highlight-css", "--list"]);
+    let out = tfw(&["util", "highlight-css", "--list"]);
     let list = String::from_utf8(out.stdout).unwrap();
     assert!(list.lines().any(|name| name == "OneHalfDark"), "{list}");
 }
 
 #[test]
 fn unknown_theme_exits_with_2() {
-    let out = tfw(&["highlight-css", "--light", "Nope"]);
+    let out = tfw(&["util", "highlight-css", "--light", "Nope"]);
     assert_eq!(out.status.code(), Some(2));
     assert!(
         String::from_utf8(out.stderr)

@@ -22,7 +22,7 @@ cp -r <typeset>/examples/showcase/themes/default themes/
 theme = "default"
 ```
 
-Temalar şimdilik böyle kopyalanır; `tfw new --theme` ileride gelecek.
+Temalar şimdilik böyle kopyalanır; `tfw create --theme` Faz 14'te gelecek.
 
 ## Şablonlar nerede aranır?
 
@@ -233,8 +233,8 @@ Bu, betiği ve önceden yüklenecek parçalarını yazar (`<script type="module"
 Kod blokları sınıflarla işaretlenir; renkleri CSS verir. Temanın renkleri yerine başka bir renk şeması için:
 
 ```sh
-tfw highlight-css --list                          # şemalar
-tfw highlight-css --light InspiredGitHub --dark OneHalfDark > assets/css/_code.css
+tfw util highlight-css --list                         # şemalar
+tfw util highlight-css --light InspiredGitHub --dark OneHalfDark > assets/css/_code.css
 ```
 
 Koyu şema, ziyaretçinin sistemi koyu temadaysa kullanılır.

@@ -101,7 +101,7 @@ Frontmatter'daki `tags` ve `categories` kendi sayfalarını oluşturur:
 
 - `draft: true` olan sayfa yayınlanmaz.
 - Tarihi gelecekte olan sayfa o tarihe kadar yayınlanmaz. Yalnızca gün yazılmışsa o gün boyunca yayındadır. Sitenin o gün yeniden derlenmesi gerekir; tarih geldi diye kendiliğinden yayınlanmaz.
-- `tfw dev` ikisini de gösterir (`tfw new`'in yazdığı `[env.development]` ayarı sayesinde). `tfw build --drafts --future` da gösterir.
+- `tfw dev` ikisini de gösterir (`tfw create`'in yazdığı `[env.development]` ayarı sayesinde). `tfw build --drafts --future` da gösterir.
 - Yayındaki bir sayfanın taslağa verdiği bağlantı derleme hatasıdır; böylece yayında kırık bağlantı kalmaz.
 
 ## Bağlantılar

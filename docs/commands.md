@@ -2,7 +2,17 @@
 
 Her komut sitenin klasöründe (`site.toml`'un olduğu yerde) çalıştırılır; başka bir klasör için `--root yol`. Her komutun kendi yardımı vardır: `tfw build --help`.
 
-## `tfw new <klasör>`
+Komutlar gruplara ayrılır:
+
+| Grup | Komutlar |
+|---|---|
+| Sitenin yaşamı | `create`, `dev`, `build`, `check` |
+| İçerik | `new page`, `new collection` |
+| Paketler | `add`, `remove`, `install`, `vendor` |
+| Bakım | `doctor`, `clean` |
+| Araçlar | `util render`, `util highlight-css` |
+
+## `tfw create <klasör>`
 
 Yeni bir site oluşturur: `site.toml`, ana sayfa, hakkında sayfası, bir yazı koleksiyonu ve ilk yazısı. Klasör olmamalı ya da boş olmalıdır.
 
@@ -10,13 +20,13 @@ Yeni bir site oluşturur: `site.toml`, ana sayfa, hakkında sayfası, bir yazı 
 |---|---|
 | `--lang tr` | Sitenin dili; `tr` için örnek metinler Türkçe, diğerlerinde İngilizce (varsayılan `en`) |
 
-## `tfw new-page <yol>`
+## `tfw new page <yol>`
 
 `content/<yol>.typ` sayfasını oluşturur: başlık dosya adından, tarih bugün, `draft: true`. Var olan dosyanın üzerine yazmaz.
 
-| Seçenek | Ne yapar |
-|---|---|
-| `--collection` | Sayfa yerine koleksiyon: `content/<yol>/_collection.toml` ve listeleyen `index.typ` |
+## `tfw new collection <yol>`
+
+Yeni bir koleksiyon oluşturur: `content/<yol>/_collection.toml` ve koleksiyonu listeleyen `index.typ`. Var olan dosyanın üzerine yazmaz.
 
 ## `tfw dev`
 
@@ -62,7 +72,7 @@ Kırık dış bağlantılar uyarıdır; `--strict` ile derlemeyi başarısız sa
 
 Sayfaları derlemeden kurulumu denetler ve gördüğünü anlatır: `site.toml`, içerik klasörü, şablonlar, çıktı klasörünün yazılabilirliği, fontlar, paket klasörleri, önbellek. Bir şey ters gittiğinde ilk bakılacak yer.
 
-## `tfw render <dosya.typ>`
+## `tfw util render <dosya.typ>`
 
 Tek bir Typst dosyasını derleyip sayfa gövdesinin HTML'ini terminale yazar. Bir öğenin HTML'de neye dönüştüğünü görmek için.
 
@@ -90,7 +100,7 @@ Paketleri `package.json`'dan, kilit dosyasından ve `node_modules/`'dan çıkar�
 
 `dist/` ve `.tfw/` (önbellek) klasörlerini siler. Yalnızca sitenin klasörünün içindekileri siler.
 
-## `tfw highlight-css`
+## `tfw util highlight-css`
 
 Kod renklendirme CSS'ini yazar ([Şablonlar ve temalar](templates.md#kod-renkleri)).
 

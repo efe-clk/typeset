@@ -22,7 +22,7 @@ Ortak kurallar: [README.md](README.md). İş `main` dalında.
 
 ### 12.4 CLI gruplu yapı (`crates/typeset-cli/src/main.rs`)
 
-Clap `#[command(name = "typeset")]`, ikili adı `typeset`.
+Komut yapısı burada; ikili ve clap adı `typeset`'e 12.6'da, `tfw` yönlendiricisiyle birlikte geçer (11.12.2026: araya Docker ve yayın akışı bozuk bir ara durum girmesin diye).
 
 | Grup | Komut | Eski |
 |---|---|---|
@@ -36,8 +36,8 @@ Clap `#[command(name = "typeset")]`, ikili adı `typeset`.
 | Araçlar | `util render <dosya.typ>` | `render` |
 | | `util highlight-css` | `highlight-css` |
 
-- [ ] Çıkış kodları ve `--format json` aynen korunur. Kodda ve `docs/commands.md`'de 0/1/2 (denetlendi, 11.12.2026)
-- [ ] `add theme` ve `upgrade theme` Faz 14'te gelir; şimdi boş iskelet eklenmez
+- [x] Çıkış kodları ve `--format json` aynen korunur. Kodda ve `docs/commands.md`'de 0/1/2 (denetlendi, 11.12.2026)
+- [x] `add theme` ve `upgrade theme` Faz 14'te gelir; şimdi boş iskelet eklenmez
 
 ### 12.5 Yeni komutlar
 
@@ -47,6 +47,7 @@ Clap `#[command(name = "typeset")]`, ikili adı `typeset`.
 
 ### 12.6 Geriye uyumluluk (bir minor sürüm; 0.6'da kaldırılır)
 
+- [ ] İkili adı `typeset` (`[[bin]]`, clap `#[command(name = "typeset")]`, testlerde `CARGO_BIN_EXE_typeset`; `Dockerfile`, `docker.yml` ve `docker/tfw.Dockerfile`'daki ikili yolu)
 - [ ] `tfw` ikilisi: `typeset`'i aynı argümanlarla çalıştıran küçük bir yönlendirici ya da `argv[0]`'a bakan tek ikili (hangisi daha basitse); stderr'e bir kez uyarı
 - [ ] Gizli alias'lar, her biri bir kez uyarıyla: `new <klasör>` → `create` (ilk argüman `page` ya da `collection` değilse), `new-page` → `new page`, `render` → `util render`, `highlight-css` → `util highlight-css`
 - [ ] `@tfw/web` içe aktarımı çalışır + uyarı; asıl ad `@typeset/web`. `@tfw` ve `@typeset` ad alanları ayrılmış
