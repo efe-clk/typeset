@@ -106,7 +106,7 @@ jobs:
             "/usr/local/share/typeset/typescript/${{ steps.typescript.outputs.version }}/lib/tsc" \
             typeset:test --version
 
-      - uses: docker/login-action@v3
+      - uses: docker/login-action@v4
         with:
           registry: ghcr.io
           username: ${{ github.actor }}
