@@ -122,12 +122,13 @@ pub(crate) fn make(
 fn cache_key(template: Option<&Path>, config: &Config, input: &Input<'_>) -> String {
     let template = template.map_or("built-in".into(), crate::site::slash_path);
     let mut text = format!(
-        "{template}\0{}\0{}\0{}\0{}\0{}",
+        "{template}\0{}\0{}\0{}\0{}\0{}\0{}",
         crate::site::slash_path(input.source),
         input.url,
         config.base_url,
         input.data.lang.as_deref().unwrap_or_default(),
         input.data.page,
+        input.data.item.as_deref().unwrap_or_default(),
     );
     // The site settings are part of the key even if the template did not
     // read them: the built-in one shows the site's title.

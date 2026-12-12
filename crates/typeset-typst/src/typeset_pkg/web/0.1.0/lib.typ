@@ -152,6 +152,18 @@
   else { yaml(path) }
 }
 
+// The item the current page is made from, on a page made from data: a
+// dictionary with the item's fields, as `data-file()` gives them. The page is
+// the template of a `_from_data.toml`.
+#let item() = {
+  let item = json("data/item.json")
+  assert(
+    item != none,
+    message: "item: this page is not made from data; only the template of a `_from_data.toml` has an item",
+  )
+  item
+}
+
 // A link to another page, by its source file: relative to the current page
 // (`"first.typ"`, `"../about.typ"`) or to the site root
 // (`"/content/news/first.typ"`), optionally with a `#fragment`. typeset turns it

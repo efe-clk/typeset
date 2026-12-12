@@ -94,7 +94,8 @@ pub(crate) fn image(
 fn cache_key(template: Option<&Path>, data: &SiteData) -> String {
     let template = template.map_or("built-in".into(), crate::site::slash_path);
     let lang = data.lang.as_deref().unwrap_or_default();
-    content_hash(format!("{template}\0{lang}\0{}\0{}", data.site, data.page).as_bytes())
+    let item = data.item.as_deref().unwrap_or_default();
+    content_hash(format!("{template}\0{lang}\0{}\0{}\0{item}", data.site, data.page).as_bytes())
 }
 
 /// `/og/news/first.1a2b3c4d5e.png` for the page `/news/first/`.

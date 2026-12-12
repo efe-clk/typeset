@@ -159,6 +159,8 @@ pub struct Site {
     pub(crate) theme_warnings: Vec<String>,
     /// The files of `data/`.
     pub data_files: Arc<crate::data_files::DataFiles>,
+    /// Lists that should have made pages, but are empty.
+    pub(crate) item_warnings: Vec<String>,
     collection_defs: Vec<CollectionDef>,
     jobs: Option<usize>,
     pub(crate) use_cache: bool,
@@ -340,10 +342,12 @@ impl Site {
         } else {
             hooks::Ran::default()
         };
-        let content = discover(root, &config).map_err(LoadError::Content)?;
+        let mut content = discover(root, &config).map_err(LoadError::Content)?;
         let collection_defs = collections::load(root, &content).map_err(LoadError::Content)?;
         let data_files =
             crate::data_files::DataFiles::load(root, theme.as_ref()).map_err(LoadError::Data)?;
+        let item_warnings = crate::from_data::add_pages(root, &config, &mut content, &data_files)
+            .map_err(LoadError::Content)?;
         let mut env_options = EnvironmentOptions::new(root);
         env_options.data_files = data_files.for_typst();
         env_options.system_fonts = options.system_fonts;
@@ -368,6 +372,7 @@ impl Site {
             theme,
             theme_warnings,
             data_files: Arc::new(data_files),
+            item_warnings,
             collection_defs,
             jobs: options.jobs,
             offline: options.offline,
@@ -577,6 +582,7 @@ impl Site {
                     page,
                     index: index.clone(),
                     lang: Some(source.lang.clone()),
+                    item: item_of(source),
                 };
                 self.compile_page(source, &data, cache, true)
             })
@@ -625,6 +631,7 @@ impl Site {
                         page: data::entry(entry, config).to_string().into(),
                         index: index.clone(),
                         lang: Some(source.lang.clone()),
+                        item: item_of(source),
                     };
                     (i, self.compile_page(source, &data, cache, false))
                 })
@@ -670,20 +677,24 @@ impl Site {
         let mut excluded_pages = Vec::new();
         let mut errors = asset_errors;
         let mut warnings = asset_warnings;
+        let mut item_errors = ItemProblems::default();
+        let mut item_warnings = ItemProblems::default();
         let mut failed = Vec::new();
         for (result, source) in results.into_iter().zip(sources) {
-            warnings.extend(result.warnings);
+            item_warnings.add(source, result.warnings, &mut warnings);
             match result.page {
                 Ok(page) => match self.exclusion(&page.meta) {
                     Some(reason) => excluded_pages.push((page, reason)),
                     None => pages.push(page),
                 },
                 Err(page_errors) => {
-                    errors.extend(page_errors);
+                    item_errors.add(source, page_errors, &mut errors);
                     failed.push(source);
                 }
             }
         }
+        item_errors.describe(self, &mut errors);
+        item_warnings.describe(self, &mut warnings);
 
         let index = SiteIndex::new(&pages, config);
         errors.extend(
@@ -722,6 +733,16 @@ impl Site {
             &index,
             &groups,
         ));
+        // A page made from data has no file: say what it is made from.
+        for (_, path) in &mut urls {
+            let item = by_path
+                .get(&slash_path(path))
+                .and_then(|source| source.item.as_ref());
+            if let Some(item) = item {
+                let data = slash_path(&item.data);
+                *path = format!("{} (from {data})", slash_path(path)).into();
+            }
+        }
         let conflicts = route::conflicts(urls.iter().map(|(url, path)| (url.as_str(), path)));
         errors.extend(
             conflicts
@@ -860,6 +881,7 @@ impl Site {
                 ),
             index: all.clone().unwrap_or_default(),
             lang: Some(page.source.lang.clone()),
+            item: item_of(&page.source),
         };
         if config.build.og_images {
             let template = crate::og::template(&self.root, self.theme.as_ref());
@@ -1027,7 +1049,7 @@ impl Site {
                     let data = site_data(page);
                     let url = crate::pdf::url(&page.url);
                     let input = crate::pdf::Input {
-                        source: &page.source.path,
+                        source: page.source.file(),
                         url: &page.url,
                         data: &data,
                         links,
@@ -1264,26 +1286,41 @@ impl Site {
         typeset_typst::frontmatter_kind(name).is_some() || self.config.taxonomies.contains_key(name)
     }
 
-    /// Problems of the frontmatter of the page at `path` with the schema of
-    /// `def`, each at its field.
+    /// Problems of the frontmatter of `source` with the schema of `def`, each
+    /// at its field.
     fn frontmatter_issues(
         &self,
-        path: &Path,
+        source: &Source,
         def: &CollectionDef,
         issues: &[Issue],
     ) -> Vec<Diagnostic> {
         if issues.is_empty() {
             return Vec::new();
         }
-        let file = slash_path(path);
-        let text = std::fs::read_to_string(self.root.join(path)).unwrap_or_default();
+        let file = slash_path(source.file());
+        let text = std::fs::read_to_string(self.root.join(source.file())).unwrap_or_default();
+        // In the data, or where the template has the field.
+        let location = |issue: &Issue| {
+            let in_item = |field: Option<&[String]>| {
+                let item = source.item.as_ref()?;
+                let place = item.place(&self.root, &self.data_files, field)?;
+                located(
+                    &self.root,
+                    &format!("{}: ", crate::from_data::shown(&place)),
+                )?
+                .location
+            };
+            in_item(Some(&issue.path))
+                .or_else(|| typeset_typst::frontmatter_location(&file, &text, &issue.path))
+                .or_else(|| in_item(None))
+        };
         issues
             .iter()
             .map(|issue| {
                 let mut problem = Diagnostic::error(format!("frontmatter field {issue}"));
-                problem.location = typeset_typst::frontmatter_location(&file, &text, &issue.path);
+                problem.location = location(issue);
                 if problem.location.is_none() {
-                    problem.message = format!("{file}: {}", problem.message);
+                    problem.message = format!("{}: {}", slash_path(&source.path), problem.message);
                 }
                 problem.hints.push(format!(
                     "the fields of these pages are in `{}/{}`",
@@ -1349,7 +1386,7 @@ impl Site {
                 &|name| self.is_known_field(name),
                 context,
             );
-            problems.extend(self.frontmatter_issues(&page.source.path, def, &checked.errors));
+            problems.extend(self.frontmatter_issues(&page.source, def, &checked.errors));
         }
         problems.extend(
             self.data_files
@@ -1408,7 +1445,7 @@ impl Site {
                 // the cache, which checks it against the final data.
                 Some(hit) => (hit.page, hit.warnings, hit.read_index),
                 None => {
-                    let compiled = self.env.compile_page_with(&source.path, data);
+                    let compiled = self.env.compile_page_with(source.file(), data);
                     let page = match compiled.output {
                         Ok(page) => page,
                         Err(errors) => {
@@ -1437,6 +1474,12 @@ impl Site {
             };
         let mut page = page;
         let mut warnings = warnings;
+        // What the item says wins over the template.
+        if let Some(item) = &source.item {
+            for (name, value) in &item.frontmatter {
+                page.frontmatter.insert(name.clone(), value.clone());
+            }
+        }
         if let Some((def, schema)) = collections::schema_of(&self.collection_defs, source) {
             let themes = self.theme_dirs();
             let images = |image: &str| image_exists(&self.root, &themes, Some(&source.path), image);
@@ -1449,7 +1492,7 @@ impl Site {
                 &|name| self.is_known_field(name),
                 context,
             );
-            let diagnostics = |issues: &[Issue]| self.frontmatter_issues(&source.path, def, issues);
+            let diagnostics = |issues: &[Issue]| self.frontmatter_issues(source, def, issues);
             if !checked.errors.is_empty() {
                 return PageResult {
                     page: Err(diagnostics(&checked.errors)),
@@ -1538,6 +1581,61 @@ impl Site {
             time: Duration::ZERO,
         }
     }
+}
+
+/// Problems of pages made from data: those of the template, which every page
+/// has, are shown once.
+#[derive(Default)]
+struct ItemProblems<'a> {
+    /// The first page with each problem, its position, and how many more
+    /// pages have it.
+    seen: HashMap<(String, SourceLocation), usize>,
+    first: Vec<(usize, &'a Source, usize)>,
+}
+
+impl<'a> ItemProblems<'a> {
+    /// Moves the problems of `source` to `all`.
+    fn add(&mut self, source: &'a Source, problems: Vec<Diagnostic>, all: &mut Vec<Diagnostic>) {
+        if source.item.is_none() {
+            return all.extend(problems);
+        }
+        for problem in problems {
+            if let Some(location) = &problem.location {
+                let key = (problem.message.clone(), location.clone());
+                if let Some(&i) = self.seen.get(&key) {
+                    self.first[i].2 += 1;
+                    continue;
+                }
+                self.seen.insert(key, self.first.len());
+            }
+            self.first.push((all.len(), source, 0));
+            all.push(problem);
+        }
+    }
+
+    /// Says which items the problems in `all` are about.
+    fn describe(&self, site: &Site, all: &mut [Diagnostic]) {
+        for &(i, source, more) in &self.first {
+            let Some(item) = &source.item else { continue };
+            let path = slash_path(&source.path);
+            let mut hint = match item.place(&site.root, &site.data_files, None) {
+                Some(place) => format!(
+                    "the page `{path}` is made from {}",
+                    crate::from_data::shown(&place)
+                ),
+                None => format!("on the page `{path}`"),
+            };
+            if more > 0 {
+                hint += &format!("; {more} more pages have the same problem");
+            }
+            all[i].hints.push(hint);
+        }
+    }
+}
+
+/// What `item()` gives a page.
+fn item_of(source: &Source) -> Option<Arc<str>> {
+    source.item.as_ref().map(|item| item.value.clone())
 }
 
 struct PageResult {

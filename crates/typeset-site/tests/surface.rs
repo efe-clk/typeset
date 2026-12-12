@@ -1,9 +1,10 @@
 //! `docs/reference/surface.md` lists every `site.toml` key, every
-//! `_collection.toml` key, every frontmatter field and every name of
+//! `_collection.toml` and `_from_data.toml` key, every frontmatter field and every name of
 //! `@typeset/web`: the names are read from the code, so a new one that the
 //! page does not list breaks this test.
 
 use typeset_site::collections::CollectionConfig;
+use typeset_site::from_data::FromData;
 use typeset_site::{Config, ConfigError, LoadOptions};
 
 const SURFACE: &str = include_str!("../../../docs/reference/surface.md");
@@ -89,6 +90,14 @@ fn collection_keys_are_listed() {
         .unwrap_err()
         .to_string();
     assert_listed("`_collection.toml`", expected_fields(&message));
+}
+
+#[test]
+fn from_data_keys_are_listed() {
+    let message = toml::from_str::<FromData>("zzz = 1")
+        .unwrap_err()
+        .to_string();
+    assert_listed("`_from_data.toml`", expected_fields(&message));
 }
 
 #[test]

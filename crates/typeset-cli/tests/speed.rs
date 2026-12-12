@@ -27,6 +27,10 @@ use common::{Server, wait_for_event};
 /// Limits for CI, about twice what GitHub's runners measured: a slowdown
 /// beyond them fails the job.
 const LIMITS: &[(&str, Duration)] = &[
+    // A page per item of a data file (16.3).
+    ("5000 items: clean build", Duration::from_secs(20)),
+    ("5000 items: cached build", Duration::from_secs(10)),
+    ("5000 items: one item changed", Duration::from_secs(15)),
     // Measured on 06.12.2026 (10.5): 1.32 s, 0.26 s, 0.90 s, 0.80 s, 0.36 s.
     ("clean build", Duration::from_secs(3)),
     ("cached build", Duration::from_secs(2)),
@@ -207,8 +211,75 @@ fn speed_of_a_large_site() {
         format!("p50 {:.0?}", at(0.5)),
     ));
 
-    let mut table = format!("| {count} posts | time | |\n|---|---:|---|\n");
-    for (name, took, note) in &results {
+    report_results(&format!("{count} posts"), &results);
+}
+
+/// Pages made from a data file: a clean build, one with nothing changed and
+/// one after an item changed.
+#[test]
+#[ignore = "measures speed; run with --release -- --ignored"]
+fn speed_of_pages_from_data() {
+    const ITEMS: usize = 5000;
+    let dir = tempfile::tempdir_in(env!("CARGO_TARGET_TMPDIR")).unwrap();
+    let root = dir.path();
+    generate(root, 0);
+    let mut data = String::new();
+    for i in 0..ITEMS {
+        let _ = writeln!(
+            data,
+            "[[items]]\nslug = \"urun-{i}\"\nname = \"Ürün {i}\"\nkind = \"tür-{}\"\n\
+             price = {}.5\nadded = 2025-{:02}-{:02}\nabout = \"Kısa bir *tanıtım* {i}.\"",
+            i % 20,
+            i % 90,
+            i % 12 + 1,
+            i % 28 + 1,
+        );
+    }
+    let products = root.join("content/urunler");
+    fs::create_dir_all(root.join("data")).unwrap();
+    fs::create_dir_all(&products).unwrap();
+    let file = root.join("data/urunler.toml");
+    fs::write(&file, &data).unwrap();
+    for (name, text) in [
+        ("_collection.toml", "paginate = 50\nfeed = true\n"),
+        (
+            "_from_data.toml",
+            "data = \"urunler\"\nitems = \"items\"\n\
+             [fields]\ntitle = \"name\"\ndate = \"added\"\ntags = \"kind\"\n",
+        ),
+        (
+            "_item.typ",
+            "#import \"@typeset/web:0.1.0\": item\n\
+             #eval(item().about, mode: \"markup\")\n\n\
+             #table(columns: 2, [Fiyat], [#item().price], [Tür], [#item().kind])\n\n\
+             #lorem(60)\n",
+        ),
+    ] {
+        fs::write(products.join(name), text).unwrap();
+    }
+    let mut results = Vec::new();
+    for name in [
+        "5000 items: clean build",
+        "5000 items: cached build",
+        "5000 items: one item changed",
+    ] {
+        if name.ends_with("changed") {
+            fs::write(&file, data.replace("tanıtım* 77.", "yazı* 77.")).unwrap();
+        }
+        let (took, report) = build(root);
+        let note = format!(
+            "{} pages, {} from the cache",
+            report["pages"], report["cached"]
+        );
+        results.push((name, took, note));
+    }
+    report_results("pages from data", &results);
+}
+
+/// Shows the results, and holds them against [`LIMITS`] if asked.
+fn report_results(title: &str, results: &[(&str, Duration, String)]) {
+    let mut table = format!("| {title} | time | |\n|---|---:|---|\n");
+    for (name, took, note) in results {
         let _ = writeln!(table, "| {name} | {took:.2?} | {note} |");
     }
     eprintln!("{table}");
@@ -216,7 +287,7 @@ fn speed_of_a_large_site() {
         append(Path::new(&summary), &format!("## Speed\n\n{table}\n"));
     }
     if std::env::var_os("SPEED_TEST_CHECK").is_some() {
-        for (name, took, _) in &results {
+        for (name, took, _) in results {
             let (_, limit) = LIMITS.iter().find(|(n, _)| n == name).unwrap();
             assert!(
                 took <= limit,

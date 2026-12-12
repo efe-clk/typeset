@@ -133,7 +133,8 @@ impl Site {
                 .iter()
                 .map(|message| Diagnostic::warning(message.clone())),
         );
-        warnings.extend(self.data_files.warnings.iter().map(|message| {
+        let in_files = self.data_files.warnings.iter().chain(&self.item_warnings);
+        warnings.extend(in_files.map(|message| {
             let mut warning = crate::site::located(&self.root, message)
                 .unwrap_or_else(|| Diagnostic::error(message.clone()));
             warning.severity = typeset_typst::Severity::Warning;

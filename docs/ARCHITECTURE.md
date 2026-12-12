@@ -1,7 +1,7 @@
 # Typeset — Blueprint
 
 - **Durum:** Onaylandı (04.12.2026); uygulama sürüyor
-- **Sürüm:** 0.86
+- **Sürüm:** 0.87
 - **Tarih:** 12.12.2026
 - **Kapsam:** `typeset` aracının tamamı: Typst entegrasyonu, HTML üretimi, site motoru, varlık (asset) hattı, geliştirme sunucusu, dağıtım ve uzun vadeli bakım.
 - **Ad değişikliği (Faz 12, 0.5; 0.6):** Proje **Typeset**, program `typeset` oldu; crate'ler `typeset-*`, yerleşik paket `@typeset/web`, önbellek `.typeset/`, ortam değişkenleri `TYPESET_*`, Docker imajı `ghcr.io/efe-clk/typeset`, kurulum klasörü `~/.typeset/bin`. 0.5'te uyarıyla çalışan eski adlar 0.6'da kaldırıldı (sahibin kararı, 11.12.2026); eski ad (`tfw`) yalnızca revizyon geçmişinde ve CHANGELOG'un eski sürümlerinde geçer.
@@ -732,6 +732,14 @@ Koleksiyon kuralları (`collections.rs`):
 - **Hata yeri:** frontmatter'da alanın anahtarı (sözdizim ağacından; bulunamazsa `#metadata`), TOML'da anahtar, JSON/YAML'da değer (o yola inen ve orada duran bir `serde` okuyucusuyla), CSV'de satır. Eksik alan, onu içermesi gereken tabloyu gösterir.
 - **TypeScript:** `env.d.ts`'teki `typeset` modülü `PageData`, `Collections` ve `CollectionPage<Ad>` türlerini verir; şeması olan veri dosyasının türü şemadandır.
 
+Veriden sayfalar (16.3; `from_data.rs`):
+
+- **Sayfa = sanal kaynak:** `_from_data.toml` her öğe için bir `Source` üretir. `path`'i, dosyası olsaydı taşıyacağı addır (`content/ekip/ayse.typ`, başka dilde `ayse.en.typ`); sayfaları yoluyla tanıyan her şey (koleksiyon, bağlantı, çeviri, besleme, önbellek) bu yüzden değişmeden çalışır. Derlenen dosya `Source::file()`'dır: öğenin şablonu.
+- **Öğe** `@typeset/web`'in sayfaya özel `data/item.json`'ından okunur (`SiteData::item`, tarihler Typst tarihi). `[fields]` değerleri Rust'ta, sayfa önbelleğinden sonra frontmatter'a yazılır; türleri frontmatter'ınkilerle aynı denetlenir.
+- **Önbellek:** Kaydın kimliği sayfanın yolu, şablonu ve öğenin özetidir; PDF ve paylaşım görselinin anahtarına da öğe girer. Bir öğe değişince yalnızca onun sayfası derlenir.
+- **Hatalar:** Öğe hataları site yüklenirken, veri dosyasındaki yerleriyle verilir (bir `_from_data.toml` için en çok 20'si). Şablondaki bir hata bütün sayfalarda aynıdır: bir kez, ilk öğenin yeri ve kaç sayfada olduğuyla gösterilir.
+- **Ölçek** (`speed_of_pages_from_data`, 12.12.2026, release, 20 çekirdekli geliştirme makinesi): 5.000 öğe, sayfalı ve beslemeli koleksiyon, arama açık: temiz derleme 5,4 s, değişiklik yokken 2,4 s, tek öğe değişince 5,2 s (4.999 öğe önbellekten; süre çoğu, arama dizininin baştan kurulması).
+
 Taksonomi kuralları (`taxonomies.rs`):
 
 - **Adresler:**
@@ -1448,3 +1456,4 @@ Her faz kendi içinde küçük adımlara bölünür (ayrıntı: `PLAN.md`). Her 
 | 0.84 | 12.12.2026 | 15.5–15.9: `props` tür denetimi, `channel`, `typeset dev`'de parça yenileme, betik raporu ve bütçesi, kullanım kılavuzu (`docs/islands.md`) ve showcase örnekleri; Faz 15 tamamlandı |
 | 0.85 | 12.12.2026 | 16.1: veri dosyaları (`data/`): `data-file()`, şablonlarda `data`, betiklerde `typeset/data/<ad>`; Faz 16'nın üç kararı öneriler yönünde alındı |
 | 0.86 | 12.12.2026 | 16.2: içerik şemaları (`_collection.toml` `[schema]`, `data/<ad>.schema.toml`): `ref`, `page`, `markup`; hata yeri frontmatter alanının kendisi; `typeset new page` zorunlu alanları yazar; `CollectionPage` türleri |
+| 0.87 | 12.12.2026 | 16.3: veriden sayfa (`_from_data.toml`, `_item.typ`, `item()`); 5.000 öğelik hız ölçümü |

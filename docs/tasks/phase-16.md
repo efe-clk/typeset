@@ -118,30 +118,30 @@ strict = true          # şemada olmayan alan hata
 
 ### 16.3 Veriden sayfa üretimi (karar 1)
 
-- [ ] `_from_data.toml` alanları:
+- [x] `_from_data.toml` alanları:
   - `data`: veri dosyası adı.
   - `items`: dizinin yolu; dosya kendisi diziyse boş.
   - `slug`: alan adı ya da kalıp, örneğin `"{year}-{slug}"`.
   - `[fields]`: öğe alanı → frontmatter eşlemesi.
   - `template`: varsayılanı `_item.typ`.
-  - `filter`: alan = değer.
+  - `filter`: alan = değer (ya da değerlerden biri).
   - `draft`: alan adı; öğeyi taslak yapar.
-- [ ] Öğe şablonu `_item.typ`: öğeyi `item()` ile alır (`#import "@typeset/web:0.1.0": item`). Kendi `#metadata`'sı da olabilir; `[fields]` onun üstüne yazılır.
-- [ ] Üretilen sayfalar her bakımdan sayfadır:
+- [x] Öğe şablonu `_item.typ`: öğeyi `item()` ile alır (`#import "@typeset/web:0.1.0": item`). Kendi `#metadata`'sı da olabilir; `[fields]` onun üstüne yazılır.
+- [x] Üretilen sayfalar her bakımdan sayfadır:
   - Adres, dil, çeviri bağları (`translation_key` alanıyla).
   - Taksonomiler, sitemap, arama dizini, beslemeler.
   - Paylaşım görseli, PDF sürümü, `aliases`.
   - Klasörde `_collection.toml` varsa koleksiyona girer: sıralama, sayfalama, liste sayfası.
-- [ ] Çok dilli veri: iki yol desteklenir.
-  - Dil başına dosya: `team.tr.toml`, `team.en.toml`.
-  - Öğede `lang` alanı.
+- [x] Çok dilli veri: iki yol desteklenir.
+  - Dil başına dosya: `team.tr.toml`, `team.en.toml` (`data = "team.{lang}"`).
+  - Öğede dil alanı (`lang = "lang"`).
   - Hangisinin kullanıldığı `_from_data.toml`'da yazılır.
-- [ ] Hatalar ve sınırlar:
+- [x] Hatalar ve sınırlar:
   - Aynı slug iki öğede: iki öğenin konumuyla hata.
   - Elle yazılmış bir sayfayla adres çakışması: mevcut çakışma denetimi.
   - Boş veri: uyarı.
   - Öğe başına derleme: önbellek anahtarına öğenin özeti girer. Bir öğe değişince yalnızca onun sayfası derlenir.
-- [ ] Ölçek: 5.000 öğelik veriden sayfa üretimi testle ölçülür, sonuç ARCHITECTURE'a yazılır (Faz 17.7 ile birlikte).
+- [x] Ölçek: 5.000 öğelik veriden sayfa üretimi testle ölçülür, sonuç ARCHITECTURE'a yazılır (Faz 17.7 ile birlikte).
 
 ### 16.4 Sorgular ve sayfa ilişkileri
 

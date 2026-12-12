@@ -7,7 +7,7 @@ Her satırın bir durumu vardır:
 - **kararlı:** Siteler buna güvenebilir. 1.0'a kadar bir küçük sürümde (0.5 → 0.6) değişebilir, ama yalnızca [CHANGELOG](../../CHANGELOG.md)'da bir geçiş notuyla ve mümkünse eski hali bir sürüm boyunca uyarıyla çalışmaya devam ederek. Yamalarda (0.5.0 → 0.5.1) değişmez.
 - **iç:** Typeset'in kendi işi; haber verilmeden değişebilir. Şablonlarda, CSS'te ya da kancalarda kullanmayın.
 
-`site.toml` anahtarlarının, `_collection.toml` anahtarlarının, frontmatter alanlarının ve `@typeset/web` adlarının bu listede eksiksiz olduğunu bir test denetler (`crates/typeset-site/tests/surface.rs`): kodda olup burada olmayan bir ad testi kırar.
+`site.toml` anahtarlarının, `_collection.toml` ve `_from_data.toml` anahtarlarının, frontmatter alanlarının ve `@typeset/web` adlarının bu listede eksiksiz olduğunu bir test denetler (`crates/typeset-site/tests/surface.rs`): kodda olup burada olmayan bir ad testi kırar.
 
 ## Komutlar
 
@@ -55,6 +55,7 @@ Ayrıntı: [Komutlar](../commands.md).
 | `site.toml` | Ayarlar | kararlı |
 | `content/` | Sayfalar (`.typ`), sayfaların görselleri | kararlı |
 | `content/**/_collection.toml` | Koleksiyon ayarları | kararlı |
+| `content/**/_from_data.toml`, `_item.typ` | Veriden üretilen sayfalar | kararlı |
 | `templates/` | Sitenin şablonları; temanınkileri ezer | kararlı |
 | `assets/` | CSS, TypeScript, yazı tipleri; işlenir ve özetli adla yayınlanır | kararlı |
 | `static/` | Olduğu gibi kopyalanır | kararlı |
@@ -202,6 +203,21 @@ Ayrıntı: [İçerik yazmak](../content.md#koleksiyonlar-blog-haberler-notlar).
 | `feed` | `true`/`false` | Koleksiyonun beslemesi | kararlı |
 | `schema` | tablo | Yazıların frontmatter alanları (aşağıda) | kararlı |
 
+## `_from_data.toml`
+
+Ayrıntı: [İçerik yazmak](../content.md#veriden-sayfa-_from_datatoml).
+
+| Anahtar | Tür | Ne işe yarar | Durum |
+|---|---|---|---|
+| `data` | metin | Veri dosyasının adı; `{lang}` dil başına dosya demektir | kararlı |
+| `items` | metin | Dosyanın içindeki listenin yolu | kararlı |
+| `slug` | metin | Adresin son parçasını veren alan ya da `{alan}`lı metin | kararlı |
+| `lang` | metin | Sayfanın dilini veren alan | kararlı |
+| `template` | metin | Sayfanın Typst dosyası, varsayılan `_item.typ` | kararlı |
+| `draft` | metin | Sayfayı taslak yapan alan | kararlı |
+| `filter` | tablo | Kayıtta aranan değerler | kararlı |
+| `fields` | tablo | Frontmatter alanı = kaydın alanı ya da `{alan}`lı metin | kararlı |
+
 ## Şemalar
 
 `_collection.toml`'un `[schema]`'sı, `data/<ad>.schema.toml` ve `theme.toml`'un `[options]`'ı. Ayrıntı: [İçerik yazmak](../content.md#şemalar-alanları-denetlemek), [Temalar](../themes.md#temanın-ayarları).
@@ -260,6 +276,7 @@ Ayrıntı: [İçerik yazmak](../content.md#frontmatter-alanları). Listede olmay
 | `script` | işlev | Sayfaya betik ekler | kararlı |
 | `data` | işlev | Betiğe veri verir | kararlı |
 | `data-file` | işlev | `data/`'daki bir veri dosyasının içeriği | kararlı |
+| `item` | işlev | Veriden üretilen sayfanın kaydı | kararlı |
 | `island` | işlev | Etkileşimli parça: bir betiği sayfadaki yerine bağlar (`props`, `load`, `margin`, `timeout`, `inline`, `id`, `class`, `tag`) | kararlı |
 | `pdf-template` | işlev | Gömülü PDF düzeni (`pdf.typ` için) | kararlı |
 | `_` ile başlayan adlar | | Paketin kendi yardımcıları | iç |

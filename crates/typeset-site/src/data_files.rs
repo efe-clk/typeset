@@ -60,11 +60,29 @@ pub struct DataFile {
     /// text.
     pub value: Arc<Json>,
     schema: Option<Arc<ContentSchema>>,
+    /// The TOML file, which has dates.
+    original: Option<Arc<toml::Value>>,
     /// With a schema, what pages read: `value` as JSON, with Typst's dates.
     for_typst: Option<Arc<str>>,
     hash: blake3::Hash,
     /// The contents for templates, made once for all pages.
     template: OnceLock<minijinja::Value>,
+}
+
+impl DataFile {
+    /// The contents as pages read them, as JSON with Typst's dates.
+    pub(crate) fn typst_value(&self) -> Json {
+        match &self.for_typst {
+            Some(text) => serde_json::from_str(text).unwrap_or_default(),
+            None => typst_value(&self.value, self.original.as_deref(), &|_| None),
+        }
+    }
+
+    /// Where the value at `path` is written, or the closest one around it.
+    pub(crate) fn place(&self, root: &Path, path: &[String]) -> Option<(usize, usize)> {
+        let text = fs::read_to_string(root.join(&self.path)).ok()?;
+        place(&self.extension, &text, path)
+    }
 }
 
 /// The data files of a site, by name: `team`, `org/units`.
@@ -166,6 +184,10 @@ impl DataFiles {
         } else {
             Err(errors)
         }
+    }
+
+    pub(crate) fn get(&self, name: &str) -> Option<&DataFile> {
+        self.files.get(name)
     }
 
     pub fn iter(&self) -> impl Iterator<Item = (&str, &DataFile)> {
@@ -405,6 +427,7 @@ fn read(
         hash: blake3::hash(value.to_string().as_bytes()),
         value: Arc::new(value),
         schema,
+        original: dates.map(Arc::new),
         for_typst,
         extension,
         path,
@@ -573,6 +596,11 @@ fn typst_value<'a>(
 /// A date or time as Typst reads it, which has neither time zones nor
 /// fractions of seconds.
 fn date(text: &str) -> Option<Json> {
+    date_text(text).map(|text| serde_json::json!({ typeset_typst::DATE_KEY: text }))
+}
+
+/// The text of [`date`]: `2026-12-01`, `2026-12-01T09:30:00` or `09:30:00`.
+pub(crate) fn date_text(text: &str) -> Option<String> {
     let parsed = text.parse::<toml::value::Datetime>().ok()?;
     let time = parsed.time.map(|time| {
         format!(
@@ -582,13 +610,11 @@ fn date(text: &str) -> Option<Json> {
             time.second.unwrap_or_default()
         )
     });
-    let text = match (parsed.date, time) {
-        (Some(date), Some(time)) => format!("{date}T{time}"),
-        (Some(date), None) => date.to_string(),
-        (None, Some(time)) => time,
-        (None, None) => return None,
-    };
-    Some(serde_json::json!({ typeset_typst::DATE_KEY: text }))
+    match (parsed.date, time) {
+        (Some(date), Some(time)) => Some(format!("{date}T{time}")),
+        (Some(date), None) => Some(date.to_string()),
+        (None, time) => time,
+    }
 }
 
 /// The line and column where the value at `path` is written, or the closest

@@ -4,7 +4,7 @@ use std::fs;
 use std::path::{Path, PathBuf};
 
 use typeset_site::config::{Config, LoadOptions};
-use typeset_site::discover::{CollectionDir, Content, DiscoverError, discover};
+use typeset_site::discover::{Content, DiscoverError, MarkedDir, discover};
 use typeset_site::route::{conflicts, url};
 
 fn config(languages: &str) -> Config {
@@ -98,7 +98,7 @@ fn helpers_hidden_files_and_other_files_are_skipped() {
     );
     assert_eq!(
         content.collections,
-        [CollectionDir {
+        [MarkedDir {
             path: PathBuf::from("content/news"),
             dirs: vec!["news".into()],
             lang: None,

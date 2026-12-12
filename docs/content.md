@@ -193,6 +193,69 @@ Her alanda `required`, `default`, `deprecated` ve `renamed_from` kullanılabilir
 ]
 ```
 
+## Veriden sayfa: `_from_data.toml`
+
+Bir [veri dosyasındaki](#veri-dosyaları-data-file) her kayıt için kendiliğinden bir sayfa oluşturulabilir: ekipteki her kişiye bir profil, her ürüne bir tanıtım. Bunun için içerik klasörüne iki dosya konur.
+
+```toml
+# data/ekip.toml
+[[uyeler]]
+kod = "ayse"
+ad = "Ayşe Yılmaz"
+gorev = "Editör"
+katildi = 2024-03-01
+tanitim = "Yazar ve *editör*."
+```
+
+```toml
+# content/ekip/_from_data.toml
+data = "ekip"        # data/ekip.toml
+items = "uyeler"     # dosyanın içindeki liste
+slug = "kod"         # adresin son parçası: /ekip/ayse/
+
+[fields]             # sayfanın alanı = kaydın alanı
+title = "ad"
+date = "katildi"
+summary = "{ad}, {gorev}"
+```
+
+```typst
+// content/ekip/_item.typ
+#import "@typeset/web:0.1.0": item
+
+*Görevi:* #item().gorev
+
+#eval(item().tanitim, mode: "markup")
+```
+
+`_item.typ` her kaydın sayfasıdır; `item()` o kaydı verir (tarihler `datetime`'dır).
+
+| Anahtar | Ne işe yarar |
+|---|---|
+| `data` | Veri dosyasının adı (zorunlu) |
+| `items` | Dosyanın içindeki listenin yolu (`"kurum.uyeler"`). Dosyanın kendisi listeyse (CSV) yazılmaz |
+| `slug` | Adresin son parçasını veren alan; varsayılan `slug`. Değer adrese uygun hale getirilir: "Ayşe Yılmaz" → `ayse-yilmaz` |
+| `[fields]` | Sayfanın [frontmatter alanları](#frontmatter-alanları) ve geldikleri alanlar |
+| `[filter]` | Yalnızca bu değerleri taşıyan kayıtlar: `gorev = "Editör"`, `sehir = ["Muş", "Van"]` (biri yeter) |
+| `draft` | `true` olduğunda sayfayı taslak yapan alan |
+| `lang` | Sayfanın dilini veren alan (aşağıda) |
+| `template` | Sayfanın Typst dosyası; varsayılan `_item.typ`. Klasöre göre (`"../_kisi.typ"`) ya da `/` ile site köküne göre |
+
+- `slug` ve `[fields]`'teki değer bir alan adıdır; içteki alan `"adres.sehir"` diye yazılır. Süslü ayraçlarla birden çok alan birleştirilir: `slug = "{yil}-{kod}"`.
+- Bu sayfaların öteki sayfalardan farkı yoktur: etiketleri, beslemeleri, aramayı, site haritasını, paylaşım görselini ve PDF'i alırlar. Klasörde `_collection.toml` varsa koleksiyona girerler; koleksiyonun [şeması](#şemalar-alanları-denetlemek) onlar için de geçerlidir.
+- `_item.typ`'nin kendi `#metadata(…)<frontmatter>`'ı olabilir (ör. hepsine aynı `template`); `[fields]`'ten gelen değer onun yerine geçer.
+- Aynı klasörde elle yazılmış sayfalar da bulunabilir. Bağlantılarda sayfanın dosyası varmış gibi yazılır: `#page-link("/content/ekip/ayse.typ")`.
+- Kayıtlar liste yerine adlı tablolarsa (`[ayse]`, `[ali]`) tablonun adı `slug` olur.
+- Bir kayıt değişince yalnızca onun sayfası yeniden derlenir.
+- Eksik `slug`, yanlış türde bir değer ya da aynı adrese düşen iki kayıt, veri dosyasındaki satırıyla hatadır. Boş bir liste ya da hiçbir kayıtta olmayan bir alan adı uyarıdır.
+
+**Çok dilli sitede** iki yol vardır:
+
+- **Dil başına dosya:** `data/ekip.tr.toml` ve `data/ekip.en.toml` için `data = "ekip.{lang}"`. Aynı `slug`'ı taşıyan sayfalar birbirinin çevirisi olur.
+- **Kayıtta dil:** her kayıtta `dil = "en"` gibi bir alan ve `lang = "dil"`. Alanı olmayan kayıt varsayılan dildedir. Adresleri farklı çevirileri bağlamak için `[fields]`'e `translation_key = "kod"` yazın.
+
+İkisi de yazılmazsa sayfalar klasörün dilindedir (`content/en/…` İngilizce, ötekiler varsayılan dil).
+
 ## Etiketler, kategoriler ve diğer taksonomiler
 
 Frontmatter'daki `tags` ve `categories` kendi sayfalarını oluşturur:
@@ -309,7 +372,7 @@ Satır içi denklemler metnin çizgisine oturur; blok denklemler ortalanır, num
 `typeset` her sayfaya `@typeset/web` adlı yerleşik bir Typst paketi sunar:
 
 ```typst
-#import "@typeset/web:0.1.0": site, page, pages, collection, terms, page-link, class, raw-html, as-svg, script, data, data-file, island
+#import "@typeset/web:0.1.0": site, page, pages, collection, terms, page-link, class, raw-html, as-svg, script, data, data-file, item, island
 ```
 
 ### Site verisi
@@ -364,6 +427,7 @@ katildi = 2024-03-01
 - **Tema:** tema da `data/` ile veri verebilir. Sitede aynı adlı dosya varsa temanınkinin yerine geçer; ikisi birleştirilmez, uzantıları farklı olabilir.
 - Aynı klasörde aynı adı iki dosya (`ekip.toml` ve `ekip.json`) ya da bir dosyayla bir klasör (`ekip.toml` ve `ekip/a.toml`) taşıyamaz.
 - **Şema:** `data/ekip.schema.toml` dosyanın alanlarını denetler, türlerini ve varsayılanlarını verir: [Veri dosyası şeması](#veri-dosyası-şeması).
+- **Her kayda bir sayfa:** [Veriden sayfa](#veriden-sayfa-_from_datatoml).
 - Bozuk bir dosya, hiçbir sayfa kullanmasa da derlemeyi durdurur: `data/ekip.toml:4:8: …`. Olmayan bir ad, sayfadaki `data-file` satırında hatadır ve var olan adları listeler.
 - Bir veri dosyası değişince yalnızca onu okuyan sayfalar yeniden derlenir.
 

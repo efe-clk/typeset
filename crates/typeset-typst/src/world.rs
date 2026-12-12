@@ -556,6 +556,10 @@ impl<'a> PageWorld<'a> {
             "data/site.json" => &self.data.site,
             "data/page.json" => &self.data.page,
             "data/index.json" => &self.data.index,
+            "data/item.json" => {
+                let item = self.data.item.clone().unwrap_or_else(|| "null".into());
+                return Some(Bytes::new(Json(item)));
+            }
             "data/files.json" => {
                 self.read_data_list.store(true, Ordering::Relaxed);
                 return Some(Bytes::new(Json(self.env.data_list.clone())));
@@ -596,6 +600,9 @@ pub struct SiteData {
     /// The page's language (`tr`, `en-US`): the default of `text.lang` and
     /// `text.region`. Typst's own default (`en`) if missing.
     pub lang: Option<String>,
+    /// The item the page is made from, if it is made from data: `item()` in
+    /// Typst. JSON that can have dates ([`DATE_KEY`]).
+    pub item: Option<Arc<str>>,
 }
 
 impl Default for SiteData {
@@ -605,6 +612,7 @@ impl Default for SiteData {
             page: "{}".into(),
             index: "{\"pages\": [], \"collections\": {}, \"taxonomies\": {}}".into(),
             lang: None,
+            item: None,
         }
     }
 }

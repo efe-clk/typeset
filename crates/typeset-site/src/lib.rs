@@ -16,6 +16,7 @@ pub mod data_files;
 pub mod discover;
 pub mod external;
 pub mod feeds;
+pub mod from_data;
 pub mod hooks;
 pub mod i18n;
 pub mod install;

@@ -49,7 +49,7 @@ const FORMAT: u32 = 3;
 struct Record {
     format: u32,
     fingerprint: String,
-    /// The page's source, relative to the site root.
+    /// See [`identity`].
     source: String,
     /// The hash of the site settings, if the page read them.
     site: Option<String>,
@@ -103,6 +103,20 @@ impl Store {
 
     fn path(&self, key: &str) -> PathBuf {
         self.dir.join(format!("{}.bin", &key[..32]))
+    }
+}
+
+/// What the record of `source` must be of: its file, and for a page made from
+/// data its template and item.
+fn identity(source: &Source) -> String {
+    let path = slash_path(&source.path);
+    match &source.item {
+        None => path,
+        Some(item) => format!(
+            "{path}\0{}\0{}",
+            slash_path(&item.template),
+            content_hash(item.value.as_bytes())
+        ),
     }
 }
 
@@ -188,7 +202,7 @@ impl Cache {
         let record: Record = postcard::from_bytes(&bytes).ok()?;
         let valid = record.format == FORMAT
             && record.fingerprint == self.fingerprint
-            && record.source == slash_path(&source.path)
+            && record.source == identity(source)
             && record.site.as_ref().is_none_or(|site| *site == self.site)
             && record
                 .index
@@ -232,7 +246,7 @@ impl Cache {
         let record = Record {
             format: FORMAT,
             fingerprint: self.fingerprint.clone(),
-            source: slash_path(&source.path),
+            source: identity(source),
             site: details.read_site.then(|| self.site.clone()),
             index: details.read_data.map(data_hash),
             dependencies: details.dependencies.to_vec(),

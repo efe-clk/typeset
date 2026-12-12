@@ -614,6 +614,48 @@ fn steps() -> Vec<(&'static str, Change)> {
             }),
         ),
         (
+            "pages are made from data",
+            Box::new(|root| {
+                let dir = root.join("content/haberler/kisiler");
+                fs::create_dir_all(&dir).unwrap();
+                fs::write(
+                    dir.join("_from_data.toml"),
+                    "data = \"ekip\"\nitems = \"uyeler\"\nslug = \"ad\"\n\
+                     [fields]\ntitle = \"ad\"\ntags = \"gorev\"\n",
+                )
+                .unwrap();
+                fs::write(
+                    dir.join("_item.typ"),
+                    "#import \"@typeset/web:0.1.0\": item, page\n#item().ad #page().url\n",
+                )
+                .unwrap();
+            }),
+        ),
+        (
+            "an item changes",
+            Box::new(|root| {
+                edit(root, "data/ekip.toml", |t| {
+                    t + "gorev = \"Editör\"\n[[uyeler]]\nad = \"Can\"\n"
+                })
+            }),
+        ),
+        (
+            "the pages of the items change",
+            Box::new(|root| {
+                edit(root, "content/haberler/kisiler/_item.typ", |t| {
+                    t + "\n#item().at(\"gorev\", default: \"-\")"
+                })
+            }),
+        ),
+        (
+            "an item is left out",
+            Box::new(|root| {
+                edit(root, "content/haberler/kisiler/_from_data.toml", |t| {
+                    t.replace("[fields]", "[filter]\nad = [\"Ayşe\", \"Can\"]\n[fields]")
+                })
+            }),
+        ),
+        (
             "the theme is switched",
             Box::new(|root| {
                 edit(root, "site.toml", |t| {

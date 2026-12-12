@@ -2,7 +2,8 @@
 //!
 //! - Every `.typ` file is a page; `index.typ` is the page of its folder.
 //! - Names starting with `_` (helpers such as `_lib.typ`, `_partials/`) and
-//!   `.` (hidden) are skipped. `_collection.toml` marks a collection folder.
+//!   `.` (hidden) are skipped. `_collection.toml` marks a collection folder,
+//!   `_from_data.toml` one whose pages are made from data ([`crate::from_data`]).
 //! - Other files are not pages; they are published when a page uses them.
 //! - On a site with several languages, a page's language comes from a
 //!   top-level language folder (`content/en/...`) or a file name suffix
@@ -16,8 +17,10 @@ use std::collections::HashSet;
 use std::fmt;
 use std::fs;
 use std::path::{Path, PathBuf};
+use std::sync::Arc;
 
 use crate::config::Config;
+use crate::from_data::Item;
 
 /// The folder with the pages.
 pub const CONTENT_DIR: &str = "content";
@@ -25,10 +28,14 @@ pub const CONTENT_DIR: &str = "content";
 /// The file that makes a folder a collection.
 pub const COLLECTION_FILE: &str = "_collection.toml";
 
+/// The file that makes pages in a folder from data.
+pub const FROM_DATA_FILE: &str = "_from_data.toml";
+
 /// A page source.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Source {
-    /// The file, relative to the site root: `content/news/first.typ`.
+    /// The file, relative to the site root: `content/news/first.typ`. Each
+    /// page has its own; that of a page made from data does not exist.
     pub path: PathBuf,
     /// The page's language.
     pub lang: String,
@@ -37,6 +44,15 @@ pub struct Source {
     pub dirs: Vec<String>,
     /// URL segment of the file; `None` for `index.typ`.
     pub name: Option<String>,
+    /// What the page is made from, if it is made from data.
+    pub item: Option<Arc<Item>>,
+}
+
+impl Source {
+    /// The Typst file of the page.
+    pub fn file(&self) -> &Path {
+        self.item.as_ref().map_or(&self.path, |item| &item.template)
+    }
 }
 
 /// Everything found in `content/`.
@@ -45,12 +61,14 @@ pub struct Content {
     /// Pages, in path order.
     pub pages: Vec<Source>,
     /// Folders with a `_collection.toml`, in path order.
-    pub collections: Vec<CollectionDir>,
+    pub collections: Vec<MarkedDir>,
+    /// Folders with a `_from_data.toml`, in path order.
+    pub from_data: Vec<MarkedDir>,
 }
 
-/// A folder with a `_collection.toml`.
+/// A folder with a `_collection.toml` or a `_from_data.toml`.
 #[derive(Debug, Clone, PartialEq, Eq)]
-pub struct CollectionDir {
+pub struct MarkedDir {
     /// The folder, relative to the site root: `content/news`.
     pub path: PathBuf,
     /// URL segments of the folder below `content/` and below the language
@@ -148,14 +166,21 @@ impl Walker<'_> {
                 self.error(&entry_rel, "the name is not valid UTF-8");
                 continue;
             };
-            if file_name == COLLECTION_FILE {
+            if file_name == COLLECTION_FILE || file_name == FROM_DATA_FILE {
                 let (lang, rest) = self.split_lang(names);
                 match rest.iter().map(|name| segment(name)).collect() {
-                    Ok(dirs) => self.content.collections.push(CollectionDir {
-                        path: rel.to_owned(),
-                        dirs,
-                        lang: lang.map(str::to_owned),
-                    }),
+                    Ok(dirs) => {
+                        let dir = MarkedDir {
+                            path: rel.to_owned(),
+                            dirs,
+                            lang: lang.map(str::to_owned),
+                        };
+                        if file_name == COLLECTION_FILE {
+                            self.content.collections.push(dir);
+                        } else {
+                            self.content.from_data.push(dir);
+                        }
+                    }
                     Err(message) => self.error(rel, message),
                 }
                 continue;
@@ -244,12 +269,13 @@ impl Walker<'_> {
             lang,
             dirs,
             name,
+            item: None,
         })
     }
 }
 
 /// The URL segment for a file or folder name.
-fn segment(name: &str) -> Result<String, String> {
+pub(crate) fn segment(name: &str) -> Result<String, String> {
     let slug = typeset_html::slug(name);
     if slug.is_empty() {
         Err(format!(

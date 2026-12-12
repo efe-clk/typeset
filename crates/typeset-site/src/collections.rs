@@ -19,7 +19,7 @@ use serde::Deserialize;
 
 use crate::config::Config;
 use crate::content_schema::ContentSchema;
-use crate::discover::{COLLECTION_FILE, CollectionDir, Content, DiscoverError, Source};
+use crate::discover::{COLLECTION_FILE, Content, DiscoverError, MarkedDir, Source};
 use crate::schema::{line_column, locate};
 use crate::site::IndexEntry;
 
@@ -75,7 +75,7 @@ impl CollectionConfig {
 /// A `_collection.toml` that was read.
 #[derive(Debug, Clone)]
 pub struct CollectionDef {
-    pub dir: CollectionDir,
+    pub dir: MarkedDir,
     pub config: CollectionConfig,
     /// `config.schema`, read.
     pub(crate) schema: Option<ContentSchema>,
