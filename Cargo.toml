@@ -66,7 +66,7 @@ clap = { version = "4.5", features = ["derive"] }
 # Same versions and regex engine as typst-library, so the syntax set it
 # ships can be reused. `html` for theme CSS, `yaml-load` for user syntaxes.
 syntect = { version = "5.3", default-features = false, features = ["parsing", "html", "regex-fancy", "yaml-load"] }
-two-face = { version = "0.4", default-features = false, features = ["syntect-fancy"] }
+two-face = { version = "0.5", default-features = false, features = ["syntect-fancy"] }
 thiserror = "2"
 toml = "1"
 # Editing `site.toml` without losing its comments (`typeset theme add`).
