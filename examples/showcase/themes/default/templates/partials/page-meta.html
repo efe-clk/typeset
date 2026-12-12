@@ -1,2 +1,2 @@
-{#- Date, authors and terms of a dated page. -#}
-<p class="meta"><time datetime="{{ page.date }}">{{ page.date | date(t("date")) }}</time>{% if page.updated and page.updated != page.date %} ({{ t("updated") }} <time datetime="{{ page.updated }}">{{ page.updated | date(t("date")) }}</time>){% endif %}{% if page.authors %} · {{ t("by") }} {{ page.authors | join(", ") }}{% endif %}</p>
+{#- Date, authors and reading time of a dated page. -#}
+<p class="meta"><time datetime="{{ page.date }}">{{ page.date | date(t("date")) }}</time>{% if page.updated and page.updated != page.date %} ({{ t("updated") }} <time datetime="{{ page.updated }}">{{ page.updated | date(t("date")) }}</time>){% endif %}{% if page.authors %} · {{ t("by") }} {{ page.authors | join(", ") }}{% endif %}{% if page.reading_time %} · {{ t("reading_time", n=page.reading_time) }}{% endif %}</p>

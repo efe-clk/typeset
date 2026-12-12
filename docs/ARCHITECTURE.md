@@ -1,7 +1,7 @@
 # Typeset — Blueprint
 
 - **Durum:** Onaylandı (04.12.2026); uygulama sürüyor
-- **Sürüm:** 0.87
+- **Sürüm:** 0.88
 - **Tarih:** 12.12.2026
 - **Kapsam:** `typeset` aracının tamamı: Typst entegrasyonu, HTML üretimi, site motoru, varlık (asset) hattı, geliştirme sunucusu, dağıtım ve uzun vadeli bakım.
 - **Ad değişikliği (Faz 12, 0.5; 0.6):** Proje **Typeset**, program `typeset` oldu; crate'ler `typeset-*`, yerleşik paket `@typeset/web`, önbellek `.typeset/`, ortam değişkenleri `TYPESET_*`, Docker imajı `ghcr.io/efe-clk/typeset`, kurulum klasörü `~/.typeset/bin`. 0.5'te uyarıyla çalışan eski adlar 0.6'da kaldırıldı (sahibin kararı, 11.12.2026); eski ad (`tfw`) yalnızca revizyon geçmişinde ve CHANGELOG'un eski sürümlerinde geçer.
@@ -327,7 +327,12 @@ flowchart TD
     - `path` site köküne göredir ve `/` ile başlar (`/content/haberler/ilk.typ`); doğrudan `page-link`'e verilebilir.
     - `url` bağlantıya hazırdır ve `base_url`'in yolunu içerir (`/blog/haberler/ilk/`).
     - `date` ve `updated` Typst `datetime` değeridir (`.display()` ile biçimlenir).
-  - `page()`: Sayfanın kendisi, `pages()` öğeleriyle aynı biçimde.
+    - `reading_time` (16.4): dakika. Site verisini okuyan sayfalarda Typst tarafında `none`, şablonda dolu (aşağıda).
+    - Sorgular (16.4): `pages(collection:, lang:, taxonomy:, term:, where:, sort:, limit:, offset:)` ve `group-by(sayfalar, neye)` yalnızca `lib.typ`'dedir; sıralama ham JSON üzerinde yapılır (saatli ve saatsiz tarihler Typst'te karşılaştırılamaz). Şablondaki karşılıkları `queries.rs`'tedir: `pages` hem liste hem işlev olan bir minijinja nesnesi, `group_by` bir filtre. `tests/relations.rs` ikisini aynı sorgularla karşılaştırır. `data/index.json`'daki `complete`, geçiş 1'de `false`'tur: eksik veride "böyle bir alan yok" hatası verilmez.
+  - `page()`: Sayfanın kendisi, `pages()` öğeleriyle aynı biçimde; ayrıca `word_count` ve ilişkiler.
+  - **İlişkiler (16.4, `relations.rs`):** `related`, `series`, `previous`/`next`, `backlinks`. Dizinden, koleksiyonlardan, taksonomilerden ve sayfaların bağlantılarından bir kez hesaplanır, dizindeki konumlar olarak tutulur; `page()` (`data.rs`) ve şablon (`render.rs`) aynı sonucu kullanır.
+    - Yalnızca `page` üzerindedir, `pages()` öğelerinde yoktur: dizin büyümez ve bir sayfanın metni değişince dizini okuyan sayfalar yeniden derlenmez. Aynı nedenle `word_count` da yalnızca `page`'dedir; dakika olan `reading_time` nadiren değiştiği için dizindedir.
+    - Site verisini okuyan sayfanın metni ancak geçiş 2'den sonra kesindir ve geçiş 2'nin verisine bağlıdır. Bu döngüyü kırmak için o sayfaların bağlantıları `backlinks`'e girmez (Typst'te de şablonda da), `reading_time`'ları geçiş 2'nin verisinde `none`'dur. Geçiş 1'in geçici metninden alınsaydı sonuç önbellekli ve temiz derlemede farklı olurdu.
   - `page-link(yol)[metin]`: Kaynak dosyaya bağlantı verir.
     - Yol sayfanın klasörüne göredir (`"ilk.typ"`, `"../hakkinda.typ"`). `/` ile başlıyorsa site köküne göredir. `#parça` alabilir.
     - Önce `<a href="typeset-page:...">` olur; derleme sonunda site motoru bunu hedefin son URL'sine çevirir (hedefin `slug`'ı da hesaba katılır).
@@ -1457,3 +1462,4 @@ Her faz kendi içinde küçük adımlara bölünür (ayrıntı: `PLAN.md`). Her 
 | 0.85 | 12.12.2026 | 16.1: veri dosyaları (`data/`): `data-file()`, şablonlarda `data`, betiklerde `typeset/data/<ad>`; Faz 16'nın üç kararı öneriler yönünde alındı |
 | 0.86 | 12.12.2026 | 16.2: içerik şemaları (`_collection.toml` `[schema]`, `data/<ad>.schema.toml`): `ref`, `page`, `markup`; hata yeri frontmatter alanının kendisi; `typeset new page` zorunlu alanları yazar; `CollectionPage` türleri |
 | 0.87 | 12.12.2026 | 16.3: veriden sayfa (`_from_data.toml`, `_item.typ`, `item()`); 5.000 öğelik hız ölçümü |
+| 0.88 | 12.12.2026 | 16.4: sorgular (`pages(…)`, `group-by`), ilişkili sayfalar, okuma süresi |

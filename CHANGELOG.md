@@ -9,11 +9,15 @@ Typeset'in (0.4'e kadar adı `tfw`) her sürümünde neyin değiştiği. Sürüm
 - **Veri dosyaları:** `data/` klasöründeki TOML, JSON, YAML ve CSV dosyaları her yerden adıyla okunur: sayfada `data-file("ekip")`, şablonda `data.ekip`, TypeScript'te `import ekip from "typeset/data/ekip"` (türleriyle). Tema da veri verebilir; sitenin aynı adlı dosyası onun yerine geçer. Bozuk dosya satırıyla gösterilir. Ayrıntı: [docs/content.md](docs/content.md#veri-dosyaları-data-file).
 - **Şemalar:** koleksiyonun yazılarında hangi alanların bulunacağı `_collection.toml`'un `[schema]` bölümünde, veri dosyasınınki `data/<ad>.schema.toml`'da tanımlanır: tür, zorunluluk, varsayılan, sınırlar. Yanlış ya da eksik alan satırıyla gösterilir, `typeset check` hepsini bir kerede listeler. `ref` türü başka bir yazıya ya da veri dosyasındaki bir kayda başvurur; olmayan bir şeye başvuru hatadır. `typeset new page` zorunlu alanları yazar, TypeScript türleri şemadan gelir. Ayrıntı: [docs/content.md](docs/content.md#şemalar-alanları-denetlemek).
 - **Veriden sayfa:** içerik klasöründeki `_from_data.toml` ve `_item.typ`, veri dosyasındaki her kayıt için bir sayfa üretir: ekipteki her kişiye bir profil, her ürüne bir tanıtım. Üretilen sayfalar koleksiyonlara, etiketlere, beslemelere, aramaya, çevirilere, paylaşım görsellerine ve PDF'lere öteki sayfalar gibi girer. Ayrıntı: [docs/content.md](docs/content.md#veriden-sayfa-_from_datatoml).
+- **İlişkili sayfalar:** her sayfa ortak etiketlerine göre ilgili sayfaları, serisini (sıra `series_order` ile), koleksiyondaki önceki ve sonraki sayfayı, kendisine bağlantı verenleri ve okuma süresini bilir: `page.related`, `page.series`, `page.previous`, `page.next`, `page.backlinks`, `page.reading_time`. `default` ve `docs` temaları bunları gösterir. Ayarlar: `[build] related` ve `reading_speed`. Ayrıntı: [docs/content.md](docs/content.md#birbiriyle-ilişkili-sayfalar).
+- **Sorgular:** `pages(collection: "yazilar", where: …, sort: "-date", limit: 5)` sayfaları süzer, sıralar ve sınırlar; `group-by(…, "year")` arşiv için gruplar (yıl, ay, taksonomi, alan). Şablonlarda aynısı: `pages(…)` ve `group_by`. Ayrıntı: [docs/content.md](docs/content.md#sorgular-pages-ve-group-by).
 - Frontmatter hataları `#metadata` satırı yerine alanın kendi satırını, `_collection.toml` hataları satır ve sütunu gösterir.
 
 ### Geçiş
 
 - Şablonlarda `data` artık veri dosyalarıdır. Kendi şablonunuzda `{% set data = … %}` yazdıysanız çalışmaya devam eder.
+- Hazır temaları güncellerken (`typeset theme upgrade`): sitenizin kendi `page.html`'i varsa yeni kutular için `partials/series.html`, `partials/related.html` ve `partials/pager.html` parçalarını ona da ekleyin.
+- Frontmatter'da `series_order` artık bilinen bir alandır ve tam sayı olmalıdır.
 - Sitenizde başka bir iş için bir `data/` klasörü varsa içindeki `.toml`, `.json`, `.yaml` ve `.csv` dosyaları artık okunur; bozuk olan derlemeyi durdurur. `data/` çıktı klasörü olamaz.
 
 ## 0.8.0 - 2026-12-12

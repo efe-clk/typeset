@@ -21,6 +21,8 @@ pub struct PageMeta {
     pub draft: bool,
     pub noindex: bool,
     pub weight: i64,
+    /// The place in its series (`series_order`).
+    pub series_order: Option<i64>,
     pub template: Option<String>,
     pub slug: Option<String>,
     pub lang: Option<String>,
@@ -75,6 +77,7 @@ impl PageMeta {
                 .get("weight")
                 .and_then(Value::as_i64)
                 .unwrap_or(0),
+            series_order: frontmatter.get("series_order").and_then(Value::as_i64),
             template: text("template"),
             slug: text("slug"),
             lang: text("lang"),

@@ -40,6 +40,7 @@ flate2.workspace = true
 tar.workspace = true
 url.workspace = true
 unicode-normalization.workspace = true
+unicode-segmentation.workspace = true
 pagefind.workspace = true
 # pagefind needs `io-util` but does not ask for it without its `serve` feature.
 tokio = { workspace = true, features = ["io-util"] }

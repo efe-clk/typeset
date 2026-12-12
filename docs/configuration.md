@@ -145,6 +145,8 @@ series = { title = { tr = "Seriler", en = "Series" } }
 | `math` | `"mathml"` | Denklemler nasıl yazılır: `"mathml"` tarayıcının kendi matematik dili MathML (metin seçilebilir, ekran okuyucular okur, yazı boyutuyla büyür; matematik içeren sayfalar `typeset`'in matematik fontunu yükler), `"svg"` her denklem bir çizim ([İçerik](content.md#matematik)) |
 | `og_images` | `false` | Kendi `image`'ı olmayan her sayfanın paylaşım görseli bir Typst şablonundan (`og.typ`) çizilir ([Şablonlar](templates.md#paylaşım-görselleri-ogtyp)) |
 | `pdf` | `false` | Her sayfanın PDF sürümü, Typst'in kendi PDF çıktısıyla sayfanın yanına yazılır (`/yazilar/ilk/ilk.pdf`). Sayfa frontmatter'da `pdf: true`/`false` ile ayrıca seçebilir ([Şablonlar](templates.md#pdf-sürümleri-pdftyp)) |
+| `related` | `{ limit = 3 }` | [İlgili sayfalar](content.md#ilgili-sayfalar): `by` hangi taksonomilerin sayılacağı (`["tags", "categories"]`; yazılmazsa `series` dışında hepsi), `limit` en fazla kaç sayfa (`0` kapatır) |
+| `reading_speed` | `200` | Okuma süresi için dakikadaki sözcük sayısı. Tek sayı her dilde geçerlidir; `{ tr = 180, en = 230 }` dile göre ayrı (yazılmayan dilde 200) |
 
 ## `[images]`
 

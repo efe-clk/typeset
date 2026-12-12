@@ -115,15 +115,212 @@
 // `languages`, `menus`, `taxonomies` (their names), `extra`.
 #let site = json("data/site.json")
 
-// The current page, with the same fields as the items of `pages()`.
-// Calling this compiles the page a second time, once all URLs are known.
-#let page() = _page(json("data/page.json"))
+// The current page, with the same fields as the items of `pages()`, and
+// `word_count` and the pages that belong with it: `related`, `previous` and
+// `next` (in its collection), `backlinks`, and `series` (`name`, `url`,
+// `position`, `total`, `pages`, `previous`, `next`). Calling this compiles
+// the page a second time, once all URLs are known; so in the page itself
+// `word_count` and `reading_time` are `none`, but not in `pdf.typ` and
+// `og.typ`.
+#let page() = {
+  let _around(entry) = {
+    for side in ("previous", "next") {
+      if entry.at(side, default: none) != none { entry.at(side) = _page(entry.at(side)) }
+    }
+    entry
+  }
+  let data = _around(_page(json("data/page.json")))
+  for list in ("related", "backlinks") {
+    if list in data { data.at(list) = data.at(list).map(_page) }
+  }
+  if data.at("series", default: none) != none {
+    data.series = _around(data.series)
+    data.series.pages = data.series.pages.map(_page)
+  }
+  data
+}
 
-// All pages of the site, in URL order: `path`, `url`, `lang`, `title`,
-// `date`, `updated`, `summary`, `draft`, `weight`, `translation_key`,
+// What `index` has in `all` by `name`, or an error with the names there are.
+#let _named(caller, all, one, many, name) = {
+  assert(
+    name in all,
+    message: caller + ": there is no " + one + " `" + name + "`; " + many + ": "
+      + if all.len() == 0 { "none" } else { all.keys().join(", ") },
+  )
+  all.at(name)
+}
+
+// A field of a page: its own (`date`), else of its frontmatter (`level`).
+#let _has(page, name) = name in page or name in page.at("frontmatter", default: (:))
+#let _field(page, name) = {
+  if name in page { page.at(name) } else { page.at("frontmatter", default: (:)).at(name, default: none) }
+}
+
+// The pages of the site: `path`, `url`, `lang`, `title`, `date`, `updated`,
+// `summary`, `draft`, `weight`, `reading_time` (minutes), `translation_key`,
 // `terms` (per taxonomy) and `frontmatter`. Calling this compiles the page a
 // second time, once all pages are known.
-#let pages() = json("data/index.json").pages.map(_page)
+//
+// Without arguments all of them, in URL order. `collection`: those of a
+// collection, in its order; `taxonomy`: those with a term of it, or with
+// `term` (its name or slug), newest first. These two are about the current
+// page's language unless `lang` is given (`none`: every language). `where`
+// is a function that says which pages to keep; `sort` a field or an array of
+// fields, with `-` in front for descending (`"-date"`, `("weight", "title")`;
+// pages without the field come last, ties are in path order). `offset` pages
+// are left out, then at most `limit` are given.
+#let pages(
+  collection: none,
+  lang: auto,
+  taxonomy: none,
+  term: none,
+  where: none,
+  sort: none,
+  limit: none,
+  offset: 0,
+) = {
+  assert(
+    term == none or taxonomy != none,
+    message: "pages: `term` needs its `taxonomy`, like `taxonomy: \"tags\", term: \"rust\"`",
+  )
+  assert(
+    where == none or type(where) == function,
+    message: "pages: `where` must be a function, like `p => p.draft`",
+  )
+  assert(
+    (limit == none or (type(limit) == int and limit >= 0)) and type(offset) == int and offset >= 0,
+    message: "pages: `limit` and `offset` must be whole numbers, 0 or more",
+  )
+  let index = json("data/index.json")
+  let all = index.pages
+  let lang = if lang != auto { lang }
+    else if collection == none and taxonomy == none { none }
+    else { json("data/page.json").at("lang", default: none) }
+  assert(
+    lang == none or lang in site.at("languages", default: (lang,)),
+    message: "pages: there is no language `" + repr(lang) + "`; languages: "
+      + site.at("languages", default: ()).join(", "),
+  )
+  let in-lang(languages) = {
+    if lang != none { return languages.at(lang, default: ()) }
+    languages.values().flatten()
+  }
+
+  // The positions of the pages in `all`.
+  let tagged = if taxonomy != none {
+    let names = site.at("taxonomies", default: ())
+    assert(
+      taxonomy in names,
+      message: "pages: there is no taxonomy `" + taxonomy + "`; taxonomies: "
+        + if names.len() == 0 { "none" } else { names.join(", ") },
+    )
+    let terms = in-lang(index.at("taxonomies", default: (:)).at(taxonomy, default: (:)))
+    if term == none {
+      terms.map(t => t.pages).flatten().dedup().sorted()
+    } else {
+      terms.filter(t => term in (t.name, t.slug)).map(t => t.pages).flatten()
+    }
+  }
+  let found = if collection != none {
+    let groups = _named("pages", index.at("collections", default: (:)), "collection", "collections", collection)
+    let members = in-lang(groups)
+    if tagged == none { members } else {
+      let wanted = (:)
+      for i in tagged { wanted.insert(str(i), true) }
+      members.filter(i => str(i) in wanted)
+    }
+  } else if tagged != none { tagged } else { range(all.len()) }
+  let found = found.map(i => all.at(i))
+  if collection == none and taxonomy == none and lang != none {
+    found = found.filter(p => p.lang == lang)
+  }
+
+  // Sorted as JSON: dates are ISO text there, with and without a time.
+  if sort != none {
+    let keys = if type(sort) == str { (sort,) } else { sort }
+    assert(
+      type(keys) == array and keys.all(key => type(key) == str),
+      message: "pages: `sort` must be a field or an array of them, like `\"-date\"` or `(\"weight\", \"title\")`",
+    )
+    found = found.sorted(key: p => p.path)
+    for key in keys.rev() {
+      let down = key.starts-with("-")
+      let name = if down { key.slice(1) } else { key }
+      assert(
+        not index.at("complete", default: false) or all.len() == 0 or all.any(p => _has(p, name)),
+        message: "pages: no page has a field `" + name + "` to sort by",
+      )
+      let value(p) = {
+        let value = _field(p, name)
+        if type(value) == str { lower(value) } else { value }
+      }
+      let some = found.filter(p => value(p) != none)
+      // Sorting is stable: turned around twice, ties keep their order.
+      some = if down { some.rev().sorted(key: value).rev() } else { some.sorted(key: value) }
+      found = some + found.filter(p => value(p) == none)
+    }
+  }
+  let cut(found) = {
+    let start = calc.min(offset, found.len())
+    let end = if limit == none { found.len() } else { calc.min(start + limit, found.len()) }
+    found.slice(start, end)
+  }
+  if where == none { cut(found).map(_page) } else { cut(found.map(_page).filter(where)) }
+}
+
+// Groups of pages, for an archive: `group-by(pages(sort: "-date"), "year")`.
+// `by` is `"year"` or `"month"` (of the date), a taxonomy (`"tags"`), a field
+// (`"lang"`, or one of the frontmatter) or a function. Each group has `name`
+// (`2026`, `"2026-12"`, the term, the value), `date` (the first day of the
+// year or month), `url` (the term's page) and `pages`.
+//
+// Groups are in the order of their first page, those of a taxonomy by slug;
+// pages without the value are the last group, with the name `none`. A page is
+// in the group of each of its terms, or of each value of an array.
+#let group-by(pages, by) = {
+  assert(type(pages) == array, message: "group-by: expected an array of pages, like `pages()`")
+  let dated = by in ("year", "month")
+  let taxonomy = type(by) == str and not dated and by in site.at("taxonomies", default: ())
+  assert(
+    type(by) in (str, function),
+    message: "group-by: expected \"year\", \"month\", a taxonomy, a field or a function",
+  )
+  // The groups a page is in: (key, name, date, url).
+  let groups-of(page) = {
+    if dated {
+      let date = page.at("date", default: none)
+      if date == none { return () }
+      let month = if by == "year" { 1 } else { date.month() }
+      let name = if by == "year" { date.year() } else { date.display("[year]-[month]") }
+      return ((repr(name), name, datetime(year: date.year(), month: month, day: 1), none),)
+    }
+    if taxonomy {
+      return page.term_links.at(by, default: ()).map(link => (link.slug, link.name, none, link.url))
+    }
+    let value = if type(by) == function { by(page) } else { _field(page, by) }
+    let values = if value == none { () } else if type(value) == array { value } else { (value,) }
+    values.map(value => (repr(value), value, none, none))
+  }
+  let found = (:)
+  let rest = ()
+  for page in pages {
+    let own = groups-of(page).dedup(key: group => group.first())
+    if own.len() == 0 { rest.push(page) }
+    for (key, name, date, url) in own {
+      if key not in found { found.insert(key, (name: name, date: date, url: url, pages: ())) }
+      found.at(key).pages.push(page)
+    }
+  }
+  assert(
+    dated or taxonomy or type(by) == function or pages.len() == 0
+      or not json("data/index.json").at("complete", default: false)
+      or pages.any(p => _has(p, by)),
+    message: "group-by: no page has a field `" + repr(by) + "`; expected \"year\", \"month\", a taxonomy, a field or a function",
+  )
+  let groups = if taxonomy { found.keys().sorted().map(key => found.at(key)) } else { found.values() }
+  if rest.len() > 0 { groups.push((name: none, date: none, url: none, pages: rest)) }
+  groups
+}
 
 // The contents of a data file of the site (`data/team.toml`) or its theme,
 // by its path below `data/` without the extension: `data-file("team")`,
@@ -183,14 +380,9 @@
 // second time.
 #let collection(name, lang: auto) = {
   let index = json("data/index.json")
-  let collections = index.at("collections", default: (:))
-  assert(
-    name in collections,
-    message: "collection: there is no collection `" + name + "`; collections: "
-      + if collections.len() == 0 { "none" } else { collections.keys().join(", ") },
-  )
+  let languages = _named("collection", index.at("collections", default: (:)), "collection", "collections", name)
   let lang = if lang == auto { json("data/page.json").at("lang", default: none) } else { lang }
-  collections.at(name).at(lang, default: ()).map(i => _page(index.pages.at(i)))
+  languages.at(lang, default: ()).map(i => _page(index.pages.at(i)))
 }
 
 // The terms of a taxonomy (`"tags"`, `"categories"`, ...), ordered by slug,

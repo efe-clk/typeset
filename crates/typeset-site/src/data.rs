@@ -12,6 +12,7 @@ use serde_json::{Value, json};
 
 use crate::collections::Collection;
 use crate::config::Config;
+use crate::relations::{Relations, Series};
 use crate::site::IndexEntry;
 use crate::taxonomies::{self, Taxonomy};
 use crate::theme::Theme;
@@ -89,7 +90,8 @@ pub(crate) fn entry(entry: &IndexEntry, config: &Config) -> Value {
             .iter()
             .filter_map(|name| {
                 let url = taxonomies::term_url(taxonomy, name, &entry.lang, config)?;
-                Some(json!({ "name": name, "url": format!("{}{url}", base_path(config)) }))
+                let slug = typeset_html::slug(name);
+                Some(json!({ "name": name, "slug": slug, "url": format!("{}{url}", base_path(config)) }))
             })
             .collect();
         links.insert(taxonomy.clone(), Value::Array(urls));
@@ -99,14 +101,53 @@ pub(crate) fn entry(entry: &IndexEntry, config: &Config) -> Value {
     value
 }
 
+/// The current page, `page()` in Typst: what [`entry`] has, its words and
+/// the pages that belong with it, which are positions in `entries`.
+pub(crate) fn page(
+    entry: &IndexEntry,
+    relations: &Relations,
+    entries: &[IndexEntry],
+    config: &Config,
+) -> Arc<str> {
+    let one = |i: usize| self::entry(&entries[i], config);
+    let all = |pages: &[usize]| Value::Array(pages.iter().map(|&i| one(i)).collect());
+    let mut value = self::entry(entry, config);
+    value["word_count"] = json!(entry.word_count);
+    value["related"] = all(&relations.related);
+    value["series"] = relations.series.as_ref().map_or(Value::Null, |series| {
+        let mut value = series_fields(series, config);
+        value["pages"] = all(&series.pages);
+        value["previous"] = json!(series.previous().map(one));
+        value["next"] = json!(series.next().map(one));
+        value
+    });
+    value["previous"] = json!(relations.previous.map(one));
+    value["next"] = json!(relations.next.map(one));
+    value["backlinks"] = all(&relations.backlinks);
+    value.to_string().into()
+}
+
+/// What `page.series` has besides pages.
+pub(crate) fn series_fields(series: &Series, config: &Config) -> Value {
+    json!({
+        "name": series.name,
+        "slug": series.slug,
+        "url": format!("{}{}", base_path(config), series.url),
+        "position": series.index + 1,
+        "total": series.pages.len(),
+    })
+}
+
 /// `pages()`, `collection()` and `terms()` in Typst: all pages; per
 /// collection and language the positions of its sorted pages in that list;
 /// per taxonomy and language its terms with the positions of their pages.
+/// `complete`: not before the first pass, when only the paths are known.
 pub(crate) fn index(
     entries: &[IndexEntry],
     collections: &[Collection],
     taxonomies: &[Taxonomy],
     config: &Config,
+    complete: bool,
 ) -> Arc<str> {
     // The pages are most of it: written in parallel, then joined into the
     // same text `json!` would give.
@@ -155,6 +196,8 @@ pub(crate) fn index(
     out.push_str(&groups);
     out.push_str(",\"taxonomies\":");
     out.push_str(&terms);
+    out.push_str(",\"complete\":");
+    out.push_str(if complete { "true" } else { "false" });
     out.push('}');
     out.into()
 }

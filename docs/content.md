@@ -52,6 +52,7 @@ Bölüm başlıkları `=` ile yazılır.
 | `tags`, `categories` | metin ya da metin dizisi | Etiketler ve kategoriler; `site.toml`'da tanımladığınız diğer taksonomiler de (ör. `series`) |
 | `draft` | `true`/`false` | Taslak: yayında görünmez, `typeset dev`'de görünür |
 | `weight` | tam sayı | Koleksiyonu `sort_by = "weight"` ile sıralarken sıra (küçük önce) |
+| `series_order` | tam sayı | Yazının [serisindeki](#seriler) sırası (küçük önce) |
 | `slug` | metin | Adresin son parçası: `slug: "merhaba"` → `/yazilar/merhaba/`. `index.typ`'de kullanılamaz |
 | `template` | metin | Bu sayfanın şablonu (ör. `"genis.html"`); yoksa `page.html` |
 | `image` | metin | Paylaşım kartı görseli: sayfaya göre dosya (`kapak.jpg`), site yolu (`/images/kart.png`) ya da tam adres |
@@ -266,6 +267,53 @@ Frontmatter'daki `tags` ve `categories` kendi sayfalarını oluşturur:
 
 `site.toml`'daki `[taxonomies]` bölümüyle kendi taksonominizi (ör. dizi yazılar için `series`) ekleyebilir, beslemelerini ve sayfalamasını açabilirsiniz ([Yapılandırma](configuration.md#taxonomies)).
 
+## Birbiriyle ilişkili sayfalar
+
+`typeset` her sayfanın hangi sayfalarla ilişkili olduğunu kendisi hesaplar. `default` ve `docs` temaları bunları gösterir; kendi şablonunuzda `page.related` gibi, Typst'te `page().related` gibi okunur.
+
+| Alan | Ne içerir |
+|---|---|
+| `related` | Ortak terimi en çok olan sayfalar |
+| `series` | Sayfanın serisi: `name`, `url` (serinin sayfası), `position` (kaçıncı, 1'den), `total`, `pages`, `previous`, `next`; serisi yoksa boş |
+| `previous`, `next` | Koleksiyonun sırasında bir önceki ve bir sonraki sayfa; yoksa boş. Yeniden eskiye sıralı bir blogda `next` daha eski yazıdır |
+| `backlinks` | Bu sayfaya bağlantı veren sayfalar, adres sırasıyla |
+| `word_count`, `reading_time` | Sözcük sayısı ve okuma süresi (dakika, yukarı yuvarlanır) |
+
+### İlgili sayfalar
+
+Ortak etiketi, kategorisi ya da başka bir taksonomide ortak terimi en çok olan sayfalar, en fazla üç tane, aynı dilde. Eşitlikte yeni olan önce gelir. Hangi taksonomilerin sayılacağı ve kaç sayfa olacağı `[build] related` ile ayarlanır ([Yapılandırma](configuration.md#build)).
+
+### Seriler
+
+Birbirini izleyen yazılar için `site.toml`'da `series` taksonomisini açın:
+
+```toml
+[taxonomies]
+tags = {}
+categories = {}
+series = {}
+```
+
+Sonra her yazının frontmatter'ına serinin adını yazın:
+
+```typst
+#metadata((
+  title: "Sahiplik",
+  series: "Rust öğrenmek",
+  series_order: 2,
+))<frontmatter>
+```
+
+`series_order` yazılmayan yazılar onlardan sonra, eskiden yeniye dizilir; hiçbirinde yazmazsanız seri tarih sırasındadır. Bir yazı birden çok seri yazarsa `page.series` ilkidir. Serinin bütün yazıları `/series/rust-ogrenmek/` sayfasında da listelenir.
+
+### Geri bağlantılar
+
+`page-link` ile ya da `/hakkinda/` gibi bir adresle verilen bağlantılar sayılır. Site verisini kendisi okuyan sayfaların (`pages()` ile yazılmış bir arşiv gibi) bağlantıları sayılmaz: onları siz tek tek yazmadınız, liste üretti.
+
+### Okuma süresi
+
+Sayfanın metnindeki sözcüklerden hesaplanır; çizimler, denklemler ve betikler sayılmaz, Çince ve Japoncada her karakter bir sözcüktür. Hız `[build] reading_speed` ile değişir. Typst tarafında, site verisini kendisi okuyan bir sayfanın süresi (ve kendi içindeki `page().reading_time`, `page().word_count`) `none`'dur: metni o sırada henüz kesinleşmemiştir. Şablonlarda, `pdf.typ` ve `og.typ`'de her sayfanınki doludur.
+
 ## Taslaklar ve ileri tarihli yazılar
 
 - `draft: true` olan sayfa yayınlanmaz.
@@ -372,7 +420,7 @@ Satır içi denklemler metnin çizgisine oturur; blok denklemler ortalanır, num
 `typeset` her sayfaya `@typeset/web` adlı yerleşik bir Typst paketi sunar:
 
 ```typst
-#import "@typeset/web:0.1.0": site, page, pages, collection, terms, page-link, class, raw-html, as-svg, script, data, data-file, item, island
+#import "@typeset/web:0.1.0": site, page, pages, group-by, collection, terms, page-link, class, raw-html, as-svg, script, data, data-file, item, island
 ```
 
 ### Site verisi
@@ -380,25 +428,63 @@ Satır içi denklemler metnin çizgisine oturur; blok denklemler ortalanır, num
 | Ad | Ne verir |
 |---|---|
 | `site` | `site.toml`'dan `title`, `author`, `base_url`, `default_lang`, `languages`, `menus`, `extra`, `taxonomies`; `theme` (temanın `name`, `version` ve ayarları `options`; tema yoksa `none`) |
-| `page()` | Bu sayfanın bilgileri |
-| `pages()` | Bütün sayfalar, adres sırasıyla |
+| `page()` | Bu sayfanın bilgileri ve [ilişkili sayfalar](#birbiriyle-ilişkili-sayfalar) |
+| `pages()` | Bütün sayfalar, adres sırasıyla; [sorgularla](#sorgular-pages-ve-group-by) süzülür |
+| `group-by(sayfalar, "year")` | Sayfaları gruplar |
 | `collection("yazilar")` | Bir koleksiyonun sıralı sayfaları, sayfanın dilinde |
 | `terms("tags")` | Bir taksonominin terimleri: `name`, `slug`, `url`, `pages` |
 
-Her sayfa bilgisinde şunlar vardır: `path` (kaynak dosya), `url`, `lang`, `title`, `date`, `updated`, `summary`, `draft`, `noindex`, `weight`, `translation_key`, `translations` (öteki dillerdeki sürümler: `lang`, `url`, `title`), `authors`, `terms` (taksonomiye göre: `terms.tags`), `frontmatter` (serbest alanlar dahil hepsi).
+Her sayfa bilgisinde şunlar vardır: `path` (kaynak dosya), `url`, `lang`, `title`, `date`, `updated`, `summary`, `draft`, `noindex`, `weight`, `reading_time`, `translation_key`, `translations` (öteki dillerdeki sürümler: `lang`, `url`, `title`), `authors`, `terms` (taksonomiye göre: `terms.tags`), `term_links` (aynısı bağlantılarıyla: `name`, `slug`, `url`), `frontmatter` (serbest alanlar dahil hepsi).
 
 Ana sayfada son üç yazı:
 
 ```typst
-#import "@typeset/web:0.1.0": collection, page-link
+#import "@typeset/web:0.1.0": pages, page-link
 
-#for yazi in collection("yazilar").slice(0, 3) [
+#for yazi in pages(collection: "yazilar", limit: 3) [
   - #page-link(yazi.path)[#yazi.title] (#yazi.date.display("[day].[month].[year]"))
 ]
 ```
 
-- Bir koleksiyonda `slice(0, 3)` istediğinizden az sayfa varsa hata verir. Güvenli yazım: `.slice(0, calc.min(3, liste.len()))`.
 - Frontmatter, site verisini kullanamaz (`title: site.title` gibi).
+
+### Sorgular: `pages` ve `group-by`
+
+`pages()` istediğiniz sayfaları seçer:
+
+```typst
+#pages(collection: "yazilar", limit: 5)                      // koleksiyonun ilk beşi
+#pages(taxonomy: "tags", term: "typst", sort: "title")       // typst etiketliler, başlık sırasıyla
+#pages(where: p => "typst" in p.terms.tags and p.date != none, sort: "-date")
+```
+
+| Seçenek | Ne yapar |
+|---|---|
+| `collection` | Yalnızca bu koleksiyonun sayfaları, koleksiyonun sırasıyla |
+| `taxonomy`, `term` | Yalnızca bu terimi taşıyanlar, yeniden eskiye (`term`: adı ya da adresteki yazımı). Yalnız `taxonomy`: herhangi bir terimi olanlar |
+| `lang` | `"en"` ya da bütün diller için `none`. Yazılmazsa koleksiyon ya da taksonomi sorulduğunda sayfanın dili, yoksa bütün diller |
+| `where` | Sayfayı alıp `true`/`false` veren bir işlev |
+| `sort` | Bir alan ya da alanlar dizisi: `"-date"` (yeniden eskiye), `("weight", "title")`. Sayfanın kendi alanı, yoksa frontmatter'daki alan kullanılır. Alanı olmayan sayfalar sona, eşitler dosya yolu sırasına dizilir |
+| `limit`, `offset` | En fazla kaç sayfa; baştan kaçı atlanacak |
+
+Olmayan koleksiyon, taksonomi ya da hiçbir sayfada bulunmayan bir `sort` alanı hatadır.
+
+`group-by` bir listeyi gruplar. Yıllara göre bir arşiv:
+
+```typst
+#import "@typeset/web:0.1.0": pages, group-by, page-link
+
+#for yil in group-by(pages(collection: "yazilar", sort: "-date"), "year") [
+  == #yil.name
+  #for yazi in yil.pages [
+    - #page-link(yazi.path)[#yazi.title]
+  ]
+]
+```
+
+- Neye göre: `"year"`, `"month"`, bir taksonomi (`"tags"`), bir alan (`"lang"`, frontmatter'daki `"seviye"`) ya da bir işlev (`p => p.title.first()`).
+- Her grupta `name` (`2026`, `"2026-12"`, terimin adı ya da alanın değeri), `date` (yılın ya da ayın ilk günü), `url` (terimin sayfası) ve `pages` vardır.
+- Gruplar ilk sayfalarının sırasındadır, taksonomininkiler ad sırasında. Değeri olmayan sayfalar sonda, adı `none` olan gruptadır. Birden çok etiketi olan sayfa her etiketin grubunda yer alır.
 
 ### Veri dosyaları: `data-file`
 

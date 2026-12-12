@@ -70,6 +70,14 @@ pub(crate) fn resolve(
     errors
 }
 
+/// The source file an `href` of `page-link` on the page at `page_path` is
+/// about, if it is one; inside, `None` if it would be outside of the site.
+pub(crate) fn page_target(href: &str, page_path: &Path) -> Option<Option<PathBuf>> {
+    let target = href.strip_prefix(PREFIX)?;
+    let file = target.split_once('#').map_or(target, |(file, _)| file);
+    Some(locate(page_path, file))
+}
+
 /// The target file relative to the site root, or `None` if it would be
 /// outside of it.
 fn locate(page_path: &Path, file: &str) -> Option<PathBuf> {

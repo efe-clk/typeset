@@ -34,6 +34,7 @@ pub(crate) const FIELDS: &[(&str, Kind)] = &[
     ("draft", Kind::Bool),
     ("noindex", Kind::Bool),
     ("weight", Kind::Int),
+    ("series_order", Kind::Int),
     ("tags", Kind::TextList),
     ("categories", Kind::TextList),
     ("aliases", Kind::TextList),

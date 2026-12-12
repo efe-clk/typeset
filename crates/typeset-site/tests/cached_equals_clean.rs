@@ -229,6 +229,7 @@ fn blog(dir: &Path) -> PathBuf {
     );
     themes(&root);
     data(&root);
+    relations(&root);
     edit(&root, "site.toml", |t| {
         t + "\n[hooks]\npre_build = [\"hooks/gen.sh\"]\npost_build = [\"hooks/stats.sh\"]\n"
     });
@@ -316,6 +317,38 @@ fn data(root: &Path) {
         "import ekip from \"typeset/data/ekip\";\n".to_owned()
             + &t.replace("+= name", "+= name + ekip.uyeler.length")
     });
+}
+
+/// Templates and a page that show the pages that belong with a page, what
+/// queries give, and how long pages are.
+fn relations(root: &Path) {
+    let shown = "<p class=\"relations\">{{ page.word_count }} {{ page.reading_time }}\
+         {% for p in page.related + page.backlinks %} {{ p.title }} {{ p.reading_time }}{% endfor %}\
+         {% if page.previous %} < {{ page.previous.title }}{% endif %}\
+         {% if page.next %} > {{ page.next.title }}{% endif %}\
+         {% if page.series %} {{ page.series.name }} {{ page.series.position }}\
+         {{ page.series.pages | map(attribute=\"title\") | join(\",\") }}{% endif %}</p>";
+    for path in [
+        "templates/post.html",
+        "themes/soft/templates/page.html",
+        "themes/bold/templates/page.html",
+    ] {
+        edit(root, path, |t| {
+            t.replace("{% block main %}", &format!("{{% block main %}}{shown}"))
+        });
+    }
+    edit(root, "site.toml", |t| {
+        t.replace("categories = {}", "categories = {}\nseries = {}")
+    });
+    fs::write(
+        root.join("content/iliskiler.typ"),
+        "#import \"@typeset/web:0.1.0\": page, pages, group-by\n\
+         #metadata((title: \"İlişkiler\"))<frontmatter>\n\
+         #page().backlinks.map(p => p.title).join(\", \")\n\n\
+         #group-by(pages(sort: (\"-date\", \"title\")), \"month\").map(g => \
+         repr(g.name) + g.pages.map(p => p.title + repr(p.reading_time)).join(\" \")).join(\"; \")",
+    )
+    .unwrap();
 }
 
 /// Writes an executable script.
@@ -652,6 +685,56 @@ fn steps() -> Vec<(&'static str, Change)> {
             Box::new(|root| {
                 edit(root, "content/haberler/kisiler/_from_data.toml", |t| {
                     t.replace("[fields]", "[filter]\nad = [\"Ayşe\", \"Can\"]\n[fields]")
+                })
+            }),
+        ),
+        (
+            "pages get a series",
+            Box::new(|root| {
+                for (path, order) in [("ilk-haber", 2), ("yeni", 1)] {
+                    edit(root, &format!("content/haberler/{path}.typ"), |t| {
+                        t.replacen(
+                            "#metadata((",
+                            &format!("#metadata((series: \"Dizi\", series_order: {order}, "),
+                            1,
+                        )
+                    });
+                }
+            }),
+        ),
+        (
+            "the order of the series changes",
+            Box::new(|root| {
+                edit(root, "content/haberler/yeni.typ", |t| {
+                    t.replace("series_order: 1", "series_order: 3")
+                })
+            }),
+        ),
+        (
+            "a page links to another",
+            Box::new(|root| {
+                edit(root, "content/hakkinda.typ", |t| {
+                    t + "\n#link(\"/iliskiler/\")[İlişkiler], #link(\"/haberler/yeni/\")[Yeni]\n"
+                })
+            }),
+        ),
+        (
+            "a page gets longer",
+            Box::new(|root| {
+                edit(root, "content/haberler/yeni.typ", |t| {
+                    t + "\n" + &"sözcük ".repeat(450)
+                })
+            }),
+        ),
+        (
+            "a page gets a few words longer",
+            Box::new(|root| edit(root, "content/haberler/yeni.typ", |t| t + " ve birkaç daha")),
+        ),
+        (
+            "the settings of relations change",
+            Box::new(|root| {
+                edit(root, "site.toml", |t| {
+                    t + "\n[build]\nreading_speed = { tr = 90 }\nrelated = { by = [\"categories\"], limit = 1 }\n"
                 })
             }),
         ),

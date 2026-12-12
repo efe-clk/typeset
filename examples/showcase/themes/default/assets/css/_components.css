@@ -181,3 +181,70 @@ pre {
 .not-found {
   text-align: center;
 }
+
+/* The pages of the series, above the text, and related pages below it. */
+.series {
+  margin: 1.5rem 0;
+  padding: 0.75rem 1.25rem;
+  background: var(--bg-soft);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+}
+
+.series summary {
+  cursor: pointer;
+  font-weight: 600;
+}
+
+.series ol {
+  margin: 0.5rem 0 0;
+}
+
+.related {
+  margin-top: 2.5rem;
+}
+
+.related h2 {
+  font-size: 1.2rem;
+}
+
+.related ul {
+  padding: 0;
+  list-style: none;
+}
+
+.related li {
+  margin: 0.4rem 0;
+}
+
+/* The pages before and after this one. */
+.pager {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 1rem;
+  margin-top: 2rem;
+}
+
+.pager a {
+  padding: 0.75rem 1rem;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.pager a:hover {
+  border-color: var(--accent);
+}
+
+.pager span {
+  display: block;
+  color: var(--muted);
+  font-size: 0.875rem;
+  font-weight: 400;
+}
+
+.pager .next {
+  grid-column: 2;
+  text-align: right;
+}

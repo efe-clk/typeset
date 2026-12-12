@@ -25,7 +25,7 @@ typeset theme add default             # var olan siteye
 
 Yeni bir Typeset sürümü temanın yeni hâlini getirirse `typeset theme upgrade docs` onu kurar.
 
-**`default`: blog ve rehber.** Üstte menü ve arama, ortada metin; yazı listeleri, etiketler, sayfalama, yazarlar.
+**`default`: blog ve rehber.** Üstte menü ve arama, ortada metin; yazı listeleri, etiketler, sayfalama, yazarlar, okuma süresi; yazının üstünde serisi, altında ilgili sayfalar ve koleksiyondaki önceki ve sonraki yazı.
 
 | Ayar | Tür | Varsayılan | Açıklama |
 |---|---|---|---|
@@ -34,7 +34,7 @@ Yeni bir Typeset sürümü temanın yeni hâlini getirirse `typeset theme upgrad
 | `toc` | bool | `false` | Her sayfada içindekiler |
 | `list` | `list` \| `cards` | `"list"` | Yazı listelerinin görünümü |
 
-**`docs`: belge sitesi.** Solda bütün koleksiyonların menüsü (küçük ekranda düğmeyle açılır), üstte geniş arama, sağda sayfanın başlıkları, altta önceki ve sonraki sayfa.
+**`docs`: belge sitesi.** Solda bütün koleksiyonların menüsü (küçük ekranda düğmeyle açılır), üstte geniş arama, sağda sayfanın başlıkları, altta önceki ve sonraki sayfa; seriler, ilgili sayfalar ve okuma süresi.
 
 | Ayar | Tür | Varsayılan | Açıklama |
 |---|---|---|---|
@@ -330,7 +330,7 @@ Genişletilen tema da `themes/` altında olmalıdır. En fazla 3 tema üst üste
 {% block main %}<nav class="sidebar">…</nav>{{ super() }}{% endblock %}
 ```
 
-Çalışan küçük bir örnek: [`examples/showcase/themes/guide/`](../examples/showcase/themes/guide/), `default`'u genişletir; renkleri ve liste görünümünü değiştirir, sayfaların altına bölüm bağlantıları ekler.
+Çalışan küçük bir örnek: [`examples/showcase/themes/guide/`](../examples/showcase/themes/guide/), `default`'u genişletir; renkleri ve liste görünümünü değiştirir, `default`'un önceki/sonraki kutusunun yerine kendi küçük bağlantılarını koyar.
 
 Burada `@theme/page.html` yazılamaz: o, `docs`'un kendi `page.html`'ine çıkar, yani şablon kendini genişletmeye çalışır.
 

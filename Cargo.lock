@@ -6677,6 +6677,7 @@ dependencies = [
  "typeset-html",
  "typeset-typst",
  "unicode-normalization",
+ "unicode-segmentation",
  "ureq",
  "url",
 ]

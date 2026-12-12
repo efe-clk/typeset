@@ -1,0 +1,6 @@
+{#- The pages before and after this one in its collection. -#}
+{% if page.previous or page.next %}<nav class="pager" aria-label="{{ t('pager') }}" data-pagefind-ignore>
+{% if page.previous %}<a class="previous" href="{{ page.previous.url }}" rel="prev"><span>{{ t("previous") }}</span> {{ page.previous.title if page.previous.title else page.previous.url }}</a>
+{% endif %}{% if page.next %}<a class="next" href="{{ page.next.url }}" rel="next"><span>{{ t("next") }}</span> {{ page.next.title if page.next.title else page.next.url }}</a>
+{% endif %}</nav>
+{% endif %}

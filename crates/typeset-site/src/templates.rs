@@ -196,6 +196,7 @@ impl Templates {
                 translate(&words, state, key, &kwargs)
             },
         );
+        env.add_filter("group_by", crate::queries::group_by);
         let words = i18n.clone();
         env.add_filter(
             "date",

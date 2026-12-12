@@ -28,6 +28,7 @@ use crate::discover::{Content, DiscoverError, Source, discover};
 use crate::hooks;
 use crate::meta::PageMeta;
 use crate::passes::{self, TocEntry};
+use crate::relations::{self, Link, Relations};
 use crate::render::{self, Rendering};
 use crate::reuse::{Renders, Reuse};
 use crate::schema::{Context, Issue};
@@ -220,6 +221,13 @@ pub struct CompiledPage {
     /// Where its PDF version is published, relative to `base_url`, if it
     /// has one ([`crate::pdf`]).
     pub pdf: Option<String>,
+    /// How many words it has.
+    pub words: usize,
+    /// Its links to the site.
+    pub links: Vec<Link>,
+    /// Whether it uses `page()`, `pages()` or the like: its contents are
+    /// final only once all pages are known.
+    pub reads_site_data: bool,
 }
 
 /// How [`Site::render_with`] makes the search index.
@@ -248,6 +256,8 @@ pub struct Compilation {
     /// The pages that compiled, in path order.
     pub pages: Vec<CompiledPage>,
     pub index: SiteIndex,
+    /// How each page of `index.pages` belongs with others.
+    pub relations: Vec<Relations>,
     /// Collections per language, by name; their pages are positions in
     /// `index.pages`.
     pub collections: Vec<Collection>,
@@ -297,6 +307,14 @@ pub struct IndexEntry {
     /// Kept out of search engines and the sitemap.
     pub noindex: bool,
     pub weight: i64,
+    /// Minutes to read it. `None` while its text is not final (in what
+    /// pages see of pages that read the site data).
+    pub reading_time: Option<usize>,
+    /// Only on the page itself, not in lists: it changes with every edit.
+    #[serde(skip)]
+    pub word_count: Option<usize>,
+    #[serde(skip)]
+    pub series_order: Option<i64>,
     pub translation_key: Option<String>,
     /// The same page in the site's other languages.
     pub translations: Vec<crate::translations::Translation>,
@@ -571,12 +589,12 @@ impl Site {
             .collect();
         let groups = collections::build(&self.collection_defs, &provisional, &by_path, config);
         let terms = taxonomies::build(&provisional, config);
-        let index = data::index(&provisional, &groups, &terms, config);
+        let index = data::index(&provisional, &groups, &terms, config, false);
         let mut results: Vec<PageResult> = sources
             .par_iter()
             .zip(&provisional)
             .map(|(source, entry)| {
-                let page = data::entry(entry, config).to_string().into();
+                let page = data::page(entry, &Relations::default(), &[], config);
                 let data = SiteData {
                     site: sites[source.lang.as_str()].clone(),
                     page,
@@ -610,10 +628,16 @@ impl Site {
                 .filter(|result| !left_out(result))
                 .filter_map(|result| result.page.as_ref().ok())
                 .collect();
-            let entries = SiteIndex::new(&compiled, config).pages;
+            let entries = SiteIndex::new(&compiled, config, false).pages;
             let groups = collections::build(&self.collection_defs, &entries, &by_path, config);
             let terms = taxonomies::build(&entries, config);
-            let index = data::index(&entries, &groups, &terms, config);
+            let index = data::index(&entries, &groups, &terms, config, true);
+            let relations = relations::build(&entries, &compiled, &groups, &terms, config);
+            let positions: HashMap<&str, usize> = entries
+                .iter()
+                .enumerate()
+                .map(|(i, entry)| (entry.path.as_str(), i))
+                .collect();
             let again: Vec<usize> = (0..results.len())
                 .filter(|&i| results[i].read_index && !left_out(&results[i]))
                 .collect();
@@ -622,13 +646,13 @@ impl Site {
                 .map(|&i| {
                     let source = &sources[i];
                     let path = slash_path(&source.path);
-                    let entry = entries
-                        .iter()
-                        .find(|entry| entry.path == path)
-                        .unwrap_or(&provisional[i]);
+                    let page = match positions.get(path.as_str()) {
+                        Some(&i) => data::page(&entries[i], &relations[i], &entries, config),
+                        None => data::page(&provisional[i], &Relations::default(), &[], config),
+                    };
                     let data = SiteData {
                         site: sites[source.lang.as_str()].clone(),
-                        page: data::entry(entry, config).to_string().into(),
+                        page,
                         index: index.clone(),
                         lang: Some(source.lang.clone()),
                         item: item_of(source),
@@ -696,7 +720,8 @@ impl Site {
         item_errors.describe(self, &mut errors);
         item_warnings.describe(self, &mut warnings);
 
-        let index = SiteIndex::new(&pages, config);
+        let complete: Vec<&CompiledPage> = pages.iter().collect();
+        let index = SiteIndex::new(&complete, config, true);
         errors.extend(
             crate::translations::conflicts(&pages)
                 .into_iter()
@@ -704,6 +729,7 @@ impl Site {
         );
         let groups = collections::build(&self.collection_defs, &index.pages, &by_path, config);
         let terms = taxonomies::build(&index.pages, config);
+        let relations = relations::build(&index.pages, &complete, &groups, &terms, config);
 
         // Pages, generated list pages and further pages of paginated lists.
         let mut urls: Vec<(String, PathBuf)> = pages
@@ -865,11 +891,12 @@ impl Site {
             .any(|page| crate::pdf::wanted(&page.source, &page.meta, config));
         // What `@typeset/web` gives Open Graph and PDF templates about a page.
         let all = (config.build.og_images || want_pdf)
-            .then(|| data::index(&index.pages, &groups, &terms, config));
-        let entries: HashMap<&str, &IndexEntry> = index
+            .then(|| data::index(&index.pages, &groups, &terms, config, true));
+        let entries: HashMap<&str, usize> = index
             .pages
             .iter()
-            .map(|entry| (entry.path.as_str(), entry))
+            .enumerate()
+            .map(|(i, entry)| (entry.path.as_str(), i))
             .collect();
         let site_data = |page: &CompiledPage| SiteData {
             site: sites[page.source.lang.as_str()].clone(),
@@ -877,7 +904,7 @@ impl Site {
                 .get(slash_path(&page.source.path).as_str())
                 .map_or_else(
                     || "{}".into(),
-                    |entry| data::entry(entry, config).to_string().into(),
+                    |&i| data::page(&index.pages[i], &relations[i], &index.pages, config),
                 ),
             index: all.clone().unwrap_or_default(),
             lang: Some(page.source.lang.clone()),
@@ -1105,6 +1132,7 @@ impl Site {
         Compilation {
             pages,
             index,
+            relations,
             assets: assets
                 .into_iter()
                 .map(|(url, (data, _))| SiteAsset { url, data })
@@ -1566,6 +1594,8 @@ impl Site {
                 Err(message) => return error(message),
             }
         }
+        let words = relations::count_words(&page.body);
+        let links = relations::links_of(&page.body, &source.path);
         PageResult {
             page: Ok(CompiledPage {
                 source: source.clone(),
@@ -1575,6 +1605,9 @@ impl Site {
                 toc: Vec::new(),
                 image: None,
                 pdf: None,
+                words,
+                links,
+                reads_site_data: read_index,
             }),
             warnings,
             read_index,
@@ -1661,6 +1694,9 @@ impl IndexEntry {
             draft: false,
             noindex: false,
             weight: 0,
+            reading_time: None,
+            word_count: None,
+            series_order: None,
             translation_key: None,
             translations: Vec::new(),
             authors: config.author.iter().cloned().collect(),
@@ -1671,11 +1707,12 @@ impl IndexEntry {
 }
 
 impl SiteIndex {
-    fn new<P: std::borrow::Borrow<CompiledPage>>(pages: &[P], config: &Config) -> Self {
+    /// `complete`: every page is final, also those that read the site data.
+    fn new(pages: &[&CompiledPage], config: &Config, complete: bool) -> Self {
+        let words = |page: &CompiledPage| (complete || !page.reads_site_data).then_some(page.words);
         let translations = crate::translations::find(pages, config);
         let mut entries: Vec<IndexEntry> = pages
             .iter()
-            .map(std::borrow::Borrow::borrow)
             .zip(translations)
             .map(|(page, translations)| IndexEntry {
                 path: slash_path(&page.source.path),
@@ -1688,6 +1725,10 @@ impl SiteIndex {
                 draft: page.meta.draft,
                 noindex: page.meta.noindex,
                 weight: page.meta.weight,
+                reading_time: words(page)
+                    .map(|words| config.build.reading_speed.minutes(words, &page.source.lang)),
+                word_count: words(page),
+                series_order: page.meta.series_order,
                 translation_key: page.meta.translation_key.clone(),
                 translations,
                 authors: if page.meta.authors.is_empty() {

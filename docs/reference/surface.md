@@ -124,6 +124,8 @@ Ayrıntı: [Yapılandırma](../configuration.md). Her ayar profille (`[env.<ad>]
 | `build.robots` | `true`/`false` | `robots.txt` | kararlı |
 | `build.not_found` | `true`/`false` | Hazır 404 sayfası | kararlı |
 | `build.math` | `"mathml"`/`"svg"` | Denklemlerin biçimi | kararlı |
+| `build.related` | tablo | İlgili sayfalar: `by` (sayılan taksonomiler), `limit` (en fazla kaç sayfa) | kararlı |
+| `build.reading_speed` | tam sayı ya da dil → tam sayı | Okuma süresi için dakikadaki sözcük sayısı | kararlı |
 | `images` | tablo | Görsel sürümleri | kararlı |
 | `images.widths` | tam sayı dizisi | Genişlikler | kararlı |
 | `images.avif` | `true`/`false` | AVIF sürümleri | kararlı |
@@ -243,6 +245,7 @@ Ayrıntı: [İçerik yazmak](../content.md#frontmatter-alanları). Listede olmay
 | `draft` | `true`/`false` | Taslak | kararlı |
 | `noindex` | `true`/`false` | Arama motorlarına kapalı | kararlı |
 | `weight` | tam sayı | Sıra | kararlı |
+| `series_order` | tam sayı | Serideki sıra | kararlı |
 | `tags` | metin(ler) | Etiketler | kararlı |
 | `categories` | metin(ler) | Kategoriler | kararlı |
 | `aliases` | metin(ler) | Eski adresler | kararlı |
@@ -266,7 +269,8 @@ Ayrıntı: [İçerik yazmak](../content.md#frontmatter-alanları). Listede olmay
 |---|---|---|---|
 | `site` | sözlük | `site.toml`'dan site bilgileri; `site.theme` temanın adı, sürümü ve ayarları | kararlı |
 | `page` | işlev | Bu sayfanın bilgileri: `page()` | kararlı |
-| `pages` | işlev | Bütün sayfalar: `pages()` | kararlı |
+| `pages` | işlev | Sayfalar: `pages()`; `collection`, `lang`, `taxonomy`, `term`, `where`, `sort`, `limit`, `offset` ile sorgu | kararlı |
+| `group-by` | işlev | Sayfaları yıla, aya, taksonomiye ya da alana göre gruplar: `name`, `date`, `url`, `pages` | kararlı |
 | `collection` | işlev | Koleksiyonun sıralı sayfaları | kararlı |
 | `terms` | işlev | Taksonominin terimleri | kararlı |
 | `page-link` | işlev | Sayfalar arası bağlantı | kararlı |
@@ -298,8 +302,8 @@ Ayrıntı: [Şablonlar ve temalar](../templates.md), genişletme kuralları: [Ş
 |---|---|---|
 | `site` | Site bilgileri, sayfanın dilinde | kararlı |
 | `theme` | Temanın adı, sürümü, ayarları (`options`) ve ayar stil dosyasının adresi (`css`) | kararlı |
-| `page` | Sayfanın bilgileri, HTML'i, içindekiler, SEO bilgileri | kararlı |
-| `pages` | Bütün sayfalar | kararlı |
+| `page` | Sayfanın bilgileri, HTML'i, içindekiler, SEO bilgileri; sayfayla ilişkili sayfalar (`related`, `series`, `previous`, `next`, `backlinks`) | kararlı |
+| `pages` | Bütün sayfalar; çağrılınca sorgu: `pages(collection, lang, taxonomy, term, where, sort, limit, offset)` | kararlı |
 | `lang` | Sayfanın dili | kararlı |
 | `home` | Dilin ana sayfası | kararlı |
 | `collections` | Dildeki koleksiyonlar | kararlı |
@@ -323,6 +327,7 @@ Ayrıntı: [Şablonlar ve temalar](../templates.md), genişletme kuralları: [Ş
 | `island(yol, props={}, load="load", margin, timeout, id, class, tag, body)` | Etkileşimli parça; `@typeset/web`'deki `island` ile aynı | kararlı |
 | `t(anahtar)` | Arayüz sözcüğü | kararlı |
 | `date(biçim)` filtresi | Tarih biçimi | kararlı |
+| `group_by(neye)` filtresi | Sayfa listesini gruplar; `@typeset/web`'deki `group-by` ile aynı | kararlı |
 | minijinja'nın kendi filtreleri ve işlevleri | `length`, `items`, `default`… | kararlı (minijinja'nın sözü kadar) |
 
 ### Gömülü şablonlar ve parçalar

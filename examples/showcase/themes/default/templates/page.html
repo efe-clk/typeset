@@ -17,6 +17,6 @@
 {% endif %}</li>
 {% endfor %}</ol>
 </nav>
-{% endif %}{{ page.content }}
-{% include "partials/terms.html" %}{% include "partials/translations.html" %}</article>
+{% endif %}{% include "partials/series.html" %}{{ page.content }}
+{% include "partials/terms.html" %}{% include "partials/related.html" %}{% include "partials/pager.html" %}{% include "partials/translations.html" %}</article>
 {% endblock %}

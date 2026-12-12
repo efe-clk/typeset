@@ -145,22 +145,22 @@ strict = true          # şemada olmayan alan hata
 
 ### 16.4 Sorgular ve sayfa ilişkileri
 
-- [ ] `pages(collection:, lang:, taxonomy:, term:, where:, sort:, limit:, offset:)` (Typst).
-  - `where` bir Typst işlevidir; filtreleme `lib.typ`'de yapılır, Rust değişmez.
+- [x] `pages(collection:, lang:, taxonomy:, term:, where:, sort:, limit:, offset:)` (Typst).
+  - `where` bir Typst işlevidir; filtreleme `lib.typ`'de yapılır, Rust değişmez. Şablonda `where={"alan": değer}`.
   - `sort`: `"-date"`, `("weight", "title")` gibi çok anahtarlı sıralama; eşitlikte yol sırası (deterministik).
-- [ ] `group-by(pages, "year")` / `"month"` / taksonomi: arşiv sayfaları için gruplar.
-- [ ] Sayfa verisine eklenen alanlar (Rust'ta bir kez hesaplanır, `page()` ve şablonda):
+- [x] `group-by(pages, "year")` / `"month"` / taksonomi: arşiv sayfaları için gruplar.
+- [x] Sayfa verisine eklenen alanlar (Rust'ta bir kez hesaplanır, `page()` ve şablonda):
   - `related`: ortak taksonomi terimi sayısına göre en fazla N sayfa; eşitlikte tarih, sonra yol. Ayar: `[build] related = { by = ["tags", "categories"], limit = 3 }`.
   - `series`:
     - Serinin adı ve sıralı sayfaları.
     - Bu sayfanın sırası, önceki ve sonraki sayfa.
     - Sıra `series_order` frontmatter alanıyla, yoksa tarihle.
-  - `prev` / `next`: koleksiyon sırasında önceki ve sonraki sayfa.
-  - `backlinks`: bu sayfaya bağlantı veren sayfalar (`links.rs`'teki bağlantı grafiğinden).
+  - `previous` / `next` (`paginator`'daki adlarla aynı olsun diye `prev` değil): koleksiyon sırasında önceki ve sonraki sayfa.
+  - `backlinks`: bu sayfaya bağlantı veren sayfalar (`page-link` ve `/adres/`). Site verisini okuyan sayfaların (listeler) bağlantıları sayılmaz; nedeni ARCHITECTURE'da.
   - `word_count`, `reading_time` (dakika; dile göre sözcük/dakika ayarı).
-- [ ] Şablonlarda aynı sorgular: `pages(...)` işlevi ve `group_by` filtresi.
-- [ ] Hepsi ikinci geçiş kuralına uyar (Faz 3.4): sorguyu kullanan sayfa son veriyle denetlenir.
-- [ ] `default` ve `docs` temaları bunları kullanır:
+- [x] Şablonlarda aynı sorgular: `pages(...)` işlevi ve `group_by` filtresi.
+- [x] Hepsi ikinci geçiş kuralına uyar (Faz 3.4): sorguyu kullanan sayfa son veriyle denetlenir.
+- [x] `default` ve `docs` temaları bunları kullanır:
   - ilgili yazılar kutusu,
   - seri gezinmesi,
   - önceki/sonraki,
@@ -183,6 +183,7 @@ strict = true          # şemada olmayan alan hata
   - Frontmatter'dan menü.
 - [ ] `docs/configuration.md` (`_collection.toml` `[schema]`, `_from_data.toml`, `[build] related`) ve `docs/templates.md` (yeni şablon değişkenleri).
 - [ ] `docs/reference/surface.md` güncel; yüzey testi yeni anahtarları yakalar.
+- [ ] Hazır temaların `theme.toml`'ındaki `typeset` alt sınırı yayımlanacak sürüme çekilir: şablonları artık `page.related` gibi yeni alanları kullanıyor, eski sürümde hata verir.
 - [ ] Showcase:
   - "Ekip" sayfaları `data/team.toml`'dan.
   - Şemalı bir koleksiyon.

@@ -225,6 +225,8 @@ declare module "typeset" {
     readonly draft: boolean;
     readonly noindex: boolean;
     readonly weight: number;
+    /** Minutes; `null` for a page that reads the site data itself. */
+    readonly reading_time: number | null;
     readonly translation_key: string | null;
     readonly translations: readonly {
       readonly lang: string;
@@ -235,9 +237,31 @@ declare module "typeset" {
     /** By taxonomy: `terms.tags`. */
     readonly terms: Readonly<Record<string, readonly string[]>>;
     readonly term_links: Readonly<
-      Record<string, readonly { readonly name: string; readonly url: string }[]>
+      Record<string, readonly { readonly name: string; readonly slug: string; readonly url: string }[]>
     >;
     readonly frontmatter: Fields;
+  }
+  /** The current page, as `page()` gives it: with the pages that belong with it. */
+  export interface CurrentPageData<Fields = Readonly<Record<string, unknown>>>
+    extends PageData<Fields> {
+    /** `null` in the page itself, whose text is not final yet. */
+    readonly word_count: number | null;
+    readonly related: readonly PageData[];
+    readonly series: {
+      readonly name: string;
+      readonly slug: string;
+      readonly url: string;
+      /** The page's place in `pages`, from 1. */
+      readonly position: number;
+      readonly total: number;
+      readonly pages: readonly PageData[];
+      readonly previous: PageData | null;
+      readonly next: PageData | null;
+    } | null;
+    /** The pages before and after it in its collection. */
+    readonly previous: PageData | null;
+    readonly next: PageData | null;
+    readonly backlinks: readonly PageData[];
   }
   /** The frontmatter of each collection's pages, from `[schema]` of its `_collection.toml`. */
   export interface Collections {

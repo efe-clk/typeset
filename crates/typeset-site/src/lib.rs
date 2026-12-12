@@ -30,6 +30,8 @@ pub mod og;
 pub mod output;
 pub mod passes;
 pub mod pdf;
+pub mod queries;
+pub mod relations;
 pub mod render;
 pub mod reuse;
 pub mod route;

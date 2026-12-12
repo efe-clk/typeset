@@ -88,6 +88,17 @@ pub struct LangSettings {
 }
 
 impl Config {
+    /// The taxonomies that make pages related.
+    pub fn related_by(&self) -> Vec<String> {
+        self.build.related.by.clone().unwrap_or_else(|| {
+            self.taxonomies
+                .keys()
+                .filter(|name| *name != crate::relations::SERIES)
+                .cloned()
+                .collect()
+        })
+    }
+
     /// The site's name in `lang`: its `[lang.<code>] title`, else `title`.
     pub fn title(&self, lang: &str) -> &str {
         self.lang
@@ -180,6 +191,58 @@ pub struct Build {
     pub not_found: bool,
     /// How equations are shown.
     pub math: Math,
+    /// Which pages are related to a page.
+    pub related: Related,
+    /// How fast people read, for `reading_time`.
+    pub reading_speed: ReadingSpeed,
+}
+
+/// Related pages: `[build] related`.
+#[derive(Debug, Clone, PartialEq, Eq, Deserialize)]
+#[serde(deny_unknown_fields, default)]
+pub struct Related {
+    /// The taxonomies whose terms count; all but `series` if missing.
+    pub by: Option<Vec<String>>,
+    /// How many pages at most; 0 for none.
+    pub limit: usize,
+}
+
+impl Default for Related {
+    fn default() -> Self {
+        Self { by: None, limit: 3 }
+    }
+}
+
+/// Words per minute, `[build] reading_speed`: one number for every
+/// language, or one per language.
+#[derive(Debug, Clone, PartialEq, Eq, Deserialize)]
+#[serde(untagged)]
+pub enum ReadingSpeed {
+    All(u32),
+    ByLang(BTreeMap<String, u32>),
+}
+
+impl Default for ReadingSpeed {
+    fn default() -> Self {
+        Self::All(Self::DEFAULT)
+    }
+}
+
+impl ReadingSpeed {
+    const DEFAULT: u32 = 200;
+
+    /// Words per minute in `lang`.
+    pub fn of(&self, lang: &str) -> u32 {
+        match self {
+            Self::All(speed) => *speed,
+            Self::ByLang(speeds) => speeds.get(lang).copied().unwrap_or(Self::DEFAULT),
+        }
+    }
+
+    /// The minutes `words` take to read in `lang`, rounded up.
+    pub fn minutes(&self, words: usize, lang: &str) -> usize {
+        words.div_ceil(self.of(lang) as usize)
+    }
 }
 
 /// How equations are shown: `[build] math`.
@@ -206,6 +269,8 @@ impl Default for Build {
             robots: true,
             not_found: true,
             math: Math::default(),
+            related: Related::default(),
+            reading_speed: ReadingSpeed::default(),
         }
     }
 }
@@ -759,6 +824,32 @@ fn validate(raw: Raw, profile: String) -> Result<Config, String> {
                     "taxonomy `{name}`: `title` must not be empty; leave it out instead"
                 ));
             }
+        }
+    }
+
+    for name in raw.build.related.by.iter().flatten() {
+        if !taxonomies.contains_key(name) {
+            let known: Vec<&str> = taxonomies.keys().map(String::as_str).collect();
+            return Err(format!(
+                "build: `related.by` has `{name}`, which is not a taxonomy; taxonomies: {}",
+                known.join(", ")
+            ));
+        }
+    }
+    let speeds: Vec<(Option<&String>, u32)> = match &raw.build.reading_speed {
+        ReadingSpeed::All(speed) => vec![(None, *speed)],
+        ReadingSpeed::ByLang(speeds) => speeds.iter().map(|(l, s)| (Some(l), *s)).collect(),
+    };
+    for (lang, speed) in speeds {
+        if let Some(lang) = lang
+            && !languages.contains(lang)
+        {
+            return Err(format!(
+                "build: `reading_speed` has `{lang}`, which is not in `languages`"
+            ));
+        }
+        if speed == 0 {
+            return Err("build: `reading_speed` must be at least 1 word per minute".into());
         }
     }
 

@@ -18,6 +18,8 @@ use crate::collections::{self, Collection};
 use crate::config::Config;
 use crate::data_files::{DataFiles, TemplateData, Used};
 use crate::feeds::{self, FeedSource};
+use crate::queries::Pages;
+use crate::relations::Relations;
 use crate::reuse::Renders;
 use crate::seo::{self, LinkedData, PageSeo};
 use crate::site::{self, Compilation, CompiledPage, SiteAsset, slash_path};
@@ -177,6 +179,8 @@ struct Shared {
     pages: Value,
     /// The JSON of each index entry, as templates see it.
     entries: Vec<Json>,
+    /// The same as template values.
+    values: Vec<Value>,
     /// A hash of the entries and of which collection has which: what
     /// `pages`, `collections` and `sections` are made from.
     entries_hash: blake3::Hash,
@@ -450,7 +454,12 @@ pub(crate) fn render(
                 )
             })
             .collect(),
-        pages: Value::from(values.clone()),
+        pages: Value::from_object(Pages::new(
+            values.clone(),
+            &compilation.collections,
+            &compilation.taxonomies,
+            config,
+        )),
         entries_hash: {
             let mut hasher = blake3::Hasher::new();
             for hash in &hashes {
@@ -465,6 +474,7 @@ pub(crate) fn render(
             hasher.finalize()
         },
         entries,
+        values: values.clone(),
         collections,
         sections,
         taxonomies,
@@ -576,6 +586,7 @@ pub(crate) fn render(
         .map(|job| {
             render_job(
                 job,
+                compilation,
                 &shared,
                 &positions,
                 config,
@@ -670,10 +681,12 @@ fn page_inputs(
     name: &str,
     context: &BTreeMap<&str, Value>,
     lists: &[&Hashed],
+    relations: blake3::Hash,
 ) -> Option<blake3::Hash> {
     let mut hasher = blake3::Hasher::new();
     hasher.update(shared.as_bytes());
     hasher.update(name.as_bytes());
+    hasher.update(relations.as_bytes());
     for list in lists {
         hasher.update(list.hash.as_bytes());
     }
@@ -689,8 +702,41 @@ fn page_inputs(
     Some(hasher.finalize())
 }
 
+/// Adds the pages that belong with a page to its `page`: the same as
+/// [`data::page`] gives Typst. `values`: the pages of the index.
+fn add_relations(
+    fields: &mut BTreeMap<String, Value>,
+    relations: Option<&Relations>,
+    values: &[Value],
+    config: &Config,
+) {
+    let one = |i: Option<usize>| i.map_or(Value::from(()), |i| values[i].clone());
+    let all = |pages: &[usize]| -> Value { pages.iter().map(|&i| values[i].clone()).collect() };
+    let none = Relations::default();
+    let relations = relations.unwrap_or(&none);
+    let series = relations.series.as_ref().map(|series| {
+        let mut map: BTreeMap<String, Value> = BTreeMap::new();
+        if let Json::Object(own) = data::series_fields(series, config) {
+            map.extend(own.iter().map(|(k, v)| (k.clone(), Value::from(Serde(v)))));
+        }
+        map.insert("pages".into(), all(&series.pages));
+        map.insert("previous".into(), one(series.previous()));
+        map.insert("next".into(), one(series.next()));
+        map
+    });
+    fields.extend([
+        ("related".into(), all(&relations.related)),
+        ("series".into(), series.map_or(Value::from(()), Value::from)),
+        ("previous".into(), one(relations.previous)),
+        ("next".into(), one(relations.next)),
+        ("backlinks".into(), all(&relations.backlinks)),
+    ]);
+}
+
+#[expect(clippy::too_many_arguments)]
 fn render_job(
     job: &Job<'_>,
+    compilation: &Compilation,
     shared: &Shared,
     positions: &HashMap<&str, usize>,
     config: &Config,
@@ -771,6 +817,7 @@ fn render_job(
                     fields.insert(key.clone(), Value::from(Serde(value)));
                 }
             }
+            fields.insert("word_count".into(), Value::from(page.words));
         }
         None => {
             let generated = json!({
@@ -783,6 +830,8 @@ fn render_job(
                 "draft": false,
                 "noindex": false,
                 "weight": 0,
+                "reading_time": 0,
+                "word_count": 0,
                 "translation_key": null,
                 "authors": config.author.iter().collect::<Vec<_>>(),
                 "terms": {},
@@ -962,7 +1011,7 @@ fn render_job(
                 .and_then(|site| site.get_attr("theme").ok())
                 .unwrap_or_default(),
         ),
-        ("page", Value::from(fields)),
+        // `page` comes last: its relations are known by their hash.
         ("pages", shared.pages.clone()),
         (
             "collections",
@@ -1031,7 +1080,15 @@ fn render_job(
         );
     }
 
-    let inputs = reuse.and_then(|reuse| page_inputs(reuse.inputs, name, &context, &lists));
+    // The pages that belong with it are shared values, hashed with all
+    // entries: which ones they are is enough here.
+    let relations = source
+        .map(|page| &compilation.relations[positions[slash_path(&page.source.path).as_str()]]);
+    let inputs = reuse.and_then(|reuse| {
+        context.insert("page", Value::from(fields.clone()));
+        let related = blake3::hash(format!("{relations:?}").as_bytes());
+        page_inputs(reuse.inputs, name, &context, &lists, related)
+    });
     let kept = reuse
         .zip(inputs.as_ref())
         .and_then(|(reuse, inputs)| reuse.renders.get(&url, inputs, data_files));
@@ -1039,6 +1096,8 @@ fn render_job(
         Some(html) => html,
         None => {
             let shown = slash_path(&path);
+            add_relations(&mut fields, relations, &shared.values, config);
+            context.insert("page", Value::from(fields));
             // Not among the inputs: which data files the template reads is
             // known only once it has run.
             let used = Used::default();

@@ -1,0 +1,8 @@
+{#- The series of the page: where the page is in it, and all its pages. -#}
+{% if page.series and page.series.total > 1 %}<details class="series"{% if page.series.total <= 7 %} open{% endif %} data-pagefind-ignore>
+<summary>{{ t("series", name=page.series.name) }} <span class="meta">{{ page.series.position }}/{{ page.series.total }}</span></summary>
+<ol>
+{% for item in page.series.pages %}<li>{% if item.url == page.url %}<strong aria-current="page">{{ item.title if item.title else item.url }}</strong>{% else %}<a href="{{ item.url }}">{{ item.title if item.title else item.url }}</a>{% endif %}</li>
+{% endfor %}</ol>
+</details>
+{% endif %}

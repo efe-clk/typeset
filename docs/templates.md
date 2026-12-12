@@ -127,8 +127,8 @@ Böylece `typeset`'e eklenen yeni SEO özellikleri temanıza kendiliğinden geli
 |---|---|
 | `site` | `title`, `author`, `base_url`, `default_lang`, `languages`, `menus`, `extra`, `taxonomies`, `theme`; `title` ve `menus` sayfanın dilindekilerdir |
 | `theme` | Temanın `name`, `version`, ayarları (`theme.options.accent`) ve `css` (ayarlardan üretilen stil dosyasının adresi; `typeset/head.html` yükler); tema yoksa boş ([Temalar](themes.md#ayarları-kullanmak)) |
-| `page` | `title`, `url`, `path` (kaynak dosya: `/content/yazilar/ilk.typ`), `permalink` (tam adres), `date`, `updated`, `summary`, `authors`, `lang`, `terms` ve `term_links` (taksonomiye göre: `page.term_links.tags` → `name`, `url`), `translation_key`, `translations` (öteki dillerdeki sürümler: `lang`, `url`, `title`), `alternates` (`hreflang` için bütün diller), `frontmatter` (serbest alanlar dahil), `content` (sayfanın HTML'i), `toc` (başlıklar), `canonical`, `seo`, `json_ld`, `pdf` (sayfanın PDF sürümünün adresi; yoksa boş), `math` (sayfada MathML varsa matematik fontunun ve stilinin adresi: `font`, `css`; `typeset/head.html` bunları yükler) |
-| `pages` | Bütün sayfalar (her biri `page` gibi; `content` hariç) |
+| `page` | `title`, `url`, `path` (kaynak dosya: `/content/yazilar/ilk.typ`), `permalink` (tam adres), `date`, `updated`, `summary`, `authors`, `lang`, `terms` ve `term_links` (taksonomiye göre: `page.term_links.tags` → `name`, `slug`, `url`), `reading_time` ve `word_count`, `related`, `series`, `previous`, `next`, `backlinks` ([ilişkili sayfalar](content.md#birbiriyle-ilişkili-sayfalar)), `translation_key`, `translations` (öteki dillerdeki sürümler: `lang`, `url`, `title`), `alternates` (`hreflang` için bütün diller), `frontmatter` (serbest alanlar dahil), `content` (sayfanın HTML'i), `toc` (başlıklar), `canonical`, `seo`, `json_ld`, `pdf` (sayfanın PDF sürümünün adresi; yoksa boş), `math` (sayfada MathML varsa matematik fontunun ve stilinin adresi: `font`, `css`; `typeset/head.html` bunları yükler) |
+| `pages` | Bütün sayfalar: kendi alanları ve `frontmatter`; `content`, `word_count` ve ilişkili sayfalar yalnızca `page`'dedir. Çağrılınca [sorgu](#sorgular-pages-ve-group_by) |
 | `lang` | Sayfanın dili |
 | `home` | Sayfanın dilindeki ana sayfanın adresi (`/en/`); o dilin ana sayfası yoksa `/` |
 | `collections` | Sayfanın dilindeki koleksiyonların sıralı sayfaları: `{% for p in collections.yazilar %}` |
@@ -152,6 +152,25 @@ Böylece `typeset`'e eklenen yeni SEO özellikleri temanıza kendiliğinden geli
 | `x \| date("[day].[month].[year]")` | Tarih biçimi; Typst'in `display` biçimiyle aynı. Biçimsiz: `2026-12-01` |
 | `x \| date("[day padding:none] [month repr:long] [year]")` | `3 Aralık 2026`: `padding:none` baştaki sıfırı atar; `[month repr:long]` ve `[month repr:short]` ay adını sayfanın dilinde yazar |
 | `t("next")` | Arayüz sözcüğü, sayfanın dilinde (aşağıda) |
+| `pages(collection="yazilar", limit=3)` | Sayfaları seçer, sıralar, sınırlar (aşağıda) |
+| `x \| group_by("year")` | Sayfaları gruplar (aşağıda) |
+
+### Sorgular: `pages(…)` ve `group_by`
+
+`pages` bir listedir (`pages[:3]`, `{% for p in pages %}`); çağrılınca Typst'teki [`pages`](content.md#sorgular-pages-ve-group-by) ile aynı seçenekleri alır: `collection`, `lang`, `taxonomy`, `term`, `where`, `sort`, `limit`, `offset`.
+
+```jinja
+{% for p in pages(collection="yazilar", sort=["-date", "title"], limit=3) %}…{% endfor %}
+{% for p in pages(where={"seviye": "kolay", "tags": "typst"}) %}…{% endfor %}
+
+{% for yil in pages(collection="yazilar") | group_by("year") %}
+<h2>{{ yil.name }}</h2>
+<ul>{% for p in yil.pages %}<li><a href="{{ p.url }}">{{ p.title }}</a></li>{% endfor %}</ul>
+{% endfor %}
+```
+
+- Tek fark `where`'dedir: şablonda işlev yerine alanların istenen değerleri yazılır. Alan bir listeyse içinde o değerin bulunması yeter; `none`, alanın boş olması demektir. Daha karmaşık koşullar için minijinja'nın `selectattr` ve `rejectattr` filtreleri var.
+- `group_by` her grupta `name`, `date`, `url`, `pages` verir: `{{ ay.date | date("[month repr:long] [year]") }}`. Değeri olmayan sayfalar sondadır, adları boştur (`none`).
 
 ### Veri dosyaları: `data`
 

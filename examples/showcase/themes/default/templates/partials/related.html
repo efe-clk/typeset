@@ -1,0 +1,8 @@
+{#- The pages with the most terms in common (`[build] related`). -#}
+{% if page.related %}<aside class="related" aria-labelledby="related-title" data-pagefind-ignore>
+<h2 id="related-title">{{ t("related") }}</h2>
+<ul>
+{% for item in page.related %}<li><a href="{{ item.url }}">{{ item.title if item.title else item.url }}</a>{% if item.date %} <time class="meta" datetime="{{ item.date }}">{{ item.date | date(t("date")) }}</time>{% endif %}</li>
+{% endfor %}</ul>
+</aside>
+{% endif %}

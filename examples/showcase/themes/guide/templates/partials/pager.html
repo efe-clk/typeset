@@ -1,0 +1,7 @@
+{#- The pages before and after this one in its collection: the same as in
+    `default`, written smaller, and the setting `chapters` turns it off. -#}
+{% if theme.options.chapters and (page.previous or page.next) %}<nav class="chapters" aria-label="{{ t('chapters') }}" data-pagefind-ignore>
+{% if page.previous %}<a href="{{ page.previous.url }}" rel="prev">← {{ page.previous.title if page.previous.title else page.previous.url }}</a>
+{% endif %}{% if page.next %}<a href="{{ page.next.url }}" rel="next">{{ page.next.title if page.next.title else page.next.url }} →</a>
+{% endif %}</nav>
+{% endif %}
