@@ -1,0 +1,4 @@
+{#- When the page was last changed, and a link to its source file. -#}
+{% set changed = page.updated if page.updated else page.date %}{% set edit = theme.options.edit_url and page.path is endingwith(".typ") %}{% if changed or edit %}<p class="meta page-meta" data-pagefind-ignore>{% if changed %}<span>{{ t("updated") }}: <time datetime="{{ changed }}">{{ changed | date(t("date")) }}</time></span>{% endif %}{% if edit %}
+<a href="{{ theme.options.edit_url | trim('/') }}{{ page.path }}">{{ t("edit") }}</a>{% endif %}</p>
+{% endif %}

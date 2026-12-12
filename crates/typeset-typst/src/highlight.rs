@@ -7,6 +7,7 @@
 //! by Typst itself; other languages use the syntax set Typst ships (from
 //! `bat`), plus syntaxes the document adds with `raw(syntaxes: ..)`.
 
+use std::fmt::Write as _;
 use std::sync::{Arc, LazyLock};
 
 use syntect::highlighting::{Theme, ThemeSet};
@@ -184,12 +185,23 @@ pub fn highlight_themes() -> Vec<&'static str> {
 /// A stylesheet for highlighted code: the `light` theme, and the `dark` one
 /// (if any) for visitors whose system prefers a dark color scheme. Returns
 /// `None` if a theme name is unknown.
+///
+/// With both, each applies in its own scheme only: the themes do not colour
+/// the same scopes, and a light theme's dark text left over in the dark
+/// scheme could not be read.
 pub fn highlight_css(light: &str, dark: Option<&str>) -> Option<String> {
-    let mut css = theme_css(THEMES.themes.get(light)?)?;
-    if let Some(dark) = dark {
-        let dark = theme_css(THEMES.themes.get(dark)?)?;
-        css.push_str("\n@media (prefers-color-scheme: dark) {\n");
-        for line in dark.lines() {
+    let light = theme_css(THEMES.themes.get(light)?)?;
+    let Some(dark) = dark else {
+        return Some(light);
+    };
+    let dark = theme_css(THEMES.themes.get(dark)?)?;
+    let mut css = String::new();
+    for (scheme, rules) in [("light", light), ("dark", dark)] {
+        if !css.is_empty() {
+            css.push('\n');
+        }
+        let _ = writeln!(css, "@media (prefers-color-scheme: {scheme}) {{");
+        for line in rules.lines() {
             if !line.is_empty() {
                 css.push_str("  ");
             }
@@ -276,6 +288,11 @@ mod tests {
         let css = highlight_css("InspiredGitHub", Some("OneHalfDark")).unwrap();
         assert!(css.contains(".hl-code"), "{css}");
         assert!(css.contains("@media (prefers-color-scheme: dark)"), "{css}");
+        // Nothing of the light theme is left in the dark scheme.
+        assert!(
+            css.starts_with("@media (prefers-color-scheme: light) {"),
+            "{css}"
+        );
         assert!(highlight_css("no such theme", None).is_none());
     }
 }

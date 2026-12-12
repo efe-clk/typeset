@@ -1,0 +1,5 @@
+{#- Links to every term of the page, of every taxonomy. -#}
+{% set found = namespace(links=[]) %}{% for name in site.taxonomies %}{% set found.links = found.links + page.term_links[name] %}{% endfor %}{% if found.links %}<ul class="terms" aria-label="{{ t('tags') }}">
+{% for term in found.links %}<li><a href="{{ term.url }}">{{ term.name }}</a></li>
+{% endfor %}</ul>
+{% endif %}

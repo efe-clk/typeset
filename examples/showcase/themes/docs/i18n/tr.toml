@@ -1,0 +1,21 @@
+# The theme's words in Turkish. A site replaces any of them in its own
+# `i18n/tr.toml`; Typeset's own words (`not_found.*`, month names) need no entry.
+skip = "İçeriğe geç"
+menu = "Ana menü"
+sections = "Bölümler"
+open_menu = "Bölümler"
+repository = "Kaynak kodu"
+by = "Yazan"
+updated = "Son güncelleme"
+edit = "Bu sayfayı düzenle"
+contents = "Bu sayfada"
+tags = "Etiketler"
+pages = "Sayfalar"
+pager = "Önceki ve sonraki sayfa"
+previous = "Önceki"
+next = "Sonraki"
+feeds = "Beslemeler"
+also_in = "Bu sayfanın diğer dilleri"
+made_with = "Typeset ile yapıldı"
+# Dates: 3 Aralık 2026.
+date = "[day padding:none] [month repr:long] [year]"

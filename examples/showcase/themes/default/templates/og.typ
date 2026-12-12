@@ -15,7 +15,7 @@
 #let bg = rgb("#16181d")
 #let text-colour = rgb("#e6e7ea")
 #let muted = rgb("#a3abb5")
-#let accent = rgb("#7cb7ff")
+#let accent = rgb(typeset.site.theme.options.accent_dark)
 
 #set page(fill: bg, margin: (x: 40pt, y: 34pt))
 #set text(fill: text-colour, size: 14pt)

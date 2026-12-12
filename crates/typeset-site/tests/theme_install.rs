@@ -564,3 +564,48 @@ fn eject_copies_or_extends() {
     let err = eject(&site, "docs", "theme.toml", true).unwrap_err();
     assert!(err.contains("describes the theme"), "{err}");
 }
+
+/// The themes typeset comes with are installed by name; a folder with such
+/// a name is written with `./`.
+#[test]
+fn a_built_in_theme_is_installed_by_name() {
+    let dir = setup();
+    let site = dir.path().join("site");
+    let installed = install::install(&site, "docs", &site).unwrap();
+    assert_eq!(installed.name, "docs");
+    assert!(
+        site.join("themes/docs/templates/partials/sidebar.html")
+            .is_file()
+    );
+    let source = || {
+        Lock::read(&site)
+            .unwrap()
+            .unwrap()
+            .get("docs")
+            .unwrap()
+            .source
+            .clone()
+    };
+    assert_eq!(source(), "typeset:docs");
+    assert!(lock::check(&site).errors.is_empty());
+    // An upgrade takes it from the running typeset.
+    let upgrade = typeset_site::upgrade::plan(&site, "docs", None).unwrap();
+    assert!(upgrade.is_same());
+
+    install::remove(&site, "docs").unwrap();
+    write(&site, "docs/theme.toml", &theme_toml("docs", ""));
+    let installed = install::install(&site, "./docs", &site).unwrap();
+    assert_eq!(installed.version, "1.2.0");
+    assert_eq!(source(), "./docs");
+    assert!(
+        typeset_site::upgrade::plan(&site, "docs", None)
+            .unwrap()
+            .is_same()
+    );
+
+    let err = install::install(&site, "typeset:nothing", &site).unwrap_err();
+    assert_eq!(
+        err,
+        "typeset has no theme `nothing`; it comes with `default`, `docs`"
+    );
+}

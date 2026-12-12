@@ -201,7 +201,7 @@ impl Theme {
                             ),
                         });
                     }
-                    base.1 = field.clone();
+                    base.1 = field.over(&base.1);
                 } else {
                     schema.fields.push((name.clone(), field.clone()));
                 }

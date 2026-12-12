@@ -7,7 +7,7 @@
 {% if page.summary %}<p class="lead">{{ page.summary }}</p>
 {% endif %}{% if page.pdf %}<p class="meta pdf"><a href="{{ page.pdf }}" type="application/pdf">{{ t("pdf.link") }}</a></p>
 {% endif %}</header>
-{% if page.frontmatter.toc is defined and page.frontmatter.toc and page.toc %}<nav class="toc" aria-labelledby="toc-title" data-pagefind-ignore>
+{% if page.frontmatter.toc | default(theme.options.toc) and page.toc %}<nav class="toc" aria-labelledby="toc-title" data-pagefind-ignore>
 <p id="toc-title"><strong>{{ t("contents") }}</strong></p>
 <ol>
 {% for entry in page.toc %}<li><a href="#{{ entry.id }}">{{ entry.title }}</a>{% if entry.children %}

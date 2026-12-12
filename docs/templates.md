@@ -4,25 +4,14 @@ Typst sayfanın **içeriğini** üretir; şablonlar onu bir sayfa iskeletinin (�
 
 ## `default` teması
 
-[`examples/showcase/themes/default/`](../examples/showcase/themes/default/) her sitede kullanılabilecek hazır bir temadır:
-
-- açık ve koyu renk şeması (ziyaretçinin sistemine göre);
-- bütün renklerde WCAG AA okunabilirlik karşıtlığı;
-- Türkçe ve İngilizce arayüz metinleri;
-- etiketler, sayfalama, yazarlar, içindekiler ve çeviri bağlantıları.
-
-Kullanmak için klasörü sitenize kopyalayın ve `site.toml`'a yazın:
+Typeset iki hazır temayla gelir: `default` (blog ve rehber) ve `docs` (belge sitesi). Kurmak için ağ gerekmez:
 
 ```sh
-mkdir -p themes
-cp -r <typeset>/examples/showcase/themes/default themes/
+typeset create sitem --theme docs     # yeni siteyle birlikte
+typeset theme add default             # var olan siteye
 ```
 
-```toml
-theme = "default"
-```
-
-Temalar şimdilik böyle kopyalanır; `typeset theme add` ve `typeset create --theme` Faz 14'te gelecek. Bir temanın kendini tanıttığı `theme.toml` dosyası için [Temalar](themes.md)'a bakın.
+İkisi de açık ve koyu renk şemalıdır, renkleri WCAG AA karşıtlığını sağlar, arayüzleri Türkçe ve İngilizcedir. Ayarları: [Temalar](themes.md#hazır-temalar).
 
 ## Şablonlar nerede aranır?
 
@@ -138,11 +127,12 @@ Böylece `typeset`'e eklenen yeni SEO özellikleri temanıza kendiliğinden geli
 |---|---|
 | `site` | `title`, `author`, `base_url`, `default_lang`, `languages`, `menus`, `extra`, `taxonomies`, `theme`; `title` ve `menus` sayfanın dilindekilerdir |
 | `theme` | Temanın `name`, `version`, ayarları (`theme.options.accent`) ve `css` (ayarlardan üretilen stil dosyasının adresi; `typeset/head.html` yükler); tema yoksa boş ([Temalar](themes.md#ayarları-kullanmak)) |
-| `page` | `title`, `url`, `permalink` (tam adres), `date`, `updated`, `summary`, `authors`, `lang`, `terms` ve `term_links` (taksonomiye göre: `page.term_links.tags` → `name`, `url`), `translation_key`, `translations` (öteki dillerdeki sürümler: `lang`, `url`, `title`), `alternates` (`hreflang` için bütün diller), `frontmatter` (serbest alanlar dahil), `content` (sayfanın HTML'i), `toc` (başlıklar), `canonical`, `seo`, `json_ld`, `pdf` (sayfanın PDF sürümünün adresi; yoksa boş), `math` (sayfada MathML varsa matematik fontunun ve stilinin adresi: `font`, `css`; `typeset/head.html` bunları yükler) |
+| `page` | `title`, `url`, `path` (kaynak dosya: `/content/yazilar/ilk.typ`), `permalink` (tam adres), `date`, `updated`, `summary`, `authors`, `lang`, `terms` ve `term_links` (taksonomiye göre: `page.term_links.tags` → `name`, `url`), `translation_key`, `translations` (öteki dillerdeki sürümler: `lang`, `url`, `title`), `alternates` (`hreflang` için bütün diller), `frontmatter` (serbest alanlar dahil), `content` (sayfanın HTML'i), `toc` (başlıklar), `canonical`, `seo`, `json_ld`, `pdf` (sayfanın PDF sürümünün adresi; yoksa boş), `math` (sayfada MathML varsa matematik fontunun ve stilinin adresi: `font`, `css`; `typeset/head.html` bunları yükler) |
 | `pages` | Bütün sayfalar (her biri `page` gibi; `content` hariç) |
 | `lang` | Sayfanın dili |
 | `home` | Sayfanın dilindeki ana sayfanın adresi (`/en/`); o dilin ana sayfası yoksa `/` |
 | `collections` | Sayfanın dilindeki koleksiyonların sıralı sayfaları: `{% for p in collections.yazilar %}` |
+| `sections` | Sayfanın dilindeki koleksiyonların ağacı, bir menü için. Her biri: `name`, `title`, `url`, `pages` (sıralı sayfalar), `sections` (içindeki koleksiyonlar). Sıra: liste sayfasının (`index.typ`) `weight`'i, sonra başlık |
 | `taxonomies` | Taksonomiler: `taxonomies.tags.title` (sayfanın dilinde, `site.toml`'daki `title`, yoksa `tags`), `taxonomies.tags.terms` (`name`, `slug`, `url`, `count`) |
 | `feeds` | Bu sayfayla ilgili beslemeler: `title`, `type`, `format`, `url` |
 | `collection` | Liste sayfasında: `name`, `title`, `url`, `pages` |

@@ -324,3 +324,48 @@ fn using_internal_values_is_a_warning() {
         ]
     );
 }
+
+/// `sections`: the collections as a tree, by the weight of their list page,
+/// then by title; a generated list page gives its `_collection.toml` title.
+#[test]
+fn sections_are_the_tree_of_collections() {
+    let dir = site(
+        "",
+        &[
+            ("content/index.typ", "Home"),
+            (
+                "content/api/_collection.toml",
+                "title = \"Reference\"\nsort_by = \"title\"",
+            ),
+            (
+                "content/api/b.typ",
+                "#metadata((title: \"B\"))<frontmatter>",
+            ),
+            (
+                "content/api/a.typ",
+                "#metadata((title: \"A\"))<frontmatter>",
+            ),
+            ("content/api/deep/x/_collection.toml", "title = \"Deep\""),
+            (
+                "content/api/deep/x/c.typ",
+                "#metadata((title: \"C\"))<frontmatter>",
+            ),
+            ("content/guide/_collection.toml", ""),
+            (
+                "content/guide/index.typ",
+                "#metadata((title: \"Guide\", weight: -1))<frontmatter>",
+            ),
+            (
+                "templates/page.html",
+                "{% for s in sections recursive %}[{{ s.name }}|{{ s.title }}|{{ s.url }}|\
+                 {{ s.pages | map(attribute=\"title\") | join(\",\") }}{{ loop(s.sections) }}]{% endfor %}",
+            ),
+        ],
+    );
+    let pages = render(dir.path()).unwrap();
+    let home = &pages.iter().find(|(url, _)| url == "/").unwrap().1;
+    assert_eq!(
+        home,
+        "[guide|Guide|/guide/|][api|Reference|/api/|A,B[api/deep/x|Deep|/api/deep/x/|C]]"
+    );
+}

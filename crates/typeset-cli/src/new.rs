@@ -21,8 +21,9 @@ pub(crate) struct CreateArgs {
     #[arg(long, default_value = "en")]
     lang: String,
 
-    /// Install a theme into the new site and use it: a git address, a
-    /// folder or a `.tar.gz` (as `typeset theme add` takes it).
+    /// Install a theme into the new site and use it: `default` or
+    /// `docs` (they come with typeset), a git address, a folder or a
+    /// `.tar.gz` (as `typeset theme add` takes it).
     #[arg(long)]
     theme: Option<String>,
 }

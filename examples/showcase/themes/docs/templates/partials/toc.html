@@ -1,0 +1,15 @@
+{#- The headings of the page. On a wide screen js/main.ts opens it beside the
+    text and marks the heading being read. -#}
+{% if page.frontmatter.toc | default(theme.options.toc) and page.toc %}<nav class="page-toc" aria-label="{{ t('contents') }}">
+<details>
+<summary>{{ t("contents") }}</summary>
+<ol>
+{% for entry in page.toc %}<li><a href="#{{ entry.id }}">{{ entry.title }}</a>{% if entry.children %}
+<ol>
+{% for child in entry.children %}<li><a href="#{{ child.id }}">{{ child.title }}</a></li>
+{% endfor %}</ol>
+{% endif %}</li>
+{% endfor %}</ol>
+</details>
+</nav>
+{% endif %}

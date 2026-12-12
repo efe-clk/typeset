@@ -891,6 +891,8 @@ Kurallar:
 - `asset("css/main.css")`: `assets/`'teki dosyanın içerik özetli adresi.
 - `t("anahtar", ad=değer)` (6.1d): Arayüz sözcüğü, sayfanın dilinde; metindeki `{ad}` verilen değerle değişir. Bkz. **Arayüz sözcükleri**.
 
+**Hazır temalar** (14.8, `builtin_themes.rs`): `default` ve `docs`'un kaynağı `examples/showcase/themes/`'tedir; `typeset-site`'ın `build.rs`'i dosyalarını ikiliye koyar. `Source::Builtin` (`docs` ya da `typeset:docs`) onları ağsız kurar, kilit dosyası `typeset:docs` yazar; `theme upgrade` çalışan Typeset'in içindeki sürümü alır. `docs`'un menüsü `sections` değişkeninden gelir: `render.rs` (`Sections`) koleksiyonları adlarındaki klasörlere göre ağaca dizer (kardeşler liste sayfasının `weight`'i, sonra başlık).
+
 **Arayüz sözcükleri** (6.1d, `i18n.rs`):
 
 - Sözcükler sitenin `i18n/<dil>.toml`'undan, sonra temanın `themes/<tema>/i18n/<dil>.toml`'undan, en son Typeset'e gömülü sözcüklerden (Türkçe, İngilizce) gelir; aynı anahtarda önce gelen kazanır.

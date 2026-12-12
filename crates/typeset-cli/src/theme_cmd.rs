@@ -13,7 +13,8 @@ use crate::{EXIT_FAILED, report};
 
 #[derive(Debug, clap::Args)]
 pub(crate) struct AddArgs {
-    /// Where the theme is: a git address (`https://…`, `git@…`, `file://…`,
+    /// `default` or `docs` (themes typeset comes with), or where the theme
+    /// is: a git address (`https://…`, `git@…`, `file://…`,
     /// with `#<tag, branch or commit>`), a folder, or a `.tar.gz` file or
     /// address.
     source: String,

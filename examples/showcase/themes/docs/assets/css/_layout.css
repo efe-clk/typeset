@@ -1,0 +1,356 @@
+/* Below the header: the menu, the text and the page's headings, side by
+   side as far as the screen has room. */
+
+/* Headings reached by a link stay clear of the header. */
+html {
+  scroll-padding-top: calc(var(--header) + 1rem);
+}
+
+.skip-link {
+  position: absolute;
+  left: 1rem;
+  top: -3rem;
+  padding: 0.5rem 1rem;
+  background: var(--accent);
+  color: var(--accent-text);
+  border-radius: var(--radius);
+  z-index: 10;
+}
+
+.skip-link:focus {
+  top: 1rem;
+}
+
+.site-header {
+  position: sticky;
+  top: 0;
+  z-index: 5;
+  background: var(--bg);
+  border-bottom: 1px solid var(--border);
+}
+
+.site-header .inner {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem 1.5rem;
+  min-height: var(--header);
+  max-width: var(--wide);
+  margin: 0 auto;
+  padding: 0.5rem var(--space);
+}
+
+.site-title {
+  font-weight: 700;
+  font-size: 1.15rem;
+  color: var(--text);
+  text-decoration: none;
+}
+
+.site-nav {
+  margin-left: auto;
+}
+
+.site-nav ul {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 1.25rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.site-nav a {
+  color: var(--text);
+  font-size: 0.975rem;
+  text-decoration: none;
+  padding-block: 0.25rem;
+}
+
+.site-nav a:hover,
+.site-nav a[aria-current="page"] {
+  color: var(--accent);
+  text-decoration: underline;
+}
+
+.site-search {
+  flex: 1 1 18rem;
+  max-width: 28rem;
+}
+
+/* Pagefind's search box, in the theme's colours. */
+.site-search pagefind-searchbox {
+  --pf-font: var(--font-body);
+  --pf-text: var(--text);
+  --pf-text-secondary: var(--muted);
+  --pf-text-muted: var(--muted);
+  --pf-background: var(--bg);
+  --pf-hover: var(--bg-soft);
+  --pf-border: var(--border);
+  --pf-border-focus: var(--accent);
+  --pf-border-radius: var(--radius);
+  --pf-mark: var(--text);
+}
+
+.menu-button {
+  display: none;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.4rem 0.75rem;
+  font: inherit;
+  font-size: 0.95rem;
+  color: var(--text);
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  cursor: pointer;
+}
+
+.layout {
+  display: grid;
+  grid-template-columns: 17rem minmax(0, 1fr);
+  max-width: var(--wide);
+  margin: 0 auto;
+}
+
+/* The side menu is a popover: hidden on a small screen until the button
+   opens it, always there on a larger one. */
+.sidebar {
+  display: block;
+  position: sticky;
+  inset: auto;
+  top: var(--header);
+  width: auto;
+  height: calc(100vh - var(--header));
+  height: calc(100dvh - var(--header));
+  margin: 0;
+  padding: 1.5rem 1rem 2rem var(--space);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  color: var(--text);
+  background: var(--bg);
+  border: 0;
+  border-right: 1px solid var(--border);
+}
+
+.sidebar ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.sidebar ul ul {
+  margin: 0.25rem 0 0.25rem;
+}
+
+.sidebar ul ul ul {
+  margin-left: 0.75rem;
+}
+
+.sidebar > ul > li + li {
+  margin-top: 1.25rem;
+}
+
+.sidebar a {
+  display: block;
+  padding: 0.3rem 0.75rem;
+  border-radius: var(--radius);
+  color: var(--muted);
+  font-size: 0.95rem;
+  line-height: 1.4;
+  text-decoration: none;
+}
+
+.sidebar .section > a {
+  color: var(--text);
+  font-weight: 650;
+}
+
+.sidebar a:hover {
+  color: var(--text);
+  background: var(--bg-soft);
+}
+
+.sidebar a[aria-current="page"] {
+  color: var(--accent);
+  background: var(--bg-soft);
+  font-weight: 600;
+}
+
+.page {
+  width: 100%;
+  max-width: calc(var(--measure) + 2 * var(--space));
+  margin: 0 auto;
+  padding: 2rem var(--space) 4rem;
+}
+
+/* The headings of the page. */
+.page-toc {
+  margin-bottom: 1.5rem;
+  font-size: 0.925rem;
+  line-height: 1.4;
+}
+
+.page-toc details {
+  padding: 0.6rem 1rem;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+}
+
+.page-toc summary {
+  font-weight: 650;
+  cursor: pointer;
+}
+
+.page-toc ol {
+  margin: 0.5rem 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.page-toc ol ol {
+  margin: 0;
+  padding-left: 1rem;
+}
+
+.page-toc a {
+  display: block;
+  padding: 0.25rem 0;
+  color: var(--muted);
+  text-decoration: none;
+}
+
+.page-toc a:hover,
+.page-toc a[aria-current] {
+  color: var(--accent);
+}
+
+/* The same width as in js/main.ts. */
+@media (min-width: 76rem) {
+  .page:has(> .page-toc) {
+    display: grid;
+    grid-template-columns: minmax(0, var(--measure)) 14rem;
+    justify-content: space-evenly;
+    align-content: start;
+    column-gap: 2.5rem;
+    max-width: none;
+  }
+
+  .page > * {
+    grid-column: 1;
+  }
+
+  .page > .page-toc {
+    position: sticky;
+    top: calc(var(--header) + 2rem);
+    grid-column: 2;
+    grid-row: 1 / span 2;
+    align-self: start;
+    max-height: calc(100vh - var(--header) - 4rem);
+    margin: 0;
+    overflow-y: auto;
+  }
+
+  .page-toc details {
+    padding: 0 0 0 1rem;
+    border: 0;
+    border-left: 1px solid var(--border);
+    border-radius: 0;
+  }
+}
+
+.site-footer {
+  border-top: 1px solid var(--border);
+  color: var(--muted);
+  font-size: 0.925rem;
+}
+
+.site-footer .inner {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  max-width: var(--wide);
+  margin: 0 auto;
+  padding: 1.5rem var(--space);
+}
+
+.site-footer p {
+  margin: 0;
+}
+
+.site-footer a {
+  color: var(--muted);
+}
+
+.site-footer ul {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+@media (max-width: 56rem) {
+  html {
+    scroll-padding-top: 1rem;
+  }
+
+  .site-header {
+    position: static;
+  }
+
+  .site-header .inner {
+    flex-wrap: wrap;
+  }
+
+  .menu-button {
+    display: inline-flex;
+    order: 1;
+    margin-left: auto;
+  }
+
+  .site-search {
+    order: 2;
+    flex-basis: 100%;
+    max-width: none;
+  }
+
+  .site-nav {
+    order: 3;
+    margin-left: 0;
+  }
+
+  .layout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .sidebar {
+    position: fixed;
+    inset: 0 auto 0 0;
+    width: min(20rem, 85vw);
+    height: auto;
+  }
+
+  .sidebar:not(:popover-open) {
+    display: none;
+  }
+
+  .sidebar::backdrop {
+    background: rgb(0 0 0 / 45%);
+  }
+}
+
+@media print {
+  .site-header,
+  .sidebar,
+  .page-toc,
+  .pager {
+    display: none;
+  }
+
+  .layout {
+    display: block;
+  }
+}

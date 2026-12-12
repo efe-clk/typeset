@@ -181,6 +181,86 @@ fn the_showcase_builds_cleanly() {
     assert!(photos.contains("content=\"https://showcase.example.com/rehber/manzara.jpg\""));
 }
 
+/// The same content with every theme: no warning (accessibility included),
+/// and HTML a browser does not have to repair.
+#[test]
+fn the_showcase_builds_cleanly_with_every_theme() {
+    let dir = showcase();
+    let root = dir.path();
+    for env in ["production", "docs", "guide"] {
+        let out = typeset(root, &["build", "--offline", "--strict", "--env", env]);
+        let stderr = String::from_utf8(out.stderr).unwrap();
+        assert_eq!(out.status.code(), Some(0), "{env}: {stderr}");
+        let mut pages = Vec::new();
+        html_files(&root.join("dist"), &mut pages);
+        assert!(pages.len() > 30, "{env}: {}", pages.len());
+        for page in pages {
+            let problems =
+                typeset_site::theme_check::html_problems(&fs::read_to_string(&page).unwrap());
+            assert!(
+                problems.is_empty(),
+                "{env}: {}: {problems:?}",
+                page.display()
+            );
+        }
+
+        let chapter = read(root, "rehber/yazmak/index.html");
+        let home = read(root, "index.html");
+        match env {
+            "docs" => {
+                // The sections chosen in site.toml, in that order.
+                let guide = home.find("class=\"section\"><a href=\"/rehber/\"");
+                let news = home.find("class=\"section\"><a href=\"/haberler/\"");
+                assert!(guide.is_some() && guide < news, "{home}");
+                assert!(
+                    chapter.contains("<a href=\"/rehber/yazmak/\" aria-current=\"page\">"),
+                    "{chapter}"
+                );
+                for link in [
+                    "class=\"previous\" href=\"/rehber/ilk-site/\" rel=\"prev\"",
+                    "class=\"next\" href=\"/rehber/matematik/\" rel=\"next\"",
+                    "/typeset/edit/main/examples/showcase/content/rehber/yazmak.typ\"",
+                    "class=\"page-toc\"",
+                ] {
+                    assert!(chapter.contains(link), "{link}: {chapter}");
+                }
+                assert!(read(root, "en/index.html").contains("href=\"/en/guide/installation/\""));
+            }
+            // `default` below it, with other defaults and its own part.
+            "guide" => {
+                assert!(chapter.contains("class=\"chapters\""), "{chapter}");
+                assert!(chapter.contains("data-font=\"sans\""), "{chapter}");
+                assert!(read(root, "haberler/index.html").contains("class=\"page-list cards\""));
+                let css = fs::read_dir(root.join("dist/assets/typeset"))
+                    .unwrap()
+                    .map(|entry| entry.unwrap().path())
+                    .find(|path| path.extension().is_some_and(|ext| ext == "css"))
+                    .unwrap();
+                let css = fs::read_to_string(css).unwrap();
+                assert!(
+                    css.contains("--accent-light") && css.contains("#8a3b12"),
+                    "{css}"
+                );
+            }
+            _ => assert!(!chapter.contains("class=\"chapters\""), "{chapter}"),
+        }
+    }
+}
+
+fn html_files(dir: &Path, files: &mut Vec<PathBuf>) {
+    for entry in fs::read_dir(dir).unwrap() {
+        let path = entry.unwrap().path();
+        if path.is_dir() {
+            // Pagefind's own files.
+            if !path.ends_with("pagefind") {
+                html_files(&path, files);
+            }
+        } else if path.extension().is_some_and(|ext| ext == "html") {
+            files.push(path);
+        }
+    }
+}
+
 #[test]
 fn the_development_profile_shows_drafts_and_future_posts() {
     let dir = showcase();

@@ -41,9 +41,17 @@ typeset build --root examples/showcase   # dist/ klasörüne
 | Paylaşım görselleri, PDF sürümleri, arama, site haritası, `robots.txt` | `site.toml` (`[build]`), `themes/default/templates/og.typ`, `themes/default/templates/pdf.typ` |
 | Olduğu gibi kopyalanan dosyalar | `static/` |
 
-## Tema
+## Temalar
 
-`themes/default/` her site tarafından kullanılabilir:
+Site aynı içerikle üç temayla derlenir; `default` ve `docs` Typeset'in içine de konur (`typeset theme add docs`):
+
+| Tema | Nasıl denenir |
+|---|---|
+| `themes/default/`: blog ve rehber | `typeset build` |
+| `themes/docs/`: kenar menülü belge sitesi | `typeset build --env docs` |
+| `themes/guide/`: `default`'u genişleten küçük bir tema (`extends`) | `typeset build --env guide` |
+
+`themes/default/`:
 
 - Şablonlar: `base.html`, `page.html` (tarihli sayfada tarih, yazarlar ve terimler), `collection.html`, `taxonomy.html`, `term.html`, `404.html`, `og.typ`, `pdf.typ` ve `partials/`.
 - `<head>`'deki SEO etiketleri Typeset'in gömülü `typeset/head.html` parçasından, arama kutusu `typeset/search.html`'den gelir.

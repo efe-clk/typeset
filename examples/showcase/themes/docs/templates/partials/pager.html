@@ -1,0 +1,6 @@
+{#- Links to the pages before and after this one in the side menu. -#}
+{% if order.found and (order.previous or order.next) %}<nav class="pager" aria-label="{{ t('pager') }}">
+{% if order.previous %}<a class="previous" href="{{ order.previous.url }}" rel="prev"><span>{{ t("previous") }}</span> {{ order.previous.title if order.previous.title else order.previous.url }}</a>
+{% endif %}{% if order.next %}<a class="next" href="{{ order.next.url }}" rel="next"><span>{{ t("next") }}</span> {{ order.next.title if order.next.title else order.next.url }}</a>
+{% endif %}</nav>
+{% endif %}

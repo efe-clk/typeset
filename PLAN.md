@@ -215,7 +215,7 @@ Framework'ü statik site üretecinden ayıran şey genişletilebilirliktir. KR-1
 - [x] 14.5 `typeset theme upgrade` (fark, sitenin ezdiği dosyalarda değişenler, ayar şeması geçişi, `--dry-run`/`--yes`) ve `typeset theme eject`
 - [x] 14.6 Tema yazarı araçları: `typeset theme new`, `typeset theme check` (şema, şablonlar, örnek siteyle `--strict`, HTML ve erişilebilirlik), `typeset theme info`
 - [x] 14.7 `typeset dev` tema dosyalarını ve ayarlarını izler
-- [ ] 14.8 Referans temalar: `default` paketlenir, ikinci tema `docs` (belge sitesi), kalıtım örneği; hepsi `--strict` temiz
+- [x] 14.8 Referans temalar: `default` paketlenir, ikinci tema `docs` (belge sitesi), kalıtım örneği; hepsi `--strict` temiz
 - [ ] 14.9 Belgeler (`docs/themes.md`: kullanmak, yazmak, yayımlamak), yüzey başvurusu, CHANGELOG
 
 **Çıkış kriteri:** İki farklı site aynı çekirdeği farklı tema, sürüm ve ayarlarla kullanıyor; güncelleme site ezmelerini bozmadan uygulanıyor ve ne değiştiğini gösteriyor; kilitle derleme tekrarlanabilir.

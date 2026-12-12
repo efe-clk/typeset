@@ -10,6 +10,7 @@ use std::process::Command;
 use std::sync::atomic::{AtomicU32, Ordering};
 use std::time::Duration;
 
+use crate::builtin_themes;
 use crate::config::CONFIG_FILE;
 use crate::lock::{self, LOCK_FILE, Lock, LockedTheme};
 use crate::templates::THEMES_DIR;
@@ -18,6 +19,9 @@ use crate::theme::{Manifest, THEME_FILE};
 /// Where themes are fetched to before they are checked, in the site.
 const STAGING_DIR: &str = ".typeset/tmp";
 
+/// How the lock file marks a theme typeset comes with.
+const BUILTIN_PREFIX: &str = "typeset:";
+
 /// The most a theme may hold: bytes of its files, and files.
 pub const MAX_BYTES: u64 = 50 * 1024 * 1024;
 pub const MAX_FILES: usize = 10_000;
@@ -25,6 +29,8 @@ pub const MAX_FILES: usize = 10_000;
 /// Where a theme comes from, as given to `typeset theme add`.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Source {
+    /// A theme typeset comes with ([`crate::builtin_themes`]): its name.
+    Builtin(String),
     /// A git repository; `reference` is the tag, branch or commit after `#`.
     Git {
         url: String,
@@ -39,8 +45,16 @@ pub enum Source {
 }
 
 impl Source {
-    /// Reads `text`; a relative folder or file is taken from `cwd`.
+    /// Reads `text`; a relative folder or file is taken from `cwd`. The
+    /// name of a built-in theme is that theme, as is `typeset:<name>` (how
+    /// the lock file writes it); a folder with such a name is `./<name>`.
     pub fn parse(text: &str, cwd: &Path) -> Self {
+        if let Some(name) = text.strip_prefix(BUILTIN_PREFIX) {
+            return Self::Builtin(name.to_owned());
+        }
+        if builtin_themes::exists(text) {
+            return Self::Builtin(text.to_owned());
+        }
         let is_archive = |text: &str| text.ends_with(".tar.gz") || text.ends_with(".tgz");
         let is_url = text.starts_with("https://") || text.starts_with("http://");
         if is_url && is_archive(text) {
@@ -177,8 +191,17 @@ pub(crate) fn fetch_theme(root: &Path, source: &Source) -> Result<Fetched, Strin
 /// `typeset theme upgrade` finds them from anywhere.
 fn lock_source(source: &Source, text: &str, root: &Path) -> (String, Option<String>) {
     match source {
+        Source::Builtin(name) => (format!("{BUILTIN_PREFIX}{name}"), None),
         Source::Git { url, reference } => (url.clone(), reference.clone()),
-        Source::Dir(path) | Source::ArchiveFile(path) => (relative(path, root), None),
+        Source::Dir(path) | Source::ArchiveFile(path) => {
+            let path = relative(path, root);
+            // Not the built-in theme of that name.
+            if builtin_themes::exists(&path) {
+                (format!("./{path}"), None)
+            } else {
+                (path, None)
+            }
+        }
         Source::ArchiveUrl(_) => (text.to_owned(), None),
     }
 }
@@ -351,12 +374,15 @@ impl Drop for Staging {
 /// Puts the theme from `source` into `target`. Returns the commit, for git.
 fn fetch(source: &Source, target: &Path) -> Result<Option<String>, String> {
     match source {
+        Source::Builtin(name) => builtin_themes::write(name, target).map(|()| None),
         Source::Git { url, reference } => git_fetch(url, reference.as_deref(), target).map(Some),
         Source::Dir(dir) => {
             if !dir.is_dir() {
                 return Err(format!(
-                    "`{}` is not a folder, a `.tar.gz` file or a git address",
-                    dir.display()
+                    "`{}` is not a folder, a `.tar.gz` file or a git address; the themes typeset \
+                     comes with are {}",
+                    dir.display(),
+                    builtin_themes::names()
                 ));
             }
             let mut limits = Limits::default();

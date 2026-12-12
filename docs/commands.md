@@ -19,7 +19,7 @@ Yeni bir site oluşturur: `site.toml`, ana sayfa, hakkında sayfası, bir yazı 
 | Seçenek | Ne yapar |
 |---|---|
 | `--lang tr` | Sitenin dili; `tr` için örnek metinler Türkçe, diğerlerinde İngilizce (varsayılan `en`) |
-| `--theme <kaynak>` | Bir temayı kurar ve site onu kullanır; kaynak `typeset theme add`'deki gibi |
+| `--theme <kaynak>` | Bir temayı kurar ve site onu kullanır; `default`, `docs` ya da `typeset theme add`'deki gibi bir kaynak |
 
 ## `typeset new page <yol>`
 
@@ -90,7 +90,7 @@ Mutlak adresler (paylaşım kartları, kanonik adres, beslemeler) `base_url`'dek
 
 ## `typeset theme add <kaynak>`
 
-Bir temayı `themes/<ad>/`'ye kurar ve `typeset.lock`'a yazar. Ayrıntı: [Temalar](themes.md#tema-kurmak).
+Bir temayı `themes/<ad>/`'ye kurar ve `typeset.lock`'a yazar. Kaynak `default` ya da `docs` (Typeset'le gelirler), bir git adresi, klasör ya da `.tar.gz`'dir. Ayrıntı: [Temalar](themes.md#tema-kurmak).
 
 | Seçenek | Ne yapar |
 |---|---|

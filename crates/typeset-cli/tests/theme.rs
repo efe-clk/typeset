@@ -102,7 +102,7 @@ fn themes_are_added_listed_and_removed() {
 fn create_installs_a_theme() {
     let dir = tempfile::tempdir().unwrap();
     theme(dir.path());
-    let out = typeset(dir.path(), &["create", "site", "--theme", "docs"]);
+    let out = typeset(dir.path(), &["create", "site", "--theme", "./docs"]);
     assert_eq!(out.status.code(), Some(0), "{}", text(&out));
     let site = dir.path().join("site");
     assert!(site.join("themes/docs/theme.toml").is_file());
@@ -119,7 +119,7 @@ fn create_installs_a_theme() {
 fn themes_are_upgraded_and_ejected() {
     let dir = tempfile::tempdir().unwrap();
     theme(dir.path());
-    let out = typeset(dir.path(), &["create", "site", "--theme", "docs"]);
+    let out = typeset(dir.path(), &["create", "site", "--theme", "./docs"]);
     assert_eq!(out.status.code(), Some(0), "{}", text(&out));
     let site = dir.path().join("site");
 
@@ -216,9 +216,35 @@ fn new_themes_pass_the_check_and_work() {
 }
 
 #[test]
-fn the_example_theme_passes_the_check() {
-    let theme =
-        Path::new(env!("CARGO_MANIFEST_DIR")).join("../../examples/showcase/themes/default");
-    let out = typeset(&theme, &["theme", "check"]);
-    assert_eq!(out.status.code(), Some(0), "{}", text(&out));
+fn the_themes_of_the_example_site_pass_the_check() {
+    let site = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../examples/showcase");
+    for theme in ["default", "docs", "guide"] {
+        let out = typeset(&site, &["theme", "check", theme]);
+        assert_eq!(out.status.code(), Some(0), "{}", text(&out));
+        assert!(
+            text(&out).contains("0 errors, 0 warnings"),
+            "{}",
+            text(&out)
+        );
+    }
+}
+
+/// `typeset create --theme docs`, without network access, in both languages
+/// of the example texts.
+#[test]
+fn a_site_is_created_with_a_built_in_theme() {
+    for (theme, lang) in [("docs", "tr"), ("default", "en")] {
+        let dir = tempfile::tempdir().unwrap();
+        let out = typeset(
+            dir.path(),
+            &["create", "site", "--lang", lang, "--theme", theme],
+        );
+        assert_eq!(out.status.code(), Some(0), "{}", text(&out));
+        let site = dir.path().join("site");
+        let out = typeset(&site, &["build", "--strict"]);
+        assert_eq!(out.status.code(), Some(0), "{}", text(&out));
+        let home = fs::read_to_string(site.join("dist/index.html")).unwrap();
+        assert!(home.contains("data-font=\"sans\""), "{home}");
+        assert_eq!(home.contains("id=\"sidebar\""), theme == "docs", "{home}");
+    }
 }

@@ -242,6 +242,7 @@ Ayrıntı: [Şablonlar ve temalar](../templates.md), genişletme kuralları: [Ş
 | `lang` | Sayfanın dili | kararlı |
 | `home` | Dilin ana sayfası | kararlı |
 | `collections` | Dildeki koleksiyonlar | kararlı |
+| `sections` | Dildeki koleksiyonların ağacı: `name`, `title`, `url`, `pages`, `sections` | kararlı |
 | `taxonomies` | Taksonomiler ve terimleri | kararlı |
 | `feeds` | Sayfayla ilgili beslemeler | kararlı |
 | `collection` | Liste sayfasında koleksiyon | kararlı |

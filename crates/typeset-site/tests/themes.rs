@@ -337,7 +337,7 @@ fn load_error(dir: &tempfile::TempDir) -> String {
 const BASE_TOML: (&str, &str) = (
     "themes/base/theme.toml",
     "schema_version = 1\nname = \"base\"\nversion = \"1.0.0\"\n\n\
-     [options.accent]\ntype = \"color\"\ndefault = \"#111111\"\n\n\
+     [options.accent]\ntype = \"color\"\ndefault = \"#111111\"\nlabel = \"Accent\"\ncss = \"--accent\"\n\n\
      [options.wide]\ntype = \"bool\"\ndefault = false\n",
 );
 const DOCS_TOML: (&str, &str) = (
@@ -377,6 +377,9 @@ fn a_theme_builds_on_the_one_it_extends() {
     assert_eq!(theme.parents.len(), 1);
     assert_eq!(theme.options["accent"], "#222222");
     assert_eq!(theme.options["wide"], false);
+    // A setting with another default keeps the rest of it.
+    let (_, accent) = &theme.schema.fields[0];
+    assert!(accent.label.is_some() && accent.extra.contains_key("css"));
     let out = build_to(&dir);
     let html = fs::read_to_string(out.join("index.html")).unwrap();
     assert!(html.contains("DOCS"), "{html}");

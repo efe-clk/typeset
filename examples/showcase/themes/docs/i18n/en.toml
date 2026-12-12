@@ -1,0 +1,21 @@
+# The theme's words in English. A site replaces any of them in its own
+# `i18n/en.toml`; Typeset's own words (`not_found.*`, month names) need no entry.
+skip = "Skip to content"
+menu = "Main menu"
+sections = "Sections"
+open_menu = "Sections"
+repository = "Source code"
+by = "By"
+updated = "Last updated"
+edit = "Edit this page"
+contents = "On this page"
+tags = "Tags"
+pages = "Pages"
+pager = "Previous and next page"
+previous = "Previous"
+next = "Next"
+feeds = "Feeds"
+also_in = "This page in other languages"
+made_with = "Made with Typeset"
+# Dates: 3 December 2026.
+date = "[day padding:none] [month repr:long] [year]"

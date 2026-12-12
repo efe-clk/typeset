@@ -1,0 +1,3 @@
+{#- The page of `default`, with links to the chapters around it. -#}
+{% extends "@theme:default/page.html" %}
+{% block main %}{{ super() }}{% if theme.options.chapters %}{% include "partials/chapters.html" %}{% endif %}{% endblock %}

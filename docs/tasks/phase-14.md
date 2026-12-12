@@ -183,14 +183,14 @@ Faz 16 (koleksiyon şemaları, veri dosyası şemaları) aynı motoru kullanır.
 
 ### 14.8 Referans temalar
 
-- [ ] `default` → `theme.toml`'lu paket, ayarlarıyla (vurgu rengi, içindekiler, yazı tipi ailesi, kart/liste görünümü).
-- [ ] İkinci tema `docs` (belge sitesi):
+- [x] `default` → `theme.toml`'lu paket, ayarlarıyla (vurgu rengi, içindekiler, yazı tipi ailesi, kart/liste görünümü).
+- [x] İkinci tema `docs` (belge sitesi):
   - Kenar menüsü (koleksiyon ağacından), sayfa içi içindekiler, öne çıkan arama.
   - Önceki/sonraki sayfa, "bu sayfayı düzenle" bağlantısı (ayar: depo adresi).
   - Faz 18'deki belge sitesinin temeli.
-- [ ] Kalıtım örneği: showcase'te `default`'u genişleten küçük bir alt tema (testte kullanılır).
-- [ ] Her tema showcase içeriğiyle `--strict`, HTML doğrulayıcı ve erişilebilirlik denetiminden temiz geçer (test).
-- [ ] `typeset create --theme docs` gömülü temalardan kurar (ağ gerekmez).
+- [x] Kalıtım örneği: showcase'te `default`'u genişleten küçük bir alt tema (testte kullanılır).
+- [x] Her tema showcase içeriğiyle `--strict`, HTML doğrulayıcı ve erişilebilirlik denetiminden temiz geçer (test).
+- [x] `typeset create --theme docs` gömülü temalardan kurar (ağ gerekmez).
 
 ### 14.9 Belgeler
 

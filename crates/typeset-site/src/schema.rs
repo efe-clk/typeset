@@ -75,6 +75,50 @@ pub struct Field {
     pub extra: toml::Table,
 }
 
+impl Field {
+    /// The field in a schema that builds on another one, where it is
+    /// `base`: what it does not say itself stays as in `base`.
+    pub fn over(&self, base: &Self) -> Self {
+        let fits = |default: &&Value| {
+            let mut errors = Vec::new();
+            let context = Context::default();
+            check_value(
+                &self.kind,
+                default,
+                &context,
+                &[],
+                &mut errors,
+                &mut Vec::new(),
+            );
+            errors.is_empty()
+        };
+        let default = match &self.default {
+            Some(default) => Some(default),
+            None if self.required => None,
+            // The type's rules may be stricter now.
+            None => base.default.as_ref().filter(fits),
+        };
+        let mut extra = base.extra.clone();
+        extra.extend(self.extra.clone());
+        Self {
+            kind: self.kind.clone(),
+            required: self.required || (base.required && default.is_none()),
+            default: default.cloned(),
+            deprecated: self.deprecated.clone().or_else(|| base.deprecated.clone()),
+            renamed_from: self
+                .renamed_from
+                .clone()
+                .or_else(|| base.renamed_from.clone()),
+            label: self.label.clone().or_else(|| base.label.clone()),
+            description: self
+                .description
+                .clone()
+                .or_else(|| base.description.clone()),
+            extra,
+        }
+    }
+}
+
 /// A text in one language, or in several: `{ tr = "…", en = "…" }`.
 #[derive(Debug, Clone, PartialEq)]
 pub enum Text {

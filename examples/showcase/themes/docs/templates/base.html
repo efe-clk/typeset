@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="{{ page.lang }}" data-font="{{ theme.options.font }}">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{% if page.title and page.url != url("/") %}{{ page.title }} · {% endif %}{{ site.title }}</title>
+<meta name="color-scheme" content="light dark">
+<link rel="icon" href="{{ asset('images/favicon.svg') }}" type="image/svg+xml">
+<link rel="stylesheet" href="{{ asset('css/main.css') }}">
+{{ script('js/main.ts') }}
+{% include "typeset/head.html" %}{% block head %}{% endblock %}
+</head>
+<body>
+<a class="skip-link" href="#main">{{ t("skip") }}</a>
+{% include "partials/header.html" %}
+{#- The menu also finds the pages before and after this one, for the pager. -#}
+{% set order = namespace(previous=none, next=none, found=false) %}
+<div class="layout">
+{% include "partials/sidebar.html" %}
+<div class="page">
+{% block toc %}{% endblock %}
+<main id="main" data-pagefind-body>
+{% block main %}{% endblock %}
+</main>
+{% include "partials/pager.html" %}
+</div>
+</div>
+{% include "partials/footer.html" %}
+</body>
+</html>

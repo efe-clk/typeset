@@ -1,0 +1,54 @@
+# A theme for documentation sites. The keys are described in docs/themes.md.
+schema_version = 1
+name = "docs"
+version = "1.0.0"
+typeset = ">=0.6, <1.0"
+description = "Typeset'in belge sitesi teması: kenar menüsü, sayfa içi içindekiler, önde duran arama"
+license = "MIT OR Apache-2.0"
+languages = ["tr", "en"]
+
+# Two accents: the same colour is rarely readable (4.5:1) on both the light
+# and the dark background.
+[options.accent]
+type = "color"
+default = "#0f6b63"
+label = { tr = "Vurgu rengi", en = "Accent colour" }
+description = { tr = "Bağlantılar ve menüde açık olan sayfa, açık görünümde", en = "Links and the current page in the menu, in the light scheme" }
+css = "--accent-light"
+
+[options.accent_dark]
+type = "color"
+default = "#5fd6c6"
+label = { tr = "Vurgu rengi (koyu)", en = "Accent colour (dark)" }
+description = { tr = "Aynısı koyu görünümde; paylaşım görsellerinde de", en = "The same in the dark scheme; also in preview images" }
+css = "--accent-dark"
+
+[options.font]
+type = "enum"
+values = ["sans", "serif", "mono"]
+default = "sans"
+label = { tr = "Yazı tipi ailesi", en = "Font family" }
+description = { tr = "Metnin yazı tipi; ziyaretçinin cihazındakiler kullanılır, font indirilmez", en = "The font of the text, from those on the visitor's device: none is downloaded" }
+
+[options.sections]
+type = "list"
+items = "string"
+default = []
+label = { tr = "Menüdeki bölümler", en = "Sections in the menu" }
+description = { tr = "Kenar menüsünde görünecek koleksiyonların adları, sırasıyla; boşsa hepsi", en = "The names of the collections in the side menu, in order; all of them if empty" }
+
+[options.toc]
+type = "bool"
+default = true
+label = { tr = "İçindekiler", en = "Table of contents" }
+description = { tr = "Her sayfanın yanında başlıkları; bir sayfa kendi `toc` ayarıyla bunu değiştirir", en = "The headings beside every page; a page's own `toc` overrides it" }
+
+[options.repository]
+type = "url"
+label = { tr = "Depo adresi", en = "Repository" }
+description = { tr = "Projenin kaynak kodu; başlıkta bağlantı olur", en = "The project's source code, linked in the header" }
+
+[options.edit_url]
+type = "url"
+label = { tr = "Düzenleme adresi", en = "Edit address" }
+description = { tr = "Sitenin klasörünün düzenleme adresi (`https://github.com/ad/depo/edit/main`); her sayfaya \"Bu sayfayı düzenle\" bağlantısı koyar", en = "Where the site's folder is edited (`https://github.com/name/repo/edit/main`): links every page to its file there" }

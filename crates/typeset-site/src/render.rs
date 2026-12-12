@@ -110,12 +110,13 @@ struct Job<'a> {
 
 /// The context keys whose values [`Shared`] holds: hashed once per build
 /// for [`Renders`], not per page.
-const SHARED_KEYS: [&str; 8] = [
+const SHARED_KEYS: [&str; 9] = [
     "site",
     // Part of `site`.
     "theme",
     "pages",
     "collections",
+    "sections",
     "taxonomies",
     ASSETS_VAR,
     PRELOAD_VAR,
@@ -174,10 +175,11 @@ struct Shared {
     /// The JSON of each index entry, as templates see it.
     entries: Vec<Json>,
     /// A hash of the entries and of which collection has which: what
-    /// `pages` and `collections` are made from.
+    /// `pages`, `collections` and `sections` are made from.
     entries_hash: blake3::Hash,
-    /// `collections` and `taxonomies` per language.
+    /// `collections`, `sections` and `taxonomies` per language.
     collections: HashMap<String, Value>,
+    sections: HashMap<String, Value>,
     taxonomies: HashMap<String, Value>,
     /// Logical asset path → URL, for `asset()`.
     assets: Value,
@@ -200,6 +202,62 @@ struct Shared {
     /// The translations of generated pages, by URL (of the first page of
     /// a list).
     generated_translations: HashMap<String, Vec<Translation>>,
+}
+
+/// The collections of one language as a tree, for `sections`: a menu of the
+/// whole site.
+struct Sections<'a> {
+    all: &'a [&'a Collection],
+    /// The title and the weight of pages by URL.
+    names: &'a HashMap<String, String>,
+    weights: &'a HashMap<&'a str, i64>,
+    base: &'a str,
+    list_of: &'a dyn Fn(&[usize]) -> Value,
+}
+
+impl Sections<'_> {
+    /// The collections right below `parent` (by name), by the weight of
+    /// their list page, then by title.
+    fn below(&self, parent: Option<&str>) -> Value {
+        let title = |c: &Collection| self.names.get(&c.url).unwrap_or(&c.name).clone();
+        let mut found: Vec<&Collection> = self
+            .all
+            .iter()
+            .copied()
+            .filter(|c| self.parent(c) == parent)
+            .collect();
+        found.sort_by_cached_key(|c| {
+            let weight = self.weights.get(c.url.as_str()).copied().unwrap_or(0);
+            (weight, title(c), c.name.clone())
+        });
+        found
+            .into_iter()
+            .map(|c| {
+                Value::from(BTreeMap::from([
+                    ("name", Value::from(c.name.clone())),
+                    ("title", Value::from(title(c))),
+                    ("url", Value::from(format!("{}{}", self.base, c.url))),
+                    ("pages", (self.list_of)(&c.pages)),
+                    ("sections", self.below(Some(&c.name))),
+                ]))
+            })
+            .collect()
+    }
+
+    /// The name of the nearest collection around `c`.
+    fn parent(&self, c: &Collection) -> Option<&str> {
+        self.all
+            .iter()
+            .map(|other| other.name.as_str())
+            .filter(|name| {
+                *name != c.name
+                    && (name.is_empty()
+                        || c.name
+                            .strip_prefix(name)
+                            .is_some_and(|rest| rest.starts_with('/')))
+            })
+            .max_by_key(|name| name.len())
+    }
 }
 
 /// Renders every output page and makes the feeds and the redirects of
@@ -292,6 +350,30 @@ pub(crate) fn render(
         }
     }
     let base = data::base_path(config);
+    let sections = config
+        .languages
+        .iter()
+        .map(|lang| {
+            let all: Vec<&Collection> = compilation
+                .collections
+                .iter()
+                .filter(|c| &c.lang == lang)
+                .collect();
+            let tree = Sections {
+                all: &all,
+                names: &names,
+                weights: &compilation
+                    .index
+                    .pages
+                    .iter()
+                    .map(|entry| (entry.url.as_str(), entry.weight))
+                    .collect(),
+                base,
+                list_of: &list_of,
+            };
+            (lang.clone(), tree.below(None))
+        })
+        .collect();
     let list =
         |fields: Json, pages: Option<&[usize]>| Hashed::new(&fields, pages, &list_of, &hashes);
     let mut lists = HashMap::new();
@@ -361,12 +443,16 @@ pub(crate) fn render(
                 hasher.update(hash.as_bytes());
             }
             for c in &compilation.collections {
-                hasher.update(format!("{}\0{}\0{:?}\0", c.name, c.lang, c.pages).as_bytes());
+                let title = &c.config.title;
+                hasher.update(
+                    format!("{}\0{}\0{title:?}\0{:?}\0", c.name, c.lang, c.pages).as_bytes(),
+                );
             }
             hasher.finalize()
         },
         entries,
         collections,
+        sections,
         taxonomies,
         assets: Value::from(
             compilation
@@ -855,6 +941,10 @@ fn render_job(
         (
             "collections",
             shared.collections.get(&lang).cloned().unwrap_or_default(),
+        ),
+        (
+            "sections",
+            shared.sections.get(&lang).cloned().unwrap_or_default(),
         ),
         (
             "taxonomies",

@@ -1,0 +1,13 @@
+{#- The side menu: every collection with its pages, subfolders below them. On a
+    small screen the button in the header opens it. While the menu is
+    written, `order` (templates/base.html) gets the pages around this one. -#}
+{% set chosen = namespace(sections=[]) %}{% for name in theme.options.sections %}{% for section in sections if section.name == name %}{% set chosen.sections = chosen.sections + [section] %}{% endfor %}{% endfor %}
+<nav id="sidebar" class="sidebar" popover aria-label="{{ t('sections') }}" data-pagefind-ignore>
+<ul>
+{% for section in (chosen.sections if theme.options.sections else sections) recursive %}<li class="section"><a href="{{ section.url }}"{% if section.url == page.url %} aria-current="page"{% endif %}>{{ section.title }}</a>
+{% if section.url == page.url %}{% set order.found = true %}{% elif order.found and not order.next %}{% set order.next = section %}{% elif not order.found %}{% set order.previous = section %}{% endif %}{% if section.pages or section.sections %}<ul>
+{% for item in section.pages %}<li><a href="{{ item.url }}"{% if item.url == page.url %} aria-current="page"{% endif %}>{{ item.title if item.title else item.url }}</a></li>
+{% if item.url == page.url %}{% set order.found = true %}{% elif order.found and not order.next %}{% set order.next = item %}{% elif not order.found %}{% set order.previous = item %}{% endif %}{% endfor %}{{ loop(section.sections) }}</ul>
+{% endif %}</li>
+{% endfor %}</ul>
+</nav>

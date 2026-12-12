@@ -4,7 +4,7 @@
 
 #import "@typeset/web:0.1.0" as typeset
 
-#let accent = rgb("#0b5cad")
+#let accent = rgb(typeset.site.theme.options.accent)
 
 #let template(body) = {
   show heading: set text(fill: accent)

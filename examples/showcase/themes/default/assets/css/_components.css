@@ -66,6 +66,23 @@ pre {
   margin: 0.25rem 0 0;
 }
 
+/* The setting `list = "cards"`. */
+.page-list.cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 17rem), 1fr));
+  gap: 1rem;
+}
+
+.page-list.cards > li {
+  padding: 1.25rem;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+}
+
+.page-list.cards > li:hover {
+  border-color: var(--accent);
+}
+
 .meta {
   color: var(--muted);
   font-size: 0.95rem;

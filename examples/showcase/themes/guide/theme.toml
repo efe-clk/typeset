@@ -1,0 +1,31 @@
+# A small theme that extends another one: it keeps everything of `default`
+# and changes a few things. `typeset build --env guide` uses it.
+schema_version = 1
+name = "guide"
+version = "1.0.0"
+typeset = ">=0.6, <1.0"
+description = "`default` temasını genişleten örnek: kartlı listeler, bölümler arası bağlantılar"
+license = "MIT OR Apache-2.0"
+extends = "default"
+languages = ["tr", "en"]
+
+# Other defaults for settings of `default`.
+[options.accent]
+type = "color"
+default = "#8a3b12"
+
+[options.accent_dark]
+type = "color"
+default = "#f2a679"
+
+[options.list]
+type = "enum"
+values = ["list", "cards"]
+default = "cards"
+
+# A setting of its own.
+[options.chapters]
+type = "bool"
+default = true
+label = { tr = "Bölüm bağlantıları", en = "Chapter links" }
+description = { tr = "Sayfanın altında koleksiyondaki önceki ve sonraki sayfa", en = "The previous and the next page of the collection below a page" }

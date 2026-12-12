@@ -1,7 +1,11 @@
-/* Colours and sizes. Every colour pair meets WCAG AA (4.5:1). */
+/* Colours and sizes. Every colour pair meets WCAG AA (4.5:1). The site's
+   settings (`accent`, `accent_dark`) replace `--accent-light` and
+   `--accent-dark`. */
 :root {
   color-scheme: light dark;
-  --font-body: system-ui, -apple-system, "Segoe UI", Roboto, "Noto Sans", Ubuntu, sans-serif;
+  --font-sans: system-ui, -apple-system, "Segoe UI", Roboto, "Noto Sans", Ubuntu, sans-serif;
+  --font-serif: "Iowan Old Style", Charter, "Source Serif 4", Georgia, "Noto Serif", serif;
+  --font-body: var(--font-sans);
   --font-mono: ui-monospace, "Cascadia Code", "Source Code Pro", Menlo, Consolas, monospace;
   --measure: 42rem;
   --wide: 60rem;
@@ -13,11 +17,13 @@
   --text: #1f2328;
   --muted: #57606a;
   --border: #d0d7de;
-  --accent: #0b5cad;
+  --accent-light: #0b5cad;
+  --accent-dark: #7cb7ff;
+  --accent: var(--accent-light);
   --accent-text: #ffffff;
   --mark: #fff3a3;
   --note-bg: #eaf2fb;
-  --note-border: #0b5cad;
+  --note-border: var(--accent);
   --warning-bg: #fdf3e1;
   --warning-border: #9a5b00;
 }
@@ -29,12 +35,20 @@
     --text: #e6e7ea;
     --muted: #a3abb5;
     --border: #3a3f48;
-    --accent: #7cb7ff;
+    --accent: var(--accent-dark);
     --accent-text: #0d1117;
     --mark: #5c4d00;
     --note-bg: #14263b;
-    --note-border: #7cb7ff;
     --warning-bg: #33260e;
     --warning-border: #e0a33a;
   }
+}
+
+/* The setting `font`. */
+:root[data-font="serif"] {
+  --font-body: var(--font-serif);
+}
+
+:root[data-font="mono"] {
+  --font-body: var(--font-mono);
 }

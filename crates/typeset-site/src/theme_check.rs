@@ -459,7 +459,7 @@ fn describe_parse_error(error: &str) -> String {
 }
 
 /// What a browser has to repair in a page, and ids used twice.
-fn html_problems(html: &str) -> BTreeSet<String> {
+pub fn html_problems(html: &str) -> BTreeSet<String> {
     let options = ParseOpts {
         tree_builder: TreeBuilderOpts {
             exact_errors: true,

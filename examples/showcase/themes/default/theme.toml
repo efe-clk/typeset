@@ -7,3 +7,39 @@ typeset = ">=0.6, <1.0"
 description = "Typeset'in örnek sitesinin teması: blog ve rehber"
 license = "MIT OR Apache-2.0"
 languages = ["tr", "en"]
+
+# Two accents: the same colour is rarely readable (4.5:1) on both the light
+# and the dark background.
+[options.accent]
+type = "color"
+default = "#0b5cad"
+label = { tr = "Vurgu rengi", en = "Accent colour" }
+description = { tr = "Bağlantılar ve düğmeler, açık görünümde", en = "Links and buttons, in the light scheme" }
+css = "--accent-light"
+
+[options.accent_dark]
+type = "color"
+default = "#7cb7ff"
+label = { tr = "Vurgu rengi (koyu)", en = "Accent colour (dark)" }
+description = { tr = "Bağlantılar ve düğmeler, koyu görünümde; paylaşım görsellerinde de", en = "Links and buttons, in the dark scheme; also in preview images" }
+css = "--accent-dark"
+
+[options.font]
+type = "enum"
+values = ["sans", "serif", "mono"]
+default = "sans"
+label = { tr = "Yazı tipi ailesi", en = "Font family" }
+description = { tr = "Metnin yazı tipi; ziyaretçinin cihazındakiler kullanılır, font indirilmez", en = "The font of the text, from those on the visitor's device: none is downloaded" }
+
+[options.toc]
+type = "bool"
+default = false
+label = { tr = "İçindekiler", en = "Table of contents" }
+description = { tr = "Her sayfada içindekiler; bir sayfa kendi `toc` ayarıyla bunu değiştirir", en = "A table of contents on every page; a page's own `toc` overrides it" }
+
+[options.list]
+type = "enum"
+values = ["list", "cards"]
+default = "list"
+label = { tr = "Liste görünümü", en = "Page lists" }
+description = { tr = "Koleksiyon ve etiket sayfalarındaki yazılar: alt alta ya da kart olarak", en = "The pages of collections and tags: as a list or as cards" }

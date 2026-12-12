@@ -1,5 +1,5 @@
 {#- A list of pages: `items` must be set by the including template. -#}
-<ul class="page-list">
+<ul class="page-list{% if theme.options.list == 'cards' %} cards{% endif %}">
 {% for item in items %}<li>
 <h2><a href="{{ item.url }}">{{ item.title if item.title else item.url }}</a></h2>
 {% if item.date %}<p class="meta"><time datetime="{{ item.date }}">{{ item.date | date(t("date")) }}</time>{% if item.authors %} · {{ item.authors | join(", ") }}{% endif %}</p>

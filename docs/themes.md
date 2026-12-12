@@ -10,6 +10,46 @@ Site, temanın herhangi bir dosyasını kendi aynı yoldaki dosyasıyla ezebilir
 
 Temalar `typeset theme add` ile kurulur ([aşağıda](#tema-kurmak)), `typeset theme upgrade` ile güncellenir.
 
+## Hazır temalar
+
+Typeset iki temayla gelir. Adlarıyla, ağ gerekmeden kurulurlar:
+
+```sh
+typeset create sitem --theme docs     # yeni siteyle birlikte
+typeset theme add default             # var olan siteye
+```
+
+Yeni bir Typeset sürümü temanın yeni hâlini getirirse `typeset theme upgrade docs` onu kurar.
+
+**`default`: blog ve rehber.** Üstte menü ve arama, ortada metin; yazı listeleri, etiketler, sayfalama, yazarlar.
+
+| Ayar | Tür | Varsayılan | Açıklama |
+|---|---|---|---|
+| `accent`, `accent_dark` | color | `"#0b5cad"`, `"#7cb7ff"` | Bağlantı ve düğmelerin rengi, açık ve koyu görünümde |
+| `font` | `sans` \| `serif` \| `mono` | `"sans"` | Metnin yazı tipi ailesi; font indirilmez |
+| `toc` | bool | `false` | Her sayfada içindekiler |
+| `list` | `list` \| `cards` | `"list"` | Yazı listelerinin görünümü |
+
+**`docs`: belge sitesi.** Solda bütün koleksiyonların menüsü (küçük ekranda düğmeyle açılır), üstte geniş arama, sağda sayfanın başlıkları, altta önceki ve sonraki sayfa.
+
+| Ayar | Tür | Varsayılan | Açıklama |
+|---|---|---|---|
+| `accent`, `accent_dark` | color | `"#0f6b63"`, `"#5fd6c6"` | Bağlantıların ve menüde açık olan sayfanın rengi |
+| `font` | `sans` \| `serif` \| `mono` | `"sans"` | Metnin yazı tipi ailesi; font indirilmez |
+| `sections` | metin listesi | `[]` | Menüdeki koleksiyonlar, sırasıyla (`["rehber", "api"]`); boşsa hepsi. Çok dilli sitede her dilin adlarını yazın |
+| `toc` | bool | `true` | Sayfanın yanında başlıkları |
+| `repository` | url | | Projenin kaynak kodu; menüde bağlantı olur |
+| `edit_url` | url | | Sitenin klasörünün düzenleme adresi (`https://github.com/ad/depo/edit/main`); her sayfaya "Bu sayfayı düzenle" bağlantısı koyar |
+
+Menüdeki koleksiyonlar, klasörlerindeki `index.typ`'nin `weight`'ine, sonra başlığa göre dizilir; iç içe koleksiyonlar iç içe görünür. Koleksiyonda olmayan sayfalar menüde yer almaz: onları `site.toml`'daki `[menu]` ile üst menüye koyun.
+
+Bir sayfa içindekileri kendi `toc: true` ya da `toc: false` alanıyla açıp kapatır (iki temada da). `docs` sayfalara üç kutu da verir:
+
+```typst
+#import "@typeset/theme:0.1.0": note, tip, warning
+#warning(title: [Önce yedekleyin])[Bu komut dosyaları siler.]
+```
+
 ## Tema kurmak
 
 ```sh
@@ -20,8 +60,9 @@ Kaynak şunlardan biri olabilir:
 
 | Kaynak | Örnek |
 |---|---|
+| Typeset'le gelen tema | `default`, `docs` |
 | Git deposu; `#` sonrası etiket, dal ya da commit | `https://…/belge.git#v1.2.0`, `git@github.com:ayse/belge.git`, `file:///home/ayse/belge` |
-| Bilgisayardaki bir klasör | `../belge` |
+| Bilgisayardaki bir klasör (adı `default` ya da `docs` ise başına `./` yazın) | `../belge`, `./docs` |
 | `.tar.gz` dosyası ya da adresi | `belge-1.2.0.tar.gz`, `https://…/belge-1.2.0.tar.gz` |
 
 Git kaynakları için bilgisayarda `git` kurulu olmalıdır; yalnızca istenen sürüm indirilir, geçmişi indirilmez.
@@ -254,7 +295,7 @@ Genişletilen tema da `themes/` altında olmalıdır. En fazla 3 tema üst üste
 
 **Hangi dosya kullanılır.** Bir dosya önce sitede, sonra temada, sonra genişlettiği temada, en son Typeset'in gömülü dosyalarında aranır; ilk bulunan kullanılır. Bu sıra şablonlar, `assets/`, `i18n/` sözcükleri (anahtar anahtar), `static/`, `og.typ` ve `pdf.typ` için aynıdır.
 
-**Ayarlar.** Tema, genişlettiği temanın ayarlarını devralır; yeni ayar ekleyebilir, var olan bir ayarın varsayılanını, adını (`label`) ya da `css` özelliğini değiştirebilir. Bir ayarın türünü değiştiremez: bu, o ayarı kullanan şablonları bozardı ve derlemeyi durdurur.
+**Ayarlar.** Tema, genişlettiği temanın ayarlarını devralır; yeni ayar ekleyebilir, var olan bir ayarın varsayılanını, adını (`label`) ya da `css` özelliğini değiştirebilir. Bunun için ayarı türüyle yeniden yazar; yazmadığı anahtarlar genişlettiği temadaki gibi kalır. Bir ayarın türünü değiştiremez: bu, o ayarı kullanan şablonları bozardı ve derlemeyi durdurur.
 
 **Şablonları genişletmek.** `@theme/<ad>` bütün tema zincirinin şablonudur: sitenin şablonu bunu genişletir. Bir tema, genişlettiği temanın şablonunu ise adıyla genişletir: `@theme:<tema>/<ad>`.
 
@@ -263,6 +304,8 @@ Genişletilen tema da `themes/` altında olmalıdır. En fazla 3 tema üst üste
 {% extends "@theme:base/page.html" %}
 {% block main %}<nav class="sidebar">…</nav>{{ super() }}{% endblock %}
 ```
+
+Çalışan küçük bir örnek: [`examples/showcase/themes/guide/`](../examples/showcase/themes/guide/), `default`'u genişletir; renkleri ve liste görünümünü değiştirir, sayfaların altına bölüm bağlantıları ekler.
 
 Burada `@theme/page.html` yazılamaz: o, `docs`'un kendi `page.html`'ine çıkar, yani şablon kendini genişletmeye çalışır.
 

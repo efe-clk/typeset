@@ -6,6 +6,7 @@
 mod a11y;
 pub mod aliases;
 pub mod build;
+pub mod builtin_themes;
 pub mod cache;
 pub mod collections;
 pub mod config;
