@@ -448,6 +448,24 @@ impl Site {
             }
             rendering.search_time = started.elapsed();
         }
+        // With scripts missing there are errors enough.
+        if compilation.errors.is_empty() {
+            let problems = crate::islands::check_props(
+                &compilation.pages,
+                &rendering.pages,
+                &compilation.processed_assets,
+                data::base_path(&self.config),
+            );
+            if self.type_check() == typeset_assets::TypeCheck::Warnings {
+                let warnings = problems.into_iter().map(|mut problem| {
+                    problem.severity = typeset_typst::Severity::Warning;
+                    problem
+                });
+                rendering.warnings.extend(warnings);
+            } else {
+                rendering.errors.extend(problems);
+            }
+        }
         if rendering.pages.iter().any(|page| page.math) {
             rendering.assets.extend(crate::math::FILES.assets());
         }
@@ -1101,6 +1119,15 @@ impl Site {
         dirs
     }
 
+    /// What type errors in scripts are.
+    fn type_check(&self) -> typeset_assets::TypeCheck {
+        match (self.config.scripts.typecheck, self.dev) {
+            (Typecheck::Off, _) => typeset_assets::TypeCheck::Off,
+            (Typecheck::Auto, true) => typeset_assets::TypeCheck::Warnings,
+            _ => typeset_assets::TypeCheck::Errors,
+        }
+    }
+
     /// Processes the theme's and the site's `assets/` folders.
     fn process_assets(&self) -> (typeset_assets::Assets, Vec<Diagnostic>, Vec<Diagnostic>) {
         // The farthest theme first: a later folder's file wins.
@@ -1135,11 +1162,7 @@ impl Site {
                 .map(crate::theme::Theme::typescript_type)
                 .unwrap_or_default(),
             npm_cache: None,
-            type_check: match (scripts.typecheck, self.dev) {
-                (Typecheck::Off, _) => typeset_assets::TypeCheck::Off,
-                (Typecheck::Auto, true) => typeset_assets::TypeCheck::Warnings,
-                _ => typeset_assets::TypeCheck::Errors,
-            },
+            type_check: self.type_check(),
             scripts_source_maps: self.dev,
             scripts_integrity: scripts.integrity,
             scripts_cache: self

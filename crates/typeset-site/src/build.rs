@@ -94,6 +94,7 @@ impl Site {
         let mut errors = compilation.errors.clone();
         errors.extend(rendering.errors.iter().cloned());
         let mut warnings = compilation.warnings.clone();
+        warnings.extend(rendering.warnings.iter().cloned());
         warnings.extend(self.pre_build.warnings.iter().cloned());
         warnings.extend(
             self.templates

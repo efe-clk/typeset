@@ -389,6 +389,21 @@ export {};
     );
     assert_eq!(log["note"], "from data");
     assert_eq!(log["was"], "<p>old</p>");
+
+    // Each framework's props are checked, with the type its component says.
+    let text = fs::read_to_string(root.join("content/index.typ")).unwrap();
+    write(
+        root,
+        "content/index.typ",
+        &text.replace("start: 3", "start: \"three\""),
+    );
+    let (ok, errors) = typeset(root, &["check"], None);
+    assert!(!ok, "{errors}");
+    for file in files {
+        let expected =
+            format!("island `islands/{file}`: prop `start`: Type 'string' is not assignable");
+        assert!(errors.contains(&expected), "{expected}\n{errors}");
+    }
     assert_eq!(log["violation"], serde_json::Value::Null);
 }
 

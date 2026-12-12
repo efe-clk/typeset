@@ -79,6 +79,8 @@ pub struct Rendering {
     /// [`crate::site::SearchIndex::Later`].
     pub pending_search: Option<crate::search::PendingSearch>,
     pub errors: Vec<Diagnostic>,
+    /// Wrong props of islands, where type errors are warnings.
+    pub warnings: Vec<Diagnostic>,
 }
 
 /// A generated file that is not a page.
@@ -572,6 +574,7 @@ pub(crate) fn render(
     let mut files = feeds::generate(config, compilation, &feed_sources, now);
     files.extend(aliases::generate(config, compilation));
     Rendering {
+        warnings: Vec::new(),
         pages,
         files,
         assets: Vec::new(),

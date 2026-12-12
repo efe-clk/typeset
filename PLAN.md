@@ -228,7 +228,7 @@ TypeScript, TSX ve npm (Preact/React/Solid) Faz 9'da tam. Eksik olan, etkileşim
 - [x] 15.2 Runtime (< 1,5 KB gzip): `init(el, props, ctx)` sözleşmesi, temizleme, `AbortSignal`, hata yalıtımı, `data-island-ready`
 - [x] 15.3 Yükleme stratejileri: `load`, `idle`, `visible`, `media(…)`, `interaction`, `manual`
 - [x] 15.4 Çerçeve yardımcıları: `typeset/islands/preact|react|solid|vue|svelte|element` (Web Components); `.vue`, `.svelte` ve Solid JSX'i çerçevenin kendi derleyicisiyle, ayrı süreçte; kullanmayan siteye maliyet sıfır
-- [ ] 15.5 Props tür denetimi: betiğin `Props` türüne karşı, tek `tsc` çağrısında, Typst satırıyla
+- [x] 15.5 Props tür denetimi: betiğin beklediği türe karşı, Typst satırıyla; altı araçta da
 - [ ] 15.6 Island'lar arası küçük olay kanalı (`channel`)
 - [ ] 15.7 `typeset dev`'de island sıcak yenileme (sayfa yenilenmeden yeniden bağlama)
 - [ ] 15.8 Betik raporu ve sayfa başına JS bütçesi (`[scripts] budget_kb`)

@@ -140,11 +140,18 @@ export default init;
 
 ### 15.5 Props tür denetimi
 
-- [ ] `typeset check` ve `typeset build` (tür denetimi açıkken): betik `Props` dışa aktarıyorsa, Typst'ten gelen props ona karşı denetlenir.
-  - Yöntem: her island için geçici bir `.ts` dosyası üretilir: `import type { Props } from "<betik>"; const p: Props = <json>;`. Dosya, Faz 9.6'daki tek `tsc` çağrısına eklenir (ek süreç yok).
+- [x] `typeset check` ve `typeset build` (tür denetimi açıkken): Typst'ten gelen props, betiğin beklediği türe karşı denetlenir.
+  - Yöntem: her island için, props'u betiğin `default` dışa aktarımının türüne atayan küçük bir `.ts` dosyası üretilir (`typeset-assets/src/props.rs`).
   - Hata, Typst dosyasının satırına eşlenir (15.1'deki risk sonucuna göre).
-- [ ] `Props` dışa aktarılmamışsa denetim atlanır; `default` dışa aktarım yoksa hata verilir.
-- [ ] Denetim önbelleğe girer: props ve betik değişmediyse yeniden yapılmaz.
+- [x] Betik tür söylemiyorsa (`any`) denetim bir şey bulmaz; `default` dışa aktarım yoksa hata verilir.
+- [x] Denetim önbelleğe girer: props ve betik değişmediyse yeniden yapılmaz.
+
+**Plandan farklar:**
+- `Props` dışa aktarmak gerekmez: tür, `default` dışa aktarımın ikinci parametresinden okunur (`mount(Sayac)` bileşenin props türünü taşır).
+- `tsc` bu denetim için ayrıca, hiçbir şey yazmadan bir kez daha çalışır: props, sayfalar derlendikten (şablonlar işlendikten) sonra belli olur, betikler ise önce derlenir.
+- `.vue` ve `.svelte`: tür dosyanın içinden okunur (`defineProps<…>()`, `let { … }: … = $props()`; `lang="ts"`). Çalışma zamanı bildirimleri (`defineProps({ … })`) ve eski Svelte'nin `export let`'i denetlenmez.
+- Şablondaki `island()` da denetlenir; hata, satır yerine sayfanın adresini gösterir.
+- `typeset dev`'de uyarıdır (`[scripts] typecheck`).
 
 ### 15.6 Island'lar arası iletişim (küçük)
 

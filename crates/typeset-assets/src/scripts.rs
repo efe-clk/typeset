@@ -42,7 +42,7 @@ use rolldown_common::{AssetFilenamesOutputOption, EmittedChunk, ModuleType, Outp
 
 use crate::components::{self, Components, Problems};
 use crate::frameworks::{self, Framework};
-use crate::{AssetError, TypeCheck};
+use crate::{AssetError, TypeCheck, props};
 
 /// One file for the scripts: TypeScript, or a file they import.
 pub(crate) struct Script<'a> {
@@ -62,6 +62,8 @@ pub(crate) struct Compiled {
     pub parts: Vec<(String, Vec<u8>)>,
     /// Type errors, in [`TypeCheck::Warnings`].
     pub warnings: Vec<AssetError>,
+    /// What checking the props of islands needs; not for failed scripts.
+    pub project: Option<Arc<props::Project>>,
 }
 
 /// One entry, published as its own script.
@@ -99,6 +101,8 @@ pub(crate) struct Settings<'a> {
     /// The system's JavaScript runtime, for the components that need their
     /// framework's compiler ([`crate::Options::scripts_runtime`]).
     pub runtime: &'a [OsString],
+    /// Whether TypeScript may be downloaded.
+    pub online: bool,
     /// Where the other assets are published, by logical path.
     pub files: BTreeMap<String, String>,
 }
@@ -216,6 +220,28 @@ pub(crate) fn compile(
     // them again when only pages changed, nor `typeset build` when only pages
     // changed since the last build.
     let key = cache_key(settings, scripts, &files);
+    let with_project = |(mut compiled, errors): (Compiled, Vec<AssetError>)| {
+        if errors.is_empty() {
+            compiled.project = props::project(settings.type_check, || props::Project {
+                work: work.to_owned(),
+                cache: settings.cache.clone(),
+                online: settings.online,
+                key,
+                scripts: scripts
+                    .iter()
+                    .map(|script| {
+                        (
+                            script.logical.to_owned(),
+                            script.shown.to_owned(),
+                            script.data.to_vec(),
+                        )
+                    })
+                    .collect(),
+                files: files.to_vec(),
+            });
+        }
+        (compiled, errors)
+    };
     let cache = || {
         CACHE
             .lock()
@@ -239,7 +265,7 @@ pub(crate) fn compile(
         {
             let _ = fs::create_dir_all(work).and_then(|()| fs::write(types, text));
         }
-        return result;
+        return with_project(result);
     }
     // Running `tsc` failed, not the scripts: try again next time.
     let transient = std::cell::Cell::new(false);
@@ -337,7 +363,7 @@ pub(crate) fn compile(
         }
         cache().insert(work.to_owned(), (key, result.clone()));
     }
-    result
+    with_project(result)
 }
 
 /// The result kept in the folder `dir` for `key`, if it is there and
@@ -399,6 +425,7 @@ fn read_cached(dir: &Path, key: &blake3::Hash) -> Option<(Compiled, Vec<AssetErr
             entries,
             parts,
             warnings: problems(&json["warnings"])?,
+            project: None,
         },
         problems(&json["errors"])?,
     ))
@@ -450,7 +477,7 @@ fn write_cached(dir: &Path, key: &blake3::Hash, (compiled, errors): &(Compiled, 
     }
     if let Ok(old) = fs::read_dir(dir) {
         for file in old.flatten() {
-            if file.file_name() != *name.as_str() {
+            if file.file_name() != *name.as_str() && file.file_name() != "props.json" {
                 let _ = fs::remove_file(file.path());
             }
         }
@@ -620,7 +647,11 @@ pub(crate) fn is_script_data(logical: &str) -> bool {
 /// Writes the scripts and the generated `files` into `work`. Files that
 /// are not TypeScript go to `out/` too, where the bundler finds them
 /// (`tsc` writes imported JSON there again).
-fn stage(work: &Path, scripts: &[Script<'_>], files: &[(&str, String)]) -> std::io::Result<()> {
+pub(crate) fn stage(
+    work: &Path,
+    scripts: &[Script<'_>],
+    files: &[(&str, String)],
+) -> std::io::Result<()> {
     for dir in ["src", "out"] {
         match fs::remove_dir_all(work.join(dir)) {
             Err(err) if err.kind() != std::io::ErrorKind::NotFound => return Err(err),

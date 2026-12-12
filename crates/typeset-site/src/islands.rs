@@ -9,12 +9,16 @@
 //! loaded only by pages with an island. [`crate::passes::dedupe_scripts`]
 //! drops what several islands of a page share.
 
+use std::collections::HashMap;
 use std::sync::{Arc, LazyLock};
 
+use serde_json::Value;
+use typeset_assets::IslandProps;
 use typeset_html::{Element, Node};
-use typeset_typst::content_hash;
+use typeset_typst::{Diagnostic, SourceLocation, content_hash};
 
-use crate::site::SiteAsset;
+use crate::render::RenderedPage;
+use crate::site::{CompiledPage, SiteAsset};
 
 /// The attribute every island has; also how a page with islands is known.
 pub(crate) const ISLAND_ATTR: &str = "data-island";
@@ -121,6 +125,134 @@ pub(crate) fn nodes(
         .attr("src", &scripts.runtime.url);
     out.push(with(runtime, "integrity", scripts.runtime.integrity.as_deref()).into());
     out
+}
+
+/// Checks the props of every island against its script's type: those of the
+/// pages at their `island()` call, then those only in the rendered pages,
+/// which are the templates'.
+pub(crate) fn check_props(
+    pages: &[CompiledPage],
+    rendered: &[RenderedPage],
+    assets: &typeset_assets::Assets,
+    base: &str,
+) -> Vec<Diagnostic> {
+    /// Where an island is: at a call, or on the page with this URL.
+    enum Place {
+        Call(SourceLocation),
+        Page(String),
+    }
+    let mut islands: Vec<IslandProps> = Vec::new();
+    let mut places: Vec<Vec<Place>> = Vec::new();
+    let mut index: HashMap<(String, String), usize> = HashMap::new();
+    for call in pages.iter().flat_map(|page| &page.page.islands) {
+        let Ok(Value::Object(props)) = serde_json::from_str(&call.props) else {
+            continue;
+        };
+        let key = (call.script.clone(), Value::from(props.clone()).to_string());
+        let at = *index.entry(key).or_insert_with(|| {
+            islands.push(IslandProps {
+                script: call.script.clone(),
+                props,
+            });
+            places.push(Vec::new());
+            places.len() - 1
+        });
+        // A list page and its further pages have the same calls.
+        if let Some(location) = &call.location
+            && !places[at]
+                .iter()
+                .any(|place| matches!(place, Place::Call(other) if other == location))
+        {
+            places[at].push(Place::Call(location.clone()));
+        }
+    }
+    let logical: HashMap<String, &String> = assets
+        .files
+        .iter()
+        .map(|(logical, file)| (format!("{base}/{}", file.path), logical))
+        .collect();
+    for page in rendered {
+        for (url, props) in in_html(&page.html) {
+            let Some(script) = logical.get(url) else {
+                continue;
+            };
+            let Ok(Value::Object(props)) = serde_json::from_str(props) else {
+                continue;
+            };
+            let key = ((*script).clone(), Value::from(props.clone()).to_string());
+            index.entry(key).or_insert_with(|| {
+                islands.push(IslandProps {
+                    script: (*script).clone(),
+                    props,
+                });
+                places.push(vec![Place::Page(page.url.clone())]);
+                places.len() - 1
+            });
+        }
+    }
+    let problems = match assets.check_props(&islands) {
+        Ok(problems) => problems,
+        Err(message) => {
+            return vec![Diagnostic::error(format!(
+                "the props of islands could not be checked: {message}"
+            ))];
+        }
+    };
+    let mut diagnostics = Vec::new();
+    for problem in problems {
+        let script = &islands[problem.island].script;
+        for place in &places[problem.island] {
+            diagnostics.push(match place {
+                Place::Call(location) => {
+                    let mut error =
+                        Diagnostic::error(format!("island `{script}`: {}", problem.message));
+                    error.location = Some(location.clone());
+                    error
+                }
+                Place::Page(url) => Diagnostic::error(format!(
+                    "island `{script}` in the template of `{url}`: {}",
+                    problem.message
+                )),
+            });
+        }
+    }
+    diagnostics
+}
+
+/// The islands of a page's HTML: the URL of the script and the props.
+fn in_html(html: &str) -> Vec<(&str, &str)> {
+    let attribute = |tag: &'_ str, name: &str| -> Option<(usize, usize)> {
+        let start = tag.find(&format!(" {name}=\""))? + name.len() + 3;
+        Some((start, start + tag[start..].find('"')?))
+    };
+    let mut found = Vec::new();
+    let mut rest = html;
+    while let Some(at) = rest.find(" data-island=\"") {
+        let tag = &rest[at..];
+        // `media((width >= 800px))`: a `>` in an attribute ends nothing.
+        let mut quoted = false;
+        let end = tag
+            .find(|c| {
+                quoted ^= c == '"';
+                c == '>' && !quoted
+            })
+            .unwrap_or(tag.len());
+        let (tag, after) = tag.split_at(end);
+        rest = after;
+        let Some((start, end)) = attribute(tag, ISLAND_ATTR) else {
+            continue;
+        };
+        let url = &tag[start..end];
+        let props = attribute(tag, "data-props")
+            .and_then(|(start, end)| {
+                let opening = format!("id=\"{PROPS_ID_PREFIX}{}\">", &tag[start..end]);
+                let json = &html[html.find(&opening)? + opening.len()..];
+                json.split_once("</script>").map(|(json, _)| json)
+            })
+            .unwrap_or("{}");
+        found.push((url, props));
+    }
+    found
 }
 
 #[cfg(test)]

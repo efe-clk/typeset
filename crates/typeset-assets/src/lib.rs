@@ -34,8 +34,11 @@ mod frameworks;
 pub mod hooks;
 mod images;
 pub mod npm;
+mod props;
 mod scripts;
 pub mod typescript;
+
+pub use props::{IslandProps, PropsError};
 
 pub use images::{ImageOptions, ImageSet, Variant, VariantFormat, has_variants, variants};
 
@@ -128,6 +131,8 @@ pub struct Assets {
     /// (`sha384-…`) of each published script and part, by its path in the
     /// output (`assets/js/main.3f9a1c2b7d.js`).
     pub integrity: BTreeMap<String, String>,
+    /// For [`Assets::check_props`].
+    project: Option<Arc<props::Project>>,
 }
 
 impl Assets {
@@ -297,6 +302,7 @@ pub fn process(root: &Path, dirs: &[PathBuf], options: &Options) -> (Assets, Vec
                 .as_ref()
                 .map(|dir| std::path::absolute(root.join(dir)).unwrap_or_else(|_| root.join(dir))),
             runtime: &options.scripts_runtime,
+            online: options.online,
             files: assets
                 .files
                 .iter()
@@ -315,6 +321,7 @@ pub fn process(root: &Path, dirs: &[PathBuf], options: &Options) -> (Assets, Vec
         });
         errors.append(&mut problems);
         assets.warnings = compiled.warnings;
+        assets.project = compiled.project;
         let published = |path: &str| format!("{ASSETS_DIR}/{path}");
         for entry in compiled.entries {
             if !entry.imports.is_empty() {

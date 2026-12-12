@@ -27,7 +27,10 @@ fn site(config: &str, files: &[(&str, &str)]) -> tempfile::TempDir {
         ),
     );
     write("assets/islands/counter.ts", SCRIPT);
-    write("assets/islands/other.ts", SCRIPT);
+    let optional = SCRIPT
+        .replace("start: number", "start?: number")
+        .replace("props.start", "props.start ?? 0");
+    write("assets/islands/other.ts", &optional);
     write(
         "assets/_shared.ts",
         "export const shared = (n: number): string => `shared ${n}`;\n",
@@ -274,4 +277,73 @@ fn feeds_have_no_islands_and_the_cache_keeps_them() {
         body(&first, "news/a/index.html"),
         body(&second, "news/a/index.html")
     );
+}
+
+#[test]
+fn wrong_props_are_shown_at_the_call() {
+    const CALLS: &str = "#import \"@typeset/web:0.1.0\": island\n\
+         #island(\"islands/counter.ts\", props: (start: 3))\n\
+         #island(\"islands/counter.ts\", props: (start: \"three\"))\n\
+         #island(\"islands/counter.ts\", props: (start: 3, strat: 4))\n\
+         #island(\"islands/counter.ts\")\n\
+         #island(\"islands/none.ts\")\n\
+         #island(\"islands/any.ts\", props: (a: 1))\n";
+    let files = [
+        ("content/index.typ", CALLS),
+        ("assets/islands/none.ts", "export const a = 1;\n"),
+        (
+            "assets/islands/any.ts",
+            "export default (el: HTMLElement) => { el.id = \"a\"; };\n",
+        ),
+        (
+            "templates/page.html",
+            "<main>{{ island(\"islands/counter.ts\", props={\"start\": true}, \
+             load=\"media((width >= 1px))\") }}{{ page.content }}</main>",
+        ),
+    ];
+    let dir = site("", &files);
+    let found = || {
+        let problems = build(dir.path()).errors;
+        let mut problems: Vec<(usize, String)> = problems
+            .into_iter()
+            .map(|error| (error.location.map_or(0, |at| at.line), error.message))
+            .collect();
+        problems.sort();
+        problems
+    };
+    let errors = found();
+    let expected = [
+        (
+            0,
+            "island `islands/counter.ts` in the template of `/`: prop `start`: Type 'boolean'",
+        ),
+        (
+            3,
+            "island `islands/counter.ts`: prop `start`: Type 'string'",
+        ),
+        (
+            4,
+            "island `islands/counter.ts`: prop `strat`: Object literal",
+        ),
+        (5, "Property 'start' is missing"),
+        (6, "has no default export"),
+    ];
+    assert_eq!(errors.len(), expected.len(), "{errors:#?}");
+    for ((line, message), (expected_line, part)) in errors.iter().zip(expected) {
+        assert_eq!(*line, expected_line, "{errors:#?}");
+        assert!(message.contains(part), "{part}\n{errors:#?}");
+    }
+    // Kept for the next build, until the props or the scripts change.
+    let kept = dir.path().join(".typeset/cache/scripts/props.json");
+    let text = fs::read_to_string(&kept).unwrap();
+    assert_eq!(found(), errors);
+    fs::write(&kept, text.replace("Type 'string'", "Kept")).unwrap();
+    assert!(found()[1].1.contains("Kept"));
+    let script = dir.path().join("assets/islands/counter.ts");
+    fs::write(&script, SCRIPT.replace("start: number", "start: any")).unwrap();
+    assert!(!found().iter().any(|(line, _)| *line == 3));
+
+    let dir = site("[scripts]\ntypecheck = \"off\"\n", &files);
+    let build = build(dir.path());
+    assert!(build.succeeded(), "{:#?}", build.errors);
 }
