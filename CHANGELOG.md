@@ -1,10 +1,10 @@
 # Değişiklikler
 
-Typeset'in (0.4'e kadar adı `tfw`) her sürümünde neyin değiştiği. Sürümler [SemVer](https://semver.org/lang/tr/) ile numaralanır; 1.0'a kadar küçük sürümler (0.2, 0.3…) kırıcı olabilir, öyleyse geçiş notu buradadır.
+Typeset'in (0.4'e kadar adı `tfw`) her sürümünde neyin değiştiği. Sürümler [SemVer](https://semver.org/lang/tr/) ile numaralanır; 1.0'dan sonraki uyumluluk kuralları [docs/compatibility.md](docs/compatibility.md)'dedir. Bölümler standarttır: **Eklenen**, **Değişen**, **Kullanımdan kalkan**, **Kaldırılan**, **Düzeltilen** (ve gerektiğinde **Geçiş**).
 
 ## Yayımlanmadı
 
-### Özellikler
+### Eklenen
 
 - **Veri dosyaları:** `data/` klasöründeki TOML, JSON, YAML ve CSV dosyaları her yerden adıyla okunur: sayfada `data-file("ekip")`, şablonda `data.ekip`, TypeScript'te `import ekip from "typeset/data/ekip"` (türleriyle). Tema da veri verebilir; sitenin aynı adlı dosyası onun yerine geçer. Bozuk dosya satırıyla gösterilir. Ayrıntı: [docs/content.md](docs/content.md#veri-dosyaları-data-file).
 - **Şemalar:** koleksiyonun yazılarında hangi alanların bulunacağı `_collection.toml`'un `[schema]` bölümünde, veri dosyasınınki `data/<ad>.schema.toml`'da tanımlanır: tür, zorunluluk, varsayılan, sınırlar. Yanlış ya da eksik alan satırıyla gösterilir, `typeset check` hepsini bir kerede listeler. `ref` türü başka bir yazıya ya da veri dosyasındaki bir kayda başvurur; olmayan bir şeye başvuru hatadır. `typeset new page` zorunlu alanları yazar, TypeScript türleri şemadan gelir. Ayrıntı: [docs/content.md](docs/content.md#şemalar-alanları-denetlemek).
@@ -14,7 +14,7 @@ Typeset'in (0.4'e kadar adı `tfw`) her sürümünde neyin değiştiği. Sürüm
 - **Menüler:** bir sayfa kendini menüye ekler: `menu: "main"` ya da `menu: (name: "main", weight: 10, parent: "/rehber/")`. `site.toml`'daki öğeler `weight` ve alt menü için `children` alır. Her öğe açık olan sayfa olup olmadığını bilir (`current`, `active`); sayfada `menu("main")`. `default` ve `docs` temaları alt menüleri açılır kutuda gösterir. Ayrıntı: [docs/content.md](docs/content.md#sayfayı-menüye-eklemek).
 - Frontmatter hataları `#metadata` satırı yerine alanın kendi satırını, `_collection.toml` hataları satır ve sütunu gösterir.
 
-### Düzeltmeler
+### Düzeltilen
 
 - Bir sayfa `page()` ile kendi tarihini, başlığını ya da serisini doğrudan kullanabilir: `#page().date.display()` eskiden "cannot access fields on type none" gibi bir hata veriyordu.
 - Şemada `datetime` türü saatsiz tarihi de kabul eder; bir koleksiyonda saatli ve saatsiz tarihler birlikte olabilir.
@@ -132,7 +132,7 @@ Bir sitede yapılacaklar (hepsi isteğe bağlı: yapılmazsa site yine derlenir,
 - `tfw dev`'de yalnızca bir CSS dosyası değiştiyse sayfa yenilenmiyor: yeni stil yerine konuyor, sayfa kaldığı yerde (kaydırma, açık menüler, formdaki yazı) duruyor.
 - Taksonomilere başlık: `site.toml`'da `tags = { title = "Etiketler" }` ya da dil başına `title = { tr = "Etiketler", en = "Tags" }`. `/tags/` sayfasının başlığı, gezinti yolu ve dil bağlantıları bunu gösterir (önceden hep `tags` yazıyordu); şablonlarda `taxonomy.title`.
 
-### Düzeltmeler
+### Düzeltilen
 
 - CSS, görsel, TypeScript, npm, şablon ya da arama dizini işlenirken tfw'de bir hata (çökme) olursa artık bütün derleme durmuyor: o dosyanın ya da sayfanın hatası olarak, "lütfen bildirin" notuyla gösteriliyor. Sayfaların derlenmesinde bu 0.2'den beri böyleydi.
 - Tür denetimi kapalıyken (`typecheck = "off"`) birleştiricinin bulduğu hatalar (örneğin aynı adın iki kez tanımlanması) anlaşılmaz bir iç yapı olarak gösteriliyordu; artık düz metin.
@@ -141,7 +141,7 @@ Bir sitede yapılacaklar (hepsi isteğe bağlı: yapılmazsa site yine derlenir,
 
 ## 0.3.1 - 2026-12-06
 
-### Düzeltmeler
+### Düzeltilen
 
 - Yazılamayan bir site klasörü (örneğin Docker'da salt okunur bağlanmış) TypeScript betiklerinin derlenmesini durduruyordu. tfw artık bu durumda çalışma klasörünü kullanıcının önbelleğine açıyor; `node_modules/`'taki paketler de bulunuyor. 0.3.0'ın Docker imajı bu yüzden yayınlanamamıştı: `tfw:0.3` imajı bu sürümle geliyor.
 
@@ -201,7 +201,7 @@ Bir sitede yapılacaklar (hepsi isteğe bağlı: yapılmazsa site yine derlenir,
 - Typst'te verilen yazı biçimleri web sayfasına taşınıyor: kalın ve eğik yazı, renk, boyut, yazı tipi ve başka dildeki metin (`lang`). Başlıkların boyutu gibi Typst'in kendi varsayılanları yine temaya kalır. Dikkat: sayfanın başındaki bir `#set text(...)` artık bütün metne uygulanır.
 - Numaralı listelerin biçimi (`numbering: "a)"`, `"I."`, `"1.a."` ile `full`, işlevle numaralandırma) ve madde işaretleri (`marker: [→]`) artık web sayfasında da Typst'teki gibi.
 
-### Düzeltmeler
+### Düzeltilen
 
 - Kalın, eğik ya da renkli yazının içindeki liste, tablo, kod bloğu gibi bloklar geçersiz HTML üretiyordu (tarayıcı sayfayı farklı kuruyordu); artık blok yazıyı kesip araya giriyor. Başlıkta bağlantı varken içindekiler tablosu iç içe bağlantı üretiyordu.
 - Kendini içeren içerik (başlığın içinde `#outline()`, ya da başlıkları başlığın içinde listeleyen bir `query`) tfw'yi çökertiyor ya da sonsuza dek bekletiyordu; artık açık bir hata veriyor.
@@ -218,7 +218,7 @@ Bir sitede yapılacaklar (hepsi isteğe bağlı: yapılmazsa site yine derlenir,
 
 - `tfw` artık MIT veya Apache-2.0 lisanslı; lisans metinleri sürüm arşivlerinde de var.
 
-### Düzeltmeler
+### Düzeltilen
 
 - Site verisini okurken derlemenin ilk aşamasında hata veren bir sayfa (ör. listedeki yazıların tarihini biçimleyen) koleksiyon listelerinden ve öteki sayfaların gördüğü site verisinden sessizce düşüyordu; artık yer alıyor.
 

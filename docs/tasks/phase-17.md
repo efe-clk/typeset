@@ -27,20 +27,20 @@ Faz 8 ve 11'in yaklaşımı (çökme yalıtımı, `proptest`, "dev = temiz derle
 
 ### 17.4 Uyumluluk politikası
 
-- [ ] `docs/compatibility.md`: SemVer (1.0+); minor/patch'te kararlı yüzeyde kırıcı değişiklik yok; kırıcı = major + geçiş rehberi + en az bir major boyunca uyarılı eski yol; Typst sürüm yükseltmesi = minor (çıktı farkı CHANGELOG'da); desteklenen platform: Linux x86_64 + ARM64
-- [ ] `CHANGELOG.md` bölümleri standart: Eklenen / Değişen / Kullanımdan kalkan / Kaldırılan / Düzeltilen
+- [x] `docs/compatibility.md`: SemVer (1.0+); minor/patch'te kararlı yüzeyde kırıcı değişiklik yok; kırıcı = major + geçiş rehberi + en az bir major boyunca uyarılı eski yol; Typst sürüm yükseltmesi = minor (çıktı farkı CHANGELOG'da); desteklenen platform: Linux x86_64 + ARM64
+- [x] `CHANGELOG.md` bölümleri standart: Eklenen / Değişen / Kullanımdan kalkan / Kaldırılan / Düzeltilen
 
 ### 17.5 Yönetişim
 
-- [ ] `CONTRIBUTING.md` (geliştirme kurulumu, kalite kapıları, commit ve dil kuralları)
-- [ ] `.github/ISSUE_TEMPLATE/`, `.github/pull_request_template.md` (Issues bugün kapalı; açılıp açılmayacağı sahibine sorulur)
-- [ ] `SECURITY.md`: bildirim yolu; güven modeli (kancalar ve temalar site sahibinin güvendiği koddur)
-- [ ] Lisans: kökte `LICENSE-MIT` ve `LICENSE-APACHE` var, `Cargo.toml` `MIT OR Apache-2.0`; README'ye lisans bölümü; ARCHITECTURE'daki "lisans seçilmedi" ifadesi düzeltilir
+- [x] `CONTRIBUTING.md` (geliştirme kurulumu, kalite kapıları, commit ve dil kuralları)
+- [x] `.github/ISSUE_TEMPLATE/`, `.github/pull_request_template.md` (Issues bugün kapalı; açılıp açılmayacağı sahibine sorulur)
+- [x] `SECURITY.md`: bildirim yolu; güven modeli (kancalar ve temalar site sahibinin güvendiği koddur)
+- [x] Lisans: kökte `LICENSE-MIT` ve `LICENSE-APACHE` var, `Cargo.toml` `MIT OR Apache-2.0`; README'ye lisans bölümü; ARCHITECTURE'daki "lisans seçilmedi" ifadesi düzeltilir
 
 ### 17.6 Belge tutarlılığı
 
-- [ ] `docs/ARCHITECTURE.md`: ~~kalan `tfw` adları~~ (11.12.2026'da yapıldı); KR-11'in Faz 13'te yazılan kanca bölümü (durum başlığı, depo adı, KR-11 notu ve `content.md`'deki çelişkiler 11.12.2026'da düzeltildi)
-- [ ] Bütün `docs/` bağlantı ve çapa denetimi (5.10'daki yöntemle)
+- [x] `docs/ARCHITECTURE.md`: ~~kalan `tfw` adları~~ (11.12.2026'da yapıldı); KR-11'in Faz 13'te yazılan kanca bölümü (durum başlığı, depo adı, KR-11 notu ve `content.md`'deki çelişkiler 11.12.2026'da düzeltildi)
+- [x] Bütün `docs/` bağlantı ve çapa denetimi (5.10'daki yöntemle)
 
 ### 17.7 Ölçek ve hız
 

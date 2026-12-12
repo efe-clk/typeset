@@ -97,7 +97,7 @@
 - [KS-3] Proje sahibi programlama bilmiyor; geliştirme tamamen Claude ile yapılır. Belgeler Türkçe, kod İngilizce, dosya adları İngilizce.
 - [KS-4] Yayın ortamı Coolify (Docker). Sunucu: Caddy.
 - [KS-5] Geliştirme makinesinde 15 GB RAM var ve `/tmp` küçük; derleme çıktıları `/tmp`'ye yazılmaz.
-- [KS-6] ~~Kod deposu private'tır ve öyle kalacak.~~ Depo 03.12.2026'dan beri herkese açıktır (CI dakika sınırı yüzünden); hazır programlar ve `typeset` Docker imajı da herkese açık yayınlanır (6.6). `typeset`'in kendi lisansı henüz seçilmedi (seçilene kadar "tüm hakları saklı"); seçim sahibinindir.
+- [KS-6] ~~Kod deposu private'tır ve öyle kalacak.~~ Depo 03.12.2026'dan beri herkese açıktır (CI dakika sınırı yüzünden); hazır programlar ve `typeset` Docker imajı da herkese açık yayınlanır (6.6). Lisans `MIT OR Apache-2.0` (`LICENSE-MIT`, `LICENSE-APACHE`); `default` ve `docs` temaları ile `@typeset/web` paketi dahildir.
 - [KS-7] Arama ve PDF kesin özelliklerdir; hangi fazda geleceği önemli değildir.
 - [KS-8] Çok dillilik `typeset`'in genel bir özelliğidir; belirli bir sitenin dil kararından bağımsızdır.
 - [KS-9] Bu depoda gerçek bir site (ör. romlab.dev) tasarlanmaz veya üretilmez. Yalnızca aracın tüm özelliklerini gösteren genel bir örnek site (`examples/showcase/`) ve onun teması bulunur.

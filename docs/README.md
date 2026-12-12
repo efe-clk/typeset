@@ -13,6 +13,7 @@
 8. [Komutlar](commands.md): her komut ve seçenekleri.
 9. [Typeset'i genişletmek](extending.md): derleme kancaları (kabuk betiği ya da TypeScript), şablonları genişletmek, hangi ihtiyaca hangi yol.
 10. [Açık yüzey](reference/surface.md): sitelerin ve temaların güvenebileceği her şeyin listesi (kararlı / iç).
+11. [Uyumluluk politikası](compatibility.md): 1.0+ SemVer sözü, Typst yükseltmeleri ve desteklenen platformlar.
 
 Örnek olarak [`examples/showcase/`](../examples/showcase/) sitesine bakın: her özellik orada bir sayfada kullanılır ve hangi özelliğin nerede olduğu [README'sinde](../examples/showcase/README.md) yazılıdır.
 

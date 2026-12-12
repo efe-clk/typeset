@@ -51,6 +51,8 @@ Türkçe kılavuz [`docs/`](docs/README.md) klasöründedir:
 | Şablonlar, CSS ve varlıklar | [Şablonlar ve temalar](docs/templates.md) |
 | TypeScript betikleri, npm paketleri | [TypeScript betikleri](docs/scripts.md) |
 | Etkileşimli parçalar: Preact, React, Solid, Vue, Svelte, Web Components | [Etkileşimli parçalar](docs/islands.md) |
+| Derleme kancaları ve genişletme | [Typeset'i genişletmek](docs/extending.md) |
+| Açık yüzey ve uyumluluk politikası | [Açık yüzey](docs/reference/surface.md), [Uyumluluk](docs/compatibility.md) |
 | Docker, Caddy, Coolify, çevrimdışı derleme | [Yayına almak](docs/deploy.md) |
 | Bütün komutlar ve seçenekleri | [Komutlar](docs/commands.md) |
 
@@ -58,7 +60,9 @@ Türkçe kılavuz [`docs/`](docs/README.md) klasöründedir:
 
 - Yol haritası ve ilerleme: [PLAN.md](PLAN.md)
 - Mimari ve kararlar: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md)
-- Durum: Faz 0–15 tamamlandı (son sürüm 0.8.0). Araç **Typeset** adıyla bir framework'e dönüşüyor (Faz 12–19); değişiklikler [CHANGELOG.md](CHANGELOG.md)'de.
+- Uyumluluk politikası: [docs/compatibility.md](docs/compatibility.md)
+- Katkı ve güvenlik: [CONTRIBUTING.md](CONTRIBUTING.md), [SECURITY.md](SECURITY.md)
+- Değişiklikler: [CHANGELOG.md](CHANGELOG.md)
 
 ## Lisans
 
