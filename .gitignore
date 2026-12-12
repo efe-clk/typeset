@@ -6,3 +6,6 @@ dist/
 
 # Binaries the typeset image is built from (.github/workflows/docker.yml).
 /docker/context/
+
+# npm packages of sites.
+node_modules/

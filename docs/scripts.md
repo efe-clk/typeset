@@ -80,7 +80,7 @@ Bir betik yalnızca bazı sayfalarda gerekiyorsa (bir grafik, bir harita) şablo
 - **JSON:** `import ayarlar from "./_ayarlar.json"` veriyi betiğin içine koyar (türleriyle).
 - **WebAssembly:** `new URL("../wasm/_topla.wasm", import.meta.url)` dosyayı yayınlar ve adresini verir: `WebAssembly.instantiateStreaming(fetch(url))`. Adı `_` ile başlamazsa dosya bir de olduğu gibi yayınlanır.
 - İçe aktarmada uzantı yazılabilir de yazılmayabilir de: `import { x } from "./_y"` ya da `"./_y.ts"`.
-- **TSX:** `.tsx` dosyaları da derlenir (`{{ script('js/uygulama.tsx') }}`). JSX'in hangi kütüphaneyle çalışacağını `tsconfig.json`'daki `jsx` ve `jsxImportSource` söyler; `"jsx": "react-jsx"` kullanılır (`"preserve"` olmaz, çünkü JSX'i Typeset'in kendisi derler). Örneğin Preact için `typeset add preact` ve `"jsxImportSource": "preact"`; React, Solid ve diğerleri de böyle. Kütüphane olmadan `paths` ile sitedeki bir dosya da gösterilebilir.
+- **TSX:** `.tsx` dosyaları da derlenir (`{{ script('js/uygulama.tsx') }}`). JSX'in hangi kütüphaneyle çalışacağını `tsconfig.json`'daki `jsx` ve `jsxImportSource` söyler; `"jsx": "react-jsx"` kullanılır (`"preserve"` olmaz, çünkü JSX'i Typeset'in kendisi derler). Örneğin Preact için `typeset add preact` ve `"jsxImportSource": "preact"`; React ve Solid de böyle. Bileşeni sayfaya yerleştirmenin hazır yolu, Vue ve Svelte dahil: [Etkileşimli parçalar](islands.md). Kütüphane olmadan `paths` ile sitedeki bir dosya da gösterilebilir.
 - **Bilinçli olarak yalnızca TypeScript:** `.js` dosyaları derlenmez, diğer dosyalar gibi olduğu gibi yayınlanır.
 
 ## Tür hataları
@@ -152,7 +152,7 @@ import confetti from "canvas-confetti";
 ## `typeset dev`'de
 
 - Betikler yalnızca kendileri, ayarları ya da paketleri değişince yeniden derlenir; yalnızca bir sayfa değiştiyse TypeScript hiç çalışmaz.
-- Betik değişince sayfa kendiliğinden yenilenir; derleme hatası tarayıcıdaki hata ekranında dosya ve satırıyla görünür.
+- Betik değişince sayfa kendiliğinden yenilenir ([etkileşimli parçalarda](islands.md#typeset-devde) yalnızca parça); derleme hatası tarayıcıdaki hata ekranında dosya ve satırıyla görünür.
 - **Kaynak haritası (source map):** tarayıcının geliştirici araçları hatayı ve adım adım çalıştırmayı `.js`'te değil `.ts` dosyasında, kendi satırında gösterir (`/assets/js/main.ts` gibi). `typeset build`'de kaynak haritası yazılmaz.
 
 ## Güvenlik

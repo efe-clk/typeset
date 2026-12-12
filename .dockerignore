@@ -4,3 +4,4 @@
 target
 **/.typeset
 **/dist
+**/node_modules

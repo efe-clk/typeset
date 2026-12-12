@@ -232,7 +232,7 @@ TypeScript, TSX ve npm (Preact/React/Solid) Faz 9'da tam. Eksik olan, etkileşim
 - [x] 15.6 Island'lar arası küçük olay kanalı (`channel`)
 - [x] 15.7 `typeset dev`'de island sıcak yenileme (sayfa yenilenmeden yeniden bağlama)
 - [x] 15.8 Betik raporu ve sayfa başına JS bütçesi (`[scripts] budget_kb`)
-- [ ] 15.9 Belgeler (`docs/islands.md`), showcase örnekleri, Chromium uçtan uca testleri (stratejiler, CSP, yardımcılar)
+- [x] 15.9 Belgeler (`docs/islands.md`), showcase örnekleri, Chromium uçtan uca testleri (stratejiler, CSP, yardımcılar)
 
 **Çıkış kriteri:** Birkaç satırla TS/TSX bileşeni island olarak bağlanıyor, seçilen stratejiyle yükleniyor, props türü denetleniyor, dev'de sayfa yenilenmeden güncelleniyor; CSP ihlali yok.
 

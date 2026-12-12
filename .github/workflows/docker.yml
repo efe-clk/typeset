@@ -96,6 +96,8 @@ jobs:
           # writes under .typeset/.
           mkdir -p "$RUNNER_TEMP/work"
           cp -r examples/showcase "$RUNNER_TEMP/site"
+          # The npm packages first: the build is offline.
+          docker run --rm -v "$RUNNER_TEMP/site:/site" typeset:test install --root /site
           docker run --rm -v "$RUNNER_TEMP/site:/site" -v "$RUNNER_TEMP/work:/work" \
             typeset:test build --root /site --out /work/dist --strict --offline --no-cache
           test -f "$RUNNER_TEMP/work/dist/index.html"

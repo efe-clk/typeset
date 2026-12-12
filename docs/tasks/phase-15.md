@@ -176,34 +176,39 @@ export default init;
 
 ### 15.9 Belgeler
 
-- [ ] `docs/islands.md` (yeni), bölümler:
+- [x] `docs/islands.md` (yeni), bölümler:
   - Neden ve ne zaman (sayfa betiğiyle karşılaştırma).
   - `island()`, stratejiler, sözleşme (`init`, `ctx`, temizleme).
   - Çerçeve yardımcıları, props türleri, iletişim kanalı.
   - Erişilebilirlik: yer tutucu içerik anlamlı olmalı; yüklenirken `aria-busy`.
   - Hata ayıklama.
-- [ ] `docs/scripts.md` ve `docs/templates.md` buna bağlanır.
-- [ ] `docs/reference/surface.md`: `island()`, şablon işlevi, `typeset/islands/*` modülleri, runtime sözleşmesi, `data-island*` öznitelikleri kararlı yüzeye girer.
+- [x] `docs/scripts.md` ve `docs/templates.md` buna bağlanır.
+- [x] `docs/reference/surface.md`: `island()`, şablon işlevi, `typeset/islands/*` modülleri, runtime sözleşmesi, `data-island*` öznitelikleri kararlı yüzeye girer.
 
 ## Testler
 
-- [ ] Anlık görüntü testleri: `island()` HTML çıktısı (her strateji, paylaşılan props, şablon işlevi).
-- [ ] Hata testleri: olmayan betik, geçersiz strateji, JSON'a çevrilemeyen props, `Props` uyumsuzluğu ve konumu.
-- [ ] Runtime boyut testi (< 1,5 KB gzip).
-- [ ] Chromium uçtan uca testi (`showcase.rs`'deki mevcut Chromium düzeniyle):
+- [x] Anlık görüntü testleri: `island()` HTML çıktısı (her strateji, paylaşılan props, şablon işlevi).
+- [x] Hata testleri: olmayan betik, geçersiz strateji, JSON'a çevrilemeyen props, `Props` uyumsuzluğu ve konumu.
+- [x] Runtime boyut testi (< 1,5 KB gzip).
+- [x] Chromium uçtan uca testi (`showcase.rs`'deki mevcut Chromium düzeniyle):
   - Her strateji doğru anda bağlanıyor; `visible`, kaydırmadan önce ağdan betik istemiyor.
   - `interaction` ilk tıklamayı kaybetmiyor.
   - Bir island'ın hatası diğerini durdurmuyor.
   - CSP ihlali yok (`securitypolicyviolation` olayı dinlenir).
   - Preact, React ve Solid yardımcılarının her biri bir island bağlıyor.
 - [x] Dev testi: island betiği değişince sayfa yenilenmeden yeniden bağlanıyor.
-- [ ] Tekrarlanabilirlik: island'lı sayfa üç derlemede bayt bayt aynı.
-- [ ] Showcase:
+- [x] Tekrarlanabilirlik: island'lı sayfa üç derlemede bayt bayt aynı.
+- [x] Showcase:
   - `visible` ile yüklenen Preact bileşeni.
   - `interaction` ile yüklenen düz TS bileşeni.
   - `channel` ile konuşan iki island.
 
+**Testlerin yeri:** HTML çıktısı, hatalar ve tekrarlanabilirlik `typeset-site/tests/islands.rs`; çalıştırıcının boyutu `typeset-site/src/islands.rs`; stratejiler, hata yalıtımı, CSP, altı araç ve `typeset dev` gerçek tarayıcıda `typeset-cli/tests/islands.rs`; showcase'in örnekleri `typeset-cli/tests/showcase.rs`. HTML testleri `insta` yerine doğrudan karşılaştırmadır (dosya adlarındaki özetler çıkarılarak).
+
 ## Çıkış kriteri
+
+Hepsi karşılandı (12.12.2026).
+
 
 - Birkaç satırla TS/TSX bileşeni island olarak bağlanıyor.
 - Seçilen stratejiyle yükleniyor ve hata yalıtılıyor.

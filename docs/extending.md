@@ -16,6 +16,7 @@ Yine de her site bir gün Typeset'in bilmediği bir şey ister. Bunun iki yolu v
 | `<head>`'e etiket eklemek | [`@typeset/typeset/head.html`'i sarmak](templates.md#şablonları-genişletmek) |
 | Sayfada veriyle bir şey çizmek, hesaplamak | Typst (`json()`, `csv()`, `@typeset/web`) |
 | Tarayıcıda çalışan bir davranış | [TypeScript betikleri](scripts.md) |
+| Sayfanın bir yerinde etkileşimli bir bileşen | [Etkileşimli parçalar](islands.md) |
 | Derlemeden önce dışarıdan veri getirmek ya da dosya üretmek | `pre_build` kancası |
 | Derlenmiş siteden bir şey üretmek ya da onu denetlemek | `post_build` kancası |
 

@@ -8,10 +8,11 @@
 4. [Şablonlar ve temalar](templates.md): sayfa iskeleti, `default` teması, CSS, şablonlarda kullanılabilen veriler.
    [Temalar](themes.md): tema paketi (`theme.toml`), temaları kullanmak ve yazmak.
 5. [TypeScript betikleri](scripts.md): tema ve sayfa betikleri, Typst'ten betiğe veri, npm paketleri, tür denetimi.
-6. [Yayına almak](deploy.md): `dist/` klasörü, Docker ve Caddy, Coolify, ağsız derleme.
-7. [Komutlar](commands.md): her komut ve seçenekleri.
-8. [Typeset'i genişletmek](extending.md): derleme kancaları (kabuk betiği ya da TypeScript), şablonları genişletmek, hangi ihtiyaca hangi yol.
-9. [Açık yüzey](reference/surface.md): sitelerin ve temaların güvenebileceği her şeyin listesi (kararlı / iç).
+6. [Etkileşimli parçalar](islands.md): sayfaya yerleşen bileşenler (`island()`; TypeScript, Preact, React, Solid, Vue, Svelte, Web Components), ne zaman yüklenecekleri.
+7. [Yayına almak](deploy.md): `dist/` klasörü, Docker ve Caddy, Coolify, ağsız derleme.
+8. [Komutlar](commands.md): her komut ve seçenekleri.
+9. [Typeset'i genişletmek](extending.md): derleme kancaları (kabuk betiği ya da TypeScript), şablonları genişletmek, hangi ihtiyaca hangi yol.
+10. [Açık yüzey](reference/surface.md): sitelerin ve temaların güvenebileceği her şeyin listesi (kararlı / iç).
 
 Örnek olarak [`examples/showcase/`](../examples/showcase/) sitesine bakın: her özellik orada bir sayfada kullanılır ve hangi özelliğin nerede olduğu [README'sinde](../examples/showcase/README.md) yazılıdır.
 

@@ -1427,3 +1427,4 @@ Her faz kendi içinde küçük adımlara bölünür (ayrıntı: `PLAN.md`). Her 
 | 0.81 | 11.12.2026 | Sahibin kararı: yerel yönetim paneli (`typeset admin`) Faz 19 olarak plana girdi; kapsam dışı listesi buna göre daraltıldı (06.12.2026'da bırakılan CMS fikrinin yerine) |
 | 0.82 | 12.12.2026 | Faz 14 bitti: `theme.toml` ve tema ayarları, kalıtım, `typeset theme` komutları ve `typeset.lock`, `typeset dev`'de temalar, hazır `default` ve `docs` temaları |
 | 0.83 | 12.12.2026 | 15.1–15.4: etkileşimli parçalar (`island()`), çalışma zamanı ve yükleme stratejileri; çerçeve yardımcıları (`typeset/islands/*`) ve KR-15 (Vue, Svelte, Solid derleyicileri ayrı süreçte) |
+| 0.84 | 12.12.2026 | 15.5–15.9: `props` tür denetimi, `channel`, `typeset dev`'de parça yenileme, betik raporu ve bütçesi, kullanım kılavuzu (`docs/islands.md`) ve showcase örnekleri; Faz 15 tamamlandı |

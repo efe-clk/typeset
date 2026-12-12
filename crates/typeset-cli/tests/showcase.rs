@@ -22,12 +22,19 @@ fn typeset(dir: &Path, args: &[&str]) -> Output {
 }
 
 /// A copy of the showcase, without its cache and output. Its builds are
-/// offline: TypeScript, which its scripts need, is downloaded first.
+/// offline: TypeScript and the npm packages, which its scripts need, are
+/// downloaded first.
 fn showcase() -> tempfile::TempDir {
     typeset_assets::typescript::tsc(true).unwrap();
     let source = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../examples/showcase");
     let dir = tempfile::tempdir().unwrap();
     copy(&source, dir.path());
+    let out = typeset(dir.path(), &["install"]);
+    assert!(
+        out.status.success(),
+        "{}",
+        String::from_utf8_lossy(&out.stderr)
+    );
     dir
 }
 
@@ -36,7 +43,7 @@ fn copy(from: &Path, to: &Path) {
     for entry in fs::read_dir(from).unwrap() {
         let entry = entry.unwrap();
         let name = entry.file_name();
-        if name == ".typeset" || name == "dist" {
+        if name == ".typeset" || name == "dist" || name == "node_modules" {
             continue;
         }
         let path = entry.path();
@@ -162,7 +169,8 @@ fn the_showcase_builds_cleanly() {
     );
     assert!(exists(og), "missing `{og}`");
     // The theme's script on every page, a page's own script and data, with
-    // their shared chunk preloaded once and every tag with its integrity.
+    // their shared chunks (`_dom.ts`, the `typeset` module) preloaded once and
+    // every tag with its integrity.
     let scripts = read(root, "rehber/betikler/index.html");
     assert!(
         scripts.contains("id=\"typeset-data-satislar\""),
@@ -172,14 +180,24 @@ fn the_showcase_builds_cleanly() {
     assert!(home.contains("src=\"/assets/js/main."), "{home}");
     assert_eq!(
         scripts.matches("rel=\"modulepreload\"").count(),
-        1,
+        2,
         "{scripts}"
     );
     assert_eq!(
         scripts.matches(" integrity=\"sha384-").count(),
-        3,
+        4,
         "{scripts}"
     );
+    // The islands: what they show without their script, when they load.
+    let parts = read(root, "rehber/etkilesimli-parcalar/index.html");
+    for part in [
+        "Sepet boş.",
+        "data-load=\"interaction\"",
+        "data-load=\"visible\" data-margin=\"200px\"",
+    ] {
+        assert!(parts.contains(part), "{part}: {parts}");
+    }
+    assert!(!home.contains("data-island"), "{home}");
     let photos = read(root, "rehber/tablolar-ve-gorseller/index.html");
     assert!(photos.contains("content=\"https://showcase.example.com/rehber/manzara.jpg\""));
 }
@@ -309,5 +327,78 @@ fn the_scripts_run_in_a_browser() {
     assert!(
         dom.contains("<button type=\"button\" class=\"copy\">Kopyala</button>"),
         "no copy buttons:\n{dom}"
+    );
+}
+
+/// Uses the islands of the interactive parts chapter as a reader does.
+const USE_ISLANDS: &str = r##"
+const violations: string[] = [];
+document.addEventListener("securitypolicyviolation", (event) => {
+  violations.push(`${event.violatedDirective} ${event.blockedURI}`);
+});
+const until = async (what: () => boolean) => {
+  for (let i = 0; i < 500 && !what(); i++) await new Promise((done) => setTimeout(done, 20));
+};
+const get = (id: string) => document.getElementById(id)!;
+const text = (id: string) => get(id).textContent!.trim().replace(/\s+/g, " ");
+const ready = (el: Element) => el.hasAttribute("data-island-ready");
+const loaded = (name: string) =>
+  performance.getEntriesByType("resource").some((entry) => entry.name.includes(name));
+
+const log: Record<string, unknown> = {};
+await until(() => ready(get("cart")));
+log.before = [text("cart"), loaded("/add-to-cart."), loaded("/quiz.")];
+for (const product of document.querySelectorAll(".product")) {
+  product.querySelector("button")!.click();
+  await until(() => ready(product));
+}
+await until(() => text("cart").startsWith("Sepette 2"));
+log.cart = text("cart").replace(/\d+,\d+/, "($&)");
+get("quiz").scrollIntoView();
+await until(() => ready(get("quiz")));
+const right = () => get("quiz").querySelector("[role=status]")!.textContent;
+log.quiz = [right()];
+get("quiz").querySelectorAll("input")[1]!.click();
+await until(() => right() !== "0 / 2 doğru");
+(log.quiz as unknown[]).push(right());
+log.violations = violations;
+await fetch("/log", { method: "POST", body: JSON.stringify(log) });
+export {};
+"##;
+
+/// The islands of the showcase in a real browser: two that talk, one of
+/// them loaded by the first click, and a Preact component loaded when it
+/// comes near the screen.
+#[test]
+fn the_islands_work_in_a_browser() {
+    let Some(browser) = browser::find() else {
+        return;
+    };
+    let dir = showcase();
+    let root = dir.path();
+    fs::write(root.join("assets/js/use.ts"), USE_ISLANDS).unwrap();
+    let page = root.join("content/rehber/etkilesimli-parcalar.typ");
+    let text = fs::read_to_string(&page).unwrap();
+    fs::write(
+        &page,
+        text + "\n#import \"@typeset/web:0.1.0\": script\n#script(\"js/use.ts\")\n",
+    )
+    .unwrap();
+    let out = typeset(root, &["build", "--offline", "--strict"]);
+    assert!(
+        out.status.success(),
+        "{}",
+        String::from_utf8_lossy(&out.stderr)
+    );
+    let log = browser::log(&browser, root.join("dist"), "/rehber/etkilesimli-parcalar/");
+    let log: serde_json::Value = serde_json::from_str(&log).unwrap();
+    assert_eq!(
+        log,
+        serde_json::json!({
+            "before": ["Sepet boş.", false, false],
+            "cart": "Sepette 2 kitap var: ₺(320,00)",
+            "quiz": ["0 / 2 doğru", "1 / 2 doğru"],
+            "violations": [],
+        })
     );
 }

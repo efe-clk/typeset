@@ -46,3 +46,43 @@
   font-size: 0.8rem;
   text-anchor: middle;
 }
+
+/* The islands of the interactive parts chapter (assets/islands/). */
+.product,
+#cart,
+#quiz {
+  padding: 1rem;
+  margin-block: 1rem;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+}
+
+.product p,
+#cart p,
+#quiz p {
+  margin: 0;
+}
+
+.product button {
+  font: inherit;
+  padding: 0.25rem 0.75rem;
+  border: 0;
+  border-radius: var(--radius);
+  background: var(--accent);
+  color: var(--accent-text);
+  cursor: pointer;
+}
+
+#quiz fieldset {
+  margin-bottom: 1rem;
+  border: 0;
+  padding: 0;
+}
+
+#quiz legend {
+  font-weight: 600;
+}
+
+#quiz label {
+  display: block;
+}

@@ -50,6 +50,7 @@ Türkçe kılavuz [`docs/`](docs/README.md) klasöründedir:
 | Temaları kurmak, ayarlamak, güncellemek, yazmak ve yayımlamak | [Temalar](docs/themes.md) |
 | Şablonlar, CSS ve varlıklar | [Şablonlar ve temalar](docs/templates.md) |
 | TypeScript betikleri, npm paketleri | [TypeScript betikleri](docs/scripts.md) |
+| Etkileşimli parçalar: Preact, React, Solid, Vue, Svelte, Web Components | [Etkileşimli parçalar](docs/islands.md) |
 | Docker, Caddy, Coolify, çevrimdışı derleme | [Yayına almak](docs/deploy.md) |
 | Bütün komutlar ve seçenekleri | [Komutlar](docs/commands.md) |
 
@@ -57,7 +58,7 @@ Türkçe kılavuz [`docs/`](docs/README.md) klasöründedir:
 
 - Yol haritası ve ilerleme: [PLAN.md](PLAN.md)
 - Mimari ve kararlar: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md)
-- Durum: Faz 0–14 tamamlandı (son sürüm 0.7.0). Araç **Typeset** adıyla bir framework'e dönüşüyor (Faz 12–19); değişiklikler [CHANGELOG.md](CHANGELOG.md)'de.
+- Durum: Faz 0–15 tamamlandı (son sürüm 0.7.0). Araç **Typeset** adıyla bir framework'e dönüşüyor (Faz 12–19); değişiklikler [CHANGELOG.md](CHANGELOG.md)'de.
 
 ## Lisans
 

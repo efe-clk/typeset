@@ -43,6 +43,10 @@ fn site(config: &str, files: &[(&str, &str)]) -> tempfile::TempDir {
 }
 
 fn build(root: &Path) -> Build {
+    load(root).build()
+}
+
+fn load(root: &Path) -> Site {
     // TypeScript may have to be downloaded on the first run.
     let options = SiteOptions {
         config: LoadOptions {
@@ -53,7 +57,7 @@ fn build(root: &Path) -> Build {
         cache: true,
         ..SiteOptions::default()
     };
-    Site::load(root, &options).unwrap().build()
+    Site::load(root, &options).unwrap()
 }
 
 /// The page's `<body>`, with the hashes of file names taken out.
@@ -277,6 +281,52 @@ fn feeds_have_no_islands_and_the_cache_keeps_them() {
         body(&first, "news/a/index.html"),
         body(&second, "news/a/index.html")
     );
+}
+
+/// Clean builds of the same site, in different folders: the same files.
+#[test]
+fn islands_are_the_same_in_every_build() {
+    let files = || {
+        let dir = site(
+            "",
+            &[(
+                "content/index.typ",
+                "#import \"@typeset/web:0.1.0\": island\n\
+                 #island(\"islands/counter.ts\", props: (start: 3))[Three]\n\
+                 #island(\"islands/other.ts\", props: (start: 4), load: \"visible\")\n\
+                 #island(\"islands/other.ts\", load: \"interaction\")\n",
+            )],
+        );
+        let site = load(dir.path());
+        let build = site.build();
+        assert!(build.succeeded(), "{:#?}", build.errors);
+        let out = dir.path().join("dist");
+        build.output.unwrap().write(&site, &out).unwrap();
+        let mut files = std::collections::BTreeMap::new();
+        read_all(&out, &out, &mut files);
+        files
+    };
+    let first = files();
+    assert!(
+        first.keys().any(|path| path.contains("islands/counter.")),
+        "{:?}",
+        first.keys()
+    );
+    for _ in 0..2 {
+        assert!(files() == first, "two builds differ");
+    }
+}
+
+fn read_all(dir: &Path, root: &Path, files: &mut std::collections::BTreeMap<String, Vec<u8>>) {
+    for entry in fs::read_dir(dir).unwrap() {
+        let path = entry.unwrap().path();
+        if path.is_dir() {
+            read_all(&path, root, files);
+        } else {
+            let name = path.strip_prefix(root).unwrap().display().to_string();
+            files.insert(name, fs::read(&path).unwrap());
+        }
+    }
 }
 
 #[test]

@@ -269,6 +269,8 @@ Temanın `themes/<ad>/assets/` klasörü ve sitenin `assets/` klasörü işlener
 
 Bu, betiği ve önceden yüklenecek parçalarını yazar (`<script type="module" src="/assets/js/main.4f1c2a9b7d.js">`). Ayrıntılar, sayfaya özel betikler, npm paketleri ve tür denetimi: [TypeScript betikleri](scripts.md).
 
+Şablona bir bileşen (arama kutusu, sepet) `{{ island("islands/search.tsx", load="idle") }}` ile konur: [Etkileşimli parçalar](islands.md).
+
 `static/` klasörü ise hiç işlenmez, olduğu gibi kopyalanır: `static/favicon.ico` → `/favicon.ico`.
 
 ## Kod renkleri

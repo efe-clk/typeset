@@ -203,7 +203,7 @@ Satır içi denklemler metnin çizgisine oturur; blok denklemler ortalanır, num
 `typeset` her sayfaya `@typeset/web` adlı yerleşik bir Typst paketi sunar:
 
 ```typst
-#import "@typeset/web:0.1.0": site, page, pages, collection, terms, page-link, class, raw-html, as-svg, script, data
+#import "@typeset/web:0.1.0": site, page, pages, collection, terms, page-link, class, raw-html, as-svg, script, data, island
 ```
 
 ### Site verisi
@@ -269,6 +269,18 @@ Bir betik yalnızca bazı sayfalarda gerekiyorsa (bir grafik, bir harita) şablo
 ```
 
 Betik veriyi `import { data } from "typeset"` ile okur. Ayrıntılar: [TypeScript betikleri](scripts.md#sayfada-script-ve-data).
+
+### Etkileşimli parçalar: `island`
+
+Sayfanın bir yerine bir bileşen koyar; gövdesi, betik gelene kadar (PDF'te ve beslemelerde her zaman) görünen içeriktir:
+
+```typst
+#import "@typeset/web:0.1.0": island
+
+#island("islands/quiz.tsx", props: (level: 2), load: "visible")[Sınav yükleniyor…]
+```
+
+Ayrıntılar: [Etkileşimli parçalar](islands.md).
 
 ### Typst'in `html` modülü
 
