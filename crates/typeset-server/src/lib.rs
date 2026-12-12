@@ -251,14 +251,15 @@ pub fn serve(mut options: DevOptions, report: Reporter) -> Result<(), String> {
             .fallback(get(file))
             .with_state(state);
         report(Event::Listening(&url));
-        axum::serve(listener, app)
-            .with_graceful_shutdown(async {
-                let _ = tokio::signal::ctrl_c().await;
-            })
-            .await
-            .map_err(|err| format!("the server stopped: {err}"))
-    })?;
-    Ok(())
+        // Not a graceful shutdown: an open page keeps its connection to the
+        // events, so that would wait for the browser.
+        tokio::select! {
+            served = axum::serve(listener, app).into_future() => {
+                served.map_err(|err| format!("the server stopped: {err}"))
+            }
+            _ = tokio::signal::ctrl_c() => Ok(()),
+        }
+    })
 }
 
 /// Whether a changed path can affect the site: not the output, typeset's cache,

@@ -72,6 +72,24 @@ fn serves_reloads_and_keeps_the_last_good_version() {
 }
 
 #[test]
+fn ctrl_c_stops_it_while_a_page_is_open() {
+    let dir = tempfile::tempdir().unwrap();
+    fs::write(
+        dir.path().join("site.toml"),
+        "schema_version = 1\ntitle = \"T\"\nbase_url = \"https://example.com/\"\n",
+    )
+    .unwrap();
+    fs::create_dir_all(dir.path().join("content")).unwrap();
+    fs::write(dir.path().join("content/index.typ"), "Home").unwrap();
+
+    let mut server = Server::start(dir.path());
+    // An open page listens to the events for as long as it is open.
+    let _events = server.events();
+    std::thread::sleep(Duration::from_millis(200));
+    assert!(server.interrupt(Duration::from_secs(5)));
+}
+
+#[test]
 fn the_search_index_follows_without_holding_the_reload() {
     let dir = tempfile::tempdir().unwrap();
     fs::write(

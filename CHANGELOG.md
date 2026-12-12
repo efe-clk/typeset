@@ -2,6 +2,12 @@
 
 Typeset'in (0.4'e kadar adı `tfw`) her sürümünde neyin değiştiği. Sürümler [SemVer](https://semver.org/lang/tr/) ile numaralanır; 1.0'dan sonraki uyumluluk kuralları [docs/compatibility.md](docs/compatibility.md)'dedir. Bölümler standarttır: **Eklenen**, **Değişen**, **Kullanımdan kalkan**, **Kaldırılan**, **Düzeltilen** (ve gerektiğinde **Geçiş**).
 
+## Yayımlanmadı
+
+### Düzeltilen
+
+- `typeset dev`, site bir tarayıcı sekmesinde açıkken de Ctrl+C ile kapanır; eskiden sekme kapanana kadar bekliyordu.
+
 ## 1.0.0 - 2026-12-12
 
 İlk kararlı sürüm. [Açık yüzey](docs/reference/surface.md) donduruldu ve anlık görüntü testleriyle korunuyor; bundan sonra [SemVer uyumluluk politikası](docs/compatibility.md) geçerlidir.

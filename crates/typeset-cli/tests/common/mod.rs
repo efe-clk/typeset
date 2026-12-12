@@ -96,6 +96,21 @@ impl Server {
         &self.address
     }
 
+    /// Presses Ctrl+C; whether the server stopped within `wait`.
+    pub fn interrupt(&mut self, wait: Duration) -> bool {
+        let pid = self.child.id().to_string();
+        let sent = Command::new("kill").args(["-INT", &pid]).status().unwrap();
+        assert!(sent.success());
+        let deadline = Instant::now() + wait;
+        while Instant::now() < deadline {
+            if self.child.try_wait().unwrap().is_some() {
+                return true;
+            }
+            std::thread::sleep(Duration::from_millis(20));
+        }
+        false
+    }
+
     /// Waits until the server has printed nothing for `quiet`.
     pub fn wait_until_quiet(&self, quiet: Duration) {
         let deadline = Instant::now() + Duration::from_secs(120);
