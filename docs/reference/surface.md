@@ -4,10 +4,10 @@ Bu sayfa, Typeset'in dışarıya açtığı her şeyi listeler: siteler, temalar
 
 Her satırın bir durumu vardır:
 
-- **kararlı:** Siteler buna güvenebilir. 1.0'a kadar bir küçük sürümde (0.5 → 0.6) değişebilir, ama yalnızca [CHANGELOG](../../CHANGELOG.md)'da bir geçiş notuyla ve mümkünse eski hali bir sürüm boyunca uyarıyla çalışmaya devam ederek. Yamalarda (0.5.0 → 0.5.1) değişmez.
+- **kararlı:** 1.0 açık yüzeyinin parçasıdır, dondurulmuştur. Küçük (1.x) ve yama (1.x.y) sürümlerinde kırıcı değişiklik yapılmaz; kırıcı bir değişiklik yalnızca yeni bir ana sürümde (2.0), geçiş rehberi ve en az bir ana sürüm boyunca uyarılı eski yolla yapılır ([Uyumluluk politikası](../compatibility.md)).
 - **iç:** Typeset'in kendi işi; haber verilmeden değişebilir. Şablonlarda, CSS'te ya da kancalarda kullanmayın.
 
-`site.toml` anahtarlarının, `_collection.toml` ve `_from_data.toml` anahtarlarının, frontmatter alanlarının ve `@typeset/web` adlarının bu listede eksiksiz olduğunu bir test denetler (`crates/typeset-site/tests/surface.rs`): kodda olup burada olmayan bir ad testi kırar.
+`site.toml`, `theme.toml`, `_collection.toml` ve `_from_data.toml` anahtarlarının, frontmatter alanlarının, `@typeset/web` dışa aktarımlarının, `kararlı` satırların ve bütün alt komutların `--help` çıktılarının değişmeden korunduğunu anlık görüntü testleri denetler (`crates/typeset-site/tests/surface.rs`, `crates/typeset-cli/tests/surface.rs`): yüzeyi etkileyen her değişiklik bu testleri kırar.
 
 ## Komutlar
 

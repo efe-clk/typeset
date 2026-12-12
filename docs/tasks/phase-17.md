@@ -21,8 +21,8 @@ Faz 8 ve 11'in yaklaşımı (çökme yalıtımı, `proptest`, "dev = temiz derle
 
 ### 17.3 Public yüzeyin dondurulması
 
-- [ ] `docs/reference/surface.md`'deki `kararlı` satırlar 1.0 yüzeyi olarak kilitlenir
-- [ ] Anlık görüntü testleri: `@typeset/web` dışa aktarımları, `site.toml` şeması, `theme.toml` şeması, her alt komutun `--help` çıktısı
+- [x] `docs/reference/surface.md`'deki `kararlı` satırlar 1.0 yüzeyi olarak kilitlenir
+- [x] Anlık görüntü testleri: `@typeset/web` dışa aktarımları, `site.toml` şeması, `theme.toml` şeması, her alt komutun `--help` çıktısı
 - [x] Faz 12.6'daki `tfw` alias'ları 1.0'dan önce kaldırılmış olmalı (CHANGELOG'da; 0.6.0'da kaldırıldı)
 
 ### 17.4 Uyumluluk politikası

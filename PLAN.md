@@ -255,7 +255,7 @@ Faz 8 ve 11'in denetimleri yeni parçalara uygulanır; public yüzey dondurulur;
 
 - [x] 17.1 Çökme yalıtımı (`typeset_html::guard`) ve `proptest`: kancalar, tema kurulumu ve kilit dosyası, `[theme.options]`, island props, veri dosyaları ve koleksiyon şemaları
 - [x] 17.2 "`typeset dev` = temiz derleme" ve art arda hızlı kaydetme testlerine kancalar, tema, island ve veri dosyaları eklenir
-- [ ] 17.3 Public yüzey dondurulur (13.1 envanteri 1.0 yüzeyi olur); yüzey değişikliğini yakalayan anlık görüntü testi (`@typeset/web` işlevleri, `site.toml` şeması, CLI `--help` çıktısı)
+- [x] 17.3 Public yüzey dondurulur (13.1 envanteri 1.0 yüzeyi olur); yüzey değişikliğini yakalayan anlık görüntü testi (`@typeset/web` işlevleri, `site.toml` şeması, CLI `--help` çıktısı)
 - [ ] 17.4 Uyumluluk politikası (`docs/compatibility.md`): 1.0+ SemVer; minor/patch'te kırıcı değişiklik yok; kırıcı = major + geçiş rehberi + en az bir major süre uyarılı eski yol; Typst sürüm yükseltmesi minor (çıktı değişirse belirtilir)
 - [ ] 17.5 Yönetişim: `CONTRIBUTING.md`, issue/PR şablonları, `SECURITY.md`; lisans (MIT/Apache-2.0) README ve ARCHITECTURE'da tutarlı
 - [ ] 17.6 Belge tutarlılığı: tüm `tfw` → Typeset (11.12.2026'da yapıldı: eski adlar ve uyumluluk katmanı kaldırıldı); Faz 13–16'nın getirdikleri belgelerde (ARCHITECTURE durum başlığı, depo adı, KR-11 notu ve `content.md`'deki sayfa dili notu 11.12.2026'da düzeltildi)

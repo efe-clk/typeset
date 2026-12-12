@@ -1,0 +1,401 @@
+---
+source: crates/typeset-cli/tests/surface.rs
+expression: all
+---
+=== typeset --help ===
+Build static websites from Typst documents
+
+Usage: typeset <COMMAND>
+
+Commands:
+  create   Create a new site
+  dev      Serve the site locally and rebuild it whenever a file changes
+  build    Build the site into the output folder (`dist/`)
+  check    Compile every page of the site and report problems, without writing anything
+  preview  Serve the built site (`dist/`) as it is deployed: redirects and 404 pages like the Caddy server
+  new      Create a new page or collection in a site
+  theme    Install, list and remove themes (`themes/`, `typeset.lock`)
+  add      Add npm packages to `package.json` and install them
+  remove   Remove npm packages from `package.json` and `node_modules/`
+  install  Install the npm packages of `package.json` for the site's scripts (writes `package-lock.json`; no Node.js needed)
+  vendor   Copy the packages the site uses into `vendor/packages/`, for builds without network access
+  info     Show the versions of typeset, Typst, TypeScript and rolldown, the target and the cache folders
+  doctor   Check the site, its fonts, packages and cache, without compiling pages
+  clean    Remove the output folder (`dist/`) and the cache (`.typeset/`)
+  util     Tools for checking pages and making theme files
+  help     Print this message or the help of the given subcommand(s)
+
+Options:
+  -h, --help     Print help
+  -V, --version  Print version
+
+=== typeset create --help ===
+Create a new site
+
+Usage: typeset create [OPTIONS] <PATH>
+
+Arguments:
+  <PATH>  The folder of the new site. It must not exist or be empty
+
+Options:
+      --lang <LANG>    The site's language, like `tr` or `en`. The example texts are Turkish for `tr` and English otherwise [default: en]
+      --theme <THEME>  Install a theme into the new site and use it: `default` or `docs` (they come with typeset), a git address, a folder or a `.tar.gz` (as `typeset theme add` takes it)
+  -h, --help           Print help
+
+=== typeset dev --help ===
+Serve the site locally and rebuild it whenever a file changes
+
+Usage: typeset dev [OPTIONS]
+
+Options:
+      --root <ROOT>          The site folder (with `site.toml`). Defaults to the current directory
+      --env <ENV>            Configuration profile: `[env.<name>]` in `site.toml`. Defaults to `TYPESET_ENV`, then `production` (`development` for `typeset dev`)
+      --drafts               Include drafts (`draft: true`)
+      --future               Include pages dated in the future
+      --base-url <BASE_URL>  Publish at this URL instead of `base_url` from `site.toml`
+      --offline              Never download packages
+      --system-fonts         Also use fonts installed on this system (makes output machine-dependent)
+  -j, --jobs <JOBS>          How many pages to compile at once. Defaults to the number of CPU cores
+      --no-cache             Compile every page, without the page cache in `.typeset/cache/`
+      --no-hooks             Do not run the build hooks of `[hooks]` in `site.toml`
+      --strict               Fail on warnings too, not only on errors (for CI)
+      --timings              Show how long each phase and the slowest pages took
+      --report               Show how much JavaScript the pages load, gzipped, the heaviest first
+      --format <FORMAT>      How to report: `human` (on stderr) or `json` (one object on stdout) [default: human] [possible values: human, json]
+      --port <PORT>          The port to listen on; 0 picks a free one [default: 1111]
+      --host <HOST>          The address to listen on. The default only accepts this computer [default: 127.0.0.1]
+      --open                 Open the site in the web browser
+  -h, --help                 Print help
+
+=== typeset build --help ===
+Build the site into the output folder (`dist/`)
+
+Usage: typeset build [OPTIONS]
+
+Options:
+      --root <ROOT>          The site folder (with `site.toml`). Defaults to the current directory
+      --env <ENV>            Configuration profile: `[env.<name>]` in `site.toml`. Defaults to `TYPESET_ENV`, then `production` (`development` for `typeset dev`)
+      --drafts               Include drafts (`draft: true`)
+      --future               Include pages dated in the future
+      --base-url <BASE_URL>  Publish at this URL instead of `base_url` from `site.toml`
+      --offline              Never download packages
+      --system-fonts         Also use fonts installed on this system (makes output machine-dependent)
+  -j, --jobs <JOBS>          How many pages to compile at once. Defaults to the number of CPU cores
+      --no-cache             Compile every page, without the page cache in `.typeset/cache/`
+      --no-hooks             Do not run the build hooks of `[hooks]` in `site.toml`
+      --strict               Fail on warnings too, not only on errors (for CI)
+      --timings              Show how long each phase and the slowest pages took
+      --report               Show how much JavaScript the pages load, gzipped, the heaviest first
+      --format <FORMAT>      How to report: `human` (on stderr) or `json` (one object on stdout) [default: human] [possible values: human, json]
+      --out <OUT>            The output folder, relative to the site folder [default: dist]
+  -h, --help                 Print help
+
+=== typeset check --help ===
+Compile every page of the site and report problems, without writing anything
+
+Usage: typeset check [OPTIONS]
+
+Options:
+      --root <ROOT>          The site folder (with `site.toml`). Defaults to the current directory
+      --env <ENV>            Configuration profile: `[env.<name>]` in `site.toml`. Defaults to `TYPESET_ENV`, then `production` (`development` for `typeset dev`)
+      --drafts               Include drafts (`draft: true`)
+      --future               Include pages dated in the future
+      --base-url <BASE_URL>  Publish at this URL instead of `base_url` from `site.toml`
+      --offline              Never download packages
+      --system-fonts         Also use fonts installed on this system (makes output machine-dependent)
+  -j, --jobs <JOBS>          How many pages to compile at once. Defaults to the number of CPU cores
+      --no-cache             Compile every page, without the page cache in `.typeset/cache/`
+      --no-hooks             Do not run the build hooks of `[hooks]` in `site.toml`
+      --strict               Fail on warnings too, not only on errors (for CI)
+      --timings              Show how long each phase and the slowest pages took
+      --report               Show how much JavaScript the pages load, gzipped, the heaviest first
+      --format <FORMAT>      How to report: `human` (on stderr) or `json` (one object on stdout) [default: human] [possible values: human, json]
+      --external             Also check links to other sites (needs the network; working links are remembered for a day in `.typeset/cache/`)
+  -h, --help                 Print help
+
+=== typeset preview --help ===
+Serve the built site (`dist/`) as it is deployed: redirects and 404 pages like the Caddy server
+
+Usage: typeset preview [OPTIONS]
+
+Options:
+      --root <ROOT>  The site folder (with `site.toml`). Defaults to the current directory
+      --out <OUT>    The built site, relative to the site folder [default: dist]
+      --port <PORT>  The port to listen on; 0 picks a free one [default: 1111]
+      --host <HOST>  The address to listen on. The default only accepts this computer [default: 127.0.0.1]
+      --open         Open the site in the web browser
+  -h, --help         Print help
+
+=== typeset new --help ===
+Create a new page or collection in a site
+
+Usage: typeset new <COMMAND>
+
+Commands:
+  page        Create a new page (as a draft)
+  collection  Create a new collection: a folder with `_collection.toml` and its list page `index.typ`
+  help        Print this message or the help of the given subcommand(s)
+
+Options:
+  -h, --help  Print help
+
+=== typeset new page --help ===
+Create a new page (as a draft)
+
+Usage: typeset new page [OPTIONS] <PATH>
+
+Arguments:
+  <PATH>  The page below `content/`, like `posts/my-post` (`.typ` is added)
+
+Options:
+      --root <ROOT>  The site folder (with `site.toml`). Defaults to the current directory
+  -h, --help         Print help
+
+=== typeset new collection --help ===
+Create a new collection: a folder with `_collection.toml` and its list page `index.typ`
+
+Usage: typeset new collection [OPTIONS] <PATH>
+
+Arguments:
+  <PATH>  The collection's folder below `content/`, like `notes`
+
+Options:
+      --root <ROOT>  The site folder (with `site.toml`). Defaults to the current directory
+  -h, --help         Print help
+
+=== typeset theme --help ===
+Install, list and remove themes (`themes/`, `typeset.lock`)
+
+Usage: typeset theme <COMMAND>
+
+Commands:
+  add      Install a theme into `themes/` from git, a folder or a `.tar.gz`
+  list     List the installed themes, their versions and where they came from
+  remove   Remove an installed theme
+  upgrade  Install a new version of a theme, after showing what changes
+  eject    Copy a theme's file into the site, to change it there
+  new      Create a new theme to start from
+  check    Check a theme before publishing it: its settings, templates and words, and a sample site built with it
+  info     Show a theme's settings, as a table for its README or as JSON
+  help     Print this message or the help of the given subcommand(s)
+
+Options:
+  -h, --help  Print help
+
+=== typeset theme add --help ===
+Install a theme into `themes/` from git, a folder or a `.tar.gz`
+
+Usage: typeset theme add [OPTIONS] <SOURCE>
+
+Arguments:
+  <SOURCE>  `default` or `docs` (themes typeset comes with), or where the theme is: a git address (`https://…`, `git@…`, `file://…`, with `#<tag, branch or commit>`), a folder, or a `.tar.gz` file or address
+
+Options:
+  -y, --yes          Answer yes to every question: use the theme for the site and add the npm packages it needs
+      --root <ROOT>  The site folder (with `site.toml`). Defaults to the current directory
+  -h, --help         Print help
+
+=== typeset theme list --help ===
+List the installed themes, their versions and where they came from
+
+Usage: typeset theme list [OPTIONS]
+
+Options:
+      --root <ROOT>  The site folder (with `site.toml`). Defaults to the current directory
+  -h, --help         Print help
+
+=== typeset theme remove --help ===
+Remove an installed theme
+
+Usage: typeset theme remove [OPTIONS] <NAME>
+
+Arguments:
+  <NAME>  The theme's name
+
+Options:
+  -y, --yes          Remove it even if the site or another theme uses it, without asking
+      --root <ROOT>  The site folder (with `site.toml`). Defaults to the current directory
+  -h, --help         Print help
+
+=== typeset theme upgrade --help ===
+Install a new version of a theme, after showing what changes
+
+Usage: typeset theme upgrade [OPTIONS] <NAME>
+
+Arguments:
+  <NAME>  The theme's name
+
+Options:
+      --to <TO>      The git tag, branch or commit to upgrade to. Defaults to the one it was installed from (a branch moves on; a tag stays)
+      --dry-run      Show what would change, write nothing
+  -y, --yes          Upgrade without asking
+      --force        Upgrade even if the theme's files were changed by hand (the changes are lost)
+      --root <ROOT>  The site folder (with `site.toml`). Defaults to the current directory
+  -h, --help         Print help
+
+=== typeset theme eject --help ===
+Copy a theme's file into the site, to change it there
+
+Usage: typeset theme eject [OPTIONS] <NAME> <FILE>
+
+Arguments:
+  <NAME>  The theme's name
+  <FILE>  The theme's file, relative to its folder: `templates/page.html`, `assets/css/style.css`, `i18n/en.toml`…
+
+Options:
+      --extend       For a template: instead of a copy, write one that extends the theme's (`{% extends "@theme/…" %}`), so that it keeps getting the theme's updates
+      --root <ROOT>  The site folder (with `site.toml`). Defaults to the current directory
+  -h, --help         Print help
+
+=== typeset theme new --help ===
+Create a new theme to start from
+
+Usage: typeset theme new [OPTIONS] <NAME>
+
+Arguments:
+  <NAME>  The theme's name: letters, digits, `-` and `_`. The theme is made in `themes/<name>/` of the site, or in `<name>/` outside a site
+
+Options:
+      --root <ROOT>  The folder to make it in. Defaults to the current directory
+  -h, --help         Print help
+
+=== typeset theme check --help ===
+Check a theme before publishing it: its settings, templates and words, and a sample site built with it
+
+Usage: typeset theme check [OPTIONS] [THEME]
+
+Arguments:
+  [THEME]  The theme's folder, or the name of a theme in `themes/`. Defaults to the current directory
+
+Options:
+      --offline  Never download npm packages or the TypeScript compiler
+  -h, --help     Print help
+
+=== typeset theme info --help ===
+Show a theme's settings, as a table for its README or as JSON
+
+Usage: typeset theme info [OPTIONS] [THEME]
+
+Arguments:
+  [THEME]  The name of a theme in `themes/`, or a theme's folder. Defaults to the current directory
+
+Options:
+      --format <FORMAT>  `md`: a Markdown table. `json`: one object. Both on stdout [default: md] [possible values: md, json]
+      --lang <LANG>      The language of the descriptions in the table. Defaults to the first language of the theme
+  -h, --help             Print help
+
+=== typeset add --help ===
+Add npm packages to `package.json` and install them
+
+Usage: typeset add [OPTIONS] <PACKAGES>...
+
+Arguments:
+  <PACKAGES>...  Packages: `name`, `name@^1.2`, `@scope/name@latest`. Without a version, the latest one, as `^<version>`
+
+Options:
+  -D, --dev          Add them to `devDependencies` (types, tools) instead of `dependencies`
+      --root <ROOT>  The site folder (with `package.json`). Defaults to the current directory
+  -h, --help         Print help
+
+=== typeset remove --help ===
+Remove npm packages from `package.json` and `node_modules/`
+
+Usage: typeset remove [OPTIONS] <PACKAGES>...
+
+Arguments:
+  <PACKAGES>...  Package names
+
+Options:
+      --root <ROOT>  The site folder (with `package.json`). Defaults to the current directory
+  -h, --help         Print help
+
+=== typeset install --help ===
+Install the npm packages of `package.json` for the site's scripts (writes `package-lock.json`; no Node.js needed)
+
+Usage: typeset install [OPTIONS]
+
+Options:
+      --root <ROOT>  The site folder (with `package.json`). Defaults to the current directory
+      --offline      Never download: install only what is already in the cache
+  -h, --help         Print help
+
+=== typeset vendor --help ===
+Copy the packages the site uses into `vendor/packages/`, for builds without network access
+
+Usage: typeset vendor [OPTIONS]
+
+Options:
+      --root <ROOT>  The site folder (with `site.toml`). Defaults to the current directory
+      --env <ENV>    Configuration profile: `[env.<name>]` in `site.toml`. Defaults to `TYPESET_ENV`, then `production`
+      --offline      Never download packages: copy only what is already on this machine
+  -j, --jobs <JOBS>  How many pages to compile at once. Defaults to the number of CPU cores
+  -h, --help         Print help
+
+=== typeset info --help ===
+Show the versions of typeset, Typst, TypeScript and rolldown, the target and the cache folders
+
+Usage: typeset info [OPTIONS]
+
+Options:
+      --format <FORMAT>  How to report: `human` or `json` (one object), both on stdout [default: human] [possible values: human, json]
+  -h, --help             Print help
+
+=== typeset doctor --help ===
+Check the site, its fonts, packages and cache, without compiling pages
+
+Usage: typeset doctor [OPTIONS]
+
+Options:
+      --root <ROOT>  The site folder (with `site.toml`). Defaults to the current directory
+      --env <ENV>    Configuration profile: `[env.<name>]` in `site.toml`. Defaults to `TYPESET_ENV`, then `production`
+      --out <OUT>    The output folder, relative to the site folder [default: dist]
+  -h, --help         Print help
+
+=== typeset clean --help ===
+Remove the output folder (`dist/`) and the cache (`.typeset/`)
+
+Usage: typeset clean [OPTIONS]
+
+Options:
+      --root <ROOT>  The site folder (with `site.toml`). Defaults to the current directory
+      --out <OUT>    The output folder, relative to the site folder [default: dist]
+  -h, --help         Print help
+
+=== typeset util --help ===
+Tools for checking pages and making theme files
+
+Usage: typeset util <COMMAND>
+
+Commands:
+  render         Compile one Typst file and print its HTML body (for checking a page)
+  highlight-css  Print the stylesheet for highlighted code (light and dark themes)
+  help           Print this message or the help of the given subcommand(s)
+
+Options:
+  -h, --help  Print help
+
+=== typeset util render --help ===
+Compile one Typst file and print its HTML body (for checking a page)
+
+Usage: typeset util render [OPTIONS] <FILE>
+
+Arguments:
+  <FILE>  The Typst file to compile
+
+Options:
+      --root <ROOT>   Project root; Typst code cannot read files outside of it. Defaults to the current directory
+      --offline       Never download packages
+      --system-fonts  Also use fonts installed on this system (makes output machine-dependent)
+  -h, --help          Print help
+
+=== typeset util highlight-css --help ===
+Print the stylesheet for highlighted code (light and dark themes)
+
+Usage: typeset util highlight-css [OPTIONS]
+
+Options:
+      --light <LIGHT>  Color theme for light mode [default: InspiredGitHub]
+      --dark <DARK>    Color theme for dark mode (used when the visitor's system prefers it) [default: OneHalfDark]
+      --light-only     Only print the light theme
+      --list           List the available themes instead
+  -h, --help           Print help

@@ -1,0 +1,233 @@
+---
+source: crates/typeset-site/tests/surface.rs
+expression: "rows.join(\"\\n\")"
+---
+Komutlar: `typeset create <klasör> [--lang] [--theme]`
+Komutlar: `typeset dev`
+Komutlar: `typeset build`
+Komutlar: `typeset check`
+Komutlar: `typeset preview`
+Komutlar: `typeset new page <yol>`, `typeset new collection <yol>`
+Komutlar: `typeset theme add <kaynak>`, `theme list`, `theme remove <ad>`
+Komutlar: `typeset theme upgrade <ad>`, `theme eject <ad> <dosya>`
+Komutlar: `typeset theme new <ad>`, `theme check [tema]`, `theme info [tema] [--format md\
+Komutlar: `typeset add`, `remove`, `install`, `vendor`
+Komutlar: `typeset info [--format json]`
+Komutlar: `typeset doctor`, `typeset clean`
+Komutlar: `typeset util render`, `typeset util highlight-css`
+Komutlar: `--format json` çıktısının alanları
+Çıkış kodları: `0`
+Çıkış kodları: `1`
+Çıkış kodları: `2`
+Ortam değişkenleri: `TYPESET_ENV`
+Ortam değişkenleri: `TYPESET_<AYAR>`
+Ortam değişkenleri: `SOURCE_DATE_EPOCH`
+Ortam değişkenleri: `NO_COLOR`
+Dizin düzeni: `site.toml`
+Dizin düzeni: `content/`
+Dizin düzeni: `content/**/_collection.toml`
+Dizin düzeni: `content/**/_from_data.toml`, `_item.typ`
+Dizin düzeni: `templates/`
+Dizin düzeni: `assets/`
+Dizin düzeni: `static/`
+Dizin düzeni: `data/`
+Dizin düzeni: `data/**/<ad>.schema.toml`
+Dizin düzeni: `i18n/`
+Dizin düzeni: `themes/<ad>/`
+Dizin düzeni: `typeset.lock`
+Dizin düzeni: `fonts/`
+Dizin düzeni: `vendor/packages/`
+Dizin düzeni: `package.json`, `package-lock.json`, `node_modules/`
+Dizin düzeni: `tsconfig.json`
+Dizin düzeni: `dist/`
+Kancalar: `TYPESET_ROOT`
+Kancalar: `TYPESET_OUT`
+Kancalar: `TYPESET_DIST`
+Kancalar: `TYPESET_BASE_URL`
+Kancalar: `TYPESET_ENV`
+Kancalar: `TYPESET_DEV`
+Kancalar: `TYPESET_CHANGED`
+Kancalar: `--no-hooks`
+Kancalar: `typeset/hooks` modülü: `write`, `distFiles`, `readDist`, `changed`, `root`, `outDir`, `distDir`, `baseUrl`, `env`, `dev`
+`site.toml`: `schema_version`
+`site.toml`: `title`
+`site.toml`: `author`
+`site.toml`: `base_url`
+`site.toml`: `default_lang`
+`site.toml`: `languages`
+`site.toml`: `theme`
+`site.toml`: `theme.name`
+`site.toml`: `theme.options`
+`site.toml`: `menu`
+`site.toml`: `menu.<ad>[].title`
+`site.toml`: `menu.<ad>[].url`
+`site.toml`: `menu.<ad>[].weight`
+`site.toml`: `menu.<ad>[].children`
+`site.toml`: `lang`
+`site.toml`: `lang.<dil>.title`
+`site.toml`: `lang.<dil>.menu`
+`site.toml`: `taxonomies`
+`site.toml`: `taxonomies.<ad>.feed`
+`site.toml`: `taxonomies.<ad>.paginate`
+`site.toml`: `taxonomies.<ad>.title`
+`site.toml`: `build`
+`site.toml`: `build.minify`
+`site.toml`: `build.pdf`
+`site.toml`: `build.search`
+`site.toml`: `build.og_images`
+`site.toml`: `build.drafts`
+`site.toml`: `build.future`
+`site.toml`: `build.sitemap`
+`site.toml`: `build.robots`
+`site.toml`: `build.not_found`
+`site.toml`: `build.math`
+`site.toml`: `build.related`
+`site.toml`: `build.reading_speed`
+`site.toml`: `images`
+`site.toml`: `images.widths`
+`site.toml`: `images.avif`
+`site.toml`: `images.quality`
+`site.toml`: `feeds`
+`site.toml`: `feeds.formats`
+`site.toml`: `feeds.limit`
+`site.toml`: `seo`
+`site.toml`: `seo.image`
+`site.toml`: `seo.twitter`
+`site.toml`: `scripts`
+`site.toml`: `scripts.minify`
+`site.toml`: `scripts.env`
+`site.toml`: `scripts.typecheck`
+`site.toml`: `scripts.budget_kb`
+`site.toml`: `scripts.integrity`
+`site.toml`: `hooks`
+`site.toml`: `hooks.pre_build`
+`site.toml`: `hooks.post_build`
+`site.toml`: `hooks.timeout`
+`site.toml`: `hooks.runtime`
+`site.toml`: `extra`
+`site.toml`: `env`
+`theme.toml`: `schema_version`
+`theme.toml`: `name`
+`theme.toml`: `version`
+`theme.toml`: `typeset`
+`theme.toml`: `description`, `license`, `authors`, `homepage`
+`theme.toml`: `extends`
+`theme.toml`: `languages`
+`theme.toml`: `npm`
+`theme.toml`: `options`
+`theme.toml`: `type`
+`theme.toml`: `default`, `required`
+`theme.toml`: `min`, `max`, `pattern`
+`theme.toml`: `values`, `items`, `fields`
+`theme.toml`: `label`, `description`
+`theme.toml`: `deprecated`, `renamed_from`
+`theme.toml`: `css`
+`typeset.lock`: `version`
+`typeset.lock`: `[[theme]]`
+`typeset.lock`: `name`, `version`
+`typeset.lock`: `source`
+`typeset.lock`: `ref`, `commit`
+`typeset.lock`: `hash`
+`_collection.toml`: `title`
+`_collection.toml`: `sort_by`
+`_collection.toml`: `order`
+`_collection.toml`: `paginate`
+`_collection.toml`: `template`
+`_collection.toml`: `feed`
+`_collection.toml`: `schema`
+`_from_data.toml`: `data`
+`_from_data.toml`: `items`
+`_from_data.toml`: `slug`
+`_from_data.toml`: `lang`
+`_from_data.toml`: `template`
+`_from_data.toml`: `draft`
+`_from_data.toml`: `filter`
+`_from_data.toml`: `fields`
+Şemalar: Türler: `string`, `int`, `float`, `bool`, `date`, `datetime`, `enum`, `color`, `url`, `image`, `markup`, `list`, `object`
+Şemalar: Yalnızca içerik şemalarında `page` ve `ref`
+Şemalar: Alan anahtarları: `type`, `required`, `default`, `min`, `max`, `pattern`, `values`, `items`, `fields`, `to`, `key`, `label`, `description`, `deprecated`, `renamed_from`
+Şemalar: Yalnızca içerik şemalarında `strict`; yalnızca tema ayarlarında `css`
+Frontmatter: `title`
+Frontmatter: `summary`
+Frontmatter: `date`
+Frontmatter: `updated`
+Frontmatter: `draft`
+Frontmatter: `noindex`
+Frontmatter: `weight`
+Frontmatter: `series_order`
+Frontmatter: `menu`
+Frontmatter: `tags`
+Frontmatter: `categories`
+Frontmatter: `aliases`
+Frontmatter: `author`
+Frontmatter: `template`
+Frontmatter: `slug`
+Frontmatter: `lang`
+Frontmatter: `translation_key`
+Frontmatter: `image`
+Frontmatter: `canonical`
+Frontmatter: `pdf`
+Frontmatter: `scripts`
+Frontmatter: `islands_load`
+Frontmatter: Tanımlı taksonomilerin adları (`series`…)
+`@typeset/web`: `site`
+`@typeset/web`: `page`
+`@typeset/web`: `pages`
+`@typeset/web`: `group-by`
+`@typeset/web`: `menu`
+`@typeset/web`: `collection`
+`@typeset/web`: `terms`
+`@typeset/web`: `page-link`
+`@typeset/web`: `class`
+`@typeset/web`: `raw-html`
+`@typeset/web`: `as-svg`
+`@typeset/web`: `script`
+`@typeset/web`: `data`
+`@typeset/web`: `data-file`
+`@typeset/web`: `item`
+`@typeset/web`: `island`
+`@typeset/web`: `pdf-template`
+`@typeset/web`: `@typeset/theme:0.1.0`
+`@typeset/web`: `@typeset/theme-<tema>:0.1.0`
+Şablonlar: `site`
+Şablonlar: `theme`
+Şablonlar: `page`
+Şablonlar: `pages`
+Şablonlar: `lang`
+Şablonlar: `home`
+Şablonlar: `collections`
+Şablonlar: `sections`
+Şablonlar: `taxonomies`
+Şablonlar: `feeds`
+Şablonlar: `collection`
+Şablonlar: `paginator`
+Şablonlar: `taxonomy`, `term`
+Şablonlar: `data`
+Şablonlar: `search`
+Şablonlar: `url(yol, absolute=false)`
+Şablonlar: `asset(yol)`
+Şablonlar: `script(yol)`
+Şablonlar: `island(yol, props={}, load="load", margin, timeout, id, class, tag, body)`
+Şablonlar: `t(anahtar)`
+Şablonlar: `date(biçim)` filtresi
+Şablonlar: `group_by(neye)` filtresi
+Şablonlar: minijinja'nın kendi filtreleri ve işlevleri
+Şablonlar: `base.html`, `page.html`, `collection.html`, `taxonomy.html`, `term.html`, `404.html`
+Şablonlar: `typeset/head.html`
+Şablonlar: `typeset/search.html`
+Şablonlar: `@theme/<ad>`
+Şablonlar: `@theme:<tema>/<ad>`
+Şablonlar: `@typeset/<ad>`
+Şablonlar: `base.html`'in blokları: `head`, `main`
+Şablonlar: `@` ile başlayan şablon adları
+Şablonlar: `not_found.title`, `not_found.text`, `not_found.home`
+Şablonlar: `pdf.link`
+Şablonlar: `months.long`, `months.short`
+Çıktı: Sayfa adresleri (`/yazilar/ilk/`), beslemelerin, site haritasının, PDF'lerin adları
+Çıktı: [HTML'deki sınıf adları](../templates.md#htmlde-sınıf-adları) (`math`, `frame`, `footnotes`, `hl-*`…)
+Çıktı: `_redirects.caddy` biçimi
+Çıktı: Betiklerin `"typeset"` modülü: `data`, `theme`, `hydrate`, `channel`; `Island`, `IslandContext`, `Channel`, `PageData`, `Collections` ve `CollectionPage` türleri
+Çıktı: Betiklerin `"typeset/data/<ad>"` modülleri: veri dosyasının içeriği (`default`), türü şemasından ya da veriden
+Çıktı: Betiklerin `"typeset/islands/preact"`, `react`, `solid`, `vue`, `svelte` modülleri: `mount(bileşen, props?)`; `"typeset/islands/element"`: `mount(etiket, props?)`, `define(etiket, init)`
+Çıktı: `.vue` ve `.svelte` dosyaları `assets/` altında: `_` ile başlamayan her biri bir etkileşimli parçadır
+Çıktı: Etkileşimli parçaların `data-island`, `data-island-ready`, `data-island-error` öznitelikleri (CSS'te seçmek için)

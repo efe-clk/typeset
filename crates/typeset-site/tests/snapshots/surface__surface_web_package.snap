@@ -1,0 +1,21 @@
+---
+source: crates/typeset-site/tests/surface.rs
+expression: "exports.join(\"\\n\")"
+---
+#let as-svg(body, inline: false, alt: none)
+#let class(name, body, inline: false)
+#let collection(name, lang: auto)
+#let data(name, value)
+#let data-file(name)
+#let group-by(pages, by)
+#let island( ..args, props: (:), load: auto, margin: none, timeout: none, inline: false, id: none, class: none, tag: auto, )
+#let item()
+#let menu(name, lang: auto)
+#let page()
+#let page-link(path, ..body)
+#let pages( collection: none, lang: auto, taxonomy: none, term: none, where: none, sort: none, limit: none, offset: 0, )
+#let pdf-template(body)
+#let raw-html(code, inline: false)
+#let script(path)
+#let site
+#let terms(taxonomy, lang: auto)
