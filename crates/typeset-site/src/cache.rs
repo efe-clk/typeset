@@ -31,7 +31,7 @@ use std::sync::atomic::{AtomicU64, Ordering};
 
 use serde::{Deserialize, Serialize};
 use typeset_html::Node;
-use typeset_typst::{Asset, Dependency, Diagnostic, Page, SiteData, content_hash};
+use typeset_typst::{Asset, Dependency, Diagnostic, Island, Page, SiteData, content_hash};
 
 use crate::discover::Source;
 use crate::site::slash_path;
@@ -43,7 +43,7 @@ pub const CACHE_DIR: &str = ".typeset/cache";
 pub const SCRIPTS_DIR: &str = ".typeset/scripts";
 
 /// Changes whenever the record layout changes.
-const FORMAT: u32 = 2;
+const FORMAT: u32 = 3;
 
 #[derive(Serialize, Deserialize)]
 struct Record {
@@ -60,6 +60,7 @@ struct Record {
     assets: Vec<(String, Vec<u8>)>,
     /// The frontmatter as JSON (the binary format cannot hold free JSON).
     frontmatter: String,
+    islands: Vec<Island>,
     warnings: Vec<Diagnostic>,
 }
 
@@ -207,6 +208,7 @@ impl Cache {
                     })
                     .collect(),
                 frontmatter,
+                islands: record.islands,
             },
             warnings: record.warnings,
             read_index: record.index.is_some(),
@@ -231,6 +233,7 @@ impl Cache {
                 .map(|asset| (asset.src.clone(), asset.data.to_vec()))
                 .collect(),
             frontmatter: serde_json::Value::Object(page.frontmatter.clone()).to_string(),
+            islands: page.islands.clone(),
             warnings: details.warnings.to_vec(),
         };
         let Ok(bytes) = postcard::to_stdvec(&record) else {

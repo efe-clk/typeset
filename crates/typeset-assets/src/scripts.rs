@@ -770,6 +770,31 @@ declare module "typeset" {
    * of site.toml, defaults filled in); `null` if the site has none.
    */
   export const theme: THEME_TYPES;
+  /** What an island's script is given besides its element and props. */
+  export interface IslandContext {
+    /** Aborted when the island is taken down: give it to `addEventListener`, `fetch`, … */
+    readonly signal: AbortSignal;
+    /** The language of the page around the island: `tr`. */
+    readonly lang: string;
+    /** The path the site is published at: `/` or `/blog/`. */
+    readonly baseUrl: string;
+    /** The element's id, `""` if it has none. */
+    readonly id: string;
+    /** The HTML the page has in the island, before the script changes it. */
+    readonly initialHtml: string;
+  }
+  /**
+   * The default export of an island's script (`island()` of `@typeset/web`
+   * and of the templates). It may return a function that takes the island
+   * down again.
+   */
+  export type Island<Props = unknown, Root extends Element = HTMLElement> = (
+    el: Root,
+    props: Props,
+    ctx: IslandContext,
+  ) => void | (() => void) | Promise<void | (() => void)>;
+  /** Loads an island that has `load: "manual"`. */
+  export function hydrate(el: Element): void;
 }
 "#;
 
@@ -780,6 +805,11 @@ const TYPESET_MODULE: &str = r#"export function data(name) {
     throw new Error(`typeset: this page has no data("${name}")`);
   }
   return JSON.parse(element.textContent);
+}
+export function hydrate(el) {
+  // For a runtime that runs after this, then for one that did.
+  el.setAttribute("data-load", "load");
+  el.dispatchEvent(new Event("typeset:hydrate", { bubbles: true }));
 }
 "#;
 

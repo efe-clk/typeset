@@ -1,0 +1,25 @@
+---
+source: crates/typeset-typst/tests/elements.rs
+expression: render(path)
+input_file: crates/typeset-typst/tests/elements/islands.typ
+---
+<div data-typeset-island="0">
+<p>Counter is <strong>loading</strong>…</p>
+<ul>
+<li>one</li>
+<li>two</li>
+</ul>
+</div>
+<p>In a line of text: <span data-typeset-island="1" id="likes" class="like">3 likes</span>, done.</p><my-map data-typeset-island="2"></my-map><div data-typeset-island="4">
+<p>Card 1, with <span data-typeset-island="3">a like</span></p>
+</div>
+<div data-typeset-island="6">
+<p>Card 2, with <span data-typeset-island="5">a like</span></p>
+</div>
+--- island (3:9): islands/counter.tsx {"start":3,"when":"2026-12-01"} Some("visible")
+--- island (10:28): islands/like.ts {} None
+--- island (12:9): islands/empty.ts {} Some("media((min-width: 800px))")
+--- island (14:98): islands/like.ts {} None
+--- island (14:23): islands/card.ts {"n":1,"text":"</script>"} None
+--- island (14:98): islands/like.ts {} None
+--- island (14:23): islands/card.ts {"n":2,"text":"</script>"} None

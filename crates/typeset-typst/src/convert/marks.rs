@@ -6,15 +6,18 @@
 //! - `typeset-svg` / `typeset-svg:<alt>`: the body as an SVG image,
 //! - `typeset-script`: a `<script data-typeset-script="js/x.ts">` the site engine
 //!   turns into the published script,
+//! - `typeset-island`: an element the site engine makes an island of,
 //! - `typeset-data`: `<script type="application/json" id="typeset-data-<name>">`.
 
-use typeset_html::{Element, Node};
-use typst_library::diag::{SourceResult, bail};
+use ecow::eco_format;
+use typeset_html::{Element, Node, TagName};
+use typst_library::diag::{At, SourceResult, bail};
 use typst_library::foundations::StyleChain;
-use typst_library::foundations::{Content, Value};
+use typst_library::foundations::{Content, SequenceElem, Value};
 use typst_library::introspection::{MetadataElem, SplitLocator};
 
 use super::{Converter, Mode};
+use crate::island::{ISLAND_ATTR, Island};
 
 /// The attribute of a page's `script()` before the site engine resolves it.
 pub const SCRIPT_ATTR: &str = "data-typeset-script";
@@ -95,12 +98,7 @@ impl Converter<'_, '_> {
                 Ok(json) => json.to_string(),
                 Err((path, message)) => bail!(span, "data(\"{name}\"): the value{path} {message}"),
             };
-            // Inside `<script>` nothing is unescaped: `<`, `>` and `&` are
-            // written as JSON escapes, so no `</script>` can end it early.
-            let json = json
-                .replace('<', "\\u003c")
-                .replace('>', "\\u003e")
-                .replace('&', "\\u0026");
+            let json = script_json(&json);
             out.push(
                 Element::new("script")
                     .attr("type", "application/json")
@@ -108,6 +106,8 @@ impl Converter<'_, '_> {
                     .child(Node::Raw(json))
                     .into(),
             );
+        } else if label == "typeset-island" {
+            self.island(locator, body, inline, styles, out)?;
         } else if label == "typeset-svg" || label.starts_with("typeset-svg:") {
             let alt = match label.strip_prefix("typeset-svg:") {
                 Some(alt) => alt.to_owned(),
@@ -125,4 +125,147 @@ impl Converter<'_, '_> {
         }
         Ok(true)
     }
+
+    /// `island()`: a placeholder with the body, and the call's data for the
+    /// site engine.
+    fn island(
+        &mut self,
+        locator: &mut SplitLocator<'_>,
+        mark: &Content,
+        inline: bool,
+        styles: StyleChain<'_>,
+        out: &mut Vec<Node>,
+    ) -> SourceResult<()> {
+        let dict = mark
+            .to_packed::<SequenceElem>()
+            .and_then(|sequence| sequence.children.first())
+            .unwrap_or(mark)
+            .to_packed::<MetadataElem>()
+            .and_then(|metadata| match &metadata.value {
+                Value::Dict(dict) => Some(dict.clone()),
+                _ => None,
+            });
+        let Some((dict, Ok(Value::Args(args)))) = dict.map(|dict| {
+            let args = dict.get("args").cloned();
+            (dict, args)
+        }) else {
+            bail!(mark.span(), "internal error: malformed island mark");
+        };
+        let mut span = args.span;
+        let mut positional = Vec::new();
+        for arg in &args.items {
+            match &arg.name {
+                Some(name) => bail!(arg.span, "island: unexpected argument `{name}`"),
+                None => positional.push(&arg.value),
+            }
+        }
+        let mut positional = positional.into_iter();
+        let script = match positional.next() {
+            Some(script) => {
+                span = script.span;
+                match &script.v {
+                    Value::Str(path) => path.as_str().trim_start_matches('/').to_owned(),
+                    _ => bail!(span, "island: the first argument is the path of a script"),
+                }
+            }
+            None => bail!(span, "island: missing the path of the script"),
+        };
+        if let Err(message) = crate::island::check_script(&script) {
+            bail!(span, "island: {message}");
+        }
+        let body = match positional.next() {
+            None => Content::empty(),
+            Some(body) => match &body.v {
+                Value::None => Content::empty(),
+                other => other.clone().display(),
+            },
+        };
+        if let Some(extra) = positional.next() {
+            bail!(
+                extra.span,
+                "island: expected the script and at most one body"
+            );
+        }
+
+        // A setting that is a string, or not given (`none`, `auto`).
+        let text = |name: &str| match dict.get(name) {
+            Ok(Value::Str(text)) => Ok(Some(text.as_str().to_owned())),
+            Ok(Value::None | Value::Auto) => Ok(None),
+            _ => Err(eco_format!("island: `{name}` must be a string")),
+        };
+        let load = text("load").at(span)?;
+        if let Some(load) = &load
+            && let Err(message) = crate::island::check_load(load)
+        {
+            bail!(span, "island: {message}");
+        }
+        let margin = text("margin").at(span)?;
+        if let Some(margin) = &margin
+            && let Err(message) = crate::island::check_margin(margin)
+        {
+            bail!(span, "island: {message}");
+        }
+        let timeout = match dict.get("timeout") {
+            Ok(Value::None) => None,
+            Ok(Value::Int(timeout)) if u32::try_from(*timeout).is_ok() => {
+                u32::try_from(*timeout).ok()
+            }
+            _ => bail!(span, "island: `timeout` must be a number of milliseconds"),
+        };
+        let props = match dict.get("props") {
+            Ok(props @ Value::Dict(_)) => match crate::frontmatter::json(props) {
+                Ok(json) => json.to_string(),
+                Err((path, message)) => bail!(span, "island: `props{path}` {message}"),
+            },
+            _ => bail!(
+                span,
+                "island: `props` must be a dictionary, like `(start: 3)`"
+            ),
+        };
+        let tag = match text("tag").at(span)? {
+            Some(tag) => match TagName::new(&tag) {
+                Ok(tag) => tag,
+                Err(err) => bail!(span, "island: `tag`: {err}"),
+            },
+            None => TagName::new(if inline { "span" } else { "div" }).expect("valid tag"),
+        };
+
+        let children = if inline {
+            let outer = std::mem::replace(&mut self.inline, true);
+            let children = self.children(locator.next(&span), &body, styles, Mode::Fragment);
+            self.inline = outer;
+            children?
+        } else {
+            let mut children = Vec::new();
+            self.block_wrapper(locator, &body, styles, &mut children)?;
+            children
+        };
+        let mut element = Element::with_tag(tag).attr(ISLAND_ATTR, self.islands.len().to_string());
+        for name in ["id", "class"] {
+            if let Some(value) = text(name).at(span)? {
+                element = element.attr(name, value);
+            }
+        }
+        out.push(element.children(children).into());
+        self.islands.push((
+            Island {
+                script,
+                props,
+                load,
+                margin,
+                timeout,
+                location: None,
+            },
+            span,
+        ));
+        Ok(())
+    }
+}
+
+/// JSON to be put into a `<script>`: nothing is unescaped there, so `<`, `>`
+/// and `&` are written as JSON escapes and no `</script>` can end it early.
+pub fn script_json(json: &str) -> String {
+    json.replace('<', "\\u003c")
+        .replace('>', "\\u003e")
+        .replace('&', "\\u0026")
 }

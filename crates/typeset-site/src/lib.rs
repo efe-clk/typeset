@@ -17,6 +17,7 @@ pub mod feeds;
 pub mod hooks;
 pub mod i18n;
 pub mod install;
+pub(crate) mod islands;
 mod links;
 pub mod lock;
 pub mod math;

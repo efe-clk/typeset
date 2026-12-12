@@ -1,0 +1,277 @@
+//! `island()` in pages and templates: the HTML, the files and the errors.
+
+use std::fs;
+use std::path::Path;
+
+use typeset_site::build::Build;
+use typeset_site::output::OutputFile;
+use typeset_site::{LoadOptions, Site, SiteOptions};
+
+const SCRIPT: &str = "import { shared } from \"../_shared\";\n\
+    import type { Island } from \"typeset\";\n\
+    const init: Island<{ start: number }> = (el, props, ctx) => {\n\
+      el.textContent = shared(props.start) + ctx.lang;\n};\nexport default init;\n";
+
+fn site(config: &str, files: &[(&str, &str)]) -> tempfile::TempDir {
+    let dir = tempfile::tempdir().unwrap();
+    let write = |path: &str, text: &str| {
+        let path = dir.path().join(path);
+        fs::create_dir_all(path.parent().unwrap()).unwrap();
+        fs::write(path, text).unwrap();
+    };
+    write(
+        "site.toml",
+        &format!(
+            "schema_version = 1\ntitle = \"T\"\nbase_url = \"https://example.com/docs/\"\n\
+             default_lang = \"en\"\n{config}"
+        ),
+    );
+    write("assets/islands/counter.ts", SCRIPT);
+    write("assets/islands/other.ts", SCRIPT);
+    write(
+        "assets/_shared.ts",
+        "export const shared = (n: number): string => `shared ${n}`;\n",
+    );
+    write("content/index.typ", "Hello");
+    for (path, text) in files {
+        write(path, text);
+    }
+    dir
+}
+
+fn build(root: &Path) -> Build {
+    // TypeScript may have to be downloaded on the first run.
+    let options = SiteOptions {
+        config: LoadOptions {
+            default_profile: "production".into(),
+            ..LoadOptions::default()
+        },
+        now: Some(1_798_761_600),
+        cache: true,
+        ..SiteOptions::default()
+    };
+    Site::load(root, &options).unwrap().build()
+}
+
+/// The page's `<body>`, with the hashes of file names taken out.
+fn body(build: &Build, path: &str) -> String {
+    let OutputFile::Page { html, .. } = &build.output.as_ref().unwrap().files[path] else {
+        panic!()
+    };
+    let start = html.find("<main").unwrap_or(0);
+    let mut out = html[start..].to_string();
+    for file in build.output.as_ref().unwrap().files.keys() {
+        if let Some(stem) = file.strip_suffix(".js") {
+            let name = stem.rsplit_once('.').map_or(stem, |(name, _)| name);
+            out = out.replace(file, &format!("{name}.js"));
+        }
+    }
+    out
+}
+
+#[test]
+fn islands_load_their_script_when_they_say() {
+    let dir = site(
+        "[build]\nminify = false\n",
+        &[(
+            "content/index.typ",
+            "#import \"@typeset/web:0.1.0\": island\n\
+             #metadata((islands_load: \"idle\"))<frontmatter>\n\
+             #island(\"islands/counter.ts\", props: (start: 3), load: \"load\", id: \"c\")[Three]\n\
+             #island(\"islands/other.ts\", props: (start: 3), load: \"visible\", margin: \"200px\")\n\
+             #island(\"islands/other.ts\", timeout: 500, class: \"x\")\n",
+        )],
+    );
+    let build = build(dir.path());
+    assert!(build.succeeded(), "{:#?}", build.errors);
+    let body = body(&build, "index.html");
+    // What two islands share (the props, the runtime) is there once; only
+    // `"load"` fetches its script ahead.
+    let props = "<script type=\"application/json\" id=\"typeset-props-";
+    assert_eq!(body.matches(props).count(), 1, "{body}");
+    let id = &body[body.find(props).unwrap() + props.len()..][..10];
+    for part in [
+        format!("{props}{id}\">{{\"start\":3}}</script>"),
+        "<link rel=\"modulepreload\" href=\"/docs/assets/chunks/".into(),
+        "<link rel=\"modulepreload\" href=\"/docs/assets/islands/counter.js\">".into(),
+        format!(
+            "<div id=\"c\" data-island=\"/docs/assets/islands/counter.js\" data-load=\"load\" \
+             data-props=\"{id}\">\n<p>Three</p>\n</div>\
+             <script type=\"module\" src=\"/docs/assets/typeset/islands.js\"></script>"
+        ),
+        format!(
+            "<div data-island=\"/docs/assets/islands/other.js\" data-load=\"visible\" \
+             data-margin=\"200px\" data-props=\"{id}\"></div>"
+        ),
+        "<div class=\"x\" data-island=\"/docs/assets/islands/other.js\" data-load=\"idle\" \
+         data-timeout=\"500\"></div>"
+            .into(),
+    ] {
+        assert!(body.contains(&part), "{part}\n\nin\n\n{body}");
+    }
+    assert_eq!(body.matches("typeset/islands.js").count(), 1, "{body}");
+    assert_eq!(body.matches("modulepreload").count(), 2, "{body}");
+}
+
+#[test]
+fn only_pages_with_islands_get_the_runtime() {
+    let dir = site("", &[]);
+    let build = build(dir.path());
+    assert!(build.succeeded(), "{:#?}", build.errors);
+    let output = build.output.as_ref().unwrap();
+    assert!(
+        !output
+            .files
+            .keys()
+            .any(|path| path.contains("typeset/islands")),
+        "{:?}",
+        output.files.keys()
+    );
+    assert!(!body(&build, "index.html").contains("island"));
+}
+
+#[test]
+fn templates_make_the_same_islands() {
+    let dir = site(
+        "[build]\nminify = false\n[scripts]\nintegrity = true\n",
+        &[
+            (
+                "templates/page.html",
+                "{% extends \"base.html\" %}{% block main %}<main>\
+                 {% set body %}<b>Three</b>{% endset %}\
+                 {{ island(\"islands/counter.ts\", props={\"start\": 3}, load=\"load\", \
+                 class=\"a\", body=body) }}\
+                 {{ island(\"islands/other.ts\", tag=\"span\", load=\"manual\", body=\"<i>\") }}\
+                 {{ page.content }}</main>{% endblock %}",
+            ),
+            (
+                "content/index.typ",
+                "#import \"@typeset/web:0.1.0\": island\n\
+                 #island(\"islands/counter.ts\", props: (start: 3), class: \"a\")[Typst]\n",
+            ),
+        ],
+    );
+    let build = build(dir.path());
+    assert!(build.succeeded(), "{:#?}", build.errors);
+    let body = body(&build, "index.html");
+    let element = "<div class=\"a\" data-island=\"/docs/assets/islands/counter.js\" \
+                   data-load=\"load\" data-props=\"";
+    assert_eq!(body.matches(element).count(), 2, "{body}");
+    assert!(body.contains("\"><b>Three</b></div>"), "{body}");
+    assert!(
+        body.contains(
+            "<span data-island=\"/docs/assets/islands/other.js\" data-load=\"manual\">&lt;i&gt;</span>"
+        ),
+        "{body}"
+    );
+    for once in [
+        "{\"start\":3}",
+        "src=\"/docs/assets/typeset/islands.js\" integrity=\"sha384-",
+        "href=\"/docs/assets/islands/counter.js\" integrity=\"sha384-",
+    ] {
+        assert_eq!(body.matches(once).count(), 1, "{once}\n{body}");
+    }
+}
+
+#[test]
+fn mistakes_are_shown_where_they_are() {
+    let dir = site(
+        "",
+        &[(
+            "content/index.typ",
+            "#import \"@typeset/web:0.1.0\": island\n\nText\n\n#island(\"islands/missing.ts\")\n",
+        )],
+    );
+    let errors = build(dir.path()).errors;
+    assert_eq!(errors.len(), 1, "{errors:#?}");
+    assert!(
+        errors[0]
+            .message
+            .contains("island: there is no `assets/islands/missing.ts`"),
+        "{errors:#?}"
+    );
+    let at = errors[0].location.as_ref().unwrap();
+    assert_eq!((at.file.as_str(), at.line), ("content/index.typ", 5));
+
+    for (call, message) in [
+        (
+            "island('islands/none.ts')",
+            "there is no `assets/islands/none.ts`",
+        ),
+        ("island('a.js')", "`a.js` is not a TypeScript file"),
+        (
+            "island('islands/other.ts', load='soon')",
+            "unknown `load` \"soon\"",
+        ),
+        (
+            "island('islands/other.ts', props=[1])",
+            "`props` must be a map",
+        ),
+        ("island('islands/other.ts', prop=1)", "prop"),
+    ] {
+        let template = format!("<main>{{{{ {call} }}}}{{{{ page.content }}}}</main>");
+        let dir = site("", &[("templates/page.html", &template)]);
+        let errors = build(dir.path()).errors;
+        assert!(
+            errors.iter().any(|error| error.message.contains(message)),
+            "{call}: {errors:#?}"
+        );
+    }
+
+    let dir = site(
+        "",
+        &[(
+            "content/index.typ",
+            "#metadata((islands_load: \"soon\"))<frontmatter>\nText",
+        )],
+    );
+    let errors = format!("{:?}", build(dir.path()).errors);
+    assert!(
+        errors.contains("`islands_load`: unknown `load`"),
+        "{errors}"
+    );
+}
+
+/// Feeds carry the body only; a cached page gives the same site.
+#[test]
+fn feeds_have_no_islands_and_the_cache_keeps_them() {
+    let dir = site(
+        "",
+        &[
+            (
+                "content/news/_collection.toml",
+                "title = \"News\"\nfeed = true\n",
+            ),
+            (
+                "content/news/a.typ",
+                "#import \"@typeset/web:0.1.0\": island\n\
+                 #metadata((title: \"A\", date: datetime(year: 2026, month: 1, day: 1)))<frontmatter>\n\
+                 #island(\"islands/counter.ts\", props: (start: 3), load: \"visible\")[Three]\n",
+            ),
+        ],
+    );
+    let first = build(dir.path());
+    assert!(first.succeeded(), "{:#?}", first.errors);
+    let feed = first
+        .output
+        .as_ref()
+        .unwrap()
+        .files
+        .iter()
+        .find(|(path, _)| path.ends_with("atom.xml"))
+        .map(|(_, file)| match file {
+            OutputFile::Data(data) => String::from_utf8_lossy(data).into_owned(),
+            _ => panic!(),
+        })
+        .unwrap();
+    assert!(feed.contains("Three"), "{feed}");
+    assert!(!feed.contains("data-"), "{feed}");
+    assert!(!feed.contains("start"), "{feed}");
+
+    let second = build(dir.path());
+    assert!(second.cached > 0);
+    assert_eq!(
+        body(&first, "news/a/index.html"),
+        body(&second, "news/a/index.html")
+    );
+}

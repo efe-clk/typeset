@@ -28,6 +28,7 @@ use typst_utils::Protected;
 
 use crate::diag::{self, Compiled, Diagnostic, Page};
 use crate::guard::catch_panic;
+use crate::island::Island;
 use crate::world::{Environment, MathOutput, PageWorld, SiteData};
 
 impl Environment {
@@ -68,14 +69,13 @@ impl Environment {
             };
         };
         let lang = data.lang.as_deref();
-        let Warned { output, warnings } = match self.math() {
-            MathOutput::MathMl => {
-                compile::<true>(&world, lang).map(|r| r.map(WebDocument::into_page))
-            }
-            MathOutput::Svg => {
-                compile::<false>(&world, lang).map(|r| r.map(WebDocument::into_page))
-            }
-        };
+        let Warned { output, warnings } =
+            match self.math() {
+                MathOutput::MathMl => compile::<true>(&world, lang)
+                    .map(|r| r.map(|document| document.into_page(&world))),
+                MathOutput::Svg => compile::<false>(&world, lang)
+                    .map(|r| r.map(|document| document.into_page(&world))),
+            };
         let dependencies = if output.is_ok() {
             world.dependencies()
         } else {
@@ -102,16 +102,26 @@ pub(crate) struct WebDocument<const MATHML: bool> {
     /// The `id` of each linkable location, for internal links.
     anchors: HashMap<Location, EcoString>,
     introspector: ElementIntrospector<()>,
+    /// The `island()` calls, each with where it is.
+    islands: Vec<(Island, Span)>,
 }
 
 impl<const MATHML: bool> WebDocument<MATHML> {
     /// The page: the HTML, its files and its frontmatter.
-    fn into_page(self) -> Page {
+    fn into_page(self, world: &dyn World) -> Page {
         Page {
             // Block content Typst allowed inside a line of text.
             body: typeset_html::repair_nesting(self.nodes),
             assets: self.assets,
             frontmatter: self.frontmatter,
+            islands: self
+                .islands
+                .into_iter()
+                .map(|(island, span)| Island {
+                    location: diag::locate(world, span.into()),
+                    ..island
+                })
+                .collect(),
         }
     }
 
@@ -120,6 +130,7 @@ impl<const MATHML: bool> WebDocument<MATHML> {
         assets: Vec<diag::Asset>,
         anchors: HashMap<Location, EcoString>,
         introspector: ElementIntrospector<()>,
+        islands: Vec<(Island, Span)>,
     ) -> Self {
         Self {
             nodes,
@@ -127,6 +138,7 @@ impl<const MATHML: bool> WebDocument<MATHML> {
             frontmatter: serde_json::Map::new(),
             anchors,
             introspector,
+            islands,
         }
     }
 }

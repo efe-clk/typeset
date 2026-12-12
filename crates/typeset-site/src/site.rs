@@ -451,6 +451,13 @@ impl Site {
         if rendering.pages.iter().any(|page| page.math) {
             rendering.assets.extend(crate::math::FILES.assets());
         }
+        if rendering
+            .pages
+            .iter()
+            .any(|page| crate::islands::has_islands(&page.html))
+        {
+            rendering.assets.push(crate::islands::runtime_asset());
+        }
         if let Some((name, css)) = self.theme.as_ref().and_then(crate::theme::Theme::css_file) {
             rendering.assets.push(SiteAsset {
                 url: format!("/{}/{name}", crate::math::DIR),
@@ -694,6 +701,12 @@ impl Site {
                             slash_path(&page.source.path)
                         ))
                     })
+                    .chain(passes::islands(
+                        &mut page.page.body,
+                        &page.page.islands,
+                        &processed_assets,
+                        page.meta.islands_load.as_deref(),
+                    ))
                     .collect();
                 let urls: HashMap<&str, String> = page
                     .page
@@ -1134,6 +1147,12 @@ impl Site {
                 .then(|| Path::new(crate::cache::CACHE_DIR).join("scripts")),
         };
         let (mut assets, errors) = typeset_assets::process(&self.root, &dirs, &options);
+        if scripts.integrity {
+            let (path, code) = &*crate::islands::RUNTIME;
+            assets
+                .integrity
+                .insert(path.clone(), typeset_assets::integrity(code));
+        }
         let diagnostic = |error: typeset_assets::AssetError, warning: bool| {
             let mut diagnostic = if warning {
                 Diagnostic::warning(error.message)

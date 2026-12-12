@@ -52,6 +52,41 @@
   [#block(metadata((name: name, value: value)))<typeset-data>]
 }
 
+// An interactive part of the page: `island("islands/counter.tsx", props:
+// (start: 3))[…]`. The TypeScript file of the assets is loaded in the browser
+// and given the element and `props` (as JSON, like `data()`'s value). Until
+// then, and without scripts (feeds, PDF), the body is what readers see.
+// `load` says when: `"load"` (the default), `"idle"`, `"visible"`,
+// `"media(<query>)"`, `"interaction"` or `"manual"`; `margin` (`"200px"`) makes
+// `"visible"` earlier, `timeout` (milliseconds) ends `"idle"`. The element is a `<div>`,
+// a `<span>` with `inline: true`, or `tag`, with `id` and `class`.
+#let island(
+  ..args,
+  props: (:),
+  load: auto,
+  margin: none,
+  timeout: none,
+  inline: false,
+  id: none,
+  class: none,
+  tag: auto,
+) = {
+  // `args` (the script, the body) knows where the call is, for messages.
+  let mark = metadata((
+    args: args,
+    props: props,
+    load: load,
+    margin: margin,
+    timeout: timeout,
+    id: id,
+    class: class,
+    tag: tag,
+  ))
+  let body = args.pos().at(1, default: none)
+  let wrapped = if inline { box(mark + body) } else { block(mark + body) }
+  [#wrapped<typeset-island>]
+}
+
 // ---------------------------------------------------------------------------
 // Site data. typeset provides it as JSON files of this package; when a page is
 // compiled on its own (`typeset util render`) they are empty.

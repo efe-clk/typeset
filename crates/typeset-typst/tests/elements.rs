@@ -36,6 +36,18 @@ fn render(path: &Path) -> String {
             let html = typeset_html::serialize(&page.body);
             assert_round_trips(&html, path);
             out.push_str(&html);
+            for island in &page.islands {
+                let at = island
+                    .location
+                    .as_ref()
+                    .map_or(String::new(), |l| format!(" ({}:{})", l.line, l.column));
+                write!(
+                    out,
+                    "\n--- island{at}: {} {} {:?}",
+                    island.script, island.props, island.load
+                )
+                .unwrap();
+            }
         }
         Err(errors) => {
             out.push_str("COMPILATION FAILED");

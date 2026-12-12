@@ -3,7 +3,7 @@
 use typst_library::World;
 use typst_library::WorldExt;
 use typst_library::diag::{Severity as TypstSeverity, SourceDiagnostic};
-use typst_syntax::VirtualRoot;
+use typst_syntax::{DiagSpan, VirtualRoot};
 
 /// The outcome of compiling one page.
 #[derive(Debug)]
@@ -38,6 +38,9 @@ pub struct Page {
     /// `tags`, `categories` and `aliases` always as arrays. A known field set
     /// to `none` is left out.
     pub frontmatter: serde_json::Map<String, serde_json::Value>,
+    /// The page's `island()` calls; the placeholders in `body` refer to them
+    /// by index ([`crate::ISLAND_ATTR`]).
+    pub islands: Vec<crate::Island>,
 }
 
 /// A file a page refers to, such as an image.
@@ -142,14 +145,15 @@ pub(crate) fn convert(
             },
             message: diag.message.to_string(),
             hints: diag.hints.iter().map(|hint| hint.v.to_string()).collect(),
-            location: locate(world, &diag),
+            location: locate(world, diag.span),
         })
         .collect()
 }
 
-fn locate(world: &dyn World, diag: &SourceDiagnostic) -> Option<SourceLocation> {
-    let id = diag.span.id()?;
-    let range = world.range(diag.span)?;
+/// Where `span` is, if it is in a file.
+pub(crate) fn locate(world: &dyn World, span: DiagSpan) -> Option<SourceLocation> {
+    let id = span.id()?;
+    let range = world.range(span)?;
     let source = world.source(id).ok()?;
     let lines = source.lines();
     let (line, column) = lines.byte_to_line_column(range.start)?;

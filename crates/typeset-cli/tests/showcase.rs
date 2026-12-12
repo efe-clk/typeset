@@ -1,6 +1,9 @@
 //! The showcase site (`examples/showcase`) builds without errors or
 //! warnings and has an output of every feature.
 
+#[path = "common/browser.rs"]
+mod browser;
+
 use std::fs;
 use std::path::{Path, PathBuf};
 use std::process::{Command, Output};
@@ -280,14 +283,8 @@ fn the_development_profile_shows_drafts_and_future_posts() {
 /// code blocks get their copy buttons. Without Chromium or Chrome the test
 /// is skipped, except on CI.
 #[test]
-#[allow(clippy::print_stderr)] // says why the test did nothing
 fn the_scripts_run_in_a_browser() {
-    let Some(browser) = browser() else {
-        assert!(
-            std::env::var_os("CI").is_none(),
-            "no Chromium or Chrome found"
-        );
-        eprintln!("skipped: no Chromium or Chrome found");
+    let Some(browser) = browser::find() else {
         return;
     };
     let dir = showcase();
@@ -298,22 +295,8 @@ fn the_scripts_run_in_a_browser() {
         "{}",
         String::from_utf8_lossy(&out.stderr)
     );
-    let address = serve(dir.path().join("dist"), csp());
-
-    let profile = tempfile::tempdir().unwrap();
-    let out = Command::new(browser)
-        .args([
-            "--headless",
-            "--disable-gpu",
-            "--no-sandbox",
-            "--no-first-run",
-        ])
-        .arg(format!("--user-data-dir={}", profile.path().display()))
-        .args(["--virtual-time-budget=5000", "--dump-dom"])
-        .arg(format!("http://{address}/rehber/betikler/"))
-        .output()
-        .unwrap();
-    let dom = String::from_utf8_lossy(&out.stdout);
+    let address = browser::serve(dir.path().join("dist"));
+    let dom = browser::dom(&browser, &format!("http://{address}/rehber/betikler/"));
     assert!(
         dom.contains("data-drawn=\"true\""),
         "the chart was not drawn:\n{dom}"
@@ -327,73 +310,4 @@ fn the_scripts_run_in_a_browser() {
         dom.contains("<button type=\"button\" class=\"copy\">Kopyala</button>"),
         "no copy buttons:\n{dom}"
     );
-}
-
-fn browser() -> Option<PathBuf> {
-    let names = [
-        "chromium",
-        "chromium-browser",
-        "google-chrome",
-        "google-chrome-stable",
-    ];
-    let path = std::env::var_os("PATH")?;
-    std::env::split_paths(&path)
-        .flat_map(|dir| names.map(|name| dir.join(name)))
-        .find(|candidate| candidate.is_file())
-}
-
-/// The `Content-Security-Policy` header of `deploy/Caddyfile`.
-fn csp() -> String {
-    let caddyfile = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../deploy/Caddyfile");
-    let caddyfile = fs::read_to_string(caddyfile).unwrap();
-    let line = caddyfile
-        .lines()
-        .find_map(|line| line.trim().strip_prefix("Content-Security-Policy "))
-        .expect("no Content-Security-Policy in deploy/Caddyfile");
-    line.trim_matches('"').to_owned()
-}
-
-/// Serves `root` on a free local port, every response with the given
-/// `Content-Security-Policy`, for as long as the test runs.
-fn serve(root: PathBuf, csp: String) -> std::net::SocketAddr {
-    use std::io::{BufRead, BufReader, Write};
-
-    let listener = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
-    let address = listener.local_addr().unwrap();
-    std::thread::spawn(move || {
-        for stream in listener.incoming() {
-            let Ok(mut stream) = stream else { continue };
-            let mut request = String::new();
-            if BufReader::new(&stream).read_line(&mut request).is_err() {
-                continue;
-            }
-            let target = request.split(' ').nth(1).unwrap_or("/");
-            let target = target.split('?').next().unwrap_or("/");
-            let mut path = root.join(target.trim_start_matches('/'));
-            if path.is_dir() {
-                path = path.join("index.html");
-            }
-            let (status, body) = match fs::read(&path) {
-                Ok(body) => ("200 OK", body),
-                Err(_) => ("404 Not Found", Vec::new()),
-            };
-            let kind = match path.extension().and_then(|ext| ext.to_str()) {
-                Some("html") => "text/html; charset=utf-8",
-                Some("js") => "text/javascript",
-                Some("css") => "text/css",
-                Some("svg") => "image/svg+xml",
-                Some("json") => "application/json",
-                Some("wasm") => "application/wasm",
-                _ => "application/octet-stream",
-            };
-            let head = format!(
-                "HTTP/1.1 {status}\r\nContent-Type: {kind}\r\nContent-Length: {}\r\n\
-                 Content-Security-Policy: {csp}\r\nConnection: close\r\n\r\n",
-                body.len()
-            );
-            let _ = stream.write_all(head.as_bytes());
-            let _ = stream.write_all(&body);
-        }
-    });
-    address
 }

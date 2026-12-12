@@ -10,6 +10,7 @@ mod frontmatter;
 mod guard;
 mod highlight;
 mod image;
+mod island;
 mod packages;
 mod pdf;
 mod routines;
@@ -18,13 +19,14 @@ mod sandbox;
 mod typeset_pkg;
 mod world;
 
-pub use convert::{DATA_ID_PREFIX, SCRIPT_ATTR};
+pub use convert::{DATA_ID_PREFIX, SCRIPT_ATTR, script_json};
 pub use diag::{
     Asset, Compiled, Dependency, Diagnostic, Page, Severity, SourceLocation, content_hash,
 };
 pub use guard::catch_panic;
 pub use highlight::{highlight_css, highlight_themes};
 pub use image::{OG_HEIGHT, OG_WIDTH, PIXELS_PER_POINT, Rendered};
+pub use island::{ISLAND_ATTR, Island, check_load, check_margin, check_script};
 pub use packages::{PackageOptions, UsedPackage};
 pub use pdf::PdfRequest;
 /// The Typst version typeset compiles with (the pinned `typst-*` crates).

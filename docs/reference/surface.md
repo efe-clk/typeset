@@ -223,6 +223,7 @@ Ayrıntı: [İçerik yazmak](../content.md#frontmatter-alanları). Listede olmay
 | `canonical` | metin | Asıl adres | kararlı |
 | `pdf` | `true`/`false` | PDF sürümü | kararlı |
 | `scripts` | metin(ler) | Sayfaya özel betikler | kararlı |
+| `islands_load` | metin | Sayfanın `island()` çağrılarında `load` yazılmamışsa kullanılan yükleme zamanı | kararlı |
 | Tanımlı taksonomilerin adları (`series`…) | metin(ler) | Terimler | kararlı |
 
 ## `@typeset/web`
@@ -242,6 +243,7 @@ Ayrıntı: [İçerik yazmak](../content.md#frontmatter-alanları). Listede olmay
 | `as-svg` | işlev | İçeriği SVG olarak çizer | kararlı |
 | `script` | işlev | Sayfaya betik ekler | kararlı |
 | `data` | işlev | Betiğe veri verir | kararlı |
+| `island` | işlev | Etkileşimli parça: bir betiği sayfadaki yerine bağlar (`props`, `load`, `margin`, `timeout`, `inline`, `id`, `class`, `tag`) | kararlı |
 | `pdf-template` | işlev | Gömülü PDF düzeni (`pdf.typ` için) | kararlı |
 | `_` ile başlayan adlar | | Paketin kendi yardımcıları | iç |
 
@@ -283,6 +285,7 @@ Ayrıntı: [Şablonlar ve temalar](../templates.md), genişletme kuralları: [Ş
 | `url(yol, absolute=false)` | Site yolu ya da tam adres | kararlı |
 | `asset(yol)` | `assets/`'teki dosyanın yayın adresi | kararlı |
 | `script(yol)` | Betik ve önyüklemeleri | kararlı |
+| `island(yol, props={}, load="load", margin, timeout, id, class, tag, body)` | Etkileşimli parça; `@typeset/web`'deki `island` ile aynı | kararlı |
 | `t(anahtar)` | Arayüz sözcüğü | kararlı |
 | `date(biçim)` filtresi | Tarih biçimi | kararlı |
 | minijinja'nın kendi filtreleri ve işlevleri | `length`, `items`, `default`… | kararlı (minijinja'nın sözü kadar) |
@@ -317,4 +320,6 @@ Ayrıntı: [Şablonlar ve temalar](../templates.md), genişletme kuralları: [Ş
 | `_redirects.caddy` biçimi | kararlı |
 | `/assets/` altındaki dosyaların özetli adları | iç (şablonda `asset()` kullanın) |
 | `/assets/typeset/` (matematik fontu), `data-typeset-script`, `typeset-data-<ad>` | iç |
-| Betiklerin `import { data } from "typeset"` modülü | kararlı |
+| Betiklerin `"typeset"` modülü: `data`, `theme`, `hydrate`, `Island` ve `IslandContext` türleri | kararlı |
+| Etkileşimli parçaların `data-island`, `data-island-ready`, `data-island-error` öznitelikleri (CSS'te seçmek için) | kararlı (ad); `data-island`'ın değeri iç |
+| `data-load`, `data-margin`, `data-timeout`, `data-props`, `typeset-props-…` | iç |

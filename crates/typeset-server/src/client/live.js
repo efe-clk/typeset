@@ -39,8 +39,22 @@
     }
   });
 
-  events.addEventListener("errors", (event) => {
-    const errors = JSON.parse(event.data);
+  events.addEventListener("errors", (event) => show(JSON.parse(event.data)));
+
+  // An island whose script threw (its runtime tells); the others go on.
+  const failed = [];
+  document.addEventListener("typeset:island-error", (event) => {
+    const { target, detail } = event;
+    const script = target.dataset.island.replace(/\.[0-9a-f]{10}\.js$/, "");
+    const name = script + (target.id ? ` (#${target.id})` : "");
+    failed.push({
+      message: `The island ${name} failed: ${detail?.message ?? detail}`,
+      hints: ["the browser's console shows where"],
+    });
+    show(failed);
+  });
+
+  const show = (errors) => {
     if (host) host.remove();
     host = document.createElement("typeset-errors");
     // A shadow root keeps the site's styles out of the panel.
@@ -107,5 +121,5 @@
     root.append(style, backdrop);
     (document.body || document.documentElement).append(host);
     close.focus();
-  });
+  };
 })();

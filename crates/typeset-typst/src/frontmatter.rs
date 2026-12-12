@@ -45,6 +45,7 @@ pub(crate) const FIELDS: &[(&str, Kind)] = &[
     ("canonical", Kind::Text),
     ("pdf", Kind::Bool),
     ("scripts", Kind::TextList),
+    ("islands_load", Kind::Text),
 ];
 
 /// Reads the frontmatter of a compiled document. A page without one has an

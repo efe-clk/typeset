@@ -224,9 +224,9 @@ Framework'ü statik site üretecinden ayıran şey genişletilebilirliktir. KR-1
 
 TypeScript, TSX ve npm (Preact/React/Solid) Faz 9'da tam. Eksik olan, etkileşimli bir bileşeni sayfadaki bir yere bağlamanın kısa, standart ve denetimli yolu. Gerçek SSR/hydration kapsam dışı. Ayrıntı: [docs/tasks/phase-15.md](docs/tasks/phase-15.md).
 
-- [ ] 15.1 `island(script, props, load, body)` Typst'te ve şablonda; props CSP uyumlu JSON (paylaşılan props tek blok); hata konumu için çağrı satırını taşıma (ilk teknik risk)
-- [ ] 15.2 Runtime (< 1,5 KB gzip): `init(el, props, ctx)` sözleşmesi, temizleme, `AbortSignal`, hata yalıtımı, `data-island-ready`
-- [ ] 15.3 Yükleme stratejileri: `load`, `idle`, `visible`, `media(…)`, `interaction`, `manual`
+- [x] 15.1 `island(script, props, load, body)` Typst'te ve şablonda; props CSP uyumlu JSON (paylaşılan props tek blok); hata konumu için çağrı satırını taşıma (ilk teknik risk)
+- [x] 15.2 Runtime (< 1,5 KB gzip): `init(el, props, ctx)` sözleşmesi, temizleme, `AbortSignal`, hata yalıtımı, `data-island-ready`
+- [x] 15.3 Yükleme stratejileri: `load`, `idle`, `visible`, `media(…)`, `interaction`, `manual`
 - [ ] 15.4 Çerçeve yardımcıları: `typeset/islands/preact|react|solid|element` (Web Components); kullanmayan siteye maliyet sıfır
 - [ ] 15.5 Props tür denetimi: betiğin `Props` türüne karşı, tek `tsc` çağrısında, Typst satırıyla
 - [ ] 15.6 Island'lar arası küçük olay kanalı (`channel`)

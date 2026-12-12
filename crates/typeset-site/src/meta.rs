@@ -38,6 +38,9 @@ pub struct PageMeta {
     pub terms: BTreeMap<String, Vec<String>>,
     /// Scripts of the assets for this page only (`scripts`): `js/chart.ts`.
     pub scripts: Vec<String>,
+    /// When the page's islands are loaded, if their calls do not say
+    /// (`islands_load`).
+    pub islands_load: Option<String>,
 }
 
 impl PageMeta {
@@ -91,6 +94,15 @@ impl PageMeta {
             scripts: match frontmatter.get("scripts") {
                 Some(value) => text_list("scripts", value)?,
                 None => Vec::new(),
+            },
+            islands_load: match text("islands_load") {
+                Some(load) => {
+                    typeset_typst::check_load(&load).map_err(|message| {
+                        format!("frontmatter field `islands_load`: {message}")
+                    })?;
+                    Some(load)
+                }
+                None => None,
             },
         })
     }

@@ -13,7 +13,10 @@ use std::collections::HashMap;
 
 use serde::Serialize;
 use typeset_html::{AttrName, Element, Node};
+use typeset_typst::{Diagnostic, Island};
 use unicode_normalization::UnicodeNormalization;
+
+use crate::islands::{self, Loaded, Loading};
 
 /// Where a file a page uses is published, relative to `base_url`: its path in
 /// the project, without `content/` for files in the content folder
@@ -34,7 +37,7 @@ pub(crate) fn root_relative(nodes: &mut [Node], base: &str, assets: &HashMap<&st
         let Node::Element(element) = node else {
             continue;
         };
-        for name in ["href", "src"] {
+        for name in ["href", "src", islands::ISLAND_ATTR] {
             let Some(value) = element.get_attr(name) else {
                 continue;
             };
@@ -116,11 +119,98 @@ fn scripts_in(
     *nodes = out;
 }
 
+/// Turns the placeholders of the page's `island()` calls into islands
+/// ([`islands::nodes`]); `load` is the page's `islands_load`. Paths start
+/// with `/`, for [`root_relative`]. Returns the calls whose script does
+/// not exist.
+pub(crate) fn islands(
+    nodes: &mut Vec<Node>,
+    calls: &[Island],
+    assets: &typeset_assets::Assets,
+    load: Option<&str>,
+) -> Vec<Diagnostic> {
+    let mut errors = Vec::new();
+    if !calls.is_empty() {
+        islands_in(nodes, calls, assets, load.unwrap_or("load"), &mut errors);
+    }
+    errors
+}
+
+fn islands_in(
+    nodes: &mut Vec<Node>,
+    calls: &[Island],
+    assets: &typeset_assets::Assets,
+    load: &str,
+    errors: &mut Vec<Diagnostic>,
+) {
+    let mut out = Vec::with_capacity(nodes.len());
+    for mut node in std::mem::take(nodes) {
+        let Node::Element(element) = &mut node else {
+            out.push(node);
+            continue;
+        };
+        islands_in(element.child_nodes_mut(), calls, assets, load, errors);
+        let Some(call) = element
+            .get_attr(typeset_typst::ISLAND_ATTR)
+            .and_then(|index| calls.get(index.parse::<usize>().ok()?))
+        else {
+            out.push(node);
+            continue;
+        };
+        let loaded = |path: &str| Loaded {
+            url: format!("/{path}"),
+            integrity: assets.integrity.get(path).cloned(),
+        };
+        let Some(path) = assets.path(&call.script) else {
+            let mut error = Diagnostic::error(format!(
+                "island: there is no `assets/{}`, or it could not be compiled",
+                call.script
+            ));
+            error.location.clone_from(&call.location);
+            errors.push(error);
+            continue;
+        };
+        let scripts = islands::Scripts {
+            script: loaded(path),
+            parts: assets
+                .preload
+                .get(&call.script)
+                .into_iter()
+                .flatten()
+                .map(|part| loaded(part))
+                .collect(),
+            runtime: loaded(&islands::RUNTIME.0),
+        };
+        let element = without_attrs(element, |name| name == typeset_typst::ISLAND_ATTR);
+        let loading = Loading {
+            load: call.load.as_deref().unwrap_or(load),
+            margin: call.margin.as_deref(),
+            timeout: call.timeout,
+        };
+        out.extend(islands::nodes(element, &call.props, &loading, &scripts));
+    }
+    *nodes = out;
+}
+
+/// The element without the attributes `leave_out` names. Its children are
+/// taken from it.
+fn without_attrs(element: &mut Element, leave_out: impl Fn(&str) -> bool) -> Element {
+    let mut kept = Element::with_tag(element.tag().clone());
+    for (name, value) in element.attrs() {
+        if !leave_out(name.as_str()) {
+            kept.set_attr(name.clone(), value.clone());
+        }
+    }
+    kept.children(std::mem::take(element.child_nodes_mut()))
+}
+
 /// Drops the repeats of typeset's own module scripts and preloads in a rendered
 /// page: a page script and the template's `script()` may load the same
-/// script or shared chunk, which the page then loads once.
+/// script or shared chunk, which the page then loads once. The same for the
+/// props of islands.
 pub(crate) fn dedupe_scripts(html: &str) -> String {
-    const OPENINGS: [&str; 2] = [
+    const OPENINGS: [&str; 3] = [
+        "<script type=\"application/json\" id=\"typeset-props-",
         "<link rel=\"modulepreload\" href=\"",
         "<script type=\"module\" src=\"",
     ];
@@ -135,8 +225,12 @@ pub(crate) fn dedupe_scripts(html: &str) -> String {
         out.push_str(&rest[..start]);
         let tag = &rest[start..];
         let mut end = tag.find('>').map_or(tag.len(), |end| end + 1);
-        if opening.starts_with("<script") && tag[end..].starts_with("</script>") {
-            end += "</script>".len();
+        // JSON there has no `<`: the next one ends the script.
+        if opening.starts_with("<script")
+            && let Some(close) = tag[end..].find('<')
+            && tag[end + close..].starts_with("</script>")
+        {
+            end += close + "</script>".len();
         }
         let (tag, after) = tag.split_at(end);
         if seen.insert(tag) {
@@ -148,8 +242,8 @@ pub(crate) fn dedupe_scripts(html: &str) -> String {
     out
 }
 
-/// Leaves out every `<script>` and its preloads, for feeds: readers run
-/// none.
+/// Leaves out every `<script>`, its preloads and what makes an element an
+/// island, for feeds: readers run none.
 pub(crate) fn without_scripts(nodes: &mut Vec<Node>) {
     nodes.retain(|node| {
         let Node::Element(element) = node else {
@@ -163,6 +257,13 @@ pub(crate) fn without_scripts(nodes: &mut Vec<Node>) {
     });
     for node in nodes {
         if let Node::Element(element) = node {
+            if element.get_attr(islands::ISLAND_ATTR).is_some() {
+                *element = without_attrs(element, |name| {
+                    name == islands::ISLAND_ATTR
+                        || ["data-load", "data-margin", "data-timeout", "data-props"]
+                            .contains(&name)
+                });
+            }
             without_scripts(element.child_nodes_mut());
         }
     }

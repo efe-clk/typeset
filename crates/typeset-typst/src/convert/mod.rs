@@ -24,7 +24,7 @@ mod html;
 mod inline;
 mod marks;
 
-pub use marks::{DATA_ID_PREFIX, SCRIPT_ATTR};
+pub use marks::{DATA_ID_PREFIX, SCRIPT_ATTR, script_json};
 mod mathml;
 mod media;
 mod refs;
@@ -45,8 +45,10 @@ use typst_library::introspection::{
 use typst_library::model::DocumentInfo;
 use typst_library::routines::{Arenas, FragmentKind, Pair, RealizationKind};
 use typst_library::text::SmartQuoter;
+use typst_syntax::Span;
 
 use crate::engine::WebDocument;
+use crate::island::Island;
 
 /// Converts a whole document.
 pub(crate) fn document<const MATHML: bool>(
@@ -93,6 +95,7 @@ pub(crate) fn document<const MATHML: bool>(
         builtins: Vec::new(),
         bases: vec![style::TextBase::new(styles)],
         data_names: HashSet::new(),
+        islands: Vec::new(),
     };
     let mut nodes = converter.pairs(&mut locator, &pairs)?;
     if let Some(section) = converter.footnote_section(&mut locator, styles)? {
@@ -104,6 +107,7 @@ pub(crate) fn document<const MATHML: bool>(
         converter.assets,
         converter.anchors,
         converter.introspector.finalize(),
+        converter.islands,
     ))
 }
 
@@ -162,6 +166,8 @@ struct Converter<'a, 'e> {
     bases: Vec<style::TextBase>,
     /// The names of the page's `data()`, each once.
     data_names: HashSet<String>,
+    /// The page's `island()` calls, each with where it is.
+    islands: Vec<(Island, Span)>,
 }
 
 impl Converter<'_, '_> {

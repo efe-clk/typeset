@@ -40,6 +40,7 @@ use url::Url;
 use crate::config::Config;
 use crate::data;
 use crate::i18n::I18n;
+use crate::islands::{self, Loaded, Loading};
 use crate::theme::Theme;
 
 /// The site's templates folder.
@@ -181,6 +182,13 @@ impl Templates {
         });
         env.add_function("asset", asset);
         env.add_function("script", script);
+        let runtime = format!("{}/{}", data::base_path(config), islands::RUNTIME.0);
+        env.add_function(
+            "island",
+            move |state: &State<'_, '_>, path: &str, kwargs: Kwargs| {
+                island(state, path, &runtime, kwargs)
+            },
+        );
         let words = i18n.clone();
         env.add_function(
             "t",
@@ -301,30 +309,18 @@ fn script(state: &State<'_, '_>, path: &str) -> Result<Value, Error> {
         ));
     }
     let url = asset(state, path)?;
-    // ` integrity="…"` for a URL, with `[scripts] integrity`.
     let integrity = |url: &str| {
-        state
-            .lookup(INTEGRITY_VAR)
-            .and_then(|map| map.get_item(&Value::from(url)).ok())
-            .filter(|value| !value.is_undefined())
-            .map_or_else(String::new, |value| {
-                format!(" integrity=\"{}\"", escape_attribute(&value.to_string()))
-            })
+        integrity(state, url).map_or_else(String::new, |value| {
+            format!(" integrity=\"{}\"", escape_attribute(&value))
+        })
     };
     let mut html = String::new();
-    if let Some(parts) = state
-        .lookup(PRELOAD_VAR)
-        .and_then(|preload| preload.get_item(&Value::from(logical)).ok())
-        .filter(|parts| !parts.is_undefined())
-    {
-        for part in parts.try_iter()? {
-            let part = part.to_string();
-            html += &format!(
-                "<link rel=\"modulepreload\" href=\"{}\"{}>\n",
-                escape_attribute(&part),
-                integrity(&part)
-            );
-        }
+    for part in parts(state, logical)? {
+        html += &format!(
+            "<link rel=\"modulepreload\" href=\"{}\"{}>\n",
+            escape_attribute(&part),
+            integrity(&part)
+        );
     }
     let url = url.to_string();
     html += &format!(
@@ -333,6 +329,105 @@ fn script(state: &State<'_, '_>, path: &str) -> Result<Value, Error> {
         integrity(&url)
     );
     Ok(Value::from_safe_string(html))
+}
+
+/// The `integrity` of a script's URL, with `[scripts] integrity`.
+fn integrity(state: &State<'_, '_>, url: &str) -> Option<String> {
+    state
+        .lookup(INTEGRITY_VAR)
+        .and_then(|map| map.get_item(&Value::from(url)).ok())
+        .filter(|value| !value.is_undefined())
+        .map(|value| value.to_string())
+}
+
+/// The URLs of the parts a script imports before it runs.
+fn parts(state: &State<'_, '_>, logical: &str) -> Result<Vec<String>, Error> {
+    state
+        .lookup(PRELOAD_VAR)
+        .and_then(|preload| preload.get_item(&Value::from(logical)).ok())
+        .filter(|parts| !parts.is_undefined())
+        .map_or_else(
+            || Ok(Vec::new()),
+            |parts| Ok(parts.try_iter()?.map(|part| part.to_string()).collect()),
+        )
+}
+
+/// `island("islands/search.tsx", props={…}, load="idle", body=…)`: the same
+/// as `island()` of `@typeset/web`. `body` is text, or HTML if it is safe
+/// (`{% set body %}…{% endset %}`).
+fn island(
+    state: &State<'_, '_>,
+    path: &str,
+    runtime: &str,
+    kwargs: Kwargs,
+) -> Result<Value, Error> {
+    let invalid = |message: String| {
+        Error::new(
+            ErrorKind::InvalidOperation,
+            format!("island(\"{path}\"): {message}"),
+        )
+    };
+    let logical = path.trim_start_matches('/');
+    typeset_typst::check_script(logical).map_err(invalid)?;
+    let load: Option<&str> = kwargs.get("load")?;
+    let load = load.unwrap_or("load");
+    typeset_typst::check_load(load).map_err(invalid)?;
+    let margin: Option<&str> = kwargs.get("margin")?;
+    if let Some(margin) = margin {
+        typeset_typst::check_margin(margin).map_err(invalid)?;
+    }
+    let timeout: Option<u32> = kwargs.get("timeout")?;
+    let props: Option<Value> = kwargs.get("props")?;
+    let props = match props {
+        None => "{}".to_owned(),
+        Some(props) => match serde_json::to_value(&props) {
+            Ok(props @ serde_json::Value::Object(_)) => props.to_string(),
+            Ok(_) => return Err(invalid("`props` must be a map, like {\"start\": 3}".into())),
+            Err(err) => return Err(invalid(format!("`props` has no JSON form: {err}"))),
+        },
+    };
+    let tag: Option<&str> = kwargs.get("tag")?;
+    let mut element = typeset_html::Element::try_new(tag.unwrap_or("div"))
+        .map_err(|err| invalid(format!("`tag`: {err}")))?;
+    let id: Option<&str> = kwargs.get("id")?;
+    let class: Option<&str> = kwargs.get("class")?;
+    for (name, value) in [("id", id), ("class", class)] {
+        if let Some(value) = value {
+            element = element.attr(name, value);
+        }
+    }
+    let body: Option<Value> = kwargs.get("body")?;
+    if let Some(body) = body {
+        element = element.child(if body.is_safe() {
+            typeset_html::Node::Raw(body.to_string())
+        } else {
+            typeset_html::Node::Text(body.to_string())
+        });
+    }
+    kwargs.assert_all_used()?;
+
+    let loaded = |url: String| Loaded {
+        integrity: integrity(state, &url),
+        url,
+    };
+    let script = asset(state, path).map_err(|_| {
+        invalid(format!(
+            "there is no `assets/{logical}`, or it could not be compiled"
+        ))
+    })?;
+    let scripts = islands::Scripts {
+        script: loaded(script.to_string()),
+        parts: parts(state, logical)?.into_iter().map(loaded).collect(),
+        runtime: loaded(runtime.to_owned()),
+    };
+    let loading = Loading {
+        load,
+        margin,
+        timeout,
+    };
+    Ok(Value::from_safe_string(typeset_html::serialize(
+        &islands::nodes(element, &props, &loading, &scripts),
+    )))
 }
 
 /// Whether a path names a TypeScript file (`.ts`, `.tsx`).

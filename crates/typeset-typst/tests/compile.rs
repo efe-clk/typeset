@@ -348,3 +348,41 @@ fn page_scripts_and_data_are_checked() {
             .starts_with("data(\"x\"): the value.sizes.0 is length, which has no JSON form")
     );
 }
+
+/// The mistakes in an `island()` call are shown at the call.
+#[test]
+fn island_errors_name_the_call() {
+    for (call, message) in [
+        ("island()", "missing the path of the script"),
+        ("island(1)", "the first argument is the path of a script"),
+        ("island(\"a.js\")", "`a.js` is not a TypeScript file"),
+        ("island(\"a.ts\", propz: 1)", "unexpected argument `propz`"),
+        (
+            "island(\"a.ts\")[a][b]",
+            "expected the script and at most one body",
+        ),
+        (
+            "island(\"a.ts\", load: \"later\")",
+            "unknown `load` \"later\"",
+        ),
+        ("island(\"a.ts\", load: 3)", "`load` must be a string"),
+        ("island(\"a.ts\", margin: \"2em\")", "`margin` \"2em\""),
+        ("island(\"a.ts\", timeout: -1)", "`timeout` must be"),
+        ("island(\"a.ts\", props: 3)", "`props` must be a dictionary"),
+        (
+            "island(\"a.ts\", props: (a: (1, x => x)))",
+            "`props.a.1` is function, which has no JSON form",
+        ),
+        ("island(\"a.ts\", tag: \"a b\")", "`tag`"),
+    ] {
+        let errors = compile(&format!(
+            "#import \"@typeset/web:0.1.0\": island\n\nText #{call}\n"
+        ))
+        .output
+        .unwrap_err();
+        assert_eq!(errors.len(), 1, "{call}: {errors:#?}");
+        assert!(errors[0].message.contains(message), "{call}: {errors:#?}");
+        let at = errors[0].location.as_ref().unwrap();
+        assert_eq!((at.file.as_str(), at.line), ("main.typ", 3), "{call}");
+    }
+}

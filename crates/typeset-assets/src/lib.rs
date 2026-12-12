@@ -361,7 +361,7 @@ fn crashed(shown: &str, crash: typeset_html::guard::Crash) -> AssetError {
 
 /// The value of an `integrity` attribute for `data`: its SHA-384, as
 /// browsers check it (Subresource Integrity).
-fn integrity(data: &[u8]) -> String {
+pub fn integrity(data: &[u8]) -> String {
     use base64::Engine;
     use sha2::{Digest, Sha384};
     format!(

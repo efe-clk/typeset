@@ -61,42 +61,50 @@ export default init;
 
 ### 15.1 `island()`: Typst ve şablon
 
-- [ ] `@typeset/web` imzası: `island(script, props: (:), load: "load", id: none, class: none, tag: "div", body)`.
-- [ ] Çıktı:
+- [x] `@typeset/web` imzası: `island(script, props: (:), load: "load", id: none, class: none, tag: "div", body)`.
+- [x] Çıktı:
   ```html
   <div data-island="<n>" data-src="/assets/islands/counter.<özet>.js" data-load="visible">…body…</div>
   <script type="application/json" data-island-props="<n>">{…}</script>
   ```
   `<n>` sayfa içinde sıra numarasıdır (deterministik). JSON kaçışlama mevcut `data()` koduyla yapılır.
-- [ ] Props kuralları:
+- [x] Props kuralları:
   - Typst değerinden JSON'a çevrilir; `datetime` ISO metni olur.
   - İçerik (`content`) ve işlev JSON'a çevrilemez: konumlu hata.
   - Aynı props birden çok island'da kullanılırsa tek JSON bloğunda paylaşılır (büyük veride boyut tasarrufu).
-- [ ] Betik yolu `script()` ile aynı kurallarla çözülür; olmayan betik konumlu hata verir.
-- [ ] Şablon işlevi `island(...)` aynı HTML'i üretir. Tema ve site şablonları kullanabilir.
-- [ ] Island içeren sayfa betiği ve runtime'ı otomatik ekler; aynı betiği kullanan birden çok island tek kez yükler.
-- [ ] PDF ve paylaşım görseli çıktısında yalnızca `body` görünür.
-- [ ] İlk iş, teknik risk: Typst'teki `island()` çağrısının **kaynak satırını** HTML öğesine taşımak (15.5'teki hata konumu için).
+- [x] Betik yolu `script()` ile aynı kurallarla çözülür; olmayan betik konumlu hata verir.
+- [x] Şablon işlevi `island(...)` aynı HTML'i üretir. Tema ve site şablonları kullanabilir.
+- [x] Island içeren sayfa betiği ve runtime'ı otomatik ekler; aynı betiği kullanan birden çok island tek kez yükler.
+- [x] PDF ve paylaşım görseli çıktısında yalnızca `body` görünür.
+- [x] İlk iş, teknik risk: Typst'teki `island()` çağrısının **kaynak satırını** HTML öğesine taşımak (15.5'teki hata konumu için).
   - `html.elem` üzerinden gelen öğenin `span`'ı `lib.typ`'yi gösterebilir.
   - Çözüm denenir: çağıranın `span`'ı, ya da `metadata` + `location`.
   - Olmazsa props hatası sayfa dosyası ve island sırasıyla gösterilir ("3. island").
   - Bu sonuç ARCHITECTURE'a yazılır.
 
+**Yapılan (15.1–15.3, 12.12.2026); tanımdan farkları:**
+
+- Teknik risk çözüldü: `island(..args)`'ın Typst `arguments` değeri her argümanın kaynak yerini taşır; hatalar yazarın satırını gösterir.
+- Çıktı: `<div data-island="<betik>" data-load="…" data-props="<özet>">`, önünde `<script type="application/json" id="typeset-props-<özet>">`. Sıra numarası yerine props'un özeti kullanılır: aynı props kendiliğinden paylaşılır, şablon ve sayfa island'ları karışmaz.
+- Props'taki içerik (`content`) `data()`'da olduğu gibi düz metin olur; yalnızca JSON karşılığı olmayan değerler (işlev…) hatadır.
+- Runtime ayrı bir modül adı değildir (`typeset/islands`); `hydrate` `typeset` modülündedir.
+- `ctx`'te `initialHtml` de var (15.4'ten).
+
 ### 15.2 Runtime
 
-- [ ] Gömülü TypeScript modülü `typeset/islands` (runtime):
+- [x] Gömülü TypeScript modülü `typeset/islands` (runtime):
   - Küçültülmüş ve gzip'li boyutu < 1,5 KB; boyut testle denetlenir.
   - Yalnızca island içeren sayfalara eklenir; diğer sayfalarda sıfır bayt.
-- [ ] Sözleşme: betiğin `default` dışa aktarımı `init(el, props, ctx)`.
+- [x] Sözleşme: betiğin `default` dışa aktarımı `init(el, props, ctx)`.
   - `ctx` içeriği: `signal` (AbortSignal, island sökülünce iptal olur), `lang`, `baseUrl`, `id`.
   - `init` isteğe bağlı olarak bir temizleme işlevi döndürür.
   - `init` `Promise` döndürebilir.
-- [ ] Hata yalıtımı:
+- [x] Hata yalıtımı:
   - `init` hatası yakalanır, `console.error`'a öğe ve betik adıyla yazılır; diğer island'lar etkilenmez.
   - Hata alan öğeye `data-island-error` eklenir (stil için).
   - `typeset dev`'de hata ekranına gider (mevcut canlı yenileme kanalı).
-- [ ] Bağlanan öğeye `data-island-ready` eklenir: CSS ile yükleme durumu gösterilebilir, testler bekleyebilir.
-- [ ] İç içe island: içteki, dıştakinin `init`'i bittikten sonra bağlanır.
+- [x] Bağlanan öğeye `data-island-ready` eklenir: CSS ile yükleme durumu gösterilebilir, testler bekleyebilir.
+- [x] İç içe island: içteki, dıştakinin `init`'i bittikten sonra bağlanır.
 
 ### 15.3 Yükleme stratejileri
 
@@ -109,9 +117,9 @@ export default init;
 | `"interaction"` | ilk `pointerenter`, `focusin` ya da `click`'te | ilk tıklama kaybolmaz, bağlandıktan sonra yeniden gönderilir |
 | `"manual"` | sayfa betiği `hydrate(el)` çağırınca | `typeset` modülünden |
 
-- [ ] Yalnızca `load` stratejisinde `modulepreload` yazılır; diğerleri ağ trafiğini erteler.
-- [ ] Frontmatter `islands_load` ile sayfanın varsayılan stratejisi değiştirilebilir.
-- [ ] Geçersiz strateji ya da medya sorgusu: konumlu hata.
+- [x] Yalnızca `load` stratejisinde `modulepreload` yazılır; diğerleri ağ trafiğini erteler.
+- [x] Frontmatter `islands_load` ile sayfanın varsayılan stratejisi değiştirilebilir.
+- [x] Geçersiz strateji ya da medya sorgusu: konumlu hata.
 
 ### 15.4 Çerçeve yardımcıları (karar 1)
 
