@@ -161,13 +161,33 @@ fn quick_saves_end_in_what_a_clean_build_gives() {
     let dir = tempfile::tempdir().unwrap();
     let root = dir.path().join("site");
     fs::create_dir_all(root.join("content")).unwrap();
+    fs::create_dir_all(root.join("data")).unwrap();
+    fs::create_dir_all(root.join("hooks")).unwrap();
+    fs::write(root.join("data/note.toml"), "text = \"initial\"\n").unwrap();
+    fs::write(root.join("hooks/label.txt"), "hook-0").unwrap();
+    let hook = root.join("hooks/stamp.sh");
+    fs::write(
+        &hook,
+        "#!/bin/sh\nset -e\ncat hooks/label.txt > \"$TYPESET_OUT/hook.txt\"\n",
+    )
+    .unwrap();
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::PermissionsExt;
+        fs::set_permissions(&hook, fs::Permissions::from_mode(0o755)).unwrap();
+    }
     fs::write(
         root.join("site.toml"),
-        "schema_version = 1\ntitle = \"T\"\nbase_url = \"https://example.com/\"\n",
+        "schema_version = 1\ntitle = \"T\"\nbase_url = \"https://example.com/\"\n\n\
+         [hooks]\npost_build = [\"hooks/stamp.sh\"]\n",
     )
     .unwrap();
     let page = |i: usize| root.join(format!("content/p{i}.typ"));
-    fs::write(root.join("content/index.typ"), "Home").unwrap();
+    fs::write(
+        root.join("content/index.typ"),
+        "#import \"@typeset/web:0.1.0\": data-file\nHome: #data-file(\"note\").text",
+    )
+    .unwrap();
     for i in 0..PAGES {
         fs::write(page(i), format!("= Page {i}\nFirst words of page {i}.")).unwrap();
     }
@@ -181,14 +201,26 @@ fn quick_saves_end_in_what_a_clean_build_gives() {
     };
     for round in 0..40 {
         let i = next(PAGES as u32) as usize;
-        let text = if round == 25 {
-            "= Broken\n#let x =".to_owned()
+        if round % 7 == 0 {
+            fs::write(
+                root.join("data/note.toml"),
+                format!("text = \"round-{round}\"\n"),
+            )
+            .unwrap();
+        } else if round % 11 == 0 {
+            fs::write(root.join("hooks/label.txt"), format!("hook-{round}")).unwrap();
         } else {
-            format!("= Page {i}\nRound {round}: words {}.", next(1000))
-        };
-        fs::write(page(i), text).unwrap();
+            let text = if round == 25 {
+                "= Broken\n#let x =".to_owned()
+            } else {
+                format!("= Page {i}\nRound {round}: words {}.", next(1000))
+            };
+            fs::write(page(i), text).unwrap();
+        }
         std::thread::sleep(Duration::from_millis(u64::from(next(150))));
     }
+    fs::write(root.join("data/note.toml"), "text = \"final-note\"\n").unwrap();
+    fs::write(root.join("hooks/label.txt"), "hook-final").unwrap();
     for i in 0..PAGES {
         fs::write(page(i), format!("= Page {i}\nLast words of page {i}.")).unwrap();
         std::thread::sleep(Duration::from_millis(u64::from(next(40))));
@@ -274,6 +306,8 @@ fn quick_saves_end_in_what_a_clean_build_gives() {
         }
     }
     assert!(checked > PAGES, "only {checked} files");
+    assert!(server.get("/").1.contains("final-note"));
+    assert_eq!(server.get("/hook.txt").1, "hook-final");
     assert!(server.get("/p0/").1.contains("The very last words."));
     for i in 1..PAGES {
         assert!(

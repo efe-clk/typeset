@@ -2,7 +2,7 @@
 
 use std::collections::BTreeMap;
 use std::path::PathBuf;
-use std::time::{Duration, Instant};
+use std::time::{Duration, Instant, SystemTime};
 
 use typeset_typst::Diagnostic;
 
@@ -34,10 +34,10 @@ pub struct Build {
     /// The search index still to be made, with [`SearchIndex::Later`]: the
     /// output has the last index's files meanwhile.
     pub pending_search: Option<PendingSearch>,
-    /// When build hooks ran: `typeset dev` ignores the changes they made to
-    /// the site meanwhile, so that a hook writing into the site does not
-    /// start the next build.
-    pub hook_windows: Vec<(Instant, Instant)>,
+    /// When build hooks ran: `(stage, start, end, wall_end)`. `typeset dev`
+    /// ignores the changes hooks made to the site so they do not start the
+    /// next build.
+    pub hook_windows: Vec<(hooks::Stage, Instant, Instant, SystemTime)>,
 }
 
 /// How long a build took, for `--timings`.
@@ -77,7 +77,13 @@ impl Site {
     /// [`Site::build`], with the search index made as `search` says, and
     /// using what the last build left in `reuse` ([`crate::reuse`]).
     pub fn build_with(&self, search: SearchIndex, reuse: Option<&Reuse>) -> Build {
-        let mut hook_windows: Vec<(Instant, Instant)> = self.pre_build.window.into_iter().collect();
+        let mut hook_windows: Vec<(hooks::Stage, Instant, Instant, SystemTime)> = self
+            .pre_build
+            .window
+            .zip(self.pre_build.end_time)
+            .map(|((start, end), end_time)| (hooks::Stage::PreBuild, start, end, end_time))
+            .into_iter()
+            .collect();
         if !self.pre_build.errors.is_empty() {
             // The site may lack what the hook was to make: nothing is built.
             return Build {
@@ -162,7 +168,9 @@ impl Site {
                         changed: self.changed.as_deref(),
                     };
                     let ran = hooks::run(hooks::Stage::PostBuild, &context, Some(&output));
-                    hook_windows.extend(ran.window);
+                    if let Some(((start, end), end_time)) = ran.window.zip(ran.end_time) {
+                        hook_windows.push((hooks::Stage::PostBuild, start, end, end_time));
+                    }
                     errors.extend(ran.errors.iter().cloned());
                     warnings.extend(ran.warnings.iter().cloned());
                     errors.extend(hooks::add_files(&mut output, &ran, hooks::Stage::PostBuild));

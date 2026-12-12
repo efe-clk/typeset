@@ -19,7 +19,7 @@ use std::path::{Path, PathBuf};
 use std::process::{Child, Command, ExitStatus, Stdio};
 use std::sync::Arc;
 use std::sync::mpsc::{self, Receiver};
-use std::time::{Duration, Instant};
+use std::time::{Duration, Instant, SystemTime};
 
 use typeset_typst::Diagnostic;
 
@@ -91,6 +91,8 @@ pub struct Ran {
     /// When the hooks started and ended, if any ran: `typeset dev` ignores
     /// the changes they make to the site meanwhile.
     pub window: Option<(Instant, Instant)>,
+    /// Wall-clock end of the hooks, to check file modification times against.
+    pub end_time: Option<SystemTime>,
 }
 
 /// Runs the hooks of `stage`, in order; the first that fails stops the
@@ -213,6 +215,7 @@ pub fn run(stage: Stage, context: &Context<'_>, dist: Option<&Output>) -> Ran {
         }
     }
     ran.window = Some((started, Instant::now()));
+    ran.end_time = Some(SystemTime::now());
     ran
 }
 

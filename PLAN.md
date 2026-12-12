@@ -254,7 +254,7 @@ TypeScript, TSX ve npm (Preact/React/Solid) Faz 9'da tam. Eksik olan, etkileşim
 Faz 8 ve 11'in denetimleri yeni parçalara uygulanır; public yüzey dondurulur; uyumluluk sözü ve yönetişim yazılır. "Framework" iddiasını asıl taşıyan faz.
 
 - [x] 17.1 Çökme yalıtımı (`typeset_html::guard`) ve `proptest`: kancalar, tema kurulumu ve kilit dosyası, `[theme.options]`, island props, veri dosyaları ve koleksiyon şemaları
-- [ ] 17.2 "`typeset dev` = temiz derleme" ve art arda hızlı kaydetme testlerine kancalar, tema, island ve veri dosyaları eklenir
+- [x] 17.2 "`typeset dev` = temiz derleme" ve art arda hızlı kaydetme testlerine kancalar, tema, island ve veri dosyaları eklenir
 - [ ] 17.3 Public yüzey dondurulur (13.1 envanteri 1.0 yüzeyi olur); yüzey değişikliğini yakalayan anlık görüntü testi (`@typeset/web` işlevleri, `site.toml` şeması, CLI `--help` çıktısı)
 - [ ] 17.4 Uyumluluk politikası (`docs/compatibility.md`): 1.0+ SemVer; minor/patch'te kırıcı değişiklik yok; kırıcı = major + geçiş rehberi + en az bir major süre uyarılı eski yol; Typst sürüm yükseltmesi minor (çıktı değişirse belirtilir)
 - [ ] 17.5 Yönetişim: `CONTRIBUTING.md`, issue/PR şablonları, `SECURITY.md`; lisans (MIT/Apache-2.0) README ve ARCHITECTURE'da tutarlı

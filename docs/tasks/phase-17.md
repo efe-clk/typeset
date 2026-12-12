@@ -16,8 +16,8 @@ Faz 8 ve 11'in yaklaşımı (çökme yalıtımı, `proptest`, "dev = temiz derle
 
 ### 17.2 "`typeset dev` = temiz derleme"
 
-- [ ] `cached_equals_clean.rs` ikiz testine: kanca çıktısı değişir, tema güncellenir, tema ayarı değişir, island eklenir/silinir, veri dosyası değişir, şema bozulur ve düzelir
-- [ ] `crates/typeset-cli/tests/dev.rs` hızlı kaydetme testine kanca ve veri dosyası
+- [x] `cached_equals_clean.rs` ikiz testine: kanca çıktısı değişir, tema güncellenir, tema ayarı değişir, island eklenir/silinir, veri dosyası değişir, şema bozulur ve düzelir
+- [x] `crates/typeset-cli/tests/dev.rs` hızlı kaydetme testine kanca ve veri dosyası
 
 ### 17.3 Public yüzeyin dondurulması
 

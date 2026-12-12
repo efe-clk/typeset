@@ -29,7 +29,7 @@ use std::net::{SocketAddr, TcpListener};
 use std::path::{Component, Path, PathBuf};
 use std::sync::mpsc;
 use std::sync::{Arc, RwLock};
-use std::time::{Duration, Instant};
+use std::time::{Duration, Instant, SystemTime};
 
 use axum::Router;
 use axum::body::Body;
@@ -198,7 +198,7 @@ pub fn serve(mut options: DevOptions, report: Reporter) -> Result<(), String> {
                 // rebuild forever.
                 let mut changed: Vec<PathBuf> = events
                     .into_iter()
-                    .filter(|(_, time)| !during_hooks(*time, &hook_windows))
+                    .filter(|(path, time)| !during_hooks(&root, path, *time, &hook_windows))
                     .map(|(path, _)| match path.strip_prefix(&root) {
                         // Show paths relative to the site.
                         Ok(relative) => relative.to_owned(),
@@ -262,14 +262,52 @@ fn is_source(root: &Path, path: &Path) -> bool {
     !hidden(first) && first != DEFAULT_OUT_DIR && first != "target"
 }
 
-/// How long after a build hook ends its file changes may still arrive.
-const HOOK_MARGIN: Duration = Duration::from_millis(500);
+/// When a build hook ran.
+type HookWindow = (typeset_site::hooks::Stage, Instant, Instant, SystemTime);
+
+/// How long after a build hook ends its file changes may still arrive from
+/// the OS watcher (`event.time` is stamped before debouncing, so this only
+/// covers kernel delivery delay, not the debounce window).
+const HOOK_MARGIN: Duration = Duration::from_millis(50);
+
+/// Whether `path` is a site source input that a `post_build` hook is not
+/// expected to write; edits to these during `post_build` were not in the
+/// build and must trigger a rebuild.
+fn is_site_input(root: &Path, path: &Path) -> bool {
+    let Ok(relative) = path.strip_prefix(root) else {
+        return false;
+    };
+    let Some(Component::Normal(first)) = relative.components().next() else {
+        return false;
+    };
+    matches!(
+        first.to_str(),
+        Some(
+            "content"
+                | "data"
+                | "templates"
+                | "assets"
+                | "i18n"
+                | "static"
+                | "themes"
+                | "site.toml"
+        )
+    )
+}
 
 /// Whether a file change seen at `time` came while a build hook ran.
-fn during_hooks(time: Instant, windows: &[(Instant, Instant)]) -> bool {
-    windows
-        .iter()
-        .any(|&(start, end)| start <= time && time <= end + HOOK_MARGIN)
+fn during_hooks(root: &Path, path: &Path, time: Instant, windows: &[HookWindow]) -> bool {
+    let modified = std::fs::metadata(path).and_then(|m| m.modified()).ok();
+    windows.iter().any(|&(stage, start, end, end_time)| {
+        if !(start <= time && time <= end + HOOK_MARGIN) {
+            return false;
+        }
+        if stage == typeset_site::hooks::Stage::PostBuild && is_site_input(root, path) {
+            return false;
+        }
+        // If the file on disk was modified after the hook finished, keep it.
+        !modified.is_some_and(|mtime| mtime > end_time)
+    })
 }
 
 /// Loads and builds the site; serves the result if it has no errors.
@@ -280,7 +318,7 @@ fn rebuild(
     state: &AppState,
     report: &Reporter,
     changed: &[PathBuf],
-) -> Vec<(Instant, Instant)> {
+) -> Vec<HookWindow> {
     let started = Instant::now();
     let mut options = options.clone();
     // The first build has no changed files: the hooks see everything as new.

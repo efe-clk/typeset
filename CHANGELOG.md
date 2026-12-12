@@ -19,6 +19,7 @@ Typeset'in (0.4'e kadar adı `tfw`) her sürümünde neyin değiştiği. Sürüm
 - Bir sayfa `page()` ile kendi tarihini, başlığını ya da serisini doğrudan kullanabilir: `#page().date.display()` eskiden "cannot access fields on type none" gibi bir hata veriyordu.
 - Şemada `datetime` türü saatsiz tarihi de kabul eder; bir koleksiyonda saatli ve saatsiz tarihler birlikte olabilir.
 - Alt yolda yayımlanan sitelerde (`https://ornek.com/blog/`) `#link(sayfa.url)` alt yolu iki kez yazıyordu; PDF'lerin altındaki adres de öyleydi.
+- `typeset dev`'de `post_build` kancası çalışırken ya da hemen ardından kaydedilen kaynak dosyaları artık kanca penceresi tarafından yutulmuyor.
 
 ### Geçiş
 

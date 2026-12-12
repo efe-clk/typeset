@@ -774,6 +774,75 @@ fn steps() -> Vec<(&'static str, Change)> {
             }),
         ),
         (
+            "a page violates the collection's schema",
+            Box::new(|root| {
+                edit(root, "content/haberler/ilk-haber.typ", |t| {
+                    t.replace("#metadata((", "#metadata((\n  seviye: \"yanlis\",")
+                })
+            }),
+        ),
+        (
+            "the page satisfies the collection's schema again",
+            Box::new(|root| {
+                edit(root, "content/haberler/ilk-haber.typ", |t| {
+                    t.replace("seviye: \"yanlis\",", "seviye: 3,")
+                })
+            }),
+        ),
+        (
+            "an island is added",
+            Box::new(|root| {
+                fs::create_dir_all(root.join("assets/islands")).unwrap();
+                fs::write(
+                    root.join("assets/islands/counter.ts"),
+                    "import type { Island } from \"typeset\";\n\
+                     const init: Island<{ start: number }> = (el, props) => {\n\
+                       el.textContent = String(props.start);\n\
+                     };\n\
+                     export default init;\n",
+                )
+                .unwrap();
+                edit(root, "content/hakkinda.typ", |t| {
+                    format!(
+                        "#import \"@typeset/web:0.1.0\": island\n{t}\n\
+                         #island(\"islands/counter.ts\", props: (start: 2))[2]\n"
+                    )
+                });
+            }),
+        ),
+        (
+            "the island's props change",
+            Box::new(|root| {
+                edit(root, "content/hakkinda.typ", |t| {
+                    t.replace("props: (start: 2)", "props: (start: 5)")
+                })
+            }),
+        ),
+        (
+            "the island is removed",
+            Box::new(|root| {
+                edit(root, "content/hakkinda.typ", |t| {
+                    t.replace("#import \"@typeset/web:0.1.0\": island\n", "")
+                        .replace(
+                            "#island(\"islands/counter.ts\", props: (start: 5))[2]\n",
+                            "",
+                        )
+                });
+                fs::remove_file(root.join("assets/islands/counter.ts")).unwrap();
+            }),
+        ),
+        (
+            "the theme is upgraded",
+            Box::new(|root| {
+                edit(root, "themes/soft/theme.toml", |t| {
+                    t.replace("version = \"1.0.0\"", "version = \"1.1.0\"")
+                });
+                edit(root, "themes/soft/assets/css/theme.css", |t| {
+                    t + "main { padding: 1px }\n"
+                });
+            }),
+        ),
+        (
             "the theme is switched",
             Box::new(|root| {
                 edit(root, "site.toml", |t| {
