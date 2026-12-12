@@ -2,7 +2,7 @@
 
 Typeset'in (0.4'e kadar adı `tfw`) her sürümünde neyin değiştiği. Sürümler [SemVer](https://semver.org/lang/tr/) ile numaralanır; 1.0'a kadar küçük sürümler (0.2, 0.3…) kırıcı olabilir, öyleyse geçiş notu buradadır.
 
-## Yayımlanmadı
+## 0.7.0 - 2026-12-12
 
 ### Özellikler
 

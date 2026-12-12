@@ -189,7 +189,7 @@ Temanın adını, sürümünü ve hangi Typeset sürümleriyle çalıştığın�
 schema_version = 1
 name = "belge"
 version = "1.2.0"
-typeset = ">=0.6, <1.0"
+typeset = ">=0.7, <1.0"
 description = "Kenar menülü belge sitesi teması"
 license = "MIT"
 authors = ["Ayşe Yılmaz"]
@@ -205,7 +205,7 @@ preact = "^10.24"
 | `schema_version` | evet | Dosya biçiminin sürümü; şimdilik `1` |
 | `name` | evet | Temanın adı. Harf, rakam, `-` ve `_`; klasörün adıyla aynı olmalı |
 | `version` | evet | Temanın sürümü, `1.2.0` biçiminde |
-| `typeset` | hayır | Temanın çalıştığı Typeset sürümleri, ör. `">=0.6, <1.0"`. Kullanılan Typeset bunun dışındaysa derleme uyarı verir, `--strict`'te hata |
+| `typeset` | hayır | Temanın çalıştığı Typeset sürümleri, ör. `">=0.7, <1.0"`. Kullanılan Typeset bunun dışındaysa derleme uyarı verir, `--strict`'te hata |
 | `description`, `license`, `authors`, `homepage` | hayır | Tanıtım bilgileri |
 | `extends` | hayır | Bu temanın üstüne kurulduğu başka bir tema ([aşağıda](#başka-bir-temayı-genişletmek)) |
 | `languages` | hayır | `i18n/`'de sözcükleri olan diller |

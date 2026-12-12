@@ -3,7 +3,7 @@
 schema_version = 1
 name = "guide"
 version = "1.0.0"
-typeset = ">=0.6, <1.0"
+typeset = ">=0.7, <1.0"
 description = "`default` temasını genişleten örnek: kartlı listeler, bölümler arası bağlantılar"
 license = "MIT OR Apache-2.0"
 extends = "default"

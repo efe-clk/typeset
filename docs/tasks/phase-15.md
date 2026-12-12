@@ -12,15 +12,11 @@ Ortak kurallar: [README.md](README.md). Önkoşul: Faz 13. Faz 14'ten bağımsı
 - **SSR/hydration yok.** Yer tutucunun ilk HTML'i Typst'ten gelir (betik yüklenmeden de anlamlıdır); bileşen tarayıcıda bağlanır.
 - CSP kuralı korunur: çalıştırılan satır içi betik yok. Bugünkü Caddy CSP'si `script-src 'self'`; JSON taşıyan `<script type="application/json">` çalıştırılmadığı için serbesttir.
 
-## Sahibin kararı gereken noktalar
+## Sahibin kararları (12.12.2026)
 
-1. **Çerçeve yardımcıları hangileri?**
-   - Önerilen: Preact, React, Solid ve Web Components (`customElements`).
-   - Vue/Svelte derleyici ister; kapsam dışı.
-2. **Dev'de island düzeyinde sıcak yenileme olsun mu?** Betik değişince yalnızca o island yeniden bağlanır, sayfa yenilenmez.
-   - Önerilen: evet (15.7).
-3. **Sayfa başına JS bütçesi uyarısı olsun mu?**
-   - Önerilen: evet (15.8). Varsayılan kapalı, `site.toml`'da açılır.
+1. **Çerçeve yardımcıları:** Preact, React, Solid ve Web Components (`customElements`), hepsi tam destekle: örnek, tür denetimi, sıcak yenileme ve tarayıcı testi. Vue/Svelte kendi derleyicilerini ister; kapsam dışı.
+2. **Dev'de island düzeyinde sıcak yenileme:** evet (15.7).
+3. **Sayfa başına JS boyutu uyarısı:** evet (15.8). Varsayılan kapalı, `site.toml`'da açılır; açılmadıkça hiçbir sınır yoktur.
 
 ## Hedef kullanım
 
