@@ -66,17 +66,18 @@ pub struct CollectionDir {
 pub struct DiscoverError {
     /// The file or folder, relative to the site root.
     pub path: PathBuf,
+    /// Line and column (1-based) in a file, if known.
+    pub at: Option<(usize, usize)>,
     pub message: String,
 }
 
 impl fmt::Display for DiscoverError {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        write!(
-            f,
-            "{}: {}",
-            crate::site::slash_path(&self.path),
-            self.message
-        )
+        f.write_str(&crate::site::slash_path(&self.path))?;
+        if let Some((line, column)) = self.at {
+            write!(f, ":{line}:{column}")?;
+        }
+        write!(f, ": {}", self.message)
     }
 }
 
@@ -91,6 +92,7 @@ pub fn discover(root: &Path, config: &Config) -> Result<Content, Vec<DiscoverErr
         _ => {
             return Err(vec![DiscoverError {
                 path: CONTENT_DIR.into(),
+                at: None,
                 message: "the content folder is missing; pages go into `content/`".into(),
             }]);
         }
@@ -124,6 +126,7 @@ impl Walker<'_> {
     fn error(&mut self, path: &Path, message: impl Into<String>) {
         self.errors.push(DiscoverError {
             path: path.to_owned(),
+            at: None,
             message: message.into(),
         });
     }

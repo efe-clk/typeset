@@ -3,7 +3,7 @@
 use typst_library::World;
 use typst_library::WorldExt;
 use typst_library::diag::{Severity as TypstSeverity, SourceDiagnostic};
-use typst_syntax::{DiagSpan, VirtualRoot};
+use typst_syntax::{DiagSpan, Source, VirtualRoot};
 
 /// The outcome of compiling one page.
 #[derive(Debug)]
@@ -155,6 +155,20 @@ pub(crate) fn locate(world: &dyn World, span: DiagSpan) -> Option<SourceLocation
     let id = span.id()?;
     let range = world.range(span)?;
     let source = world.source(id).ok()?;
+    let path = id.vpath().get_without_slash();
+    let file = match id.root() {
+        VirtualRoot::Project => path.to_owned(),
+        VirtualRoot::Package(spec) => format!("{spec}/{path}"),
+    };
+    location(&source, range, file)
+}
+
+/// The bytes `range` of `source`, as a place in the file `file`.
+pub(crate) fn location(
+    source: &Source,
+    range: std::ops::Range<usize>,
+    file: String,
+) -> Option<SourceLocation> {
     let lines = source.lines();
     let (line, column) = lines.byte_to_line_column(range.start)?;
     let line_range = lines.line_to_range(line)?;
@@ -164,11 +178,6 @@ pub(crate) fn locate(world: &dyn World, span: DiagSpan) -> Option<SourceLocation
         .text()
         .get(range.start..end)
         .map_or(1, |s| s.chars().count().max(1));
-    let path = id.vpath().get_without_slash();
-    let file = match id.root() {
-        VirtualRoot::Project => path.to_owned(),
-        VirtualRoot::Package(spec) => format!("{spec}/{path}"),
-    };
     Some(SourceLocation {
         file,
         line: line + 1,

@@ -94,6 +94,10 @@ pub(crate) struct Settings<'a> {
     pub theme_types: &'a str,
     /// The site's data files, for `typeset/data/<name>`.
     pub data: &'a Data,
+    /// The types of the data files that say theirs.
+    pub data_types: &'a BTreeMap<String, String>,
+    /// More declarations.
+    pub types: &'a str,
     pub type_check: TypeCheck,
     /// Source maps in the scripts, inline: the browser shows the line of
     /// the `.ts` file (`typeset dev`).
@@ -216,7 +220,8 @@ pub(crate) fn compile(
             "env.d.ts",
             frameworks::references(settings.root).to_owned()
                 + &env_types(settings.env, settings.theme_types)
-                + &data::types(settings.data)
+                + settings.types
+                + &data::types(settings.data, settings.data_types)
                 + &frameworks::types(settings.root),
         ),
     ];

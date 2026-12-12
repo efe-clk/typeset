@@ -262,6 +262,7 @@ Kuralı olmayan bir ayar yalnızca türüyle yazılabilir: `subtitle = "string"`
 | `date`, `datetime` | `2026-12-01`, `2026-12-01T09:30:00` |
 | `enum` | `values` listesindeki metinlerden biri |
 | `image` | Bir görselin yolu |
+| `markup` | Typst biçimlendirmesi içeren metin; sayfada `eval(…, mode: "markup")` ile kullanılır |
 | `list` | Liste; öğelerinin türü `items`'ta (`items = "url"` ya da tablo). `min`/`max` öğe sayısı |
 | `object` | İç içe ayarlar; alanları `fields`'ta |
 
@@ -275,6 +276,10 @@ Kuralı olmayan bir ayar yalnızca türüyle yazılabilir: `subtitle = "string"`
 | `deprecated` | Ayar hâlâ çalışır ama kullanan siteye bu mesajla uyarı verilir |
 | `renamed_from` | Ayarın eski adı: eski adı kullanan site uyarıyla çalışmaya devam eder |
 | `css` | Ayarın değeri bu CSS özel özelliği olarak da verilir (ör. `--accent`); yalnızca tek değerli ayarlarda |
+
+İçerik şemalarındaki `page` ve `ref` türleri tema ayarlarında kullanılamaz: tema, sitenin sayfalarını bilmez.
+
+Tema, siteden beklediği veri dosyasını da tanımlayabilir: `data/ekip.schema.toml` sitenin `data/ekip.toml`'unu denetler ([Veri dosyası şeması](content.md#veri-dosyası-şeması)).
 
 Temayı güncellerken bir ayarın adını değiştirdiyseniz `renamed_from` yazın; siteler bozulmaz, yalnızca uyarı alır.
 

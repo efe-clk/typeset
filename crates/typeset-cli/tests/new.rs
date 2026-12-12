@@ -165,6 +165,46 @@ fn new_pages_and_collections() {
     assert!(notes.contains("<a href=\"/notes/a/\">A</a>"), "{notes}");
 }
 
+/// A new page has the fields its collection requires.
+#[test]
+fn new_pages_follow_the_schema() {
+    let dir = tempfile::tempdir().unwrap();
+    typeset(dir.path(), &["create", "site"]);
+    let site = dir.path().join("site");
+    fs::write(
+        site.join("content/posts/_collection.toml"),
+        "[schema]\nlevel = { type = \"enum\", values = [\"basic\", \"expert\"], required = true }\n\
+         note = \"string\"\n",
+    )
+    .unwrap();
+    // The starter's post lacks the field.
+    fs::remove_file(site.join("content/posts/first-post.typ")).unwrap();
+    let out = typeset(&site, &["new", "page", "posts/second-post"]);
+    assert_eq!(out.status.code(), Some(0), "{}", stderr(&out));
+    let text = fs::read_to_string(site.join("content/posts/second-post.typ")).unwrap();
+    assert!(
+        text.contains("\n  level: \"basic\", // one of: basic, expert\n"),
+        "{text}"
+    );
+    let out = typeset(&site, &["build", "--offline", "--drafts"]);
+    assert_eq!(out.status.code(), Some(0), "{}", stderr(&out));
+
+    // A broken schema is shown instead of making half a page.
+    fs::write(
+        site.join("content/posts/_collection.toml"),
+        "[schema]\nlevel = 3\n",
+    )
+    .unwrap();
+    let out = typeset(&site, &["new", "page", "posts/third-post"]);
+    assert_eq!(out.status.code(), Some(2));
+    assert!(
+        stderr(&out).contains("content/posts/_collection.toml:2:1: `schema.level`"),
+        "{}",
+        stderr(&out)
+    );
+    assert!(!site.join("content/posts/third-post.typ").exists());
+}
+
 #[test]
 fn new_page_needs_a_site_and_a_path_inside_it() {
     let dir = tempfile::tempdir().unwrap();

@@ -375,7 +375,7 @@ fn broken_collection_files() {
     let lines: Vec<&str> = err.lines().collect();
     assert_eq!(lines.len(), 3, "{err}");
     assert!(
-        lines[0].starts_with("content/a/_collection.toml: unknown field `sort`"),
+        lines[0].starts_with("content/a/_collection.toml:1:1: unknown field `sort`"),
         "{err}"
     );
     assert_eq!(
@@ -383,7 +383,7 @@ fn broken_collection_files() {
         "content/b/_collection.toml: `paginate` must be at least 1"
     );
     assert!(
-        lines[2].starts_with("content/c/_collection.toml: unknown variant `size`"),
+        lines[2].starts_with("content/c/_collection.toml:1:11: unknown variant `size`"),
         "{err}"
     );
 }

@@ -65,8 +65,8 @@ Bölüm başlıkları `=` ile yazılır.
 
 - Tarihler Typst'in `datetime`'ıdır: `datetime(year: 2026, month: 12, day: 1)`. Saat de yazılabilir (`hour: 9, minute: 30, second: 0`); saat dilimi yoktur, UTC sayılır.
 - Tek bir değer de dizi yerine geçer: `tags: "typst"` ile `tags: ("typst",)` aynıdır.
-- Türü yanlış olan alan derleme hatası verir ve `#metadata` satırını gösterir.
-- Listede olmayan alanlar serbesttir (ör. `toc: true`, `kapak_rengi: "mavi"`); şablonlar ve `@typeset/web` onları okuyabilir. `default` teması `toc: true` olan sayfada içindekiler kutusu gösterir.
+- Türü yanlış olan alan derleme hatası verir; hata alanın satırını gösterir.
+- Listede olmayan alanlar serbesttir (ör. `toc: true`, `kapak_rengi: "mavi"`); şablonlar ve `@typeset/web` onları okuyabilir. `default` teması `toc: true` olan sayfada içindekiler kutusu gösterir. Koleksiyondaki yazıların alanlarını denetlemek için: [Şemalar](#şemalar-alanları-denetlemek).
 
 ## Koleksiyonlar (blog, haberler, notlar)
 
@@ -86,6 +86,112 @@ template = "collection.html"
 - Klasörde `index.typ` varsa liste sayfası odur: kendi metninizi yazabilir, listeyi şablon ya da `@typeset/web` ile gösterebilirsiniz. Yoksa liste sayfası kendiliğinden üretilir.
 - Beslemeler liste sayfasının yanındadır: `/yazilar/atom.xml`, `/yazilar/rss.xml`, `/yazilar/feed.json`.
 - Tarihi ya da başlığı olmayan sayfalar sıranın sonuna düşer.
+
+## Şemalar: alanları denetlemek
+
+Bir koleksiyonun yazılarında hangi alanların bulunacağını şemada tanımlarsanız yazım hataları, unutulan alanlar ve kırık başvurular yayına çıkmadan, yazıldıkları satırda görünür. Şema isteğe bağlıdır; olmayan koleksiyonda bugünkü gibi her alan serbesttir.
+
+### Koleksiyon şeması
+
+```toml
+# content/yazilar/_collection.toml
+title = "Yazılar"
+
+[schema]
+strict = true
+title = { type = "string", required = true, max = 70 }
+date = { type = "date", required = true }
+seviye = { type = "enum", values = ["temel", "ileri"], default = "temel" }
+kapak = "image"
+editor = { type = "ref", to = "data:ekip.uyeler", key = "kod" }
+benzer = { type = "list", items = { type = "ref", to = "collection:yazilar" } }
+```
+
+```text
+error: frontmatter field `seviye`: expected one of `temel`, `ileri`, found `"ilrei"`; did you mean `ileri`?
+ --> content/yazilar/ilk-yazi.typ:4:3
+```
+
+- Her satır bir alandır: adı ve türü (`kapak = "image"`) ya da kurallarıyla bir tablo. Türler ve kurallar [aşağıda](#türler-ve-kurallar).
+- Şema klasörün `index.typ`'si (liste sayfası) dışındaki bütün sayfalarda geçerlidir. İç içe koleksiyonda sayfanın kendi koleksiyonunun şeması geçerlidir. Çok dilli sitede dil klasöründeki `_collection.toml`'un şeması yalnızca o dil içindir.
+- `strict = true` şemada olmayan alanı hata sayar. [Typeset'in kendi okuduğu alanlar](#frontmatter-alanları) (`summary`, `draft`…) ve taksonomiler şemada yazmasa da serbesttir. `strict` yoksa fazladan alanlara karışılmaz.
+- Typeset'in kendi okuduğu alanlar da şemaya yazılabilir: zorunlu yapılır, uzunluğu ya da değerleri sınırlanır. Türleri değiştirilemez: `title` sayı olamaz.
+- Yazılmamış bir alan varsayılanını alır; varsayılanı yoksa `none`'dır. Şablonlar ve sayfalar değeri hazır görür: `page.frontmatter.seviye`.
+- `typeset check` bütün sayfaların bütün sorunlarını bir kerede listeler.
+- [`typeset new page yazilar/yeni`](commands.md#typeset-new-page-yol) zorunlu alanları sayfaya yazar.
+
+### Veri dosyası şeması
+
+[Veri dosyasının](#veri-dosyaları-data-file) şeması yanındadır: `data/ekip.toml` için `data/ekip.schema.toml`.
+
+```toml
+# data/ekip.schema.toml
+[uyeler]
+type = "list"
+required = true
+
+[uyeler.items]
+type = "object"
+
+[uyeler.items.fields]
+kod = { type = "string", required = true }
+ad = { type = "string", required = true }
+gorev = { type = "string", default = "Yazar" }
+katildi = "date"
+tanitim = "markup"
+```
+
+- Dosyanın kendisi bir listeyse (CSV, `[` ile başlayan JSON) şema her öğeyi anlatır; değilse dosyanın en üstteki alanlarını.
+- **CSV:** şemada `int`, `float` ya da `bool` olan sütun metin olmaktan çıkar, sayı ya da `true`/`false` olur: `#satir.fiyat * 2`. Boş hücre yazılmamış sayılır.
+- **JSON ve YAML tarihleri:** şemada `date` ya da `datetime` olan metin, Typst'te `datetime`'dır.
+- Varsayılanlar dosyada yazmasa da sayfada, şablonda ve betikte vardır.
+- Hata veri dosyasının satırını gösterir: `data/ekip.toml:7:1: `uyeler.1.ad`: is required`.
+- Tema da şema verebilir (`themes/<ad>/data/ekip.schema.toml`): sitenin `data/ekip.…` dosyası onunla denetlenir. Sitenin kendi şeması varsa o geçerlidir. Sitede verisi olmayan bir şema hatadır.
+
+### Türler ve kurallar
+
+| `type` | Değer |
+|---|---|
+| `string` | Metin. `min`/`max` uzunluğu, `pattern` izinli biçimi sınırlar |
+| `int`, `float` | Tam sayı, sayı. `min`/`max` |
+| `bool` | `true` ya da `false` |
+| `date`, `datetime` | Tarih, tarih ve saat. Frontmatter'da `datetime(…)`, veri dosyasında `2026-12-01` ya da `2026-12-01T09:30:00` |
+| `enum` | `values` listesindeki metinlerden biri |
+| `color` | `#rgb`, `#rrggbb` ya da `#rrggbbaa` |
+| `url` | `https://…` adresi |
+| `image` | Var olan bir görsel: `assets/`'teki dosya (`"img/kapak.jpg"`), sayfanın yanındaki dosya, `/` ile başlayan yol ya da tam adres |
+| `page` | Sitede var olan bir sayfa: adresi (`"/hakkinda/"`) ya da dosyası (`"/content/hakkinda.typ"`) |
+| `ref` | `to`'nun gösterdiği yerde var olan bir şey (aşağıda) |
+| `markup` | Typst biçimlendirmesi içeren metin; yazımı denetlenir |
+| `list` | Liste; öğelerinin türü `items`'ta. `min`/`max` öğe sayısı. Tek bir değer, o değerin listesi sayılır |
+| `object` | İç içe alanlar; `fields`'ta |
+
+Her alanda `required`, `default`, `deprecated` ve `renamed_from` kullanılabilir; anlamları [tema ayarlarındakiyle](themes.md#temanın-ayarları) aynıdır.
+
+**Başvurular (`ref`):**
+
+- `to = "collection:yazilar"`: o koleksiyondan bir sayfa; klasör içindeki yolu (`"ilk-yazi"`, `"2026/ozet"`), adresinin son parçası ya da dosyası (`"/content/yazilar/ilk-yazi.typ"`).
+- `to = "data:ekip.uyeler"`: veri dosyasındaki bir listenin öğesi; `slug` alanıyla bulunur, başka bir alan için `key = "kod"`. Dosyanın kendisi listeyse yalnızca adı yazılır: `to = "data:fiyatlar"`.
+- Olmayan bir şeye başvuru hatadır. Sayfa taslaksa ya da tarihi ilerideyse hata bunu söyler.
+- Değer metin olarak kalır; karşılığını sayfada ya da şablonda siz bulursunuz:
+
+  ```jinja
+  {% for uye in data.ekip.uyeler if uye.kod == page.frontmatter.editor %}
+    {{ uye.ad }}
+  {% endfor %}
+  ```
+
+- `author` alanı da `ref` olabilir, ama Typeset'in yazdığı yazar adı (beslemeler, paylaşım kartları) alandaki metnin kendisidir: kodlarla çalışıyorsanız `editor` gibi ayrı bir alan kullanın.
+
+**Biçimli metin (`markup`):** sayfada `eval` ile içeriğe dönüşür; şablonda ve betikte düz metindir:
+
+```typst
+#import "@typeset/web:0.1.0": data-file
+
+#for uye in data-file("ekip").uyeler [
+  *#uye.ad:* #eval(uye.tanitim, mode: "markup")
+]
+```
 
 ## Etiketler, kategoriler ve diğer taksonomiler
 
@@ -253,10 +359,11 @@ katildi = 2024-03-01
 
 - **Ad**, dosyanın `data/` içindeki yoludur, uzantısız: `data/ekip.toml` → `"ekip"`, `data/kurum/birimler.yaml` → `"kurum/birimler"`.
 - **Biçimler:** `.toml`, `.json`, `.yaml` (`.yml`) ve `.csv`. `data/` içindeki başka dosyalara bakılmaz.
-- **CSV:** ilk satır sütun adlarıdır; her satır bir sözlük olur: `#for satir in data-file("fiyatlar") [#satir.urun: #satir.fiyat]`. Bütün değerler metindir; hesap için `int(satir.adet)` ya da `float(satir.fiyat)` yazın.
+- **CSV:** ilk satır sütun adlarıdır; her satır bir sözlük olur: `#for satir in data-file("fiyatlar") [#satir.urun: #satir.fiyat]`. Bütün değerler metindir; hesap için `int(satir.adet)` ya da `float(satir.fiyat)` yazın ya da dosyaya [şema](#veri-dosyası-şeması) verin.
 - **Tarihler:** TOML'daki tarihler Typst'te `datetime`'dır (`.display()` çalışır); şablonlarda ve betiklerde `2024-03-01` gibi metindir.
 - **Tema:** tema da `data/` ile veri verebilir. Sitede aynı adlı dosya varsa temanınkinin yerine geçer; ikisi birleştirilmez, uzantıları farklı olabilir.
 - Aynı klasörde aynı adı iki dosya (`ekip.toml` ve `ekip.json`) ya da bir dosyayla bir klasör (`ekip.toml` ve `ekip/a.toml`) taşıyamaz.
+- **Şema:** `data/ekip.schema.toml` dosyanın alanlarını denetler, türlerini ve varsayılanlarını verir: [Veri dosyası şeması](#veri-dosyası-şeması).
 - Bozuk bir dosya, hiçbir sayfa kullanmasa da derlemeyi durdurur: `data/ekip.toml:4:8: …`. Olmayan bir ad, sayfadaki `data-file` satırında hatadır ve var olan adları listeler.
 - Bir veri dosyası değişince yalnızca onu okuyan sayfalar yeniden derlenir.
 

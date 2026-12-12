@@ -176,7 +176,7 @@ pub(crate) fn compile<const MATHML: bool>(
         &language_styles(lang),
     )
     .and_then(|mut document| {
-        document.frontmatter = crate::frontmatter::read(&document)?;
+        document.frontmatter = crate::frontmatter::read(world, &document)?;
         Ok(document)
     })
     .map_err(deduplicate);

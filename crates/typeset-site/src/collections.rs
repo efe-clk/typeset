@@ -18,14 +18,16 @@ use std::path::{Path, PathBuf};
 use serde::Deserialize;
 
 use crate::config::Config;
+use crate::content_schema::ContentSchema;
 use crate::discover::{COLLECTION_FILE, CollectionDir, Content, DiscoverError, Source};
+use crate::schema::{line_column, locate};
 use crate::site::IndexEntry;
 
 /// The template of a list page whose collection and page name none.
 pub const DEFAULT_TEMPLATE: &str = "collection.html";
 
 /// `_collection.toml`.
-#[derive(Debug, Clone, Default, PartialEq, Eq, Deserialize)]
+#[derive(Debug, Clone, Default, PartialEq, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct CollectionConfig {
     /// The title of a generated list page.
@@ -41,6 +43,8 @@ pub struct CollectionConfig {
     /// Whether the collection gets a feed.
     #[serde(default)]
     pub feed: bool,
+    /// The fields of its pages' frontmatter ([`crate::content_schema`]).
+    pub schema: Option<toml::Table>,
 }
 
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Deserialize)]
@@ -69,10 +73,12 @@ impl CollectionConfig {
 }
 
 /// A `_collection.toml` that was read.
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Debug, Clone)]
 pub struct CollectionDef {
     pub dir: CollectionDir,
     pub config: CollectionConfig,
+    /// `config.schema`, read.
+    pub(crate) schema: Option<ContentSchema>,
 }
 
 /// Reads every `_collection.toml`. Reports every broken file.
@@ -81,10 +87,12 @@ pub fn load(root: &Path, content: &Content) -> Result<Vec<CollectionDef>, Vec<Di
     let mut errors = Vec::new();
     for dir in &content.collections {
         let path = dir.path.join(COLLECTION_FILE);
-        let error = |message: String| DiscoverError {
+        let located = |at: Option<(usize, usize)>, message: String| DiscoverError {
             path: path.clone(),
+            at,
             message,
         };
+        let error = |message: String| located(None, message);
         let text = match std::fs::read_to_string(root.join(&path)) {
             Ok(text) => text,
             Err(err) => {
@@ -96,11 +104,28 @@ pub fn load(root: &Path, content: &Content) -> Result<Vec<CollectionDef>, Vec<Di
             Ok(config) if config.paginate == Some(0) => {
                 errors.push(error("`paginate` must be at least 1".into()));
             }
-            Ok(config) => defs.push(CollectionDef {
-                dir: dir.clone(),
-                config,
-            }),
-            Err(err) => errors.push(error(err.message().to_owned())),
+            Ok(config) => {
+                let schema = config
+                    .schema
+                    .as_ref()
+                    .map(ContentSchema::parse_frontmatter)
+                    .transpose();
+                match schema {
+                    Ok(schema) => defs.push(CollectionDef {
+                        dir: dir.clone(),
+                        config,
+                        schema,
+                    }),
+                    Err(issues) => errors.extend(issues.into_iter().map(|mut issue| {
+                        issue.path.insert(0, "schema".to_owned());
+                        located(locate(&text, &issue.path), issue.to_string())
+                    })),
+                }
+            }
+            Err(err) => errors.push(located(
+                err.span().map(|span| line_column(&text, span.start)),
+                err.message().to_owned(),
+            )),
         }
     }
     if errors.is_empty() {
@@ -110,8 +135,35 @@ pub fn load(root: &Path, content: &Content) -> Result<Vec<CollectionDef>, Vec<Di
     }
 }
 
+/// The collection a page in the folder `dirs` of the language `lang` belongs
+/// to: the nearest folder's. At the same folder, the language's own file
+/// wins.
+pub(crate) fn nearest<'a>(
+    defs: &'a [CollectionDef],
+    dirs: &[String],
+    lang: &str,
+) -> Option<&'a CollectionDef> {
+    defs.iter()
+        .filter(|def| def.dir.lang.as_deref().is_none_or(|own| own == lang))
+        .filter(|def| dirs.starts_with(&def.dir.dirs))
+        .max_by_key(|def| (def.dir.dirs.len(), def.dir.lang.is_some()))
+}
+
+/// The schema of the pages [`build`] puts into a collection with `source`.
+pub(crate) fn schema_of<'a>(
+    defs: &'a [CollectionDef],
+    source: &Source,
+) -> Option<(&'a CollectionDef, &'a ContentSchema)> {
+    let def = nearest(defs, &source.dirs, &source.lang)?;
+    let list_page = source.name.is_none() && source.dirs.len() == def.dir.dirs.len();
+    if list_page || crate::route::is_not_found(source) {
+        return None;
+    }
+    Some((def, def.schema.as_ref()?))
+}
+
 /// A collection in one language.
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq)]
 pub struct Collection {
     /// The folder's URL segments joined with `/`: `news`, `blog/notes`.
     pub name: String,

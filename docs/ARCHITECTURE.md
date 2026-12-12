@@ -1,7 +1,7 @@
 # Typeset — Blueprint
 
 - **Durum:** Onaylandı (04.12.2026); uygulama sürüyor
-- **Sürüm:** 0.82
+- **Sürüm:** 0.86
 - **Tarih:** 12.12.2026
 - **Kapsam:** `typeset` aracının tamamı: Typst entegrasyonu, HTML üretimi, site motoru, varlık (asset) hattı, geliştirme sunucusu, dağıtım ve uzun vadeli bakım.
 - **Ad değişikliği (Faz 12, 0.5; 0.6):** Proje **Typeset**, program `typeset` oldu; crate'ler `typeset-*`, yerleşik paket `@typeset/web`, önbellek `.typeset/`, ortam değişkenleri `TYPESET_*`, Docker imajı `ghcr.io/efe-clk/typeset`, kurulum klasörü `~/.typeset/bin`. 0.5'te uyarıyla çalışan eski adlar 0.6'da kaldırıldı (sahibin kararı, 11.12.2026); eski ad (`tfw`) yalnızca revizyon geçmişinde ve CHANGELOG'un eski sürümlerinde geçer.
@@ -335,7 +335,7 @@ flowchart TD
   - `terms(taksonomi, lang: auto)`: Taksonominin terimleri (`name`, `slug`, `url`, `pages`), sayfanın dilinde. Bilinmeyen taksonomi hata verir.
   - `site.taxonomies`: Tanımlı taksonomilerin adları.
   - `collection(ad, lang: auto)`: Koleksiyonun sıralı sayfaları (`pages()` öğeleri), sayfanın dilinde. Bilinmeyen ad hata verir ve var olanları listeler.
-  - `data-file(ad)` (16.1): `data/` içindeki veri dosyası, uzantısız yoluyla. Paket, sanal `data/files.json`'dan (ad → uzantı) biçimi öğrenir ve `data/files/<ad>.<uzantı>`'yı Typst'in kendi `toml`/`json`/`yaml`/`csv` işleviyle okur; `World` bu yolu sitenin ya da temanın gerçek dosyasına çevirir. Yeniden derleme geçişi gerektirmez.
+  - `data-file(ad)` (16.1): `data/` içindeki veri dosyası, uzantısız yoluyla. Paket, sanal `data/files.json`'dan (ad → uzantı) biçimi öğrenir ve `data/files/<ad>.<uzantı>`'yı Typst'in kendi `toml`/`json`/`yaml`/`csv` işleviyle okur; `World` bu yolu sitenin ya da temanın gerçek dosyasına çevirir. Yeniden derleme geçişi gerektirmez. Dosyanın şeması varsa (16.2) okunan, denetlenmiş değerden üretilen JSON'dır (§10 "İçerik şemaları").
 - **İki geçiş:**
   - Geçiş 1'de veri geçicidir: indeks bütün sayfaların yolunu, dilini ve `slug` öncesi URL'sini içerir, frontmatter alanları `none`'dır.
   - Yalnızca `page()` ya da `pages()` çağıran sayfalar (Typst tarafında hangi veri dosyasının okunduğu izlenir) geçiş 2'de, geçiş 1'den kurulan indeksle yeniden derlenir. `site`, `class` gibi araçlar yeniden derleme gerektirmez.
@@ -449,6 +449,7 @@ sequenceDiagram
   - İskelet hatasız ve uyarısız derlenir (test edilir).
 - **`typeset new page yol`** (12.4):
   - `content/yol.typ` dosyasını oluşturur. Başlık dosya adından gelir (`-`/`_` → boşluk; büyük harfe çevrilmez, çünkü bu dile bağlıdır). Tarih bugündür (UTC, `SOURCE_DATE_EPOCH`). `draft: true`'dur.
+  - `typeset new page yol` sayfanın koleksiyonunun şeması varsa zorunlu alanları da yazar (16.2).
   - `typeset new collection yol` `_collection.toml` ve listeleyen bir `index.typ` oluşturur.
   - Var olan dosyanın üzerine yazmaz; `content/` dışına çıkan yolu reddeder.
 - Tema kurulumu: `typeset create --theme` ve `typeset theme add` ([docs/themes.md](themes.md)).
@@ -718,7 +719,18 @@ Koleksiyon kuralları (`collections.rs`):
   - İlk liste sayfası koleksiyonun URL'sindedir, sonrakiler `<url>page/2/`, `<url>page/3/`… adreslerindedir.
   - Bu URL'ler de çakışma denetimine girer.
 - **Şablon:** Liste sayfasının şablonu sırasıyla `index.typ`'nin `template`'i, `_collection.toml`'un `template`'i, sonra `collection.html`'dir (gömülü varsayılan vardır).
-- **Hatalar:** Bilinmeyen anahtar ya da geçersiz değer hata verir; hata dosya adıyla gösterilir.
+- **Hatalar:** Bilinmeyen anahtar ya da geçersiz değer hata verir; hata dosya, satır ve sütunla gösterilir.
+
+İçerik şemaları (16.2; `schema.rs`, `content_schema.rs`):
+
+- **Tek motor:** `_collection.toml` `[schema]`, `data/<ad>.schema.toml` ve `theme.toml` `[options]` aynı motordan geçer. `page` ve `ref` yalnızca içerik şemalarındadır; tema siteyi bilmez. `strict` içerik şemalarında bir alan değil, anahtardır (`true`/`false`; tablo yazılırsa o adda bir alandır).
+- **Sayfa önbelleğinden sonra:** Önbellek ham frontmatter'ı saklar, şema her yüklemede yeniden uygulanır. Bu yüzden şema değişince hiçbir sayfa yeniden derlenmez; site dizini değişeceğinden yalnızca onu okuyan sayfalar ikinci geçişten geçer.
+- **Başvurular** bütün sayfalar okununca, tek adımda denetlenir. Hedef taslak ya da ileri tarihliyse nedeni yazılır; derlenemeyen bir sayfa "yok" sayılmaz (kendi hatası zaten vardır).
+- **Typeset'in okuduğu alanlar** daraltılır, türü değişmez. Liste de olabilen bir alan (`author`, `tags`) tek metin olarak tanımlanırsa en çok bir öğeli listedir.
+- **Boş değer:** `none`/`null` yazılmamış sayılır. Yazılmamış alan varsayılanını, yoksa `null` alır; Typeset'in kendi alanlarında `null` bırakılmaz.
+- **Veri dosyası:** Şeması olan dosyanın Typst'e giden hali denetlenmiş değerdir: varsayılanlar eklenmiş, CSV hücreleri türüne çevrilmiş olarak üretilen JSON (tarihler Typst'in `json()`'ının `datetime` yaptığı biçimde). Sayfa önbelleği bunu dosyanın kendisi yerine üretilen içeriğin özetiyle izler. Şeması olmayan dosya Typst'in kendi okuyucusuna olduğu gibi gider.
+- **Hata yeri:** frontmatter'da alanın anahtarı (sözdizim ağacından; bulunamazsa `#metadata`), TOML'da anahtar, JSON/YAML'da değer (o yola inen ve orada duran bir `serde` okuyucusuyla), CSV'de satır. Eksik alan, onu içermesi gereken tabloyu gösterir.
+- **TypeScript:** `env.d.ts`'teki `typeset` modülü `PageData`, `Collections` ve `CollectionPage<Ad>` türlerini verir; şeması olan veri dosyasının türü şemadandır.
 
 Taksonomi kuralları (`taxonomies.rs`):
 
@@ -1435,3 +1447,4 @@ Her faz kendi içinde küçük adımlara bölünür (ayrıntı: `PLAN.md`). Her 
 | 0.83 | 12.12.2026 | 15.1–15.4: etkileşimli parçalar (`island()`), çalışma zamanı ve yükleme stratejileri; çerçeve yardımcıları (`typeset/islands/*`) ve KR-15 (Vue, Svelte, Solid derleyicileri ayrı süreçte) |
 | 0.84 | 12.12.2026 | 15.5–15.9: `props` tür denetimi, `channel`, `typeset dev`'de parça yenileme, betik raporu ve bütçesi, kullanım kılavuzu (`docs/islands.md`) ve showcase örnekleri; Faz 15 tamamlandı |
 | 0.85 | 12.12.2026 | 16.1: veri dosyaları (`data/`): `data-file()`, şablonlarda `data`, betiklerde `typeset/data/<ad>`; Faz 16'nın üç kararı öneriler yönünde alındı |
+| 0.86 | 12.12.2026 | 16.2: içerik şemaları (`_collection.toml` `[schema]`, `data/<ad>.schema.toml`): `ref`, `page`, `markup`; hata yeri frontmatter alanının kendisi; `typeset new page` zorunlu alanları yazar; `CollectionPage` türleri |

@@ -1,8 +1,8 @@
 //! Schemas: the fields a table of settings may have, their types and rules.
 //!
 //! One engine checks a theme's settings (`[options]` of `theme.toml`
-//! against `[theme.options]` of `site.toml`), and later the fields of
-//! collections and data files. A schema is written in TOML, one table per
+//! against `[theme.options]` of `site.toml`) and the fields of collections
+//! and data files ([`crate::content_schema`]). A schema is written in TOML, one table per
 //! field:
 //!
 //! ```toml
@@ -42,6 +42,8 @@ const FIELD_KEYS: &[&str] = &[
     "values",
     "items",
     "fields",
+    "to",
+    "key",
     "deprecated",
     "renamed_from",
     "label",
@@ -49,7 +51,7 @@ const FIELD_KEYS: &[&str] = &[
 ];
 
 /// The type names, for messages.
-const TYPES: &str = "`string`, `int`, `float`, `bool`, `color`, `url`, `date`, `datetime`, `enum`, `image`, `list` or `object`";
+const TYPES: &str = "`string`, `int`, `float`, `bool`, `color`, `url`, `date`, `datetime`, `enum`, `image`, `page`, `ref`, `markup`, `list` or `object`";
 
 /// The fields of a table, sorted by name (TOML tables are read sorted).
 #[derive(Debug, Clone, Default)]
@@ -155,6 +157,11 @@ pub enum Kind {
     Enum(Vec<String>),
     /// A path to an image; checked to exist if the caller can.
     Image,
+    /// Text with Typst markup (`*bold*`, `$x^2$`).
+    Markup,
+    /// The name of something else on the site; checked to exist if the
+    /// caller can.
+    Ref(Target),
     /// `min`/`max`: number of items.
     List {
         items: Box<Kind>,
@@ -162,6 +169,18 @@ pub enum Kind {
         max: Option<usize>,
     },
     Object(Schema),
+}
+
+/// What a [`Kind::Ref`] refers to.
+#[derive(Debug, Clone, PartialEq, Eq, Hash)]
+pub enum Target {
+    /// Any page, by its URL or file (`type = "page"`).
+    Page,
+    /// A page of the collection (`to = "collection:blog"`).
+    Collection(String),
+    /// An item of a list in a data file (`to = "data:team.members"`), by its
+    /// field `key`.
+    Data { path: String, key: String },
 }
 
 /// A problem with a schema or a value, at a field path.
@@ -189,6 +208,19 @@ pub struct Context<'a> {
     pub allow_unknown: bool,
     /// Whether an image path exists; without it, images are not checked.
     pub image_exists: Option<&'a dyn Fn(&str) -> bool>,
+    /// Why there is no such target; without it, references are not checked.
+    pub target: Option<&'a TargetCheck<'a>>,
+    /// The fields are `field`s of content in messages, not `setting`s.
+    pub content: bool,
+}
+
+/// Checks a name a [`Kind::Ref`] refers to.
+pub type TargetCheck<'a> = dyn Fn(&Target, &str) -> Result<(), String> + 'a;
+
+impl Context<'_> {
+    fn noun(&self) -> &'static str {
+        if self.content { "field" } else { "setting" }
+    }
 }
 
 /// The result of checking values.
@@ -219,7 +251,52 @@ impl Schema {
         self.fields.iter().find(|(n, _)| n == name).map(|(_, f)| f)
     }
 
-    /// Checks `values` against the schema.
+    /// Whether a field has to be given, so that the defaults are not enough.
+    fn needs_value(&self) -> bool {
+        self.fields.iter().any(|(_, field)| {
+            field.required || matches!(&field.kind, Kind::Object(inner) if inner.needs_value())
+        })
+    }
+
+    /// Everything the references in this schema refer to.
+    pub fn targets(&self) -> Vec<&Target> {
+        fn inside<'a>(kind: &'a Kind, out: &mut Vec<&'a Target>) {
+            match kind {
+                Kind::Ref(target) => out.push(target),
+                Kind::List { items, .. } => inside(items, out),
+                Kind::Object(schema) => out.extend(schema.targets()),
+                _ => {}
+            }
+        }
+        let mut out = Vec::new();
+        for (_, field) in &self.fields {
+            inside(&field.kind, &mut out);
+        }
+        out
+    }
+
+    /// Where the schema has a type `wanted` accepts, first in field order.
+    pub fn find(&self, wanted: &dyn Fn(&Kind) -> bool) -> Option<Vec<String>> {
+        fn inside(kind: &Kind, wanted: &dyn Fn(&Kind) -> bool) -> Option<Vec<String>> {
+            if wanted(kind) {
+                return Some(Vec::new());
+            }
+            let (key, mut rest) = match kind {
+                Kind::List { items, .. } => ("items", inside(items, wanted)?),
+                Kind::Object(schema) => ("fields", schema.find(wanted)?),
+                _ => return None,
+            };
+            rest.insert(0, key.to_owned());
+            Some(rest)
+        }
+        self.fields.iter().find_map(|(name, field)| {
+            let mut path = inside(&field.kind, wanted)?;
+            path.insert(0, name.clone());
+            Some(path)
+        })
+    }
+
+    /// Checks `values` against the schema. A `null` is no value.
     pub fn check(&self, values: &Map<String, Value>, context: &Context<'_>) -> Checked {
         let mut checked = Checked::default();
         checked.value = check_object(
@@ -437,6 +514,12 @@ fn parse_kind(
         );
     }
 
+    for key in ["to", "key"] {
+        if table.contains_key(key) && type_name != "ref" {
+            error(errors, key, format!("only a `ref` field has `{key}`"));
+        }
+    }
+
     let count = |errors: &mut Vec<Issue>, key: &str| -> Option<usize> {
         let value = table.get(key)?;
         match value.as_integer().and_then(|n| usize::try_from(n).ok()) {
@@ -505,6 +588,9 @@ fn parse_kind(
         "date" => Kind::Date,
         "datetime" => Kind::Datetime,
         "image" => Kind::Image,
+        "markup" => Kind::Markup,
+        "page" => Kind::Ref(Target::Page),
+        "ref" => Kind::Ref(parse_target(table, path, errors)?),
         "enum" => {
             let values: Option<Vec<String>> = table.get("values").and_then(|values| {
                 values
@@ -570,6 +656,39 @@ fn parse_kind(
     })
 }
 
+/// The `to` and `key` of a `ref` field.
+fn parse_target(table: &toml::Table, path: &[String], errors: &mut Vec<Issue>) -> Option<Target> {
+    let mut error = |key: &str, message: &str| {
+        errors.push(Issue {
+            path: joined(path, key),
+            message: message.into(),
+        });
+        None
+    };
+    let key = match table.get("key") {
+        None => None,
+        Some(toml::Value::String(key)) => Some(key.clone()),
+        Some(_) => return error("key", "must be text"),
+    };
+    let to = table.get("to").and_then(toml::Value::as_str).unwrap_or("");
+    match to.split_once(':') {
+        Some(("collection", _)) if key.is_some() => {
+            error("key", "only a `ref` to a data file has a `key`")
+        }
+        Some(("collection", name)) if !name.is_empty() => {
+            Some(Target::Collection(name.trim_matches('/').to_owned()))
+        }
+        Some(("data", data)) if !data.is_empty() => Some(Target::Data {
+            path: data.to_owned(),
+            key: key.unwrap_or_else(|| "slug".into()),
+        }),
+        _ => error(
+            "to",
+            "a `ref` field needs `to`: `\"collection:blog\"` or `\"data:team.members\"`",
+        ),
+    }
+}
+
 fn check_object(
     schema: &Schema,
     values: &Map<String, Value>,
@@ -579,6 +698,7 @@ fn check_object(
     warnings: &mut Vec<Issue>,
 ) -> Map<String, Value> {
     let mut out = Map::new();
+    let noun = context.noun();
     for (key, value) in values {
         let (name, field) = if let Some(field) = schema.field(key) {
             (key.as_str(), field)
@@ -609,10 +729,10 @@ fn check_object(
                 if known.is_empty() {
                     errors.push(Issue {
                         path: joined(path, key),
-                        message: "unknown setting: there are none here".into(),
+                        message: format!("unknown {noun}: there are none here"),
                     });
                 } else {
-                    let message = format!("unknown setting{}", suggestion(key, &known));
+                    let message = format!("unknown {noun}{}", suggestion(key, &known));
                     known.sort_unstable();
                     errors.push(Issue {
                         path: joined(path, key),
@@ -622,6 +742,10 @@ fn check_object(
             }
             continue;
         };
+        // No value; only JSON, YAML and Typst have it.
+        if value.is_null() {
+            continue;
+        }
         if let Some(message) = &field.deprecated {
             warnings.push(Issue {
                 path: joined(path, name),
@@ -659,7 +783,9 @@ fn check_object(
                     });
                 }
                 match &field.kind {
-                    // An object without a value still gets its fields' defaults.
+                    // An object without a value still gets its fields'
+                    // defaults; one that cannot be without a value is missing.
+                    Kind::Object(schema) if context.content && schema.needs_value() => Value::Null,
                     Kind::Object(schema) => Value::Object(check_object(
                         schema,
                         &Map::new(),
@@ -797,7 +923,38 @@ fn check_value(
                 }
             }
         },
-        Kind::List { items, min, max } => match value.as_array() {
+        Kind::Markup => match value.as_str() {
+            None => fail(format!("expected text, found {found}")),
+            Some(text) => {
+                if let Some(message) = typeset_typst::markup_error(text) {
+                    fail(format!("is not valid Typst markup: {message}"));
+                }
+            }
+        },
+        Kind::Ref(target) => match value.as_str() {
+            None => fail(format!(
+                "expected {}, found {found}",
+                match target {
+                    Target::Page => "the address of a page".to_owned(),
+                    Target::Collection(name) => format!("the name of a page in `{name}`"),
+                    Target::Data { path, key } => format!("a `{key}` of `{path}`"),
+                }
+            )),
+            Some(name) => {
+                if let Some(check) = context.target
+                    && let Err(message) = check(target, name)
+                {
+                    fail(message);
+                }
+            }
+        },
+        // Content may have one value for a list of it, as in the fields typeset
+        // reads: in Typst `("a")` is easily written for `("a",)`.
+        Kind::List { items, min, max } => match value
+            .as_array()
+            .map(Vec::as_slice)
+            .or(context.content.then_some(std::slice::from_ref(value)))
+        {
             None => fail(format!("expected a list, found {found}")),
             Some(list) => {
                 if let Some(min) = min
@@ -896,8 +1053,59 @@ pub fn kind_name(kind: &Kind) -> &'static str {
         Kind::Datetime => "datetime",
         Kind::Enum(_) => "enum",
         Kind::Image => "image",
+        Kind::Markup => "markup",
+        Kind::Ref(Target::Page) => "page",
+        Kind::Ref(_) => "ref",
         Kind::List { .. } => "list",
         Kind::Object(_) => "object",
+    }
+}
+
+/// A schema's fields as a TypeScript object type; a field with neither a
+/// default nor `required` may be `null`.
+///
+/// `content`: values are checked with [`Context::content`], where a whole
+/// object may be missing.
+pub(crate) fn typescript(schema: &Schema, depth: usize, content: bool) -> String {
+    if schema.fields.is_empty() {
+        return "{}".to_owned();
+    }
+    let indent = "  ".repeat(depth + 2);
+    let mut text = String::from("{\n");
+    for (name, field) in &schema.fields {
+        let mut kind = typescript_kind(&field.kind, depth + 1, content);
+        // An object has its fields even without a value, if it can.
+        let always =
+            matches!(&field.kind, Kind::Object(inner) if !(content && inner.needs_value()));
+        if field.default.is_none() && !field.required && !always {
+            kind.push_str(" | null");
+        }
+        text += &format!("{indent}readonly {}: {kind};\n", Value::from(name.as_str()));
+    }
+    text + &"  ".repeat(depth + 1) + "}"
+}
+
+fn typescript_kind(kind: &Kind, depth: usize, content: bool) -> String {
+    match kind {
+        Kind::Int { .. } | Kind::Float { .. } => "number".into(),
+        Kind::Bool => "boolean".into(),
+        Kind::Enum(values) => values
+            .iter()
+            .map(|value| Value::from(value.as_str()).to_string())
+            .collect::<Vec<_>>()
+            .join(" | "),
+        Kind::List { items, .. } => {
+            format!("readonly ({})[]", typescript_kind(items, depth, content))
+        }
+        Kind::Object(schema) => typescript(schema, depth, content),
+        Kind::String { .. }
+        | Kind::Color
+        | Kind::Url
+        | Kind::Date
+        | Kind::Datetime
+        | Kind::Image
+        | Kind::Markup
+        | Kind::Ref(_) => "string".into(),
     }
 }
 
@@ -939,43 +1147,30 @@ pub(crate) fn line_column(text: &str, offset: usize) -> (usize, usize) {
 /// of the key, or of the closest table on the path that is written.
 pub fn locate(text: &str, path: &[String]) -> Option<(usize, usize)> {
     let document = toml::de::DeTable::parse(text).ok()?;
-    let mut table = document.get_ref();
-    let mut found = None;
-    for (i, name) in path.iter().enumerate() {
-        let Some((key, value)) = table
+    let (first, rest) = path.split_first()?;
+    type Entry<'a> = (usize, &'a toml::Spanned<toml::de::DeValue<'a>>);
+    fn entry<'a>(table: &'a toml::de::DeTable<'a>, name: &str) -> Option<Entry<'a>> {
+        table
             .iter()
-            .find(|(key, _)| key.get_ref().as_ref() == name.as_str())
-        else {
-            break;
-        };
-        found = Some(key.span().start);
-        match value.get_ref() {
-            toml::de::DeValue::Table(inner) => table = inner,
-            toml::de::DeValue::Array(items) => {
-                // A list index: the item's position.
-                if let Some(item) = path
-                    .get(i + 1)
-                    .and_then(|index| index.parse::<usize>().ok())
-                    .and_then(|index| items.get(index))
-                {
-                    found = Some(item.span().start);
-                }
-                break;
-            }
-            _ => break,
-        }
+            .find(|(key, _)| key.get_ref().as_ref() == name)
+            .map(|(key, value)| (key.span().start, value))
     }
-    let offset = found?;
-    let before = &text[..offset.min(text.len())];
-    let line = before.matches('\n').count() + 1;
-    let column = before
-        .rsplit('\n')
-        .next()
-        .unwrap_or_default()
-        .chars()
-        .count()
-        + 1;
-    Some((line, column))
+    let (mut offset, mut value) = entry(document.get_ref(), first)?;
+    for name in rest {
+        let inner = match value.get_ref() {
+            toml::de::DeValue::Table(table) => entry(table, name),
+            // A list index: the item's position.
+            toml::de::DeValue::Array(items) => name
+                .parse::<usize>()
+                .ok()
+                .and_then(|index| items.get(index))
+                .map(|item| (item.span().start, item)),
+            _ => None,
+        };
+        let Some(inner) = inner else { break };
+        (offset, value) = inner;
+    }
+    Some(line_column(text, offset))
 }
 
 #[cfg(test)]
@@ -1177,7 +1372,7 @@ f = { type = "int", default = 1, required = true }
 "#
             ),
             [
-                "`a.type`: `colour` is not a type; use one of `string`, `int`, `float`, `bool`, `color`, `url`, `date`, `datetime`, `enum`, `image`, `list` or `object`",
+                "`a.type`: `colour` is not a type; use one of `string`, `int`, `float`, `bool`, `color`, `url`, `date`, `datetime`, `enum`, `image`, `page`, `ref`, `markup`, `list` or `object`",
                 "`b.values`: an `enum` field needs `values`, a list of texts",
                 "`c.default`: the default does not fit the field: expected text, found `3`",
                 "`d.min`: a `bool` field has no `min`",
@@ -1185,6 +1380,39 @@ f = { type = "int", default = 1, required = true }
                 "`f.required`: a field with a `default` cannot be `required`",
             ]
         );
+    }
+
+    #[test]
+    fn bad_targets_are_reported() {
+        assert_eq!(
+            schema_errors(
+                r#"
+a = "ref"
+b = { type = "ref", to = "blog" }
+c = { type = "ref", to = "collection:blog", key = "x" }
+d = { type = "ref", to = "data:team", key = 1 }
+e = { type = "string", to = "data:team" }
+"#
+            ),
+            [
+                "`a.to`: a `ref` field needs `to`: `\"collection:blog\"` or `\"data:team.members\"`",
+                "`b.to`: a `ref` field needs `to`: `\"collection:blog\"` or `\"data:team.members\"`",
+                "`c.key`: only a `ref` to a data file has a `key`",
+                "`d.key`: must be text",
+                "`e.to`: only a `ref` field has `to`",
+            ]
+        );
+    }
+
+    #[test]
+    fn null_is_no_value() {
+        let schema = schema(
+            "a = { type = \"int\", default = 2 }\nb = { type = \"int\", required = true }\n",
+        );
+        let values = [("a".to_owned(), Value::Null), ("b".to_owned(), Value::Null)];
+        let checked = schema.check(&values.into_iter().collect(), &Context::default());
+        assert_eq!(messages(&checked.errors), ["`b`: is required"]);
+        assert_eq!(checked.value["a"], 2);
     }
 
     #[test]

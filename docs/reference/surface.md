@@ -59,6 +59,7 @@ Ayrıntı: [Komutlar](../commands.md).
 | `assets/` | CSS, TypeScript, yazı tipleri; işlenir ve özetli adla yayınlanır | kararlı |
 | `static/` | Olduğu gibi kopyalanır | kararlı |
 | `data/` | Veri dosyaları (`.toml`, `.json`, `.yaml`, `.yml`, `.csv`); adları uzantısız yollarıdır | kararlı |
+| `data/**/<ad>.schema.toml` | Aynı adlı veri dosyasının şeması | kararlı |
 | `i18n/` | Arayüz sözcükleri | kararlı |
 | `themes/<ad>/` | Temalar (`theme.toml`, `templates/`, `assets/`, `i18n/`, `static/`, `data/`, `typst/lib.typ`) | kararlı |
 | `typeset.lock` | Kurulan temaların kaynağı, sürümü ve dosya özeti (`typeset theme` yazar) | kararlı |
@@ -199,6 +200,19 @@ Ayrıntı: [İçerik yazmak](../content.md#koleksiyonlar-blog-haberler-notlar).
 | `paginate` | tam sayı | Liste sayfası başına yazı | kararlı |
 | `template` | metin | Liste sayfasının şablonu | kararlı |
 | `feed` | `true`/`false` | Koleksiyonun beslemesi | kararlı |
+| `schema` | tablo | Yazıların frontmatter alanları (aşağıda) | kararlı |
+
+## Şemalar
+
+`_collection.toml`'un `[schema]`'sı, `data/<ad>.schema.toml` ve `theme.toml`'un `[options]`'ı. Ayrıntı: [İçerik yazmak](../content.md#şemalar-alanları-denetlemek), [Temalar](../themes.md#temanın-ayarları).
+
+| Ne | Durum |
+|---|---|
+| Türler: `string`, `int`, `float`, `bool`, `date`, `datetime`, `enum`, `color`, `url`, `image`, `markup`, `list`, `object` | kararlı |
+| Yalnızca içerik şemalarında `page` ve `ref` | kararlı |
+| Alan anahtarları: `type`, `required`, `default`, `min`, `max`, `pattern`, `values`, `items`, `fields`, `to`, `key`, `label`, `description`, `deprecated`, `renamed_from` | kararlı |
+| Yalnızca içerik şemalarında `strict`; yalnızca tema ayarlarında `css` | kararlı |
+| Hata iletilerinin metni | iç |
 
 ## Frontmatter
 
@@ -324,8 +338,8 @@ Ayrıntı: [Şablonlar ve temalar](../templates.md), genişletme kuralları: [Ş
 | `_redirects.caddy` biçimi | kararlı |
 | `/assets/` altındaki dosyaların özetli adları | iç (şablonda `asset()` kullanın) |
 | `/assets/typeset/` (matematik fontu), `data-typeset-script`, `typeset-data-<ad>` | iç |
-| Betiklerin `"typeset"` modülü: `data`, `theme`, `hydrate`, `channel`; `Island`, `IslandContext` ve `Channel` türleri | kararlı |
-| Betiklerin `"typeset/data/<ad>"` modülleri: veri dosyasının içeriği (`default`), türü veriden | kararlı |
+| Betiklerin `"typeset"` modülü: `data`, `theme`, `hydrate`, `channel`; `Island`, `IslandContext`, `Channel`, `PageData`, `Collections` ve `CollectionPage` türleri | kararlı |
+| Betiklerin `"typeset/data/<ad>"` modülleri: veri dosyasının içeriği (`default`), türü şemasından ya da veriden | kararlı |
 | Betiklerin `"typeset/islands/preact"`, `react`, `solid`, `vue`, `svelte` modülleri: `mount(bileşen, props?)`; `"typeset/islands/element"`: `mount(etiket, props?)`, `define(etiket, init)` | kararlı |
 | `.vue` ve `.svelte` dosyaları `assets/` altında: `_` ile başlamayan her biri bir etkileşimli parçadır | kararlı |
 | Etkileşimli parçaların `data-island`, `data-island-ready`, `data-island-error` öznitelikleri (CSS'te seçmek için) | kararlı (ad); `data-island`'ın değeri iç |

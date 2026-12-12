@@ -10,19 +10,31 @@
 //! - Every file is read and checked when the site is loaded, so a mistake is
 //!   shown at its line even if no page reads the file.
 //!
+//! - `data/team.schema.toml` is the schema of the data file `team`, in any of
+//!   the folders ([`crate::content_schema`]): of the file's fields, or if the
+//!   file is a list, of each item's. In a CSV file, numbers and `true` become
+//!   what the schema says, and an empty cell is no value.
+//!
 //! Pages read the file itself through Typst's functions; templates and scripts
-//! get [`DataFile::value`]. Both come from the same parsers.
+//! get [`DataFile::value`]. Both come from the same parsers. With a schema, pages
+//! get the checked data too, as JSON with Typst's dates.
 
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 use std::fs;
 use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex, OnceLock};
 
 use minijinja::value::{Enumerator, Object, ObjectRepr, Serde};
 use rayon::prelude::*;
+use serde::de::{
+    DeserializeSeed, Deserializer, Error as _, IgnoredAny, MapAccess, SeqAccess, Visitor,
+};
 use serde_json::Value as Json;
 
-use crate::schema::{json_from_toml, line_column};
+use crate::content_schema::{ContentSchema, image_exists};
+use crate::schema::{
+    Checked, Context, Issue, Kind, Schema, TargetCheck, json_from_toml, line_column, locate,
+};
 use crate::site::slash_path;
 use crate::theme::Theme;
 
@@ -32,14 +44,24 @@ pub const DATA_DIR: &str = "data";
 /// The formats of data files, by extension.
 const EXTENSIONS: [&str; 5] = ["toml", "json", "yaml", "yml", "csv"];
 
+/// The end of a schema's file name.
+const SCHEMA_SUFFIX: &str = ".schema.toml";
+
+/// A file with its warnings, or its errors.
+type Read = Result<(DataFile, Vec<String>), Vec<String>>;
+
 /// One data file.
 #[derive(Debug, Clone)]
 pub struct DataFile {
     pub extension: String,
     /// Relative to the site root: `themes/docs/data/team.toml`.
     pub path: PathBuf,
-    /// The contents; dates of TOML as ISO 8601 text.
+    /// The contents, checked against the schema; dates of TOML as ISO 8601
+    /// text.
     pub value: Arc<Json>,
+    schema: Option<Arc<ContentSchema>>,
+    /// With a schema, what pages read: `value` as JSON, with Typst's dates.
+    for_typst: Option<Arc<str>>,
     hash: blake3::Hash,
     /// The contents for templates, made once for all pages.
     template: OnceLock<minijinja::Value>,
@@ -49,6 +71,15 @@ pub struct DataFile {
 #[derive(Debug, Clone, Default)]
 pub struct DataFiles {
     files: BTreeMap<String, DataFile>,
+    /// Uses of deprecated and renamed fields, with their places.
+    pub warnings: Vec<String>,
+}
+
+/// The files of `data/`, found but not read: by name, extension and path.
+#[derive(Default)]
+struct Found {
+    files: BTreeMap<String, (String, PathBuf)>,
+    schemas: BTreeMap<String, PathBuf>,
 }
 
 impl DataFiles {
@@ -66,12 +97,37 @@ impl DataFiles {
             .map(|dir| dir.join(DATA_DIR))
             .collect();
         layers.push(PathBuf::from(DATA_DIR));
-        let mut found: BTreeMap<String, (String, PathBuf)> = BTreeMap::new();
+        let mut found = BTreeMap::new();
+        let mut schemas = BTreeMap::new();
         for layer in layers {
-            let mut own = BTreeMap::new();
+            let mut own = Found::default();
             find(root, &layer, "", &mut own, &mut errors);
-            found.extend(own);
+            found.extend(own.files);
+            // A theme's schema may wait for the site's file.
+            if layer == Path::new(DATA_DIR) {
+                for (name, path) in &own.schemas {
+                    if !found.contains_key(name) {
+                        errors.push(format!(
+                            "`{}`: there is no data file `{name}` for this schema",
+                            slash_path(path)
+                        ));
+                    }
+                }
+            }
+            schemas.extend(own.schemas);
         }
+        let themes = theme.map(Theme::dirs).unwrap_or_default();
+        let images = |image: &str| image_exists(root, &themes, None, image);
+        let schemas: BTreeMap<String, Arc<ContentSchema>> = schemas
+            .into_iter()
+            .filter_map(|(name, path)| match read_schema(root, &path) {
+                Ok(schema) => Some((name, Arc::new(schema))),
+                Err(messages) => {
+                    errors.extend(messages);
+                    None
+                }
+            })
+            .collect();
         // `data.org` in a template is either the file or the folder.
         for name in found.keys() {
             let mut folder = name.as_str();
@@ -86,36 +142,27 @@ impl DataFiles {
                 folder = parent;
             }
         }
-        let read: Vec<(String, Result<DataFile, String>)> = found
+        let read: Vec<(String, Read)> = found
             .into_par_iter()
             .map(|(name, (extension, path))| {
-                let file = fs::read(root.join(&path))
-                    .map_err(|err| format!("`{}`: {err}", slash_path(&path)))
-                    .and_then(|data| {
-                        let value = parse(&extension, &data)
-                            .map_err(|problem| problem.describe(&slash_path(&path)))?;
-                        Ok(DataFile {
-                            hash: blake3::hash(value.to_string().as_bytes()),
-                            value: Arc::new(value),
-                            extension,
-                            path,
-                            template: OnceLock::new(),
-                        })
-                    });
+                let schema = schemas.get(&name).cloned();
+                let file = read(root, extension, path, schema, &images);
                 (name, file)
             })
             .collect();
         let mut files = BTreeMap::new();
+        let mut warnings = Vec::new();
         for (name, file) in read {
             match file {
-                Ok(file) => {
+                Ok((file, more)) => {
                     files.insert(name, file);
+                    warnings.extend(more);
                 }
-                Err(message) => errors.push(message),
+                Err(messages) => errors.extend(messages),
             }
         }
         if errors.is_empty() {
-            Ok(Self { files })
+            Ok(Self { files, warnings })
         } else {
             Err(errors)
         }
@@ -130,10 +177,100 @@ impl DataFiles {
         self.iter()
             .map(|(name, file)| typeset_typst::DataFile {
                 name: name.to_owned(),
-                extension: file.extension.clone(),
+                extension: match file.for_typst {
+                    Some(_) => "json".into(),
+                    None => file.extension.clone(),
+                },
                 path: file.path.clone(),
+                contents: file.for_typst.clone(),
             })
             .collect()
+    }
+
+    /// The schemas of the files that have one.
+    pub(crate) fn schemas(&self) -> impl Iterator<Item = &ContentSchema> {
+        self.files
+            .values()
+            .filter_map(|file| file.schema.as_deref())
+    }
+
+    /// The TypeScript types of the files that have a schema.
+    pub(crate) fn typescript(&self) -> BTreeMap<String, String> {
+        self.iter()
+            .filter_map(|(name, file)| {
+                let fields = file.schema.as_ref()?.typescript(0);
+                let kind = match *file.value {
+                    Json::Array(_) => format!("readonly ({fields})[]"),
+                    _ => fields,
+                };
+                Some((name.to_owned(), kind))
+            })
+            .collect()
+    }
+
+    /// Checks the references in the files; each problem with its place.
+    pub(crate) fn check_targets(&self, root: &Path, target: &TargetCheck<'_>) -> Vec<String> {
+        let mut errors = Vec::new();
+        for file in self.files.values() {
+            let Some(schema) = &file.schema else { continue };
+            if schema.schema.targets().is_empty() {
+                continue;
+            }
+            let context = || Context {
+                target: Some(target),
+                ..Context::default()
+            };
+            // Everything else was checked when the file was read.
+            let checked = check(schema, &file.value, &context);
+            if !checked.errors.is_empty() {
+                let data = fs::read(root.join(&file.path)).unwrap_or_default();
+                let text = String::from_utf8_lossy(&data);
+                errors.extend(describe(
+                    &checked.errors,
+                    &file.extension,
+                    &file.path,
+                    &text,
+                ));
+            }
+        }
+        errors
+    }
+
+    /// The values of the field `key` of the items at `path`: a data file's
+    /// name, then the fields on the way to the list (`team.members`). The
+    /// items of a table are named by their keys.
+    pub(crate) fn names(&self, path: &str, key: &str) -> Result<BTreeSet<String>, String> {
+        // The longest file name: it may have dots.
+        let dots = path.match_indices('.').map(|(i, _)| i);
+        let (file, rest) = std::iter::once(path.len())
+            .chain(dots.collect::<Vec<_>>().into_iter().rev())
+            .find_map(|end| Some((self.files.get(&path[..end])?, &path[end..])))
+            .ok_or_else(|| {
+                let name = path.split('.').next().unwrap_or(path);
+                let known: Vec<&str> = self.files.keys().map(String::as_str).collect();
+                format!(
+                    "there is no data file `{name}`{}",
+                    crate::schema::suggestion(name, &known)
+                )
+            })?;
+        let mut value = file.value.as_ref();
+        for name in rest.split('.').skip(1) {
+            value = value
+                .get(name)
+                .ok_or_else(|| format!("there is no `{name}` in the data `{path}`"))?;
+        }
+        match value {
+            Json::Array(items) => Ok(items
+                .iter()
+                .filter_map(|item| match item.get(key)? {
+                    Json::String(text) => Some(text.clone()),
+                    Json::Number(number) => Some(number.to_string()),
+                    _ => None,
+                })
+                .collect()),
+            Json::Object(items) => Ok(items.keys().cloned().collect()),
+            _ => Err(format!("the data `{path}` is not a list")),
+        }
     }
 
     /// A hash of the file or folder `name`, as a template sees it; `None` if
@@ -166,13 +303,7 @@ impl DataFiles {
 
 /// The data files below `layer` (relative to `root`), by name: extension and
 /// path.
-fn find(
-    root: &Path,
-    layer: &Path,
-    folder: &str,
-    found: &mut BTreeMap<String, (String, PathBuf)>,
-    errors: &mut Vec<String>,
-) {
+fn find(root: &Path, layer: &Path, folder: &str, found: &mut Found, errors: &mut Vec<String>) {
     let dir = layer.join(folder);
     let entries = match fs::read_dir(root.join(&dir)) {
         Ok(entries) => entries,
@@ -196,13 +327,17 @@ fn find(
             find(root, layer, &inner, found, errors);
             continue;
         }
+        if let Some(name) = inner.strip_suffix(SCHEMA_SUFFIX) {
+            found.schemas.insert(name.to_owned(), path);
+            continue;
+        }
         let Some((name, extension)) = inner
             .rsplit_once('.')
             .filter(|(_, extension)| EXTENSIONS.contains(extension))
         else {
             continue;
         };
-        if let Some((_, other)) = found.get(name) {
+        if let Some((_, other)) = found.files.get(name) {
             errors.push(format!(
                 "`{}` and `{}` are both the data file `{name}`; keep one of them",
                 slash_path(other),
@@ -210,7 +345,348 @@ fn find(
             ));
             continue;
         }
-        found.insert(name.to_owned(), (extension.to_owned(), path));
+        found
+            .files
+            .insert(name.to_owned(), (extension.to_owned(), path));
+    }
+}
+
+/// Reads the schema at `path`.
+fn read_schema(root: &Path, path: &Path) -> Result<ContentSchema, Vec<String>> {
+    let file = slash_path(path);
+    let text =
+        fs::read_to_string(root.join(path)).map_err(|err| vec![format!("`{file}`: {err}")])?;
+    let table = toml::from_str::<toml::Table>(&text).map_err(|err| {
+        let at = err.span().map(|span| line_column(&text, span.start));
+        let message = err.message().to_owned();
+        vec![Problem { at, message }.describe(&file)]
+    })?;
+    ContentSchema::parse(&table).map_err(|issues| describe(&issues, "toml", path, &text))
+}
+
+/// Reads a data file and checks it; with it, its warnings.
+fn read(
+    root: &Path,
+    extension: String,
+    path: PathBuf,
+    schema: Option<Arc<ContentSchema>>,
+    image_exists: &(dyn Fn(&str) -> bool + Sync),
+) -> Read {
+    let shown = slash_path(&path);
+    let data = fs::read(root.join(&path)).map_err(|err| vec![format!("`{shown}`: {err}")])?;
+    let (mut value, dates) =
+        parse(&extension, &data).map_err(|problem| vec![problem.describe(&shown)])?;
+    let mut warnings = Vec::new();
+    let mut for_typst = None;
+    if let Some(schema) = &schema {
+        if extension == "csv" {
+            convert_cells(&mut value, &schema.schema);
+        }
+        let context = || Context {
+            image_exists: Some(image_exists),
+            ..Context::default()
+        };
+        let checked = check(schema, &value, &context);
+        let text = String::from_utf8_lossy(&data);
+        if !checked.errors.is_empty() {
+            return Err(describe(&checked.errors, &extension, &path, &text));
+        }
+        warnings = describe(&checked.warnings, &extension, &path, &text);
+        value = checked.value;
+        for_typst = Some(
+            typst_value(&value, dates.as_ref(), &|name| {
+                schema.schema.field(name).map(|field| &field.kind)
+            })
+            .to_string()
+            .into(),
+        );
+    }
+    let file = DataFile {
+        hash: blake3::hash(value.to_string().as_bytes()),
+        value: Arc::new(value),
+        schema,
+        for_typst,
+        extension,
+        path,
+        template: OnceLock::new(),
+    };
+    Ok((file, warnings))
+}
+
+/// A file's contents checked against its schema.
+struct CheckedFile {
+    value: Json,
+    errors: Vec<Issue>,
+    warnings: Vec<Issue>,
+}
+
+/// Checks a table, or each item of a list.
+fn check<'a>(
+    schema: &ContentSchema,
+    value: &Json,
+    context: &dyn Fn() -> Context<'a>,
+) -> CheckedFile {
+    let table = |fields: &serde_json::Map<String, Json>| -> Checked {
+        schema.check(fields, &|_| false, context())
+    };
+    let mut errors = Vec::new();
+    let mut warnings = Vec::new();
+    let value = match value {
+        Json::Object(fields) => {
+            let checked = table(fields);
+            errors = checked.errors;
+            warnings = checked.warnings;
+            Json::Object(checked.value)
+        }
+        Json::Array(items) => Json::Array(
+            items
+                .iter()
+                .enumerate()
+                .map(|(i, item)| {
+                    let inside = |mut issue: Issue| {
+                        issue.path.insert(0, i.to_string());
+                        issue
+                    };
+                    let Some(fields) = item.as_object() else {
+                        errors.push(inside(Issue {
+                            path: Vec::new(),
+                            message: "the schema is for a list of tables".into(),
+                        }));
+                        return Json::Null;
+                    };
+                    let checked = table(fields);
+                    errors.extend(checked.errors.into_iter().map(inside));
+                    warnings.extend(checked.warnings.into_iter().map(inside));
+                    Json::Object(checked.value)
+                })
+                .collect(),
+        ),
+        other => {
+            errors.push(Issue {
+                path: Vec::new(),
+                message: "the schema is for a table, or a list of tables".into(),
+            });
+            other.clone()
+        }
+    };
+    CheckedFile {
+        value,
+        errors,
+        warnings,
+    }
+}
+
+/// Problems of a file as messages with their lines.
+fn describe(issues: &[Issue], extension: &str, path: &Path, text: &str) -> Vec<String> {
+    let file = slash_path(path);
+    issues
+        .iter()
+        .map(|issue| {
+            Problem {
+                at: place(extension, text, &issue.path),
+                message: issue.to_string(),
+            }
+            .describe(&file)
+        })
+        .collect()
+}
+
+/// Gives the cells of a CSV file the types of the schema where they fit; an
+/// empty cell is no value.
+fn convert_cells(rows: &mut Json, schema: &Schema) {
+    let fields = rows
+        .as_array_mut()
+        .into_iter()
+        .flatten()
+        .filter_map(Json::as_object_mut)
+        .flatten();
+    for (name, cell) in fields {
+        let Some(text) = cell.as_str() else { continue };
+        let Some(field) = schema.field(name) else {
+            continue;
+        };
+        let text = text.trim();
+        let converted = match field.kind {
+            _ if text.is_empty() => Some(Json::Null),
+            Kind::Int { .. } => text.parse::<i64>().ok().map(Json::from),
+            Kind::Float { .. } => text
+                .parse::<f64>()
+                .ok()
+                .and_then(serde_json::Number::from_f64)
+                .map(Json::Number),
+            Kind::Bool => text.parse::<bool>().ok().map(Json::from),
+            _ => None,
+        };
+        if let Some(converted) = converted {
+            *cell = converted;
+        }
+    }
+}
+
+/// `value` with Typst's dates ([`typeset_typst::DATE_KEY`]): where `kinds`
+/// (the types of the fields here) says so, or where the TOML file
+/// (`original`) has one.
+fn typst_value<'a>(
+    value: &Json,
+    original: Option<&toml::Value>,
+    kinds: &dyn Fn(&str) -> Option<&'a Kind>,
+) -> Json {
+    fn of_kind(value: &Json, original: Option<&toml::Value>, kind: Option<&Kind>) -> Json {
+        let is_date = matches!(original, Some(toml::Value::Datetime(_)))
+            || matches!(kind, Some(Kind::Date | Kind::Datetime));
+        if let (true, Json::String(text)) = (is_date, value) {
+            return date(text).unwrap_or_else(|| value.clone());
+        }
+        match kind {
+            Some(Kind::List { items, .. }) => typst_value(value, original, &|_| Some(items)),
+            Some(Kind::Object(schema)) => typst_value(value, original, &|name| {
+                schema.field(name).map(|field| &field.kind)
+            }),
+            _ => typst_value(value, original, &|_| None),
+        }
+    }
+    match value {
+        Json::Array(items) => items
+            .iter()
+            .enumerate()
+            .map(|(i, item)| {
+                let original = original.and_then(|list| list.get(i));
+                match item {
+                    // The rows of a file that is a list.
+                    Json::Object(_) if kinds("").is_none() => typst_value(item, original, kinds),
+                    _ => of_kind(item, original, kinds("")),
+                }
+            })
+            .collect(),
+        Json::Object(fields) => fields
+            .iter()
+            .map(|(name, value)| {
+                let original = original.and_then(|table| table.get(name));
+                (name.clone(), of_kind(value, original, kinds(name)))
+            })
+            .collect::<serde_json::Map<_, _>>()
+            .into(),
+        other => other.clone(),
+    }
+}
+
+/// A date or time as Typst reads it, which has neither time zones nor
+/// fractions of seconds.
+fn date(text: &str) -> Option<Json> {
+    let parsed = text.parse::<toml::value::Datetime>().ok()?;
+    let time = parsed.time.map(|time| {
+        format!(
+            "{:02}:{:02}:{:02}",
+            time.hour,
+            time.minute,
+            time.second.unwrap_or_default()
+        )
+    });
+    let text = match (parsed.date, time) {
+        (Some(date), Some(time)) => format!("{date}T{time}"),
+        (Some(date), None) => date.to_string(),
+        (None, Some(time)) => time,
+        (None, None) => return None,
+    };
+    Some(serde_json::json!({ typeset_typst::DATE_KEY: text }))
+}
+
+/// The line and column where the value at `path` is written, or the closest
+/// one around it.
+fn place(extension: &str, text: &str, path: &[String]) -> Option<(usize, usize)> {
+    match extension {
+        "toml" => locate(text, path),
+        "csv" => {
+            let row: usize = path.first()?.parse().ok()?;
+            let mut reader = csv::Reader::from_reader(text.as_bytes());
+            let record = reader.records().nth(row)?.ok()?;
+            Some((usize::try_from(record.position()?.line()).ok()?, 1))
+        }
+        "json" => (0..=path.len()).rev().find_map(|depth| {
+            let err = Seek {
+                path: &path[..depth],
+                read: false,
+            }
+            .deserialize(&mut serde_json::Deserializer::from_str(text))
+            .err()?;
+            // The column counts the bytes read before the value.
+            let line = text.lines().nth(err.line().checked_sub(1)?)?;
+            let before = line.get(..err.column()).unwrap_or(line);
+            err.to_string()
+                .starts_with(HERE)
+                .then(|| (err.line(), before.chars().count() + 1))
+        }),
+        _ => (0..=path.len()).rev().find_map(|depth| {
+            let err = Seek {
+                path: &path[..depth],
+                read: true,
+            }
+            .deserialize(serde_yaml::Deserializer::from_str(text))
+            .err()?;
+            let at = err.location()?;
+            err.to_string()
+                .contains(HERE)
+                .then(|| (at.line(), at.column()))
+        }),
+    }
+}
+
+/// The error [`Seek`] stops with.
+const HERE: &str = "the value is here";
+
+/// Goes to the value at `path` and stops there with an error: the parsers of
+/// JSON and YAML say where a value is only in their errors.
+struct Seek<'a> {
+    path: &'a [String],
+    /// Stop in the value, not before it: YAML's errors are placed at the
+    /// start of the value that is being read.
+    read: bool,
+}
+
+impl<'de> DeserializeSeed<'de> for Seek<'_> {
+    type Value = ();
+
+    fn deserialize<D: Deserializer<'de>>(self, from: D) -> Result<(), D::Error> {
+        if self.path.is_empty() && !self.read {
+            return Err(D::Error::custom(HERE));
+        }
+        from.deserialize_any(self)
+    }
+}
+
+impl<'de> Visitor<'de> for Seek<'_> {
+    type Value = ();
+
+    fn expecting(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str(HERE)
+    }
+
+    fn visit_map<A: MapAccess<'de>>(self, mut map: A) -> Result<(), A::Error> {
+        let Some((name, path)) = self.path.split_first() else {
+            return Err(A::Error::custom(HERE));
+        };
+        while let Some(key) = map.next_key::<String>()? {
+            if key == *name {
+                return map.next_value_seed(Seek { path, ..self });
+            }
+            map.next_value::<IgnoredAny>()?;
+        }
+        Ok(())
+    }
+
+    fn visit_seq<A: SeqAccess<'de>>(self, mut items: A) -> Result<(), A::Error> {
+        let Some((index, path)) = self.path.split_first() else {
+            return Err(A::Error::custom(HERE));
+        };
+        let Ok(index) = index.parse::<usize>() else {
+            return Ok(());
+        };
+        for _ in 0..index {
+            if items.next_element::<IgnoredAny>()?.is_none() {
+                return Ok(());
+            }
+        }
+        items.next_element_seed(Seek { path, ..self }).map(|_| ())
     }
 }
 
@@ -230,7 +706,8 @@ impl Problem {
     }
 }
 
-fn parse(extension: &str, data: &[u8]) -> Result<Json, Problem> {
+/// The contents as JSON, and as TOML if they are: JSON has no dates.
+fn parse(extension: &str, data: &[u8]) -> Result<(Json, Option<toml::Value>), Problem> {
     let text = std::str::from_utf8(data).map_err(|err| {
         let line = data[..err.valid_up_to()]
             .iter()
@@ -244,31 +721,38 @@ fn parse(extension: &str, data: &[u8]) -> Result<Json, Problem> {
     })?;
     match extension {
         "toml" => toml::from_str::<toml::Table>(text)
-            .map(|table| json_from_toml(&toml::Value::Table(table)))
+            .map(|table| {
+                let table = toml::Value::Table(table);
+                (json_from_toml(&table), Some(table))
+            })
             .map_err(|err| Problem {
                 at: err.span().map(|span| line_column(text, span.start)),
                 message: err.message().to_owned(),
             }),
-        "json" => serde_json::from_str(text).map_err(|err| {
-            // The message ends with the place: ` at line 2 column 3`.
-            let message = err.to_string();
-            Problem {
-                at: Some((err.line(), err.column().max(1))),
-                message: message
-                    .rsplit_once(" at line ")
-                    .map_or(message.clone(), |(message, _)| message.to_owned()),
-            }
-        }),
-        "csv" => rows(text),
-        _ => serde_yaml::from_str(text).map_err(|err| {
-            let message = err.to_string();
-            Problem {
-                at: err.location().map(|at| (at.line(), at.column())),
-                message: message
-                    .rsplit_once(" at line ")
-                    .map_or(message.clone(), |(message, _)| message.to_owned()),
-            }
-        }),
+        "json" => serde_json::from_str(text)
+            .map(|json| (json, None))
+            .map_err(|err| {
+                // The message ends with the place: ` at line 2 column 3`.
+                let message = err.to_string();
+                Problem {
+                    at: Some((err.line(), err.column().max(1))),
+                    message: message
+                        .rsplit_once(" at line ")
+                        .map_or(message.clone(), |(message, _)| message.to_owned()),
+                }
+            }),
+        "csv" => rows(text).map(|rows| (rows, None)),
+        _ => serde_yaml::from_str(text)
+            .map(|yaml| (yaml, None))
+            .map_err(|err| {
+                let message = err.to_string();
+                Problem {
+                    at: err.location().map(|at| (at.line(), at.column())),
+                    message: message
+                        .rsplit_once(" at line ")
+                        .map_or(message.clone(), |(message, _)| message.to_owned()),
+                }
+            }),
     }
 }
 
@@ -312,7 +796,7 @@ fn rows(text: &str) -> Result<Json, Problem> {
 }
 
 /// What a template read of `data`: the names of files and folders.
-pub(crate) type Used = Arc<Mutex<std::collections::BTreeSet<String>>>;
+pub(crate) type Used = Arc<Mutex<BTreeSet<String>>>;
 
 /// `data` in templates, for one page: the files by name, folders as objects.
 /// Notes what the template reads, so that `typeset dev` renders a page again

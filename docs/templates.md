@@ -166,7 +166,7 @@ Böylece `typeset`'e eklenen yeni SEO özellikleri temanıza kendiliğinden geli
 - Alt klasördeki dosya klasörün içindedir: `data/kurum/birimler.yaml` → `data.kurum.birimler`. Adında `-` olan dosya için köşeli ayraç kullanın: `data["yan-menu"]`.
 - `{% for ad in data.kurum %}` klasördeki dosyaların adlarını verir.
 - Olmayan bir dosyanın içine bakmak hatadır; isteğe bağlı bir dosya için `{% if data.duyuru is defined %}`.
-- Tarihler `2024-03-01` gibi metindir, `date` filtresi onları biçimler. CSV'de her değer metindir.
+- Tarihler `2024-03-01` gibi metindir, `date` filtresi onları biçimler. CSV'de [şemasız](content.md#veri-dosyası-şeması) her değer metindir.
 - `typeset dev`'de bir veri dosyası değişince yalnızca şablonu onu okuyan sayfalar yenilenir.
 
 ### Arayüz sözcükleri: `i18n/`

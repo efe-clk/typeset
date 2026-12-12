@@ -306,6 +306,9 @@ fn sample_value(kind: &Kind) -> Option<Value> {
         Kind::Datetime => "2026-01-15T09:30:00".into(),
         Kind::Enum(values) => values.first()?.clone().into(),
         Kind::Image => "/sample.svg".into(),
+        Kind::Markup => "*Sample* text".into(),
+        // Not in themes.
+        Kind::Ref(_) => return None,
         Kind::List { items, min, .. } => {
             let item = sample_value(items)?;
             vec![item; min.unwrap_or(0).max(1)].into()

@@ -321,7 +321,7 @@ impl Theme {
     /// The TypeScript type of `theme` in the `typeset` module of scripts:
     /// its settings typed by the theme's schema.
     pub fn typescript_type(&self) -> String {
-        let options = typescript_object(&self.schema, 1);
+        let options = schema::typescript(&self.schema, 1, false);
         format!(
             "{{\n    readonly name: string;\n    readonly version: string | null;\n    \
              readonly css: string | null;\n    readonly options: {options};\n  }}"
@@ -505,6 +505,19 @@ impl Manifest {
                 message: format!("`{}`: {}", key_path.join("."), issue.message),
             }
         })?;
+        // They are checked before the site's pages are known.
+        if let Some(at) = options.find(&|kind| matches!(kind, Kind::Ref(_))) {
+            let mut key_path = vec!["options".to_owned()];
+            key_path.extend(at);
+            return Err(ThemeError::Invalid {
+                path: path.to_owned(),
+                location: schema::locate(text, &key_path),
+                message: format!(
+                    "`{}`: a theme's settings cannot have the types `page` and `ref`",
+                    key_path.join(".")
+                ),
+            });
+        }
         for (option, field) in &options.fields {
             let Some(css) = field.extra.get("css") else {
                 continue;
@@ -557,48 +570,6 @@ impl fmt::Display for Theme {
             Some(manifest) => write!(f, "{} {}", self.name, manifest.version),
             None => f.write_str(&self.name),
         }
-    }
-}
-
-/// A schema's fields as a TypeScript object type; a field with neither a
-/// default nor `required` may be `null`.
-fn typescript_object(schema: &Schema, depth: usize) -> String {
-    if schema.fields.is_empty() {
-        return "{}".to_owned();
-    }
-    let indent = "  ".repeat(depth + 2);
-    let mut text = String::from("{\n");
-    for (name, field) in &schema.fields {
-        let mut kind = typescript_kind(&field.kind, depth + 1);
-        // An object always has its fields, even without a value.
-        if field.default.is_none() && !field.required && !matches!(field.kind, Kind::Object(_)) {
-            kind.push_str(" | null");
-        }
-        text += &format!(
-            "{indent}readonly {}: {kind};\n",
-            serde_json::Value::from(name.as_str())
-        );
-    }
-    text + &"  ".repeat(depth + 1) + "}"
-}
-
-fn typescript_kind(kind: &Kind, depth: usize) -> String {
-    match kind {
-        Kind::Int { .. } | Kind::Float { .. } => "number".into(),
-        Kind::Bool => "boolean".into(),
-        Kind::Enum(values) => values
-            .iter()
-            .map(|value| serde_json::Value::from(value.as_str()).to_string())
-            .collect::<Vec<_>>()
-            .join(" | "),
-        Kind::List { items, .. } => format!("readonly ({})[]", typescript_kind(items, depth)),
-        Kind::Object(schema) => typescript_object(schema, depth),
-        Kind::String { .. }
-        | Kind::Color
-        | Kind::Url
-        | Kind::Date
-        | Kind::Datetime
-        | Kind::Image => "string".into(),
     }
 }
 

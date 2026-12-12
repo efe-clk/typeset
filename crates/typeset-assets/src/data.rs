@@ -34,16 +34,19 @@ pub(crate) fn missing(module: &str, data: &Data) -> String {
     )
 }
 
-/// The declarations of every data file's module, for `tsc` and editors.
-pub(crate) fn types(data: &Data) -> String {
+/// The declarations of every data file's module, for `tsc` and editors; the
+/// types are those of `known`, or read from the data.
+pub(crate) fn types(data: &Data, known: &BTreeMap<String, String>) -> String {
     let mut text = String::new();
     for (name, value) in data {
-        let mut kind = Kind::default();
-        kind.add(value);
-        text += &format!(
-            "declare module {} {{\n  const data: {};\n  export default data;\n}}\n",
-            Value::from(format!("{PREFIX}{name}")),
+        let kind = known.get(name).cloned().unwrap_or_else(|| {
+            let mut kind = Kind::default();
+            kind.add(value);
             kind.describe(1)
+        });
+        text += &format!(
+            "declare module {} {{\n  const data: {kind};\n  export default data;\n}}\n",
+            Value::from(format!("{PREFIX}{name}")),
         );
     }
     text
@@ -169,7 +172,7 @@ mod tests {
             })),
         )]);
         assert_eq!(
-            types(&data),
+            types(&data, &BTreeMap::new()),
             r#"declare module "typeset/data/org/team" {
   const data: {
     readonly "members": readonly ({
@@ -192,7 +195,7 @@ mod tests {
             .map(|i| (format!("k{i}"), json!({ "n": i })))
             .collect();
         let data = Data::from([("t".to_owned(), Arc::new(Value::Object(table)))]);
-        let types = types(&data);
+        let types = types(&data, &BTreeMap::from([("x".into(), "y".into())]));
         assert!(types.contains("readonly [key: string]: {"), "{types}");
         assert!(!types.contains("k1"), "{types}");
     }

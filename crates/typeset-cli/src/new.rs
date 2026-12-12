@@ -209,10 +209,15 @@ fn new_content(path: &str, root: Option<&PathBuf>, collection: bool) -> ExitCode
             ),
         ]
     } else {
+        // The required fields of the collection's schema.
+        let fields = match typeset_site::new_page::fields(&root, &relative, &date) {
+            Ok(fields) => fields,
+            Err(message) => return report::setup_error(&message),
+        };
         vec![(
             content.join(&relative).with_extension("typ"),
             format!(
-                "#metadata((\n  title: \"{title}\",\n  date: {date},\n  \
+                "#metadata((\n  title: \"{title}\",\n  date: {date},\n{fields}  \
                  // Remove this line to publish the page.\n  draft: true,\n))<frontmatter>\n\n"
             ),
         )]

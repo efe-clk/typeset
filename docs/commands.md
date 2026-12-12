@@ -23,7 +23,7 @@ Yeni bir site oluşturur: `site.toml`, ana sayfa, hakkında sayfası, bir yazı 
 
 ## `typeset new page <yol>`
 
-`content/<yol>.typ` sayfasını oluşturur: başlık dosya adından, tarih bugün, `draft: true`. Var olan dosyanın üzerine yazmaz.
+`content/<yol>.typ` sayfasını oluşturur: başlık dosya adından, tarih bugün, `draft: true`. Sayfanın koleksiyonunun [şeması](content.md#koleksiyon-şeması) varsa zorunlu alanlar da yazılır: `enum` ve `ref` için ilk seçenek (seçenekler yanındaki yorumda), metin için `TODO`. Var olan dosyanın üzerine yazmaz.
 
 ## `typeset new collection <yol>`
 

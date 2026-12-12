@@ -6,14 +6,15 @@
 //! as they are.
 
 use serde_json::{Map, Number, Value as Json};
+use typst_library::World;
 use typst_library::diag::{SourceResult, bail};
 use typst_library::foundations::{Datetime, Label, Selector, Value};
 use typst_library::introspection::{Introspector, MetadataElem};
 use typst_utils::PicoStr;
 
 /// What a known field must contain.
-#[derive(Clone, Copy)]
-pub(crate) enum Kind {
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Kind {
     /// A string; content is accepted and turned into plain text.
     Text,
     /// A `datetime` with a date.
@@ -50,7 +51,10 @@ pub(crate) const FIELDS: &[(&str, Kind)] = &[
 
 /// Reads the frontmatter of a compiled document. A page without one has an
 /// empty frontmatter.
-pub(crate) fn read(introspector: &dyn Introspector) -> SourceResult<Map<String, Json>> {
+pub(crate) fn read(
+    world: &dyn World,
+    introspector: &dyn Introspector,
+) -> SourceResult<Map<String, Json>> {
     let label = Label::new(PicoStr::intern("frontmatter")).expect("label is not empty");
     let Ok(content) = introspector.query_label(label) else {
         // Either missing or not unique; the latter is an error.
@@ -92,6 +96,10 @@ pub(crate) fn read(introspector: &dyn Introspector) -> SourceResult<Map<String, 
                 map.insert(key.to_owned(), json);
             }
             Err(Problem { path, message }) => {
+                let field: Vec<String> = std::iter::once(key.to_owned())
+                    .chain(path.split('.').skip(1).map(str::to_owned))
+                    .collect();
+                let span = crate::field::span(world, span, &field).unwrap_or(span);
                 bail!(span, "frontmatter field `{key}{path}` {message}")
             }
         }

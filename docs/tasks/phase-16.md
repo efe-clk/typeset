@@ -93,26 +93,27 @@ strict = true          # şemada olmayan alan hata
 
 ### 16.2 Şemalar: koleksiyonlar ve veri dosyaları
 
-- [ ] 14.2'deki şema motoru kullanılır; ek türler:
+- [x] 14.2'deki şema motoru kullanılır; ek türler:
   - `ref`: başka bir şeye bağlantı.
     - `to = "collection:blog"`: o koleksiyonda bir sayfanın yolu ya da slug'ı.
     - `to = "data:team.members"`: veri dizisinde `slug` (ya da `key = "id"`) alanı.
     - Kırık başvuru konumlu hata verir.
   - `page`: sitede var olan bir sayfa yolu.
   - `markup`: Typst biçimlendirmesi içeren metin. Veriden sayfada `eval` ile içerik olur.
-- [ ] Koleksiyon şeması:
+- [x] Koleksiyon şeması:
   - `_collection.toml` `[schema]`.
   - `strict = true` ise şemada olmayan alan hata verir; değilse serbesttir (bugünkü davranış).
   - Bilinen frontmatter alanları (`title`, `date`, …) şemada daraltılabilir, örneğin `required`. Türleri değiştirilemez.
   - Varsayılanlar `page()` verisine işlenir; şablon ve Typst varsayılanı hazır görür.
-- [ ] Veri dosyası şeması: `data/team.schema.toml` (veriyle yan yana).
-- [ ] Hata konumu: frontmatter'daki **alanın** satırı.
+- [x] Veri dosyası şeması: `data/team.schema.toml` (veriyle yan yana).
+- [x] Hata konumu: frontmatter'daki **alanın** satırı.
   - Typst sözdizim ağacından alan anahtarının `span`'ı bulunur.
   - Bulunamazsa `#metadata` satırı gösterilir (bugünkü gibi).
-- [ ] `typeset check` bütün şema ihlallerini tek seferde listeler (ilk hatada durmaz).
-- [ ] `typeset new page blog/yeni` zorunlu alanları şemadan doldurarak iskelet yazar: `date` bugünün tarihi, `enum` için ilk değer ve seçenekler yorumda.
-- [ ] TypeScript türleri:
-  - `.typeset/scripts/collections.d.ts` (sayfa verisi ve koleksiyon başına alan türleri).
+- [x] `typeset check` bütün şema ihlallerini tek seferde listeler (ilk hatada durmaz).
+- [x] `typeset new page blog/yeni` zorunlu alanları şemadan doldurarak iskelet yazar: `date` bugünün tarihi, `enum` için ilk değer ve seçenekler yorumda.
+- [x] TypeScript türleri:
+  - `typeset` modülünde `PageData`, `Collections` ve `CollectionPage<"blog">` (sayfa verisi ve koleksiyon başına alan türleri). Ayrı bir `collections.d.ts` yerine `env.d.ts`'te: bütün modül bildirimleri orada.
+  - Şeması olan veri dosyasının `typeset/data/<ad>` türü şemadan gelir.
   - `data()` ile gelen sayfa verisi bu türlerle yazılabilir.
 
 ### 16.3 Veriden sayfa üretimi (karar 1)

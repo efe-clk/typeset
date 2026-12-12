@@ -553,6 +553,67 @@ fn steps() -> Vec<(&'static str, Change)> {
             Box::new(|root| fs::remove_file(root.join("data/renk.yaml")).unwrap()),
         ),
         (
+            "a data file gets a schema, and pages use its defaults",
+            Box::new(|root| {
+                fs::write(
+                    root.join("data/ekip.schema.toml"),
+                    "[uyeler]\ntype = \"list\"\n[uyeler.items]\ntype = \"object\"\n\
+                     [uyeler.items.fields]\nad = \"string\"\n\
+                     gorev = { type = \"string\", default = \"yazar\" }\n",
+                )
+                .unwrap();
+                fs::write(
+                    root.join("content/gorevler.typ"),
+                    "#import \"@typeset/web:0.1.0\": collection, data-file\n\
+                     #data-file(\"ekip\").uyeler.map(u => u.at(\"gorev\", default: \"-\")).join()\n\
+                     #collection(\"haberler\").map(p => \
+                     repr(p.frontmatter.at(\"seviye\", default: \"-\"))).join()\n",
+                )
+                .unwrap();
+            }),
+        ),
+        (
+            "a data file's schema changes",
+            Box::new(|root| {
+                edit(root, "data/ekip.schema.toml", |t| {
+                    t.replace("\"yazar\"", "\"çizer\"")
+                })
+            }),
+        ),
+        (
+            "a collection gets a schema",
+            Box::new(|root| {
+                edit(root, "content/haberler/_collection.toml", |t| {
+                    t + "\n[schema]\nseviye = { type = \"int\", default = 1 }\n\
+                         yazan = { type = \"ref\", to = \"data:ekip.uyeler\", key = \"ad\" }\n"
+                })
+            }),
+        ),
+        (
+            "the collection's schema changes",
+            Box::new(|root| {
+                edit(root, "content/haberler/_collection.toml", |t| {
+                    t.replace("default = 1", "default = 2")
+                })
+            }),
+        ),
+        (
+            "a page points to nothing",
+            Box::new(|root| {
+                edit(root, "content/haberler/ilk-haber.typ", |t| {
+                    t.replace("#metadata((", "#metadata((\n  yazan: \"Veli\",")
+                })
+            }),
+        ),
+        (
+            "what it points to is written",
+            Box::new(|root| {
+                edit(root, "data/ekip.toml", |t| {
+                    t + "[[uyeler]]\nad = \"Veli\"\n"
+                })
+            }),
+        ),
+        (
             "the theme is switched",
             Box::new(|root| {
                 edit(root, "site.toml", |t| {

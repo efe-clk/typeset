@@ -6,6 +6,7 @@
 mod convert;
 mod diag;
 mod engine;
+mod field;
 mod frontmatter;
 mod guard;
 mod highlight;
@@ -23,6 +24,7 @@ pub use convert::{DATA_ID_PREFIX, SCRIPT_ATTR, script_json};
 pub use diag::{
     Asset, Compiled, Dependency, Diagnostic, Page, Severity, SourceLocation, content_hash,
 };
+pub use field::{frontmatter_location, markup_error};
 pub use guard::catch_panic;
 pub use highlight::{highlight_css, highlight_themes};
 pub use image::{OG_HEIGHT, OG_WIDTH, PIXELS_PER_POINT, Rendered};
@@ -38,8 +40,17 @@ pub fn frontmatter_fields() -> impl Iterator<Item = &'static str> {
     frontmatter::FIELDS.iter().map(|(name, _)| *name)
 }
 
+/// What the known frontmatter field `name` must contain.
+pub fn frontmatter_kind(name: &str) -> Option<FrontmatterKind> {
+    frontmatter::FIELDS
+        .iter()
+        .find(|(field, _)| *field == name)
+        .map(|(_, kind)| *kind)
+}
+
+pub use frontmatter::Kind as FrontmatterKind;
 pub use world::{
-    DATA_LIST, DataFile, Environment, EnvironmentError, EnvironmentOptions, FontSummary,
+    DATA_LIST, DATE_KEY, DataFile, Environment, EnvironmentError, EnvironmentOptions, FontSummary,
     MathOutput, SiteData,
 };
 

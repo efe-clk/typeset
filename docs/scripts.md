@@ -62,6 +62,16 @@ Bir betik yalnızca bazı sayfalarda gerekiyorsa (bir grafik, bir harita) şablo
   ```
 
   Sayfada o adla veri yoksa `data()` hata fırlatır. Worker'larda sayfa olmadığı için kullanılamaz.
+- Sayfaya koleksiyondan veri verirseniz türü hazırdır: `#data("yazilar", collection("yazilar"))` için
+
+  ```ts
+  import { data, type CollectionPage } from "typeset";
+
+  const yazilar = data<CollectionPage<"yazilar">[]>("yazilar");
+  console.log(yazilar[0]?.title, yazilar[0]?.frontmatter.seviye);
+  ```
+
+  `frontmatter`'ın alanları koleksiyonun [şemasından](content.md#şemalar-alanları-denetlemek) gelir; şeması yoksa türleri `unknown`'dır. Koleksiyonda olmayan sayfalar (`page()`, `pages()`) için `PageData`.
 - Aynı modül temanın ayarlarını da verir, temanın şemasından gelen türleriyle: `import { theme } from "typeset"`; `theme.options.sidebar`. Site tema kullanmıyorsa `theme` `null`'dır ([Temalar](themes.md#ayarları-kullanmak)).
 - Betik sayfanın bir öğesini doldurabilir; Typst'in `html` modülüyle ona bir `id` verin. Betik çalışmazsa içindeki kalır:
 
@@ -82,8 +92,8 @@ const adlar = ekip.uyeler.map((uye) => uye.ad);
 ```
 
 - Veri derlemede betiğin içine yazılır; tarayıcı ayrıca bir dosya indirmez. Büyük bir dosyanın tamamı sayfaya iner: yalnızca birkaç değer gerekiyorsa onları sayfadan [`data()`](#sayfada-script-ve-data) ile verin. İçe aktarılan her şey ziyaretçilere açıktır.
-- Türü verinin kendisinden çıkarılır: `uye.adi` gibi yanlış bir alan, satırıyla tür hatasıdır. Bazı öğelerde olmayan bir alan isteğe bağlıdır (`gorev?: string`).
-- Alt klasör adın parçasıdır: `typeset/data/kurum/birimler`. Tarihler `2024-03-01` gibi metindir; CSV'de her değer metindir.
+- Türü dosyanın [şemasından](content.md#veri-dosyası-şeması), şeması yoksa verinin kendisinden çıkarılır: `uye.adi` gibi yanlış bir alan, satırıyla tür hatasıdır. Bazı öğelerde olmayan bir alan isteğe bağlıdır (`gorev?: string`).
+- Alt klasör adın parçasıdır: `typeset/data/kurum/birimler`. Tarihler `2024-03-01` gibi metindir; CSV'de şemasız her değer metindir.
 - Olmayan bir dosya hatadır ve var olan adları listeler.
 
 ## Dosyalar ve içe aktarma

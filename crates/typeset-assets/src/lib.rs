@@ -77,6 +77,11 @@ pub struct Options {
     pub scripts_theme_types: String,
     /// The site's data files by name, for `typeset/data/<name>` in scripts.
     pub scripts_data: BTreeMap<String, Arc<serde_json::Value>>,
+    /// The TypeScript types of the data files that say theirs; of the others,
+    /// the types are read from the data.
+    pub scripts_data_types: BTreeMap<String, String>,
+    /// More TypeScript declarations for the scripts.
+    pub scripts_types: String,
     /// Where downloaded npm packages are kept; `~/.cache/typeset/npm` if unset.
     pub npm_cache: Option<PathBuf>,
     /// What TypeScript's type errors are.
@@ -299,6 +304,8 @@ pub fn process(root: &Path, dirs: &[PathBuf], options: &Options) -> (Assets, Vec
                 &options.scripts_theme_types
             },
             data: &options.scripts_data,
+            data_types: &options.scripts_data_types,
+            types: &options.scripts_types,
             type_check: options.type_check,
             source_maps: options.scripts_source_maps,
             cache: options

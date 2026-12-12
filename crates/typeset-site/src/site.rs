@@ -23,12 +23,14 @@ use crate::build::Timings;
 use crate::cache::{Cache, Details};
 use crate::collections::{self, Collection, CollectionDef};
 use crate::config::{Config, ConfigError, LoadOptions, Typecheck};
+use crate::content_schema::{Targets, image_exists};
 use crate::discover::{Content, DiscoverError, Source, discover};
 use crate::hooks;
 use crate::meta::PageMeta;
 use crate::passes::{self, TocEntry};
 use crate::render::{self, Rendering};
 use crate::reuse::{Renders, Reuse};
+use crate::schema::{Context, Issue};
 use crate::search::PendingSearch;
 use crate::seo::{self, ImageRef};
 use crate::taxonomies::{self, Taxonomy};
@@ -98,7 +100,7 @@ impl LoadError {
 }
 
 /// `<file>:<line>:<column>: <message>` as a diagnostic that shows the line.
-fn located(root: &Path, message: &str) -> Option<Diagnostic> {
+pub(crate) fn located(root: &Path, message: &str) -> Option<Diagnostic> {
     let mut parts = message.splitn(4, ':');
     let file = parts.next()?;
     let line: usize = parts.next()?.parse().ok()?;
@@ -542,7 +544,7 @@ impl Site {
                 &self.root,
                 self.env.fingerprint(),
                 &all_sites,
-                self.env.data_list_hash(),
+                self.env.data_hashes(),
             )
         });
         let cache = cache.as_ref();
@@ -668,14 +670,18 @@ impl Site {
         let mut excluded_pages = Vec::new();
         let mut errors = asset_errors;
         let mut warnings = asset_warnings;
-        for result in results {
+        let mut failed = Vec::new();
+        for (result, source) in results.into_iter().zip(sources) {
             warnings.extend(result.warnings);
             match result.page {
                 Ok(page) => match self.exclusion(&page.meta) {
                     Some(reason) => excluded_pages.push((page, reason)),
                     None => pages.push(page),
                 },
-                Err(page_errors) => errors.extend(page_errors),
+                Err(page_errors) => {
+                    errors.extend(page_errors);
+                    failed.push(source);
+                }
             }
         }
 
@@ -708,6 +714,14 @@ impl Site {
                 }
             }
         }
+        errors.extend(self.broken_references(
+            &pages,
+            &excluded_pages,
+            &failed,
+            &urls,
+            &index,
+            &groups,
+        ));
         let conflicts = route::conflicts(urls.iter().map(|(url, path)| (url.as_str(), path)));
         errors.extend(
             conflicts
@@ -1185,6 +1199,8 @@ impl Site {
                 .iter()
                 .map(|(name, file)| (name.to_owned(), file.value.clone()))
                 .collect(),
+            scripts_data_types: self.data_files.typescript(),
+            scripts_types: crate::content_schema::typescript(&self.collection_defs),
             npm_cache: None,
             type_check: self.type_check(),
             scripts_source_maps: self.dev,
@@ -1233,6 +1249,117 @@ impl Site {
             .map(|error| diagnostic(error, false))
             .collect();
         (assets, errors, warnings)
+    }
+
+    /// The theme's folder and those it extends, relative to the root.
+    fn theme_dirs(&self) -> Vec<&Path> {
+        self.theme
+            .as_ref()
+            .map(crate::theme::Theme::dirs)
+            .unwrap_or_default()
+    }
+
+    /// Whether typeset reads the frontmatter field `name` itself.
+    fn is_known_field(&self, name: &str) -> bool {
+        typeset_typst::frontmatter_kind(name).is_some() || self.config.taxonomies.contains_key(name)
+    }
+
+    /// Problems of the frontmatter of the page at `path` with the schema of
+    /// `def`, each at its field.
+    fn frontmatter_issues(
+        &self,
+        path: &Path,
+        def: &CollectionDef,
+        issues: &[Issue],
+    ) -> Vec<Diagnostic> {
+        if issues.is_empty() {
+            return Vec::new();
+        }
+        let file = slash_path(path);
+        let text = std::fs::read_to_string(self.root.join(path)).unwrap_or_default();
+        issues
+            .iter()
+            .map(|issue| {
+                let mut problem = Diagnostic::error(format!("frontmatter field {issue}"));
+                problem.location = typeset_typst::frontmatter_location(&file, &text, &issue.path);
+                if problem.location.is_none() {
+                    problem.message = format!("{file}: {}", problem.message);
+                }
+                problem.hints.push(format!(
+                    "the fields of these pages are in `{}/{}`",
+                    slash_path(&def.dir.path),
+                    crate::discover::COLLECTION_FILE
+                ));
+                problem
+            })
+            .collect()
+    }
+
+    /// The broken references of the pages and the data files.
+    fn broken_references(
+        &self,
+        pages: &[CompiledPage],
+        excluded: &[(CompiledPage, Exclusion)],
+        failed: &[&Source],
+        urls: &[(String, PathBuf)],
+        index: &SiteIndex,
+        collections: &[Collection],
+    ) -> Vec<Diagnostic> {
+        let schemas: Vec<_> = pages
+            .iter()
+            .filter_map(|page| {
+                let (def, schema) = collections::schema_of(&self.collection_defs, &page.source)?;
+                (!schema.schema.targets().is_empty()).then_some((page, def, schema))
+            })
+            .collect();
+        let wanted = schemas
+            .iter()
+            .map(|(.., schema)| *schema)
+            .chain(self.data_files.schemas())
+            .flat_map(|schema| schema.schema.targets());
+        let left_out: Vec<(String, String, Option<&str>)> = excluded
+            .iter()
+            .map(|(page, why)| {
+                let path = slash_path(&page.source.path);
+                (page.url.clone(), path, Some(why.describe()))
+            })
+            .chain(failed.iter().filter_map(|source| {
+                let url = route::url(source, None, &self.config).ok()?;
+                Some((url, slash_path(&source.path), None))
+            }))
+            .collect();
+        let targets = Targets::new(
+            wanted,
+            urls,
+            &index.pages,
+            collections,
+            &self.data_files,
+            &left_out,
+        );
+        let target = |target: &crate::schema::Target, name: &str| targets.check(target, name);
+        let mut problems = Vec::new();
+        for (page, def, schema) in schemas {
+            let context = Context {
+                target: Some(&target),
+                ..Context::default()
+            };
+            // Everything else was checked when the page was compiled.
+            let checked = schema.check(
+                &page.page.frontmatter,
+                &|name| self.is_known_field(name),
+                context,
+            );
+            problems.extend(self.frontmatter_issues(&page.source.path, def, &checked.errors));
+        }
+        problems.extend(
+            self.data_files
+                .check_targets(&self.root, &target)
+                .into_iter()
+                .map(|message| {
+                    located(&self.root, &message).unwrap_or_else(|| Diagnostic::error(message))
+                }),
+        );
+        problems
     }
 
     /// Why a page is left out of the site, if it is.
@@ -1308,6 +1435,39 @@ impl Site {
                     (page, compiled.warnings, compiled.read_index)
                 }
             };
+        let mut page = page;
+        let mut warnings = warnings;
+        if let Some((def, schema)) = collections::schema_of(&self.collection_defs, source) {
+            let themes = self.theme_dirs();
+            let images = |image: &str| image_exists(&self.root, &themes, Some(&source.path), image);
+            let context = Context {
+                image_exists: Some(&images),
+                ..Context::default()
+            };
+            let checked = schema.check(
+                &page.frontmatter,
+                &|name| self.is_known_field(name),
+                context,
+            );
+            let diagnostics = |issues: &[Issue]| self.frontmatter_issues(&source.path, def, issues);
+            if !checked.errors.is_empty() {
+                return PageResult {
+                    page: Err(diagnostics(&checked.errors)),
+                    warnings,
+                    read_index,
+                    time: Duration::ZERO,
+                };
+            }
+            warnings.extend(
+                diagnostics(&checked.warnings)
+                    .into_iter()
+                    .map(|mut problem| {
+                        problem.severity = typeset_typst::Severity::Warning;
+                        problem
+                    }),
+            );
+            page.frontmatter = checked.value;
+        }
         let error = |message: String| PageResult {
             page: Err(vec![Diagnostic::error(format!(
                 "{}: {message}",
