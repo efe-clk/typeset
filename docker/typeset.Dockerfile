@@ -25,7 +25,7 @@ ARG TYPESCRIPT_VERSION
 COPY docker/context/${TARGETARCH}/typeset /usr/local/bin/
 COPY docker/context/${TARGETARCH}/typescript /usr/local/share/typeset/typescript/${TYPESCRIPT_VERSION}
 COPY deploy/Caddyfile /usr/share/typeset/Caddyfile
-COPY README.md CHANGELOG.md licenses/THIRD-PARTY.md licenses/FONTS.md /usr/share/doc/typeset/
+COPY README.md CHANGELOG.md licenses/THIRD-PARTY.md licenses/FONTS.md licenses/ADMIN.txt /usr/share/doc/typeset/
 WORKDIR /site
 ENTRYPOINT ["typeset"]
 CMD ["--help"]

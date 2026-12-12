@@ -38,14 +38,15 @@ use axum::http::{HeaderValue, StatusCode, Uri, header};
 use axum::response::sse::{Event as SseEvent, KeepAlive, Sse};
 use axum::response::{IntoResponse, Response};
 use axum::routing::get;
-use notify_debouncer_full::notify::{EventKind, RecursiveMode};
-use notify_debouncer_full::{DebounceEventResult, new_debouncer};
+use notify_debouncer_full::notify::{EventKind, RecommendedWatcher, RecursiveMode};
+use notify_debouncer_full::{DebounceEventResult, Debouncer, RecommendedCache, new_debouncer};
 use percent_encoding::percent_decode_str;
 use tokio::sync::broadcast;
 use tokio_stream::StreamExt;
 use tokio_stream::wrappers::BroadcastStream;
 use typeset_site::build::Build;
 use typeset_site::config::{CONFIG_FILE, Override};
+use typeset_site::npm::MODULES;
 use typeset_site::output::{DEFAULT_OUT_DIR, OutputFile};
 use typeset_site::reuse::Reuse;
 use typeset_site::search::{PendingSearch, is_search_file};
@@ -74,10 +75,22 @@ pub struct DevOptions {
     pub address: SocketAddr,
 }
 
+/// Another app to serve (the admin panel), at an address of its own.
+pub struct Companion {
+    pub listener: TcpListener,
+    pub app: Router,
+}
+
+/// What the names of files start with that are being written and then renamed
+/// (by the admin panel): not changes of the site.
+pub const TEMPORARY_PREFIX: &str = ".typeset-";
+
 /// What happens, for the command line to show.
 pub enum Event<'a> {
     /// The server listens at this URL.
     Listening(&'a str),
+    /// These files changed (relative to the site); a build of them starts.
+    Changed(&'a [PathBuf]),
     /// The site was built after `changed` files changed (none for the
     /// first build); `served` says whether it is now being served.
     Built {
@@ -126,37 +139,115 @@ enum Message {
     Errors(Arc<str>),
 }
 
-/// Runs the server until Ctrl+C.
-pub fn serve(mut options: DevOptions, report: Reporter) -> Result<(), String> {
-    // The watcher reports absolute paths, so compare with an absolute root.
-    options.root = std::fs::canonicalize(&options.root)
-        .map_err(|err| format!("cannot open `{}`: {err}", options.root.display()))?;
-    let listener = TcpListener::bind(options.address)
-        .map_err(|err| format!("cannot listen at {}: {err}", options.address))?;
-    let address = listener
-        .local_addr()
-        .map_err(|err| format!("cannot read the server address: {err}"))?;
-    let url = format!("http://{address}/");
+/// The server, listening but not yet serving.
+pub struct DevServer {
+    root: PathBuf,
+    site: SiteOptions,
+    listener: TcpListener,
+    url: String,
+}
 
-    let mut site_options = options.site;
-    site_options
-        .config
-        .overrides
-        .push(Override::new("typeset dev", "base_url", url.as_str()));
+impl DevServer {
+    /// Listens at the address, which decides the site's URL.
+    pub fn bind(options: DevOptions) -> Result<Self, String> {
+        // The watcher reports absolute paths, so compare with an absolute root.
+        let root = std::fs::canonicalize(&options.root)
+            .map_err(|err| format!("cannot open `{}`: {err}", options.root.display()))?;
+        let listener = TcpListener::bind(options.address)
+            .map_err(|err| format!("cannot listen at {}: {err}", options.address))?;
+        let address = listener
+            .local_addr()
+            .map_err(|err| format!("cannot read the server address: {err}"))?;
+        let url = format!("http://{address}/");
+        let mut site = options.site;
+        site.config
+            .overrides
+            .push(Override::new("typeset dev", "base_url", url.as_str()));
+        Ok(Self {
+            root,
+            site,
+            listener,
+            url,
+        })
+    }
 
-    let state = AppState {
-        files: Arc::new(RwLock::new(None)),
-        errors: Arc::new(RwLock::new(None)),
-        messages: broadcast::channel(16).0,
-        reuse: Arc::new(Reuse::default()),
-    };
+    /// The site's folder, as an absolute path.
+    pub fn root(&self) -> &Path {
+        &self.root
+    }
 
-    // The first build, before serving.
-    let mut hook_windows = rebuild(&options.root, &site_options, &state, &report, &[]);
+    /// Where the site is served: `http://127.0.0.1:1111/`.
+    pub fn url(&self) -> &str {
+        &self.url
+    }
 
-    // Rebuild when files change.
-    let (changes, received) = mpsc::channel::<Vec<(PathBuf, Instant)>>();
-    let root = options.root.clone();
+    /// Builds the site, serves it and builds it again whenever it changes,
+    /// until Ctrl+C. The `companion` is served from the start, before the
+    /// first build is done.
+    pub fn run(self, companion: Option<Companion>, report: Reporter) -> Result<(), String> {
+        let runtime = tokio::runtime::Builder::new_multi_thread()
+            .enable_all()
+            .build()
+            .map_err(|err| format!("cannot start the server: {err}"))?;
+        let companion = companion.map(|it| runtime.spawn(listen(it.listener, it.app)));
+        let state = AppState {
+            files: Arc::new(RwLock::new(None)),
+            errors: Arc::new(RwLock::new(None)),
+            messages: broadcast::channel(16).0,
+            reuse: Arc::new(Reuse::default()),
+        };
+        let root = self.root;
+        let options = self.site;
+
+        // Watching starts before the first build: a change made while that
+        // runs is built next.
+        let changes = watch(&root)?;
+        let hook_windows = rebuild(&root, &options, &state, &report, &[]);
+        {
+            let state = state.clone();
+            let report = report.clone();
+            std::thread::spawn(move || {
+                follow(&root, changes, hook_windows, |changed| {
+                    report(Event::Changed(changed));
+                    rebuild(&root, &options, &state, &report, changed)
+                });
+            });
+        }
+
+        runtime.block_on(async move {
+            let app = Router::new()
+                .route(EVENTS_PATH, get(events))
+                .fallback(get(file))
+                .with_state(state);
+            report(Event::Listening(&self.url));
+            let companion = async {
+                match companion {
+                    Some(task) => task.await.unwrap_or_else(|err| Err(err.to_string())),
+                    None => std::future::pending().await,
+                }
+            };
+            // Not a graceful shutdown: an open page keeps its connection to
+            // the events, so that would wait for the browser.
+            tokio::select! {
+                stopped = listen(self.listener, app) => stopped,
+                stopped = companion => stopped,
+                _ = tokio::signal::ctrl_c() => Ok(()),
+            }
+        })
+    }
+}
+
+/// The watcher of a site's folder and what it saw: the changed paths, and
+/// when.
+struct Changes {
+    debouncer: Debouncer<RecommendedWatcher, RecommendedCache>,
+    received: mpsc::Receiver<Vec<(PathBuf, Instant)>>,
+}
+
+/// Starts watching the sources of the site at `root`.
+fn watch(root: &Path) -> Result<Changes, String> {
+    let (changes, received) = mpsc::channel();
+    let site = root.to_owned();
     let mut debouncer = new_debouncer(
         Duration::from_millis(100),
         None,
@@ -171,7 +262,7 @@ pub fn serve(mut options: DevOptions, report: Reporter) -> Result<(), String> {
                     )
                 })
                 .flat_map(|event| event.paths.iter().map(|path| (path, event.time)))
-                .filter(|(path, _)| is_source(&root, path))
+                .filter(|(path, _)| is_source(&site, path))
                 .map(|(path, time)| (path.clone(), time))
                 .collect();
             if !paths.is_empty() {
@@ -184,86 +275,79 @@ pub fn serve(mut options: DevOptions, report: Reporter) -> Result<(), String> {
     // `.typeset/`, `dist/`, `.git/`, `node_modules/` and `target/` never add
     // OS watches or flood the watcher with build-artifact events.
     debouncer
-        .watch(&options.root, RecursiveMode::NonRecursive)
-        .map_err(|err| format!("cannot watch `{}`: {err}", options.root.display()))?;
-    if let Ok(entries) = std::fs::read_dir(&options.root) {
+        .watch(root, RecursiveMode::NonRecursive)
+        .map_err(|err| format!("cannot watch `{}`: {err}", root.display()))?;
+    if let Ok(entries) = std::fs::read_dir(root) {
         for entry in entries.flatten() {
             let path = entry.path();
-            if path.is_dir() && is_source(&options.root, &path) {
+            if path.is_dir() && is_source(root, &path) {
                 let _ = debouncer.watch(&path, RecursiveMode::Recursive);
             }
         }
     }
-    {
-        let state = state.clone();
-        let report = report.clone();
-        let root = options.root.clone();
-        std::thread::spawn(move || {
-            let mut debouncer = debouncer;
-            while let Ok(mut events) = received.recv() {
-                // Take every change that arrived meanwhile.
-                while let Ok(more) = received.try_recv() {
-                    events.extend(more);
-                }
-                // Watch newly created top-level source directories too.
-                for (path, _) in &events {
-                    if path.parent() == Some(root.as_path())
-                        && path.is_dir()
-                        && is_source(&root, path)
-                    {
-                        let _ = debouncer.watch(path, RecursiveMode::Recursive);
-                    }
-                }
-                // Files the build hooks wrote into the site must not start
-                // another build, or a hook writing into `content/` would
-                // rebuild forever.
-                let mut changed: Vec<PathBuf> = events
-                    .into_iter()
-                    .filter(|(path, time)| !during_hooks(&root, path, *time, &hook_windows))
-                    .map(|(path, _)| match path.strip_prefix(&root) {
-                        // Show paths relative to the site.
-                        Ok(relative) => relative.to_owned(),
-                        Err(_) => path,
-                    })
-                    .collect();
-                if changed.is_empty() {
-                    continue;
-                }
-                changed.sort();
-                changed.dedup();
-                hook_windows = rebuild(&root, &site_options, &state, &report, &changed);
-            }
-        });
-    }
-
-    let runtime = tokio::runtime::Builder::new_multi_thread()
-        .enable_all()
-        .build()
-        .map_err(|err| format!("cannot start the server: {err}"))?;
-    runtime.block_on(async move {
-        listener
-            .set_nonblocking(true)
-            .map_err(|err| format!("cannot start the server: {err}"))?;
-        let listener = tokio::net::TcpListener::from_std(listener)
-            .map_err(|err| format!("cannot start the server: {err}"))?;
-        let app = Router::new()
-            .route(EVENTS_PATH, get(events))
-            .fallback(get(file))
-            .with_state(state);
-        report(Event::Listening(&url));
-        // Not a graceful shutdown: an open page keeps its connection to the
-        // events, so that would wait for the browser.
-        tokio::select! {
-            served = axum::serve(listener, app).into_future() => {
-                served.map_err(|err| format!("the server stopped: {err}"))
-            }
-            _ = tokio::signal::ctrl_c() => Ok(()),
-        }
+    Ok(Changes {
+        debouncer,
+        received,
     })
 }
 
+/// Calls `rebuild` with the files that changed (relative to the site) each
+/// time some did; it returns when the build hooks ran.
+fn follow(
+    root: &Path,
+    changes: Changes,
+    mut hook_windows: Vec<HookWindow>,
+    rebuild: impl Fn(&[PathBuf]) -> Vec<HookWindow>,
+) {
+    let Changes {
+        mut debouncer,
+        received,
+    } = changes;
+    while let Ok(mut events) = received.recv() {
+        // Take every change that arrived meanwhile.
+        while let Ok(more) = received.try_recv() {
+            events.extend(more);
+        }
+        // Watch newly created top-level source directories too.
+        for (path, _) in &events {
+            if path.parent() == Some(root) && path.is_dir() && is_source(root, path) {
+                let _ = debouncer.watch(path, RecursiveMode::Recursive);
+            }
+        }
+        // Files the build hooks wrote into the site must not start another
+        // build, or a hook writing into `content/` would rebuild forever.
+        let mut changed: Vec<PathBuf> = events
+            .into_iter()
+            .filter(|(path, time)| !during_hooks(root, path, *time, &hook_windows))
+            .map(|(path, _)| match path.strip_prefix(root) {
+                // Show paths relative to the site.
+                Ok(relative) => relative.to_owned(),
+                Err(_) => path,
+            })
+            .collect();
+        if changed.is_empty() {
+            continue;
+        }
+        changed.sort();
+        changed.dedup();
+        hook_windows = rebuild(&changed);
+    }
+}
+
+/// Serves `app` at `listener`.
+async fn listen(listener: TcpListener, app: Router) -> Result<(), String> {
+    let served = async {
+        listener.set_nonblocking(true)?;
+        axum::serve(tokio::net::TcpListener::from_std(listener)?, app).await
+    };
+    served
+        .await
+        .map_err(|err: std::io::Error| format!("the server stopped: {err}"))
+}
+
 /// Whether a changed path can affect the site: not the output, typeset's cache,
-/// version control or other hidden folders.
+/// npm packages (`package-lock.json` changes with them), version control or
+/// other hidden folders.
 fn is_source(root: &Path, path: &Path) -> bool {
     let Ok(relative) = path.strip_prefix(root) else {
         return false;
@@ -280,7 +364,13 @@ fn is_source(root: &Path, path: &Path) -> bool {
     {
         return false;
     }
-    !hidden(first) && first != DEFAULT_OUT_DIR && first != "target"
+    !hidden(first)
+        && ![DEFAULT_OUT_DIR, "target", MODULES]
+            .iter()
+            .any(|made| first == *made)
+        && !path
+            .file_name()
+            .is_some_and(|name| name.to_string_lossy().starts_with(TEMPORARY_PREFIX))
 }
 
 /// When a build hook ran.
@@ -725,7 +815,7 @@ fn inject(html: &str) -> String {
 }
 
 /// The media type of a file, by its extension.
-fn content_type(path: &str) -> &'static str {
+pub fn content_type(path: &str) -> &'static str {
     let extension = path
         .rsplit_once('.')
         .map(|(_, ext)| ext.to_ascii_lowercase());
@@ -900,6 +990,9 @@ mod tests {
         assert!(!is_source(root, Path::new("/site/dist/index.html")));
         assert!(!is_source(root, Path::new("/site/.git/index")));
         assert!(!is_source(root, Path::new("/site/.dist.tmp/x")));
+        assert!(!is_source(root, Path::new("/site/node_modules/a/index.js")));
+        // Being written by the admin panel.
+        assert!(!is_source(root, Path::new("/site/content/.typeset-0123")));
         assert!(!is_source(root, Path::new("/elsewhere/a.typ")));
         assert!(is_source(root, Path::new("/site/themes/docs/theme.toml")));
         assert!(is_source(

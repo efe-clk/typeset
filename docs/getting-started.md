@@ -12,7 +12,7 @@ Betik makinenize uygun programı indirir, `~/.typeset/bin` klasörüne koyar ve 
 
 - **Güncellemek:** aynı komutu yeniden çalıştırın; en son sürüm kurulur.
 - **Elle kurmak:** [Sürümler](https://github.com/efe-clk/typeset/releases) sayfasındaki arşivden `typeset` programını çıkarıp yoldaki bir klasöre koyun. Her arşivin yanında doğrulama için `.sha256` dosyası vardır.
-- **Lisanslar:** Arşivlerdeki `THIRD-PARTY.md` ve `FONTS.md`, `typeset`'in içindeki kütüphanelerin ve fontların lisanslarıdır.
+- **Lisanslar:** Arşivlerdeki `THIRD-PARTY.md`, `FONTS.md` ve `ADMIN.txt`, `typeset`'in içindeki kütüphanelerin, fontların ve yönetim panelinin npm paketlerinin lisanslarıdır.
 - **Neyin değiştiği:** [CHANGELOG.md](../CHANGELOG.md).
 
 ### Kaynaktan kurmak

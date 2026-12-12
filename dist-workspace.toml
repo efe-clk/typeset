@@ -28,7 +28,7 @@ targets = [
 install-path = "~/.typeset/bin"
 install-updater = false
 # In every archive, next to README.md and CHANGELOG.md.
-include = ["licenses/THIRD-PARTY.md", "licenses/FONTS.md"]
+include = ["licenses/THIRD-PARTY.md", "licenses/FONTS.md", "licenses/ADMIN.txt"]
 # The Docker image, from the release's Linux binaries.
 publish-jobs = ["./docker"]
 allow-dirty = ["ci"]

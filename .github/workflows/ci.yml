@@ -55,6 +55,12 @@ jobs:
           path: ~/.cache/typeset/typescript
           key: typescript-${{ hashFiles('crates/typeset-assets/src/typescript.rs') }}
 
+      # The npm packages of the admin panel's interface (KR-16).
+      - uses: actions/cache@v6
+        with:
+          path: ~/.cache/typeset/npm
+          key: npm-${{ hashFiles('crates/typeset-admin/ui/package-lock.json') }}
+
       - name: Format
         run: cargo fmt --check
 

@@ -21,6 +21,7 @@ name = "typeset"
 path = "src/main.rs"
 
 [dependencies]
+typeset-admin.workspace = true
 typeset-html.workspace = true
 typeset-typst.workspace = true
 typeset-site.workspace = true
@@ -33,5 +34,6 @@ dirs.workspace = true
 serde_json.workspace = true
 
 [dev-dependencies]
+base64.workspace = true
 insta.workspace = true
 tempfile.workspace = true

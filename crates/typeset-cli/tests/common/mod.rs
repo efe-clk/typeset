@@ -14,6 +14,8 @@ use std::time::{Duration, Instant};
 pub struct Server {
     child: Child,
     address: String,
+    /// The URL it printed.
+    link: String,
     lines: mpsc::Receiver<String>,
 }
 
@@ -32,6 +34,16 @@ impl Server {
             root,
             "serving the site at",
         )
+    }
+
+    /// `typeset admin` for the site at `root`, and the link to the panel.
+    pub fn admin(root: &Path) -> (Self, String) {
+        let args = ["admin", "--offline", "--no-open", "--port", "0"];
+        let args = [&args[..], &["--site-port", "0", "--root"]].concat();
+        let server = Self::spawn(&args, root, "the panel is at");
+        let link = server.link.clone();
+        server.wait_for("serving the site at");
+        (server, link)
     }
 
     /// `typeset preview` of the built site at `root`.
@@ -64,6 +76,7 @@ impl Server {
         let mut server = Self {
             child,
             address: String::new(),
+            link: String::new(),
             lines,
         };
         let line = server.wait_for(ready);
@@ -71,10 +84,9 @@ impl Server {
             .split_whitespace()
             .find(|word| word.starts_with("http://"))
             .unwrap();
-        server.address = url
-            .trim_start_matches("http://")
-            .trim_end_matches('/')
-            .to_owned();
+        let address = url.trim_start_matches("http://");
+        server.address = address.split('/').next().unwrap().to_owned();
+        server.link = url.to_owned();
         server
     }
 

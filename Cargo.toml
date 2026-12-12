@@ -21,6 +21,7 @@ typeset-typst = { path = "crates/typeset-typst" }
 typeset-site = { path = "crates/typeset-site" }
 typeset-assets = { path = "crates/typeset-assets" }
 typeset-server = { path = "crates/typeset-server" }
+typeset-admin = { path = "crates/typeset-admin" }
 
 # Typst: pinned to an exact version on purpose (see docs/ARCHITECTURE.md, KR-3).
 # Upgrade all of them together, deliberately, in a separate change.
@@ -53,13 +54,15 @@ unicode-segmentation = "1"
 ecow = "0.2"
 
 # General
-# Development server (typeset-server only, KR-9).
+# Development server and admin panel (typeset-server and typeset-admin only,
+# KR-9, KR-16).
 axum = { version = "0.8", default-features = false, features = ["http1", "tokio", "query"] }
 tokio = { version = "1", features = ["rt-multi-thread", "net", "sync", "time", "macros", "signal", "fs"] }
 tokio-stream = { version = "0.1", features = ["sync"] }
 pagefind = { version = "=1.6.0", default-features = false }
 notify-debouncer-full = "0.6"
-# Stops a build hook and every process it started (KR-11, typeset-site hooks).
+# Stops a build hook and every process it started (KR-11, typeset-site hooks);
+# the admin panel keeps to the site's folder with its `openat2` (KR-16).
 rustix = { version = "1", features = ["process"] }
 anstream = "1"
 anstyle = "1"

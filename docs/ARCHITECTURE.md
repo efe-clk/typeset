@@ -1,7 +1,7 @@
 # Typeset — Blueprint
 
 - **Durum:** Onaylandı (04.12.2026); uygulama sürüyor
-- **Sürüm:** 0.90
+- **Sürüm:** 0.91
 - **Tarih:** 12.12.2026
 - **Kapsam:** `typeset` aracının tamamı: Typst entegrasyonu, HTML üretimi, site motoru, varlık (asset) hattı, geliştirme sunucusu, dağıtım ve uzun vadeli bakım.
 - **Ad değişikliği (Faz 12, 0.5; 0.6):** Proje **Typeset**, program `typeset` oldu; crate'ler `typeset-*`, yerleşik paket `@typeset/web`, önbellek `.typeset/`, ortam değişkenleri `TYPESET_*`, Docker imajı `ghcr.io/efe-clk/typeset`, kurulum klasörü `~/.typeset/bin`. 0.5'te uyarıyla çalışan eski adlar 0.6'da kaldırıldı (sahibin kararı, 11.12.2026); eski ad (`tfw`) yalnızca revizyon geçmişinde ve CHANGELOG'un eski sürümlerinde geçer.
@@ -31,7 +31,7 @@
 
 **Kapsam dışı**
 
-- WYSIWYG editör ve sunucuda çalışan çok kullanıcılı CMS (içerik git ile yönetilir). Yerel yönetim paneli (`typeset admin`) Faz 19'da gelir; kararı o fazda yazılır.
+- WYSIWYG editör, çok kullanıcılı CMS (hesaplar, roller) ve veritabanı. Tek sahibin kullandığı yönetim paneli (`typeset admin`, Faz 19) kapsamdadır: sitenin dosyalarını ve git'i düzenler, yayındaki sitede yoktur (KR-16).
 - Sunucu taraflı dinamik özellikler: yorum, form işleme, kullanıcı hesabı. Gerekirse üçüncü parti servisler şablona gömülür.
 - Typst'in sayfa düzenini (kenar boşlukları, sütunlar, sayfa numaraları) HTML'de birebir taklit etmek. Görünüm CSS'ten gelir (KR-5).
 - İstemci tarafı JavaScript framework'ü (React vb.). Çıktı JavaScript'siz çalışır; JS yalnızca isteğe bağlı özellikler (arama, dev modu) içindir.
@@ -106,7 +106,7 @@
 **Varsayımlar**
 
 - [V-1] Site başına en fazla ~2.000 sayfa. → 17.7 ölçümü (12.12.2026, release, tema + kanca + island + veri dosyası): 5.000 sayfalık üretilmiş sitede temiz derleme 4,81 s (tepe bellek 1,22 GiB), önbellekli derleme 1,68 s (tepe bellek 460 MiB). FOG-3 (< 2 GB) 5.000 sayfada da rahatlıkla karşılanıyor.
-- [V-2] Tek yazar, içerik git'te. → Çok yazarlı/editörlü olursa CMS entegrasyonu (kapsam dışı) gündeme gelir.
+- [V-2] Tek yazar, içerik git'te; yazar dosyaları kendi düzenleyicisiyle ya da yönetim paneliyle (KR-16) düzenler. → Çok yazarlı olursa panele hesaplar ve roller (kapsam dışı) gerekir.
 - [V-3] Ziyaretçiler son iki yılın tarayıcılarını kullanır (MathML Core, `loading=lazy`, AVIF desteği var). → Eski tarayıcı gerekirse MathML yerine yalnızca SVG kullanılır.
 - [V-4] Derleme ortamında paket indirmek için internet vardır; Docker derlemesi `typeset vendor` ile çevrimdışı da yapılabilir.
 - [V-5] Çok dillilik baştan URL tasarımına dahil edilir (KS-8), uygulaması Faz 6'da. → Erken gerekirse Faz 6'dan öne alınır; mimari değişmez.
@@ -138,6 +138,9 @@ flowchart TD
     cli["typeset-cli"] --> site
     cli --> server["typeset-server<br/>axum, canlı yenileme"]
     server --> site
+    cli --> admin["typeset-admin<br/>yönetim paneli"]
+    admin --> server
+    admin --> site
 ```
 
 | Katman | Teknoloji ve sürüm | Neden |
@@ -148,6 +151,7 @@ flowchart TD
 | Şablon | `minijinja` 3.x | Jinja2 sözdizimi (yaygın bilgi), saf Rust, Armin Ronacher bakımında, kararlı API |
 | Paralellik | `rayon` 1.x | Sayfa başına veri paralelliği, olgun |
 | Dev sunucu | `axum` 0.8 + `tokio` 1.x + `notify` 8.x (debouncer) | Tokio ekosistemi fiilî standart; SSE/WebSocket desteği |
+| Yönetim paneli | `axum` (API), TypeScript + `preact` (arayüz, kendi rolldown hattımızla), `rustix` (`openat2`) | Dev sunucuyla aynı süreç; dosya erişimini çekirdek sınırlar (KR-16) |
 | CLI | `clap` 4.x (derive) | Standart, otomatik yardım ve tamamlama |
 | Yapılandırma | `serde` 1 + `toml` | TOML Rust ekosisteminin standardı |
 | Highlighting | `syntect` 5.3 + `two-face` 0.4 (temalar) + Typst'in `RAW_SYNTAXES` sözdizimi seti + `typst_syntax::highlight` | Typst ile aynı dil kapsamı ve aynı sürümler, CSS sınıflı çıktı |
@@ -278,7 +282,7 @@ flowchart TD
   - **Bellekten sunum:** Site bellekte derlenir (`Site::build`) ve oradan sunulur; diske bir şey yazılmaz.
   - **Adres:** Sunucu önce dinlemeye başlar, sonra site `base_url` = sunucunun adresi olacak şekilde derlenir; böylece bütün bağlantılar yerelde çalışır. `--base-url` reddedilir.
   - **Profil:** Varsayılan profil `development`'tır (taslaklar ve ileri tarihli yazılar profil ya da `--drafts`/`--future` ile görünür).
-  - **İzleme:** `notify-debouncer-full` site klasörünü izler. 100 ms içindeki değişiklikler birlikte işlenir. Çıktı klasörü, `target/` ve gizli klasörler (`.git`, `.typeset`) yok sayılır. Derleme sürerken gelen değişiklikler bir sonraki derlemede toplanır.
+  - **İzleme:** `notify-debouncer-full` site klasörünü izler. 100 ms içindeki değişiklikler birlikte işlenir. Çıktı klasörü, `target/`, `node_modules/` ve gizli klasörler (`.git`, `.typeset`) yok sayılır. İzleme ilk derlemeden önce başlar (19.1): o sürerken yapılan değişiklik kaçmaz. Derleme sürerken gelen değişiklikler bir sonraki derlemede toplanır.
   - **Derleme:** Ayrı bir thread'de çalışır; her değişiklikte site yeniden yüklenir (`site.toml` ve şablon değişiklikleri de geçerli olur).
   - **Yenileme:** Başarılı derleme sunulan siteyi değiştirir ve `/__typeset/events` (SSE) üzerinden `reload` olayı gönderilir. HTML yanıtlarına bunu dinleyen küçük bir script eklenir (yalnızca dev). Her olayın verisi vardır (`data: reload`): tarayıcılar verisiz olayı yok sayar; 10.4'e kadar olay verisiz gidiyordu ve tarayıcı kendiliğinden yenilenmiyordu (testler akışı doğrudan okuduğu için görmemişti; test yardımcısı artık veri ister).
   - **Yalnızca stil (10.4):** Değişen dosyaların hepsi `.css` ise ve yeni çıktı sunulandan yalnızca CSS dosyalarında ve sayfaların bunları yükleyen `<link>` etiketlerinde ayrılıyorsa (`styles_only`; arama dosyaları sayılmaz, önceki derleme hatalıysa yine `reload`), `css` olayı gönderilir. Script sayfanın yeni hâlini çeker, `link[rel~=stylesheet]` etiketlerini sırayla karşılaştırır, değişenin yenisini eskisinin yanına ekler ve yeni yüklenince eskisini kaldırır (sayfa stilsiz görünmez). Adı değişmeyen kendi dosyaları (`static/`) `?typeset=` ekiyle yeniden çekilir; sayı tutmazsa ya da bir şey ters giderse sayfa yenilenir. Sayfalar zaten önbellekten gelir; kaydırma yeri ve sayfadaki durum korunur.
@@ -286,6 +290,7 @@ flowchart TD
   - **Hata:** Hatalı derlemede son başarılı sürüm sunulmaya devam eder, hatalar terminalde gösterilir. Hiç başarılı derleme yoksa 503 sayfası sunulur; o da düzelince yenilenir.
   - **İstekler:** `/x` → `/x/` yönlendirilir (301), bilinmeyen adres 404'tür; sitenin 404 sayfası varsa (adresin dil klasöründeki `en/404.html`, yoksa `404.html`) o, 404 durumuyla gösterilir. Yanıtlar `Cache-Control: no-store` ile gönderilir.
   - **Bellek:** Typst önbelleği her derlemeden sonra `comemo::evict(10)` ile sınırlanır.
+  - **Açılış (19.1):** `DevServer::bind` dinlemeye başlar (adres belli olur), `run` derler ve sunar. `run`'a verilen ikinci uygulama (`Companion`, yönetim paneli) kendi adresinde, ilk derleme beklenmeden sunulur. Ctrl+C sunucuyu hemen kapatır; açık sekmelerin olay bağlantısı beklenmez.
   - **Hata ekranı (4.3):**
     - Hatalı derlemede `/__typeset/events` üzerinden `errors` olayı gider: dosya, satır, sütun, kod satırı, uzunluk, ipuçları (JSON). Hata varken bağlanan tarayıcı da önce bunu alır.
     - İstemci betiği (`crates/typeset-server/src/client/live.js`) hataları sayfanın üstünde bir panelde gösterir.
@@ -297,7 +302,7 @@ flowchart TD
     - Yalnızca etkilenen sayfaları derleme (4.4).
     - CSS değişikliğinde yalnızca stilin yenilenmesi (varlık hattıyla, Faz 5).
 - **Bağımlılıklar:** `axum`, `tokio`, `notify-debouncer-full`, `typeset-site`.
-- **Değiştirilebilirlik:** Tokio yalnızca bu crate'te; derleme yolu senkron kalır.
+- **Değiştirilebilirlik:** Tokio yalnızca bu crate'te ve `typeset-admin`'de; derleme yolu senkron kalır.
 
 ### 7.6 typeset-cli
 
@@ -359,6 +364,17 @@ flowchart TD
   - Her işaret `inline: true` ile satır içinde kullanılabilir. PDF çıktısında işaretlerin içerik dışında bir etkisi yoktur.
   - `raw-html` için uyarı verilmez. Verilseydi uyarı yazarın satırını değil, paketin içini gösterirdi. Ayrıca `raw-html` yazarın açık bir tercihidir.
 - **Değiştirilebilirlik:** Paket sürümlüdür; yeni sürüm eklenince eski sürümler sunulmaya devam eder (geriye uyumluluk).
+
+### 7.8 typeset-admin (yönetim paneli)
+
+- **Sorumluluk:** `typeset admin`: sitenin dosyalarını tarayıcıdan düzenleyen panel (KR-16). `typeset-server`'ın yanında, aynı süreçte çalışır: tek izleyici, tek derleme. `typeset build` bu crate'i kullanmaz; yayındaki sitede panel yoktur.
+- **Parçalar:**
+  - `access.rs`: kim kullanabilir. Bağlantıdaki anahtar oturum başlatır; her istekte `Host`, API'de `Sec-Fetch-Site`, değiştiren istekte `Origin` ve belirteç denetlenir. Panelin adresi bir değerdir (`http://127.0.0.1:1112`); sunucu kipinde (19.12) `https://…` olur, denetimler değişmez.
+  - `files.rs`: dosyalar. Yol önce metin olarak denetlenir (`SitePath`: göreli, `..` yok, kapalı klasör yok), sonra çekirdek sitenin klasörünün dışına çıkmayı ve sembolik bağları reddeder (`openat2`, `RESOLVE_BENEATH | RESOLVE_NO_SYMLINKS`; Linux 5.6+). Dosya, açıldığı sürümün özetiyle (BLAKE3) kaydedilir; diskteki sürüm başkaysa yazılmaz ve diskteki döner. Yazma geçici dosya (`.typeset-…`, izleyici görmez) ve yeniden adlandırmadır; yeni dosya var olanın yerine geçemez (`RENAME_NOREPLACE`).
+  - `panel.rs`: son derlemenin durumu; sunucunun olaylarından (`Event`) beslenir ve açık panellere SSE ile iletilir: `build`, `changed` (dosya yolları, derleme başlamadan).
+  - `api.rs`: `/api/v1/…` (JSON). **İç** bir API'dir: yalnızca aynı sürümle gelen arayüz kullanır, açık yüzeye (13.1) girmez. Hatalar `{ "error": { "code", "message" } }`; arayüz her kodun kendi dilindeki karşılığını bilir.
+  - `ui.rs`, `ui/`, `bundle/`: arayüz. `ui/` TypeScript + Preact'tir; `typeset-assets`'in hattı (tsc + rolldown + lightningcss) onu `bundle/`'a derler, `build.rs` `bundle/`'ı programa gömer. Derlenmiş paket depodadır: Typeset'i derlemek TypeScript ve npm istemez. `tests/bundle.rs` paketin kaynaklarıyla aynı olduğunu her CI'da denetler (`UPDATE_BUNDLE=1` yeniler).
+- **Bağımlılıklar:** `typeset-server`, `typeset-site`, `axum`, `rustix`.
 
 ## 8. Veri
 
@@ -547,6 +563,7 @@ sequenceDiagram
 typeset create <klasör> [--lang tr]     Yeni site iskeleti (Türkçe ya da İngilizce örnek metinler)
 typeset build [--root] [--env] [--drafts] [--future] [--base-url <url>] [--out dist] [--offline] [--no-cache] [-j N] [--strict] [--timings] [--format human|json]
 typeset dev [--port 1111] [--host 127.0.0.1] [--open] [--root] [--env] [--drafts] [--future] [--offline] [-j N]
+typeset admin [--port 1112] [--site-port 1111] [--no-open] [dev ile aynı seçenekler, --host hariç]   Yönetim paneli (KR-16, §7.8); Faz 19 bitene kadar --help'te gizli
 typeset check [build ile aynı seçenekler, --out hariç] [--external]   Bütün sayfaları derler, bağlantıları ve erişilebilirliği denetler, yazmaz
 typeset new page <yol> [--root]         Frontmatter'lı yeni sayfa (taslak)
 typeset new collection <yol> [--root]   Yeni koleksiyon (_collection.toml + listeleyen index.typ)
@@ -1147,7 +1164,7 @@ count = "{n} yazı"                                      # {{ t("count", n=3) }}
 - **Bağlam:** FG-21, H-5.
 - **Seçenekler:** A: `tiny_http` + WebSocket elle. B: `axum` 0.8 + SSE. C: typst-kit `http-server` özelliği.
 - **Karar ve gerekçe:** B. Tokio/axum ekosistemi fiilî standart ve uzun ömürlü; SSE tek yönlü yenileme için en basit standart yol. C'nin API'si typst-kit'in iç ihtiyaçlarına göre şekilleniyor ve hata ekranı gibi özellikler için yetersiz.
-- **Sonuçlar:** Tokio bağımlılığı yalnızca `typeset-server`'da.
+- **Sonuçlar:** Tokio bağımlılığı yalnızca `typeset-server`'da (ve onun yanında çalışan `typeset-admin`'de, KR-16).
 
 ### KR-10: Kod renklendirme
 
@@ -1238,6 +1255,28 @@ count = "{n} yazı"                                      # {{ t("count", n=3) }}
   - Stiller `<style>` ile değil `adoptedStyleSheets` ile girer: sıkı CSP (`style-src 'self'`) `<style>`'a izin vermez. CSS, öteki stil dosyalarıyla aynı hedef tarayıcılara uyarlanır.
 - **Sonuç:** Preact, React ve Web Components için çalıştırıcı gerekmez. Bileşen dosyalarının içindeki türler denetlenmez.
 
+### KR-16: Yönetim paneli — dosyaları düzenleyen, siteden ayrı adreste çalışan yerel uygulama
+
+- **Durum:** Kabul edildi (19.1, 12.12.2026; sahibinin kararları: panel sunucuda da çalışsın, düzenleyici Typst metni + canlı önizleme olsun, arayüz Türkçe ve İngilizce olsun)
+- **Bağlam:** Sahibi programlama bilmiyor (KS-3); yazı eklemek ve yayımlamak terminal ve kod düzenleyici istememeli. İçerik dosyalarda ve git'te kalmalı (V-2), çıktı statik kalmalı.
+
+| Seçenek | Kararlılık | Uzun ömür | Esneklik | Karmaşıklık | Maliyet | Ekip yetkinliği |
+|---|---|---|---|---|---|---|
+| A: Hazır git tabanlı CMS (Decap, Keystatic…) | Orta (başkasının takvimi) | Orta | Düşük (Markdown için; Typst'i, şemaları, önizlemeyi bilmez) | Orta | Az | Orta |
+| B: Typeset'in içinde panel, sitenin dosyalarını düzenler | Yüksek (aynı testler, aynı sürüm) | Yüksek | Yüksek (aynı derleyici, aynı şemalar) | Yüksek | Büyük | Claude yazar |
+| C: Masaüstü uygulaması (Tauri, Electron) | Orta | Orta | Yüksek | Yüksek (ayrı dağıtım) | Büyük; sunucuda çalışmaz | Orta |
+
+- **Karar ve gerekçe:** B. Önizleme gerçek derleyiciden gelir, formlar koleksiyon ve tema şemalarından üretilir, sürüm uyumsuzluğu olmaz. Tarayıcıda çalıştığı için aynı arayüz sunucuda ve telefonda da kullanılır.
+- **Dosyalar tek gerçek kaynaktır:** Panelin veritabanı yoktur. Yazdığı her şey sitenin dosyasıdır; kendi tercihleri `.typeset/admin/`'dedir ve silinebilir. Başka düzenleyici ve git panelle birlikte kullanılabilir: her kayıt, dosyanın açıldığı sürümü denetler.
+- **Ayrı adres:** Panel sitenin adresinden başka bir kapıdadır (`:1112`, site `:1111`). Panel `site.toml`'u, dolayısıyla program çalıştıran `[hooks]`'u değiştirebilir; site ile aynı adreste olsaydı sayfadaki herhangi bir betik (bir npm paketi, bir analiz betiği) paneli kullanarak bilgisayarda program çalıştırabilirdi. Tarayıcı iki kapıyı ayrı köken sayar; çerez kapıya bakmadığı için API ayrıca `Sec-Fetch-Site` ile `Origin`'i denetler.
+- **Önizleme** panelin içinde sitenin adresini gösteren bir çerçevedir; ikisi yalnızca `postMessage` ile konuşur.
+- **Sonuçlar:**
+  - `typeset-server` bir kitaplık gibi kullanılabilir oldu (`DevServer::bind`, `run`, `Companion`).
+  - İkilinin boyutu büyür (hedef +2 MB'tan az).
+  - Arayüzün npm paketlerinin lisansları `licenses/ADMIN.txt`'tedir.
+- **Reddedilenler:** Arayüzü `build.rs`'te derlemek (Typeset'i derlemek ağ isterdi, rolldown iki kez derlenirdi); paneli sitenin adresinin altında sunmak (yukarıda).
+- **Yeniden değerlendirme:** Birden çok yazar gerekirse.
+
 ## 12. Ölçeklenebilirlik ve güvenilirlik
 
 - **Yük tahmini (tahmin):** Prototipte küçük bir sayfa, debug derlemede birkaç yüz ms içinde derlendi. Release derlemede sayfa başına ~20–60 ms (eval + realize + dönüştürme), SVG'li sayfalarda +20–100 ms varsayılırsa: 200 sayfa × 60 ms = 12 s sıralı → 4 çekirdekte ~3–4 s + görsel işleme. Görsel işleme ilk derlemede baskın olabilir (görsel başına ~100–300 ms × varyant sayısı); önbellek sonrası ~0. FOG-1 hedefi buna göre güvenli; kesin değerler 1. faz sonunda `criterion` benchmark'larıyla ölçülür.
@@ -1257,6 +1296,7 @@ count = "{n} yazı"                                      # {{ t("count", n=3) }}
   - HTML kaçışlama IR serileştiricisinde zorunlu; ham HTML yalnızca `raw-html` ile, yazarın açık tercihiyle girer.
   - Çıktı yolları `dist/` dışına yazamaz (URL'den yol üretiminde doğrulama).
   - Üretilen siteye uygun, sıkı bir `Content-Security-Policy` başlığı `deploy/Caddyfile`'da: inline script ve `<style>` yok; yalnızca `style` özniteliklerine izin var (`style-src-attr 'unsafe-inline'`), çünkü matematik SVG'leri boyutlarını ve taban çizgisi kaymalarını onlarla alır (`vertical-align`'ın SVG öznitelik karşılığı yok). Cloudflare Web Analytics'e izin verilir (`script-src https://static.cloudflareinsights.com`, `connect-src https://cloudflareinsights.com`): alan adında açıksa Cloudflare betiğini sayfalara ekler, engellenirse konsol hatası Lighthouse'un "Best Practices" puanını düşürür (5.11).
+  - Yönetim paneli (KR-16, §7.8): yalnızca `127.0.0.1`, siteden ayrı adres, açılışta üretilen anahtar, CSRF ve DNS rebinding denetimleri, çekirdeğin uyguladığı yol hapsi, `default-src 'none'` CSP. Korumaların her biri testte tek tek bozularak denendi.
   - Bağımlılıklar: `cargo-deny` (lisans + RustSec), Dependabot.
 - **Gözlemlenebilirlik:** `tracing` span'leri (sayfa, aşama). `--verbose`, `--timings` (en yavaş 10 sayfa ve aşama süreleri; `Build::timings`), `--format json`, `typeset doctor`. Derleme raporu: sayfa sayısı, süre, önbellek isabet oranı, uyarılar.
 - **Yapılandırma:** §10.2. Öncelik: CLI > `TYPESET_*` ortam değişkeni > `[env.<ad>]` > `site.toml` > varsayılan. Bilinmeyen anahtar → hata (yazım hatası sessizce yutulmaz).
@@ -1384,6 +1424,7 @@ Her faz kendi içinde küçük adımlara bölünür (ayrıntı: `PLAN.md`). Her 
 16. **Faz 16 — İçerik katmanı:** `data/` dosyaları, koleksiyon şemaları, veriden sayfa üretimi, gelişmiş sorgular.
 17. **Faz 17 — Kararlılık ve 1.0:** yeni parçalara çökme yalıtımı ve rastgele testler, public yüzeyin dondurulması, uyumluluk politikası, 1.0.0.
 18. **Faz 18 — (İsteğe bağlı) İngilizce belgeler ve belge sitesi.**
+19. **Faz 19 — Yönetim paneli:** `typeset admin`; önce yerel panel, sonra sunucu kipi (KR-16).
 
 ## Revizyon geçmişi
 
@@ -1479,3 +1520,4 @@ Her faz kendi içinde küçük adımlara bölünür (ayrıntı: `PLAN.md`). Her 
 | 0.88 | 12.12.2026 | 16.4: sorgular (`pages(…)`, `group-by`), ilişkili sayfalar, okuma süresi |
 | 0.89 | 12.12.2026 | 16.5: menüler (`menus.rs`): frontmatter'dan `menu`, `weight`, `children`, `active`/`current`, Typst'te `menu()` |
 | 0.90 | 12.12.2026 | 16.6: geçiş 1'de hata veren sayfanın frontmatter'ı ayrıca okunur; `datetime` türü saatsiz tarihi de kabul eder; showcase'de veri, şema, sorgu ve arşiv |
+| 0.91 | 12.12.2026 | 19.1: yönetim paneli (KR-16, §7.8, `typeset-admin`); kapsam dışı ve V-2 güncellendi; dev sunucusu `DevServer` oldu, izleme ilk derlemeden önce başlıyor, `node_modules/` izlenmiyor, Ctrl+C açık sekmeyi beklemiyor |

@@ -1,0 +1,31 @@
+[package]
+name = "typeset-admin"
+description = "The admin panel of typeset admin: its JSON API and its interface."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+repository.workspace = true
+license.workspace = true
+
+[lints]
+workspace = true
+
+[dependencies]
+typeset-server.workspace = true
+typeset-site.workspace = true
+typeset-typst.workspace = true
+axum = { workspace = true, features = ["json"] }
+blake3.workspace = true
+rustix = { workspace = true, features = ["fs", "rand"] }
+serde.workspace = true
+serde_json.workspace = true
+thiserror.workspace = true
+tokio.workspace = true
+tokio-stream.workspace = true
+url.workspace = true
+
+[dev-dependencies]
+tempfile.workspace = true
+# Compiles the interface (`ui/`) into `bundle/`.
+typeset-assets.workspace = true

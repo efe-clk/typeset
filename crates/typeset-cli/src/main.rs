@@ -2,6 +2,7 @@
 //!
 //! Exit codes: 0 success, 1 compilation failed, 2 usage or setup error.
 
+mod admin;
 mod clean;
 mod dev;
 mod doctor;
@@ -38,6 +39,11 @@ enum Command {
     Create(new::CreateArgs),
     /// Serve the site locally and rebuild it whenever a file changes.
     Dev(dev::DevArgs),
+    /// Open the admin panel: the site's pages, files and settings in the
+    /// web browser, with a live preview.
+    // Hidden until the panel is finished (phase 19).
+    #[command(hide = true)]
+    Admin(admin::AdminArgs),
     /// Build the site into the output folder (`dist/`).
     Build(site_cmd::BuildArgs),
     /// Compile every page of the site and report problems, without writing anything.
@@ -124,6 +130,7 @@ fn main() -> ExitCode {
     match cli.command {
         Command::Create(args) => new::create(&args),
         Command::Dev(args) => dev::run(&args),
+        Command::Admin(args) => admin::run(&args),
         Command::Build(args) => site_cmd::build(&args),
         Command::Check(args) => site_cmd::check(&args),
         Command::Preview(args) => preview::run(&args),

@@ -7,6 +7,7 @@ Typeset'in (0.4'e kadar adı `tfw`) her sürümünde neyin değiştiği. Sürüm
 ### Düzeltilen
 
 - `typeset dev`, site bir tarayıcı sekmesinde açıkken de Ctrl+C ile kapanır; eskiden sekme kapanana kadar bekliyordu.
+- `typeset dev`, ilk derleme sürerken kaydedilen değişikliği kaçırmaz; `node_modules/` klasöründeki değişiklikler siteyi yeniden derletmez.
 
 ## 1.0.0 - 2026-12-12
 

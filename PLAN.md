@@ -276,9 +276,11 @@ Yalnızca Typeset dış kullanıcılara açılacaksa; ihtiyaç doğunca başlan�
 
 ## Faz 19 — Yönetim paneli (`typeset admin`)
 
-Sahibin kararı (11.12.2026): gelişmiş, kapsamlı ve işlevsel bir web arayüzlü yönetim paneli; 06.12.2026'da bırakılan CMS fikrinin yerine geçer. Panel yerel çalışır, yalnızca sitenin dosyalarını ve git'i düzenler; çıktı yine statik site, veritabanı yok. Arayüz, sahibin isteğiyle `/awwwards-web-designer` skill'iyle tasarlanır ve yapılır. 1.0'dan sonra (1.x). Ayrıntı ve fazın başında sorulacak 3 karar: [docs/tasks/phase-19.md](docs/tasks/phase-19.md).
+Sahibin kararı (11.12.2026): gelişmiş, kapsamlı ve işlevsel bir web arayüzlü yönetim paneli; 06.12.2026'da bırakılan CMS fikrinin yerine geçer. Panel yalnızca sitenin dosyalarını ve git'i düzenler; çıktı yine statik site, veritabanı yok. Arayüz, sahibin isteğiyle `/awwwards-web-designer` skill'iyle tasarlanır ve yapılır. 1.0'dan sonra (1.x).
 
-- [ ] 19.1 Mimari: `typeset-admin` crate'i, sürümlü JSON API, gömülü arayüz (TypeScript + Preact, kendi rolldown hattımızla), güvenlik (yalnızca `127.0.0.1`, anahtar, CSRF, yol hapsi), dışarıdan değişiklikte çakışma ekranı; ARCHITECTURE'a yeni KR
+Sahibin kararları (12.12.2026): panel hem bilgisayarda hem sunucuda çalışır (önce yerel, sonra sunucu kipi: giriş, oturum, HTTPS); Typst metni + canlı önizleme; Türkçe ve İngilizce arayüz. Ayrıntı: [docs/tasks/phase-19.md](docs/tasks/phase-19.md).
+
+- [x] 19.1 Mimari: `typeset-admin` crate'i, sürümlü JSON API, gömülü arayüz (TypeScript + Preact, kendi rolldown hattımızla), güvenlik (yalnızca `127.0.0.1`, siteden ayrı adres, anahtar, CSRF, yol hapsi), dışarıdan değişiklikte çakışma denetimi; ARCHITECTURE'da KR-16
 - [ ] 19.2 Tasarım (`/awwwards-web-designer`): tasarım dili, belirteçler, bileşen kütüphanesi, ana ekran taslakları, WCAG 2.2 AA; sahibin onayı
 - [ ] 19.3 Pano: derleme durumu, hatalar, sağlık (kırık bağlantı, erişilebilirlik, eksik çeviri, büyük görsel, JS bütçesi), git durumu, hızlı işlemler
 - [ ] 19.4 İçerik yönetimi: içerik ağacı, arama ve süzgeçler, oluştur/taşı/yeniden adlandır (eski adres `aliases`'a, bağlantılar güncellenir), toplu işlemler, zamanlama, çeviri matrisi
@@ -289,5 +291,6 @@ Sahibin kararı (11.12.2026): gelişmiş, kapsamlı ve işlevsel bir web arayüz
 - [ ] 19.9 Derleme, denetim, git (fark, commit, gönder, sayfa geçmişi, geri dönme) ve tek düğmeyle yayımlama (isteğe bağlı dağıtım webhook'u)
 - [ ] 19.10 Komut paleti, kısayollar, sekmeler, bildirimler, Türkçe/İngilizce arayüz, 5.000 sayfada hız
 - [ ] 19.11 Belgeler (`docs/admin.md`), API ve Chromium uçtan uca testleri, güvenlik gözden geçirmesi
+- [ ] 19.12 Sunucu kipi: giriş (parola + ikinci adım), oturumlar, HTTPS, ayrı adresli önizleme, sunucuda git, Docker/Coolify kurulumu, telefonda kullanım
 
-**Çıkış kriteri:** Sahibi terminal açmadan yazı oluşturup canlı önizlemeyle düzenleyebiliyor, görsel ekleyebiliyor, ayarları değiştirip siteyi denetleyip yayımlayabiliyor; panel yerel, güvenli, hızlı ve erişilebilir; paneli kullanmayan sitenin çıktısı değişmiyor.
+**Çıkış kriteri:** Sahibi terminal açmadan yazı oluşturup canlı önizlemeyle düzenleyebiliyor, görsel ekleyebiliyor, ayarları değiştirip siteyi denetleyip yayımlayabiliyor; panel yerelde ve sunucuda güvenli, hızlı ve erişilebilir; paneli kullanmayan sitenin çıktısı değişmiyor.

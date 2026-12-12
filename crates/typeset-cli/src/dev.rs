@@ -5,7 +5,7 @@ use std::net::{IpAddr, SocketAddr};
 use std::process::ExitCode;
 use std::sync::Arc;
 
-use typeset_server::{DevOptions, Event};
+use typeset_server::{DevOptions, DevServer, Event};
 use typeset_site::site::{Exclusion, slash_path};
 
 use crate::report;
@@ -47,13 +47,13 @@ pub(crate) fn run(args: &DevArgs) -> ExitCode {
         site,
         address: SocketAddr::new(args.host, args.port),
     };
-    match typeset_server::serve(options, reporter) {
+    match DevServer::bind(options).and_then(|server| server.run(None, reporter)) {
         Ok(()) => ExitCode::SUCCESS,
         Err(message) => report::setup_error(&message),
     }
 }
 
-fn show(event: Event<'_>, open: bool) {
+pub(crate) fn show(event: Event<'_>, open: bool) {
     let message = match event {
         Event::Listening(url) => {
             if open {
@@ -61,6 +61,7 @@ fn show(event: Event<'_>, open: bool) {
             }
             format!("serving the site at {url} (Ctrl+C to stop)\n")
         }
+        Event::Changed(_) => return,
         Event::LoadFailed(errors) => {
             report::diagnostics(errors);
             "the site could not be loaded; still serving the last good version\n".into()
