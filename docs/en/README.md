@@ -15,6 +15,6 @@
 10. [Public Surface](reference/surface.md): the frozen 1.0 contract (`stable` vs `internal`).
 11. [Compatibility Policy](compatibility.md): SemVer 1.0+ guarantees, Typst upgrades, and supported platforms.
 
-For a live site exercising every feature, see [`examples/showcase/`](../../examples/showcase/).
+For a live site exercising every feature, see [`examples/showcase/`](../../examples/showcase/) and the bilingual documentation site built with Typeset's `docs` theme in [`examples/docs/`](../../examples/docs/).
 
 For Turkish documentation, see [`docs/README.md`](../README.md). For architecture and design decisions, see [`docs/ARCHITECTURE.md`](../ARCHITECTURE.md).

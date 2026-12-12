@@ -17,6 +17,6 @@
 10. [Açık yüzey](reference/surface.md): sitelerin ve temaların güvenebileceği her şeyin listesi (kararlı / iç).
 11. [Uyumluluk politikası](compatibility.md): 1.0+ SemVer sözü, Typst yükseltmeleri ve desteklenen platformlar.
 
-Örnek olarak [`examples/showcase/`](../examples/showcase/) sitesine bakın: her özellik orada bir sayfada kullanılır ve hangi özelliğin nerede olduğu [README'sinde](../examples/showcase/README.md) yazılıdır.
+Örnek olarak [`examples/showcase/`](../examples/showcase/) sitesine (hangi özelliğin nerede olduğu [README'sinde](../examples/showcase/README.md) yazılıdır) ve Typeset'in hazır `docs` temasıyla üretilmiş iki dilli belge sitesi [`examples/docs/`](../examples/docs/) örneğine bakın.
 
 Tasarım kararları ve iç yapı için [ARCHITECTURE.md](ARCHITECTURE.md)'ye bakın.

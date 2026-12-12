@@ -1,0 +1,56 @@
+# Shared CLI command summary rendered on both English and Turkish command reference pages.
+
+[[items]]
+name = "typeset create <dir>"
+en = "Create a new starter site (optional --lang and --theme)"
+tr = "Yeni bir başlangıç sitesi oluşturur (isteğe bağlı --lang ve --theme)"
+
+[[items]]
+name = "typeset dev"
+en = "Start local dev server with live reload and error overlay"
+tr = "Canlı yenilemeli yerel geliştirme sunucusunu başlatır"
+
+[[items]]
+name = "typeset build"
+en = "Compile the production site into dist/"
+tr = "Siteyi yayına hazır hâlde dist/ klasörüne derler"
+
+[[items]]
+name = "typeset check"
+en = "Validate content, schemas, types, links, and accessibility without writing dist/"
+tr = "İçeriği, şemaları, türleri, bağlantıları ve erişilebilirliği dist/ yazmadan denetler"
+
+[[items]]
+name = "typeset preview"
+en = "Serve dist/ locally with production-like routing and 404 handling"
+tr = "dist/ çıktısını yayındaki yönlendirme ve 404 kurallarıyla yerelde sunar"
+
+[[items]]
+name = "typeset new page <path>"
+en = "Scaffold a new Typst page (pre-filling required collection schema fields)"
+tr = "Yeni Typst sayfası oluşturur (koleksiyon şemasındaki zorunlu alanları doldurur)"
+
+[[items]]
+name = "typeset theme add <source>"
+en = "Install a built-in, git, directory, or archive theme and update typeset.lock"
+tr = "Hazır, git, klasör veya arşiv temasını kurar ve typeset.lock'u günceller"
+
+[[items]]
+name = "typeset theme check"
+en = "Validate a theme's manifest, templates, i18n, HTML, and accessibility"
+tr = "Temanın tanımını, şablonlarını, çevirilerini, HTML'ini ve erişilebilirliğini denetler"
+
+[[items]]
+name = "typeset add <pkg>"
+en = "Install an npm package for browser scripts without requiring Node.js"
+tr = "Tarayıcı betikleri için Node.js gerektirmeden npm paketi kurar"
+
+[[items]]
+name = "typeset vendor"
+en = "Bundle Typst packages into vendor/packages/ for offline builds"
+tr = "Çevrimdışı derleme için Typst paketlerini vendor/packages/ altına saklar"
+
+[[items]]
+name = "typeset doctor"
+en = "Audit configuration, theme lockfile, links, and environment health"
+tr = "Yapılandırmayı, tema kilidini, bağlantıları ve ortam sağlığını denetler"

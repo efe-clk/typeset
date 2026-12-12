@@ -26,7 +26,7 @@ typeset build                   # yayına hazır site: dist/
 - **Typst'in tamamı:** Typst Universe paketleri (`#import "@preview/..."`), kendi Typst yardımcılarınız, `@typeset/web` ile site verisine erişim (sayfa listeleri, terimler, sayfalar arası bağlantılar).
 - **Yayın:** Hazır `Dockerfile` ve Caddy ayarı ile Coolify gibi Docker tabanlı ortamlara tek adımda yayın.
 
-Her özelliği bir arada gösteren örnek site: [`examples/showcase/`](examples/showcase/).
+Her özelliği bir arada gösteren örnek site [`examples/showcase/`](examples/showcase/), Typeset'in kendi `docs` temasıyla üretilmiş iki dilli belge sitesi ise [`examples/docs/`](examples/docs/) klasöründedir.
 
 ## Kurulum
 

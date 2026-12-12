@@ -1,0 +1,3 @@
+{#- Links to the same page in other languages. -#}
+{% if page.translations %}<p class="translations" data-pagefind-ignore>{{ t("also_in") }}: {% for other in page.translations %}<a href="{{ other.url }}" hreflang="{{ other.lang }}" lang="{{ other.lang }}">{{ other.title if other.title else other.lang }}</a>{% if not loop.last %}, {% endif %}{% endfor %}</p>
+{% endif %}

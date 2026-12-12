@@ -1,0 +1,9 @@
+# Written by `typeset theme`; do not edit it by hand.
+
+version = 1
+
+[[theme]]
+name = "docs"
+version = "1.0.0"
+source = "typeset:docs"
+hash = "blake3:04778248c8d582cc960451ef7c9f38437b61b6aecda7534cf894a2af5dd621fc"
