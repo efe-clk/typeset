@@ -1,5 +1,7 @@
 # Typeset kullanım kılavuzu
 
+*[English documentation →](en/README.md)*
+
 `typeset`, Typst ile yazdığınız sayfalardan statik bir web sitesi üretir. Bu kılavuz siteyi kuran ve içeriğini yazan kişi içindir; programlama bilgisi gerekmez, Typst'i biraz bilmek yeter.
 
 1. [Başlarken](getting-started.md): kurulum, ilk site, `typeset dev` ile çalışmak, siteyi derlemek.

@@ -40,7 +40,7 @@ curl --proto '=https' --tlsv1.2 -LsSf https://github.com/efe-clk/typeset/release
 
 ## Kullanım kılavuzu
 
-Türkçe kılavuz [`docs/`](docs/README.md) klasöründedir:
+Türkçe kılavuz [`docs/`](docs/README.md) klasöründedir ([English documentation](docs/en/README.md)):
 
 | Konu | Belge |
 |---|---|
