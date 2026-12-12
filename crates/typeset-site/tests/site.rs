@@ -286,7 +286,7 @@ fn a_page_knows_itself() {
     assert!(compilation.succeeded(), "{:#?}", compilation.errors);
     assert_eq!(
         body(&compilation, "news/first.typ"),
-        "<p>/blog/news/one/ /content/news/first.typ en First</p>"
+        "<p>/news/one/ /content/news/first.typ en First</p>"
     );
     // The site index itself stays relative to `base_url`.
     assert_eq!(compilation.index.pages[0].url, "/news/one/");

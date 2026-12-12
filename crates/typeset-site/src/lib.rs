@@ -24,6 +24,7 @@ pub(crate) mod islands;
 mod links;
 pub mod lock;
 pub mod math;
+pub mod menus;
 pub mod meta;
 pub mod new_page;
 pub mod og;

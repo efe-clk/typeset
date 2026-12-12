@@ -106,6 +106,8 @@ Ayrıntı: [Yapılandırma](../configuration.md). Her ayar profille (`[env.<ad>]
 | `menu` | tablo | Adlı menüler | kararlı |
 | `menu.<ad>[].title` | metin | Bağlantının yazısı | kararlı |
 | `menu.<ad>[].url` | metin | Bağlantının adresi | kararlı |
+| `menu.<ad>[].weight` | tam sayı | Öğenin sırası (küçük önce) | kararlı |
+| `menu.<ad>[].children` | liste | Altındaki öğeler; aynı anahtarlarla | kararlı |
 | `lang` | tablo | Dillere özel ayarlar | kararlı |
 | `lang.<dil>.title` | metin | O dildeki site adı | kararlı |
 | `lang.<dil>.menu` | tablo | O dildeki menüler | kararlı |
@@ -246,6 +248,7 @@ Ayrıntı: [İçerik yazmak](../content.md#frontmatter-alanları). Listede olmay
 | `noindex` | `true`/`false` | Arama motorlarına kapalı | kararlı |
 | `weight` | tam sayı | Sıra | kararlı |
 | `series_order` | tam sayı | Serideki sıra | kararlı |
+| `menu` | metin, tablo ya da liste | Sayfanın menüleri: `name`, `weight`, `title`, `parent` | kararlı |
 | `tags` | metin(ler) | Etiketler | kararlı |
 | `categories` | metin(ler) | Kategoriler | kararlı |
 | `aliases` | metin(ler) | Eski adresler | kararlı |
@@ -271,6 +274,7 @@ Ayrıntı: [İçerik yazmak](../content.md#frontmatter-alanları). Listede olmay
 | `page` | işlev | Bu sayfanın bilgileri: `page()` | kararlı |
 | `pages` | işlev | Sayfalar: `pages()`; `collection`, `lang`, `taxonomy`, `term`, `where`, `sort`, `limit`, `offset` ile sorgu | kararlı |
 | `group-by` | işlev | Sayfaları yıla, aya, taksonomiye ya da alana göre gruplar: `name`, `date`, `url`, `pages` | kararlı |
+| `menu` | işlev | Menünün öğeleri: `menu("main")`, `lang`; öğede `title`, `url`, `children`, `current`, `active` | kararlı |
 | `collection` | işlev | Koleksiyonun sıralı sayfaları | kararlı |
 | `terms` | işlev | Taksonominin terimleri | kararlı |
 | `page-link` | işlev | Sayfalar arası bağlantı | kararlı |

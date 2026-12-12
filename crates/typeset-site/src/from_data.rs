@@ -877,6 +877,10 @@ fn known(kind: FrontmatterKind, value: Value) -> Result<Value, String> {
             Value::Array(ref items) if items.iter().all(Value::is_string) => return Ok(value),
             _ => "a text or a list of texts",
         },
+        FrontmatterKind::Menu => {
+            let places = crate::menus::places(&value)?;
+            return serde_json::to_value(places).map_err(|err| err.to_string());
+        }
     };
     Err(format!("expected {expected}, found `{value}`"))
 }

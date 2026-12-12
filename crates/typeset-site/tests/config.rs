@@ -274,6 +274,11 @@ fn validation() {
         ),
         (
             title,
+            "title = \"Showcase\"\nmenu = { main = [{ title = \"A\", url = \"/\", children = [{ title = \"B\", url = \"b\" }] }] }",
+            "`b` must start with `/`",
+        ),
+        (
+            title,
             "title = \"Showcase\"\ntaxonomies = { \"a b\" = {} }",
             "taxonomy `a b`",
         ),

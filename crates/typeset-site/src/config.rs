@@ -131,6 +131,23 @@ pub struct MenuItem {
     pub title: String,
     /// A site path starting with `/`, or an absolute URL.
     pub url: String,
+    /// Its place: lower ones come first ([`crate::menus`]).
+    #[serde(default)]
+    pub weight: i64,
+    /// The items below it.
+    #[serde(default)]
+    pub children: Vec<MenuItem>,
+}
+
+impl MenuItem {
+    /// The first URL of the item and those below it that cannot be one.
+    fn wrong_url(&self) -> Option<&str> {
+        let absolute = Url::parse(&self.url).is_ok_and(|url| url.has_host());
+        if !self.url.starts_with('/') && !absolute {
+            return Some(&self.url);
+        }
+        self.children.iter().find_map(Self::wrong_url)
+    }
 }
 
 /// Settings of a taxonomy.
@@ -779,11 +796,9 @@ fn validate(raw: Raw, profile: String) -> Result<Config, String> {
         }));
     for (origin, items) in menus {
         for item in items {
-            let absolute = Url::parse(&item.url).is_ok_and(|url| url.has_host());
-            if !item.url.starts_with('/') && !absolute {
+            if let Some(url) = item.wrong_url() {
                 return Err(format!(
-                    "{origin}: `{}` must start with `/` or be an absolute URL",
-                    item.url
+                    "{origin}: `{url}` must start with `/` or be an absolute URL"
                 ));
             }
         }

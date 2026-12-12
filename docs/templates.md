@@ -125,7 +125,7 @@ Böylece `typeset`'e eklenen yeni SEO özellikleri temanıza kendiliğinden geli
 
 | Ad | İçinde ne var |
 |---|---|
-| `site` | `title`, `author`, `base_url`, `default_lang`, `languages`, `menus`, `extra`, `taxonomies`, `theme`; `title` ve `menus` sayfanın dilindekilerdir |
+| `site` | `title`, `author`, `base_url`, `default_lang`, `languages`, `menus`, `extra`, `taxonomies`, `theme`; `title` ve `menus` sayfanın dilindekilerdir; `menus` için [aşağıya](#menüler) bakın |
 | `theme` | Temanın `name`, `version`, ayarları (`theme.options.accent`) ve `css` (ayarlardan üretilen stil dosyasının adresi; `typeset/head.html` yükler); tema yoksa boş ([Temalar](themes.md#ayarları-kullanmak)) |
 | `page` | `title`, `url`, `path` (kaynak dosya: `/content/yazilar/ilk.typ`), `permalink` (tam adres), `date`, `updated`, `summary`, `authors`, `lang`, `terms` ve `term_links` (taksonomiye göre: `page.term_links.tags` → `name`, `slug`, `url`), `reading_time` ve `word_count`, `related`, `series`, `previous`, `next`, `backlinks` ([ilişkili sayfalar](content.md#birbiriyle-ilişkili-sayfalar)), `translation_key`, `translations` (öteki dillerdeki sürümler: `lang`, `url`, `title`), `alternates` (`hreflang` için bütün diller), `frontmatter` (serbest alanlar dahil), `content` (sayfanın HTML'i), `toc` (başlıklar), `canonical`, `seo`, `json_ld`, `pdf` (sayfanın PDF sürümünün adresi; yoksa boş), `math` (sayfada MathML varsa matematik fontunun ve stilinin adresi: `font`, `css`; `typeset/head.html` bunları yükler) |
 | `pages` | Bütün sayfalar: kendi alanları ve `frontmatter`; `content`, `word_count` ve ilişkili sayfalar yalnızca `page`'dedir. Çağrılınca [sorgu](#sorgular-pages-ve-group_by) |
@@ -154,6 +154,25 @@ Böylece `typeset`'e eklenen yeni SEO özellikleri temanıza kendiliğinden geli
 | `t("next")` | Arayüz sözcüğü, sayfanın dilinde (aşağıda) |
 | `pages(collection="yazilar", limit=3)` | Sayfaları seçer, sıralar, sınırlar (aşağıda) |
 | `x \| group_by("year")` | Sayfaları gruplar (aşağıda) |
+
+### Menüler
+
+`site.menus.main`, [`site.toml`'daki öğeler](configuration.md#menu) ile [kendini menüye ekleyen sayfaları](content.md#sayfayı-menüye-eklemek) sırasıyla içerir.
+
+| Alan | İçinde ne var |
+|---|---|
+| `title`, `url` | Yazı ve adres; adresi `url(item.url)` ile yazın |
+| `children` | Altındaki öğeler (yoksa boş liste) |
+| `current` | Açık olan sayfa bu mu |
+| `active` | Açık olan sayfa bu ya da bunun altında mı: `/yazilar/` öğesi `/yazilar/ilk/` sayfasında da `active`'dir. Ana sayfa (`/`, `/en/`) yalnızca kendisinde `active` olur |
+
+```html
+{% for item in site.menus.main | default([]) %}
+<li><a href="{{ url(item.url) }}"{% if item.current %} aria-current="page"{% elif item.active %} aria-current="true"{% endif %}>{{ item.title }}</a>
+  {% if item.children %}<ul>{% for child in item.children %}<li><a href="{{ url(child.url) }}">{{ child.title }}</a></li>{% endfor %}</ul>{% endif %}
+</li>
+{% endfor %}
+```
 
 ### Sorgular: `pages(…)` ve `group_by`
 

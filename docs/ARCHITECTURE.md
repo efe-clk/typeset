@@ -1,7 +1,7 @@
 # Typeset — Blueprint
 
 - **Durum:** Onaylandı (04.12.2026); uygulama sürüyor
-- **Sürüm:** 0.88
+- **Sürüm:** 0.89
 - **Tarih:** 12.12.2026
 - **Kapsam:** `typeset` aracının tamamı: Typst entegrasyonu, HTML üretimi, site motoru, varlık (asset) hattı, geliştirme sunucusu, dağıtım ve uzun vadeli bakım.
 - **Ad değişikliği (Faz 12, 0.5; 0.6):** Proje **Typeset**, program `typeset` oldu; crate'ler `typeset-*`, yerleşik paket `@typeset/web`, önbellek `.typeset/`, ortam değişkenleri `TYPESET_*`, Docker imajı `ghcr.io/efe-clk/typeset`, kurulum klasörü `~/.typeset/bin`. 0.5'te uyarıyla çalışan eski adlar 0.6'da kaldırıldı (sahibin kararı, 11.12.2026); eski ad (`tfw`) yalnızca revizyon geçmişinde ve CHANGELOG'un eski sürümlerinde geçer.
@@ -325,7 +325,7 @@ flowchart TD
     - `translations` (6.1): sayfanın diğer dillerdeki karşılıkları (`lang`, `url`, `title`), `site.toml`'daki `languages` sırasıyla; sayfanın kendisi dahil değildir.
     - `authors`: sayfanın frontmatter'daki `author`'ı, yoksa `site.toml`'daki `author` (tek elemanlı), o da yoksa boş dizi. Üretilen sayfalarda (liste, terim) site yazarıdır.
     - `path` site köküne göredir ve `/` ile başlar (`/content/haberler/ilk.typ`); doğrudan `page-link`'e verilebilir.
-    - `url` bağlantıya hazırdır ve `base_url`'in yolunu içerir (`/blog/haberler/ilk/`).
+    - `url` bağlantıya hazırdır. Typst'te sitedeki yoldur (`/haberler/ilk/`): `base_url`'in yolunu sayfanın bütün bağlantıları gibi `passes::root_relative` ekler (16.5'e kadar iki kez ekleniyordu). Şablonlarda yolu içerir (`/blog/haberler/ilk/`).
     - `date` ve `updated` Typst `datetime` değeridir (`.display()` ile biçimlenir).
     - `reading_time` (16.4): dakika. Site verisini okuyan sayfalarda Typst tarafında `none`, şablonda dolu (aşağıda).
     - Sorgular (16.4): `pages(collection:, lang:, taxonomy:, term:, where:, sort:, limit:, offset:)` ve `group-by(sayfalar, neye)` yalnızca `lib.typ`'dedir; sıralama ham JSON üzerinde yapılır (saatli ve saatsiz tarihler Typst'te karşılaştırılamaz). Şablondaki karşılıkları `queries.rs`'tedir: `pages` hem liste hem işlev olan bir minijinja nesnesi, `group_by` bir filtre. `tests/relations.rs` ikisini aynı sorgularla karşılaştırır. `data/index.json`'daki `complete`, geçiş 1'de `false`'tur: eksik veride "böyle bir alan yok" hatası verilmez.
@@ -333,6 +333,9 @@ flowchart TD
   - **İlişkiler (16.4, `relations.rs`):** `related`, `series`, `previous`/`next`, `backlinks`. Dizinden, koleksiyonlardan, taksonomilerden ve sayfaların bağlantılarından bir kez hesaplanır, dizindeki konumlar olarak tutulur; `page()` (`data.rs`) ve şablon (`render.rs`) aynı sonucu kullanır.
     - Yalnızca `page` üzerindedir, `pages()` öğelerinde yoktur: dizin büyümez ve bir sayfanın metni değişince dizini okuyan sayfalar yeniden derlenmez. Aynı nedenle `word_count` da yalnızca `page`'dedir; dakika olan `reading_time` nadiren değiştiği için dizindedir.
     - Site verisini okuyan sayfanın metni ancak geçiş 2'den sonra kesindir ve geçiş 2'nin verisine bağlıdır. Bu döngüyü kırmak için o sayfaların bağlantıları `backlinks`'e girmez (Typst'te de şablonda da), `reading_time`'ları geçiş 2'nin verisinde `none`'dur. Geçiş 1'in geçici metninden alınsaydı sonuç önbellekli ve temiz derlemede farklı olurdu.
+  - **Menüler (16.5, `menus.rs`):** `site.toml` öğeleri ile sayfaların `menu` alanı, dil ve ad başına bir kez birleştirilir. Sıra: `weight`, sonra elle yazılanlar, sonra sayfalar (başlık, yol). `parent`, menüdeki bir öğenin adresidir; bulunmayan ya da döngü kuran `parent` hatadır, elle de yazılmış sayfa uyarıdır.
+    - Şablonda `site.menus` birleşmiş menüdür; `current`/`active` her sayfa için hesaplanır, birleşmiş menüler paylaşılan girdilerin özetine girer.
+    - Typst'te `site` sayfaların frontmatter'ına bağlı olamaz (içe aktarılınca okunur), bu yüzden `site.menus` yalnızca `site.toml`'dur; birleşmiş menüyü `menu()` `data/index.json`'dan verir ve `active`'i kendisi hesaplar. `page.json`'a konmaz: yoksa her menü değişikliği bütün paylaşım görsellerini yeniden çizdirirdi.
   - `page-link(yol)[metin]`: Kaynak dosyaya bağlantı verir.
     - Yol sayfanın klasörüne göredir (`"ilk.typ"`, `"../hakkinda.typ"`). `/` ile başlıyorsa site köküne göredir. `#parça` alabilir.
     - Önce `<a href="typeset-page:...">` olur; derleme sonunda site motoru bunu hedefin son URL'sine çevirir (hedefin `slug`'ı da hesaba katılır).
@@ -1463,3 +1466,4 @@ Her faz kendi içinde küçük adımlara bölünür (ayrıntı: `PLAN.md`). Her 
 | 0.86 | 12.12.2026 | 16.2: içerik şemaları (`_collection.toml` `[schema]`, `data/<ad>.schema.toml`): `ref`, `page`, `markup`; hata yeri frontmatter alanının kendisi; `typeset new page` zorunlu alanları yazar; `CollectionPage` türleri |
 | 0.87 | 12.12.2026 | 16.3: veriden sayfa (`_from_data.toml`, `_item.typ`, `item()`); 5.000 öğelik hız ölçümü |
 | 0.88 | 12.12.2026 | 16.4: sorgular (`pages(…)`, `group-by`), ilişkili sayfalar, okuma süresi |
+| 0.89 | 12.12.2026 | 16.5: menüler (`menus.rs`): frontmatter'dan `menu`, `weight`, `children`, `active`/`current`, Typst'te `menu()` |

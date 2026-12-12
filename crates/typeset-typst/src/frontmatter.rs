@@ -23,6 +23,9 @@ pub enum Kind {
     Int,
     /// An array of strings; a single string is accepted as a list of one.
     TextList,
+    /// The menus a page is in: a name, a dictionary with `name`, `title`,
+    /// `weight` and `parent`, or an array of these.
+    Menu,
 }
 
 /// The fields the site engine uses, and what they must contain.
@@ -35,6 +38,7 @@ pub(crate) const FIELDS: &[(&str, Kind)] = &[
     ("noindex", Kind::Bool),
     ("weight", Kind::Int),
     ("series_order", Kind::Int),
+    ("menu", Kind::Menu),
     ("tags", Kind::TextList),
     ("categories", Kind::TextList),
     ("aliases", Kind::TextList),
@@ -181,11 +185,61 @@ fn known(kind: Kind, value: &Value) -> Result<Json, Problem> {
                 None => "an array of strings, like `(\"a\", \"b\")`",
             },
         },
+        Kind::Menu => {
+            let places = match value {
+                Value::Array(array) => array
+                    .iter()
+                    .enumerate()
+                    .map(|(i, item)| menu_place(item).map_err(|p| p.inside(&i.to_string())))
+                    .collect::<Result<_, _>>()?,
+                other => vec![menu_place(other)?],
+            };
+            return Ok(Json::Array(places));
+        }
     };
     Err(Problem::new(format!(
         "must be {expected}, not {}",
         type_name(value)
     )))
+}
+
+/// One place in a menu: `"main"`, or a dictionary with its `name`.
+fn menu_place(value: &Value) -> Result<Json, Problem> {
+    let mut place = Map::new();
+    match value {
+        Value::Str(name) => {
+            place.insert("name".into(), Json::String(name.as_str().to_owned()));
+        }
+        Value::Dict(dict) => {
+            for (key, item) in dict.iter() {
+                let kind = match key.as_str() {
+                    "name" | "title" | "parent" => Kind::Text,
+                    "weight" => Kind::Int,
+                    _ => {
+                        return Err(Problem::new(
+                            "is not known; a menu has `name`, `title`, `weight` and `parent`",
+                        )
+                        .inside(key.as_str()));
+                    }
+                };
+                let item = known(kind, item).map_err(|problem| problem.inside(key.as_str()))?;
+                place.insert(key.as_str().to_owned(), item);
+            }
+            if !place.contains_key("name") {
+                return Err(Problem::new(
+                    "needs the `name` of the menu, like `(name: \"main\", weight: 10)`",
+                ));
+            }
+        }
+        other => {
+            return Err(Problem::new(format!(
+                "must be the name of a menu or a dictionary, like `\"main\"` or \
+                 `(name: \"main\", weight: 10)`, not {}",
+                type_name(other)
+            )));
+        }
+    }
+    Ok(Json::Object(place))
 }
 
 /// A string, or content as plain text.

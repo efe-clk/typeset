@@ -405,6 +405,38 @@
   })
 }
 
+// A menu (`"main"`): the items of `site.toml` together with the pages that
+// put themselves into it with `menu` in their frontmatter, in order, in the
+// current page's language unless `lang` is given. Each item has `title`,
+// `url`, `children` (items below it), `current` (it is this page) and
+// `active` (it is this page, or this page is below it). Like `pages()`,
+// calling this compiles the page a second time.
+#let menu(name, lang: auto) = {
+  let index = json("data/index.json")
+  let this = json("data/page.json")
+  let lang = if lang == auto { this.at("lang", default: none) } else { lang }
+  if lang == none { return () }
+  let menus = index.at("menus", default: (:)).at(lang, default: (:))
+  // Until all pages are known, so may be the menus.
+  if name not in menus and not index.at("complete", default: false) { return () }
+  let items = _named("menu", menus, "menu", "menus", name)
+  let url = this.at("url", default: "")
+  let homes = ("/",) + site.languages.map(lang => "/" + lang + "/")
+  let mark(item) = {
+    item.children = item.children.map(mark)
+    let top = item.url.trim("/", at: end) + "/"
+    let local = item.url.starts-with("/")
+    item.current = local and top == url.trim("/", at: end) + "/"
+    item.active = (
+      item.current
+        or (local and top not in homes and url.starts-with(top))
+        or item.children.any(child => child.active)
+    )
+    item
+  }
+  items.map(mark)
+}
+
 // ---------------------------------------------------------------------------
 // PDF versions of pages (`[build] pdf`).
 

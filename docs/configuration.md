@@ -91,9 +91,29 @@ list = "cards"
 
 ## `[menu]`
 
-Şablonların gösterdiği menüler. Her menü bir bağlantı listesidir; adı serbesttir (`main`, `footer`). Bağlantılar `/` ile başlar ya da tam adrestir.
+Şablonların gösterdiği menüler. Her menü bir bağlantı listesidir; adı serbesttir (`main`, `footer`).
 
-`default` teması `main` menüsünü gösterir. Başka dillerin menüleri `[lang.<dil>]` bölümüne yazılır (aşağıda).
+```toml
+[menu]
+main = [
+  { title = "Yazılar", url = "/yazilar/" },
+  { title = "Rehber", url = "/rehber/", children = [
+    { title = "Kurulum", url = "/rehber/kurulum/" },
+  ] },
+  { title = "Kaynak kodu", url = "https://example.org/kod", weight = 100 },
+]
+```
+
+| Anahtar | Varsayılan | Açıklama |
+|---|---|---|
+| `title` | — | Bağlantının yazısı |
+| `url` | — | `/` ile başlayan adres ya da tam adres |
+| `weight` | `0` | Sırası: küçük olan önce. Aynı ağırlıktakiler yazdığınız sırada kalır |
+| `children` | yok | Altındaki öğeler; aynı anahtarlarla, iç içe olabilir |
+
+Bir sayfa kendini menüye ekleyebilir: frontmatter'ına `menu: "main"` yazın ([docs/content.md](content.md#sayfayı-menüye-eklemek)). O zaman `site.toml`'a dokunmanız gerekmez.
+
+`default` ve `docs` temaları `main` menüsünü gösterir; alt öğesi olan öğe tıklanınca açılan bir kutu olur. Başka dillerin menüleri `[lang.<dil>]` bölümüne yazılır (aşağıda).
 
 ## Dillere özel ayarlar: `[lang.<dil>]`
 

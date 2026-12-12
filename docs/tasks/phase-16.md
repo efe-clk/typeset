@@ -169,11 +169,13 @@ strict = true          # şemada olmayan alan hata
 ### 16.5 Menüler
 
 - [x] Dil başına menüler zaten var (`[lang.<dil>] menu.<ad>`, 6.1).
-- [ ] Frontmatter'dan menü (karar 3):
+- [x] Frontmatter'dan menü (karar 3):
   - Yazım: `menu: "main"` ya da `menu: (name: "main", weight: 10, title: "Kısa ad", parent: "/rehber/")`.
   - Elle yazılan menü öğeleriyle `weight`'e göre birleşir.
   - `parent` ile alt menü oluşur; şablonda `item.children`.
-- [ ] Menü öğesine `active` bilgisi eklenir (geçerli sayfa ya da altı); şablonlar elle karşılaştırma yapmaz.
+- [x] Menü öğesine `active` bilgisi eklenir (geçerli sayfa ya da altı); şablonlar elle karşılaştırma yapmaz. Yalnızca geçerli sayfa: `current`.
+- [x] `site.toml` öğeleri de `weight` ve `children` alır; Typst'te `menu("main")`.
+- [x] `default` ve `docs` temaları alt menüleri açılır kutuda gösterir.
 
 ### 16.6 Belgeler
 

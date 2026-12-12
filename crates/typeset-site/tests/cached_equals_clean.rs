@@ -327,7 +327,9 @@ fn relations(root: &Path) {
          {% if page.previous %} < {{ page.previous.title }}{% endif %}\
          {% if page.next %} > {{ page.next.title }}{% endif %}\
          {% if page.series %} {{ page.series.name }} {{ page.series.position }}\
-         {{ page.series.pages | map(attribute=\"title\") | join(\",\") }}{% endif %}</p>";
+         {{ page.series.pages | map(attribute=\"title\") | join(\",\") }}{% endif %}\
+         {% for item in site.menus.main %} {{ item.title }} {{ item.active }}\
+         {% for child in item.children %} {{ child.title }} {{ child.current }}{% endfor %}{% endfor %}</p>";
     for path in [
         "templates/post.html",
         "themes/soft/templates/page.html",
@@ -342,11 +344,12 @@ fn relations(root: &Path) {
     });
     fs::write(
         root.join("content/iliskiler.typ"),
-        "#import \"@typeset/web:0.1.0\": page, pages, group-by\n\
+        "#import \"@typeset/web:0.1.0\": page, pages, group-by, menu\n\
          #metadata((title: \"İlişkiler\"))<frontmatter>\n\
          #page().backlinks.map(p => p.title).join(\", \")\n\n\
          #group-by(pages(sort: (\"-date\", \"title\")), \"month\").map(g => \
-         repr(g.name) + g.pages.map(p => p.title + repr(p.reading_time)).join(\" \")).join(\"; \")",
+         repr(g.name) + g.pages.map(p => p.title + repr(p.reading_time)).join(\" \")).join(\"; \")\n\n\
+         #repr(menu(\"main\"))",
     )
     .unwrap();
 }
@@ -735,6 +738,38 @@ fn steps() -> Vec<(&'static str, Change)> {
             Box::new(|root| {
                 edit(root, "site.toml", |t| {
                     t + "\n[build]\nreading_speed = { tr = 90 }\nrelated = { by = [\"categories\"], limit = 1 }\n"
+                })
+            }),
+        ),
+        (
+            "the menu gets a weight and items below another",
+            Box::new(|root| {
+                edit(root, "site.toml", |t| {
+                    t.replace(
+                        "url = \"/haberler/\" }",
+                        "url = \"/haberler/\", weight = 5, \
+                         children = [{ title = \"İlk\", url = \"/haberler/ilk-haber/\" }] }",
+                    )
+                })
+            }),
+        ),
+        (
+            "a page joins the menu",
+            Box::new(|root| {
+                edit(root, "content/haberler/yeni.typ", |t| {
+                    t.replacen(
+                        "#metadata((",
+                        "#metadata((menu: (name: \"main\", parent: \"/haberler/\"), ",
+                        1,
+                    )
+                })
+            }),
+        ),
+        (
+            "the page moves in the menu",
+            Box::new(|root| {
+                edit(root, "content/haberler/yeni.typ", |t| {
+                    t.replace("parent: \"/haberler/\"", "weight: 9, title: \"Yepyeni\"")
                 })
             }),
         ),

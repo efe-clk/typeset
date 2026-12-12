@@ -18,6 +18,7 @@ use crate::collections::{self, Collection};
 use crate::config::Config;
 use crate::data_files::{DataFiles, TemplateData, Used};
 use crate::feeds::{self, FeedSource};
+use crate::menus::{self, Menus};
 use crate::queries::Pages;
 use crate::relations::Relations;
 use crate::reuse::Renders;
@@ -174,8 +175,10 @@ struct Shared {
     /// `collection`, `taxonomy` and `term` of each list, by that key and
     /// the URL of its first page (`term/tags/rust/`).
     lists: HashMap<String, Hashed>,
-    /// `site` per language.
-    site: HashMap<String, Value>,
+    /// `site` per language; its `menus` are filled in for each page.
+    site: HashMap<String, BTreeMap<String, Value>>,
+    /// The menus of each language.
+    menus: Menus,
     pages: Value,
     /// The JSON of each index entry, as templates see it.
     entries: Vec<Json>,
@@ -294,7 +297,7 @@ pub(crate) fn render(
         .index
         .pages
         .par_iter()
-        .map(|entry| data::entry(entry, config))
+        .map(|entry| data::entry(entry, config, data::base_path(config)))
         .collect();
     // Each entry becomes a template value once; lists share them.
     let values: Vec<Value> = entries.par_iter().map(|e| Value::from(Serde(e))).collect();
@@ -448,12 +451,17 @@ pub(crate) fn render(
             .languages
             .iter()
             .map(|lang| {
-                (
-                    lang.clone(),
-                    Value::from(Serde(data::site_value(config, theme, lang))),
-                )
+                let Json::Object(fields) = data::site_value(config, theme, lang) else {
+                    unreachable!("`site` is an object");
+                };
+                let fields = fields
+                    .into_iter()
+                    .map(|(key, value)| (key, Value::from(Serde(value))))
+                    .collect();
+                (lang.clone(), fields)
             })
             .collect(),
+        menus: compilation.menus.clone(),
         pages: Value::from_object(Pages::new(
             values.clone(),
             &compilation.collections,
@@ -651,6 +659,7 @@ fn shared_inputs(shared: &Shared, config: &Config, templates: &Templates) -> bla
     hasher.update(shared.entries_hash.as_bytes());
     let values = [
         serde_json::to_vec(&by_lang(&shared.site)),
+        serde_json::to_vec(&shared.menus),
         serde_json::to_vec(&by_lang(&shared.taxonomies)),
         serde_json::to_vec(&shared.assets),
         serde_json::to_vec(&shared.preload),
@@ -668,8 +677,8 @@ fn shared_inputs(shared: &Shared, config: &Config, templates: &Templates) -> bla
 }
 
 /// The values of `map` by language, sorted.
-fn by_lang(map: &HashMap<String, Value>) -> Vec<(&String, &Value)> {
-    let mut sorted: Vec<(&String, &Value)> = map.iter().collect();
+fn by_lang<T>(map: &HashMap<String, T>) -> Vec<(&String, &T)> {
+    let mut sorted: Vec<(&String, &T)> = map.iter().collect();
     sorted.sort_by(|a, b| a.0.cmp(b.0));
     sorted
 }
@@ -716,7 +725,7 @@ fn add_relations(
     let relations = relations.unwrap_or(&none);
     let series = relations.series.as_ref().map(|series| {
         let mut map: BTreeMap<String, Value> = BTreeMap::new();
-        if let Json::Object(own) = data::series_fields(series, config) {
+        if let Json::Object(own) = data::series_fields(series, data::base_path(config)) {
             map.extend(own.iter().map(|(k, v)| (k.clone(), Value::from(Serde(v)))));
         }
         map.insert("pages".into(), all(&series.pages));
@@ -1001,16 +1010,15 @@ fn render_job(
         );
     }
 
+    let mut site = shared.site.get(&lang).cloned().unwrap_or_default();
+    site.insert(
+        "menus".into(),
+        menus::for_page(&shared.menus, &lang, &url, config),
+    );
+    let theme = site.get("theme").cloned().unwrap_or_default();
     let mut context = BTreeMap::from([
-        ("site", shared.site.get(&lang).cloned().unwrap_or_default()),
-        (
-            "theme",
-            shared
-                .site
-                .get(&lang)
-                .and_then(|site| site.get_attr("theme").ok())
-                .unwrap_or_default(),
-        ),
+        ("site", Value::from(site)),
+        ("theme", theme),
         // `page` comes last: its relations are known by their hash.
         ("pages", shared.pages.clone()),
         (

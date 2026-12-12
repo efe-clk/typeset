@@ -1,3 +1,18 @@
+{#- The items of a menu. An item with others below it opens them in a box,
+    where its own link comes first. `active`: the page is below the item. -#}
+{% macro link(item) %}<a href="{{ url(item.url) }}"{% if item.current %} aria-current="page"{% elif item.active %} aria-current="true"{% endif %}>{{ item.title }}</a>{% endmacro %}
+{% macro tree(items) %}{% for item in items %}<li>{{ link(item) }}{% if item.children %}
+<ul>
+{{ tree(item.children) }}</ul>
+{% endif %}</li>
+{% endfor %}{% endmacro %}
+{% macro menu(items) %}{% for item in items %}{% if item.children %}<li><details class="submenu" name="site-nav"><summary{% if item.active %} class="active"{% endif %}>{{ item.title }}</summary>
+<ul>
+<li>{{ link(item) }}</li>
+{{ tree(item.children) }}</ul>
+</details></li>
+{% else %}<li>{{ link(item) }}</li>
+{% endif %}{% endfor %}{% endmacro %}
 <header class="site-header">
 <div class="inner">
 <button type="button" class="menu-button" popovertarget="sidebar"><svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path d="M2 4h12M2 8h12M2 12h12" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>{{ t("open_menu") }}</button>
@@ -5,8 +20,7 @@
 <div class="site-search">{% include "typeset/search.html" %}</div>
 {% if site.menus.main is defined or theme.options.repository %}<nav class="site-nav" aria-label="{{ t('menu') }}">
 <ul>
-{% for item in site.menus.main | default([]) %}<li><a href="{{ url(item.url) }}"{% if url(item.url) == page.url %} aria-current="page"{% endif %}>{{ item.title }}</a></li>
-{% endfor %}{% if theme.options.repository %}<li><a href="{{ theme.options.repository }}">{{ t("repository") }}</a></li>
+{{ menu(site.menus.main | default([])) }}{% if theme.options.repository %}<li><a href="{{ theme.options.repository }}">{{ t("repository") }}</a></li>
 {% endif %}</ul>
 </nav>
 {% endif %}</div>

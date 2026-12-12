@@ -212,7 +212,7 @@ fn typst_pages_see_their_translations() {
         ],
     );
     let output = build(dir.path()).unwrap_or_else(|errors| panic!("{errors:#?}"));
-    assert!(text(&output, "index.html").contains("en /blog/en/"));
+    assert!(text(&output, "index.html").contains("en /en/"));
 }
 
 #[test]

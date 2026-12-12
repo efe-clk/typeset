@@ -128,6 +128,7 @@ fn narrow(field: &mut Field, known: FrontmatterKind) -> Result<(), &'static str>
         ),
         FrontmatterKind::Bool => (matches!(field.kind, Kind::Bool), "`bool`"),
         FrontmatterKind::Int => (matches!(field.kind, Kind::Int { .. }), "`int`"),
+        FrontmatterKind::Menu => (false, "no other: leave it out of the schema"),
         FrontmatterKind::TextList => {
             if text(&field.kind) {
                 field.kind = Kind::List {

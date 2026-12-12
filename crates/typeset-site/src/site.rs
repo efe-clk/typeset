@@ -26,6 +26,7 @@ use crate::config::{Config, ConfigError, LoadOptions, Typecheck};
 use crate::content_schema::{Targets, image_exists};
 use crate::discover::{Content, DiscoverError, Source, discover};
 use crate::hooks;
+use crate::menus::{self, MenuPlace, Menus};
 use crate::meta::PageMeta;
 use crate::passes::{self, TocEntry};
 use crate::relations::{self, Link, Relations};
@@ -258,6 +259,8 @@ pub struct Compilation {
     pub index: SiteIndex,
     /// How each page of `index.pages` belongs with others.
     pub relations: Vec<Relations>,
+    /// The menus of each language, with the pages that are in them.
+    pub menus: Menus,
     /// Collections per language, by name; their pages are positions in
     /// `index.pages`.
     pub collections: Vec<Collection>,
@@ -315,6 +318,8 @@ pub struct IndexEntry {
     pub word_count: Option<usize>,
     #[serde(skip)]
     pub series_order: Option<i64>,
+    #[serde(skip)]
+    pub menu: Vec<MenuPlace>,
     pub translation_key: Option<String>,
     /// The same page in the site's other languages.
     pub translations: Vec<crate::translations::Translation>,
@@ -589,7 +594,8 @@ impl Site {
             .collect();
         let groups = collections::build(&self.collection_defs, &provisional, &by_path, config);
         let terms = taxonomies::build(&provisional, config);
-        let index = data::index(&provisional, &groups, &terms, config, false);
+        let (menus, _) = menus::build(&provisional, config);
+        let index = data::index(&provisional, &groups, &terms, &menus, config, false);
         let mut results: Vec<PageResult> = sources
             .par_iter()
             .zip(&provisional)
@@ -631,7 +637,8 @@ impl Site {
             let entries = SiteIndex::new(&compiled, config, false).pages;
             let groups = collections::build(&self.collection_defs, &entries, &by_path, config);
             let terms = taxonomies::build(&entries, config);
-            let index = data::index(&entries, &groups, &terms, config, true);
+            let (menus, _) = menus::build(&entries, config);
+            let index = data::index(&entries, &groups, &terms, &menus, config, true);
             let relations = relations::build(&entries, &compiled, &groups, &terms, config);
             let positions: HashMap<&str, usize> = entries
                 .iter()
@@ -730,6 +737,18 @@ impl Site {
         let groups = collections::build(&self.collection_defs, &index.pages, &by_path, config);
         let terms = taxonomies::build(&index.pages, config);
         let relations = relations::build(&index.pages, &complete, &groups, &terms, config);
+
+        let (menus, menu_problems) = menus::build(&index.pages, config);
+        for problem in menu_problems {
+            let path = &index.pages[problem.page].path;
+            let mut found = self.menu_problem(by_path[path], &problem.message);
+            if problem.warning {
+                found.severity = typeset_typst::Severity::Warning;
+                warnings.push(found);
+            } else {
+                errors.push(found);
+            }
+        }
 
         // Pages, generated list pages and further pages of paginated lists.
         let mut urls: Vec<(String, PathBuf)> = pages
@@ -891,7 +910,7 @@ impl Site {
             .any(|page| crate::pdf::wanted(&page.source, &page.meta, config));
         // What `@typeset/web` gives Open Graph and PDF templates about a page.
         let all = (config.build.og_images || want_pdf)
-            .then(|| data::index(&index.pages, &groups, &terms, config, true));
+            .then(|| data::index(&index.pages, &groups, &terms, &menus, config, true));
         let entries: HashMap<&str, usize> = index
             .pages
             .iter()
@@ -1133,6 +1152,7 @@ impl Site {
             pages,
             index,
             relations,
+            menus,
             assets: assets
                 .into_iter()
                 .map(|(url, (data, _))| SiteAsset { url, data })
@@ -1325,23 +1345,7 @@ impl Site {
         if issues.is_empty() {
             return Vec::new();
         }
-        let file = slash_path(source.file());
-        let text = std::fs::read_to_string(self.root.join(source.file())).unwrap_or_default();
-        // In the data, or where the template has the field.
-        let location = |issue: &Issue| {
-            let in_item = |field: Option<&[String]>| {
-                let item = source.item.as_ref()?;
-                let place = item.place(&self.root, &self.data_files, field)?;
-                located(
-                    &self.root,
-                    &format!("{}: ", crate::from_data::shown(&place)),
-                )?
-                .location
-            };
-            in_item(Some(&issue.path))
-                .or_else(|| typeset_typst::frontmatter_location(&file, &text, &issue.path))
-                .or_else(|| in_item(None))
-        };
+        let location = |issue: &Issue| self.field_location(source, &issue.path);
         issues
             .iter()
             .map(|issue| {
@@ -1358,6 +1362,35 @@ impl Site {
                 problem
             })
             .collect()
+    }
+
+    /// Where a frontmatter field of `source` is: in the data the page is made
+    /// from, or in the file.
+    fn field_location(&self, source: &Source, path: &[String]) -> Option<SourceLocation> {
+        let in_item = |field: Option<&[String]>| {
+            let item = source.item.as_ref()?;
+            let place = item.place(&self.root, &self.data_files, field)?;
+            located(
+                &self.root,
+                &format!("{}: ", crate::from_data::shown(&place)),
+            )?
+            .location
+        };
+        let file = slash_path(source.file());
+        let text = std::fs::read_to_string(self.root.join(source.file())).unwrap_or_default();
+        in_item(Some(path))
+            .or_else(|| typeset_typst::frontmatter_location(&file, &text, path))
+            .or_else(|| in_item(None))
+    }
+
+    /// A problem of the `menu` of `source`, at that field.
+    fn menu_problem(&self, source: &Source, message: &str) -> Diagnostic {
+        let mut problem = Diagnostic::error(format!("frontmatter field `menu`: {message}"));
+        problem.location = self.field_location(source, &["menu".to_owned()]);
+        if problem.location.is_none() {
+            problem.message = format!("{}: {}", slash_path(&source.path), problem.message);
+        }
+        problem
     }
 
     /// The broken references of the pages and the data files.
@@ -1697,6 +1730,7 @@ impl IndexEntry {
             reading_time: None,
             word_count: None,
             series_order: None,
+            menu: Vec::new(),
             translation_key: None,
             translations: Vec::new(),
             authors: config.author.iter().cloned().collect(),
@@ -1729,6 +1763,7 @@ impl SiteIndex {
                     .map(|words| config.build.reading_speed.minutes(words, &page.source.lang)),
                 word_count: words(page),
                 series_order: page.meta.series_order,
+                menu: page.meta.menu.clone(),
                 translation_key: page.meta.translation_key.clone(),
                 translations,
                 authors: if page.meta.authors.is_empty() {

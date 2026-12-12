@@ -252,7 +252,9 @@ fn groups_are_the_same_in_typst_and_templates() {
         "2 - - Can+Ada; 1 - - berk; none - - Deniz+About+Query",
     ];
     let shown = shown(html(&rendering, "/query/"));
-    assert_eq!(shown[..4], expected, "Typst");
+    // In Typst a URL is the path on the site; `link` adds that of `base_url`.
+    let in_typst = expected.map(|line| line.replace("/base/", "/"));
+    assert_eq!(shown[..4], in_typst, "Typst");
     assert_eq!(shown[4..], expected, "templates");
 }
 
@@ -422,7 +424,8 @@ fn pages_know_the_pages_that_belong_with_them() {
         "series Learn Rust /base/series/learn-rust/ 1/3 C B A - B",
     ];
     assert_eq!(c[c.len() - 4..], expected, "templates");
-    assert_eq!(c[c.len() - 8..c.len() - 4], expected, "Typst");
+    let in_typst = expected.map(|line| line.replace("/base/", "/"));
+    assert_eq!(c[c.len() - 8..c.len() - 4], in_typst, "Typst");
     let last = |url: &str| {
         let shown = shown(html(&rendering, url));
         shown[shown.len() - 4..].join("|")

@@ -11,13 +11,21 @@ Typeset'in (0.4'e kadar adı `tfw`) her sürümünde neyin değiştiği. Sürüm
 - **Veriden sayfa:** içerik klasöründeki `_from_data.toml` ve `_item.typ`, veri dosyasındaki her kayıt için bir sayfa üretir: ekipteki her kişiye bir profil, her ürüne bir tanıtım. Üretilen sayfalar koleksiyonlara, etiketlere, beslemelere, aramaya, çevirilere, paylaşım görsellerine ve PDF'lere öteki sayfalar gibi girer. Ayrıntı: [docs/content.md](docs/content.md#veriden-sayfa-_from_datatoml).
 - **İlişkili sayfalar:** her sayfa ortak etiketlerine göre ilgili sayfaları, serisini (sıra `series_order` ile), koleksiyondaki önceki ve sonraki sayfayı, kendisine bağlantı verenleri ve okuma süresini bilir: `page.related`, `page.series`, `page.previous`, `page.next`, `page.backlinks`, `page.reading_time`. `default` ve `docs` temaları bunları gösterir. Ayarlar: `[build] related` ve `reading_speed`. Ayrıntı: [docs/content.md](docs/content.md#birbiriyle-ilişkili-sayfalar).
 - **Sorgular:** `pages(collection: "yazilar", where: …, sort: "-date", limit: 5)` sayfaları süzer, sıralar ve sınırlar; `group-by(…, "year")` arşiv için gruplar (yıl, ay, taksonomi, alan). Şablonlarda aynısı: `pages(…)` ve `group_by`. Ayrıntı: [docs/content.md](docs/content.md#sorgular-pages-ve-group-by).
+- **Menüler:** bir sayfa kendini menüye ekler: `menu: "main"` ya da `menu: (name: "main", weight: 10, parent: "/rehber/")`. `site.toml`'daki öğeler `weight` ve alt menü için `children` alır. Her öğe açık olan sayfa olup olmadığını bilir (`current`, `active`); sayfada `menu("main")`. `default` ve `docs` temaları alt menüleri açılır kutuda gösterir. Ayrıntı: [docs/content.md](docs/content.md#sayfayı-menüye-eklemek).
 - Frontmatter hataları `#metadata` satırı yerine alanın kendi satırını, `_collection.toml` hataları satır ve sütunu gösterir.
+
+### Düzeltmeler
+
+- Alt yolda yayımlanan sitelerde (`https://ornek.com/blog/`) `#link(sayfa.url)` alt yolu iki kez yazıyordu; PDF'lerin altındaki adres de öyleydi.
 
 ### Geçiş
 
 - Şablonlarda `data` artık veri dosyalarıdır. Kendi şablonunuzda `{% set data = … %}` yazdıysanız çalışmaya devam eder.
 - Hazır temaları güncellerken (`typeset theme upgrade`): sitenizin kendi `page.html`'i varsa yeni kutular için `partials/series.html`, `partials/related.html` ve `partials/pager.html` parçalarını ona da ekleyin.
 - Frontmatter'da `series_order` artık bilinen bir alandır ve tam sayı olmalıdır.
+- `@typeset/web`'deki adresler (`page().url`, `pages()`, `terms()`) artık sitedeki yoldur (`/yazilar/ilk/`), alt yolu içermez; `link` onu kendisi ekler. Yalnızca alt yolda yayımlanan ve bu hatayı elle düzelten siteleri ilgilendirir. Şablonlarda değişiklik yok.
+- Frontmatter'da `menu` artık sayfayı o menüye ekler. Bu alanı başka bir iş için kullandıysanız adını değiştirin.
+- Kendi `header.html`'iniz varsa alt menüler için `item.children`'ı, açık öğe için `item.current` ve `item.active`'i kullanın; eski karşılaştırma (`url(item.url) == page.url`) çalışmaya devam eder.
 - Sitenizde başka bir iş için bir `data/` klasörü varsa içindeki `.toml`, `.json`, `.yaml` ve `.csv` dosyaları artık okunur; bozuk olan derlemeyi durdurur. `data/` çıktı klasörü olamaz.
 
 ## 0.8.0 - 2026-12-12

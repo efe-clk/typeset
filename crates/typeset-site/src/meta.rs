@@ -9,6 +9,7 @@ use std::collections::BTreeMap;
 use serde_json::{Map, Value};
 
 use crate::config::Config;
+use crate::menus::{self, MenuPlace};
 
 /// The fields of a page's frontmatter the site engine uses.
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
@@ -23,6 +24,8 @@ pub struct PageMeta {
     pub weight: i64,
     /// The place in its series (`series_order`).
     pub series_order: Option<i64>,
+    /// The menus it is in (`menu`).
+    pub menu: Vec<MenuPlace>,
     pub template: Option<String>,
     pub slug: Option<String>,
     pub lang: Option<String>,
@@ -78,6 +81,11 @@ impl PageMeta {
                 .and_then(Value::as_i64)
                 .unwrap_or(0),
             series_order: frontmatter.get("series_order").and_then(Value::as_i64),
+            menu: match frontmatter.get("menu") {
+                Some(value) => menus::places(value)
+                    .map_err(|message| format!("frontmatter field `menu`: {message}"))?,
+                None => Vec::new(),
+            },
             template: text("template"),
             slug: text("slug"),
             lang: text("lang"),

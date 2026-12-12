@@ -53,6 +53,7 @@ Bölüm başlıkları `=` ile yazılır.
 | `draft` | `true`/`false` | Taslak: yayında görünmez, `typeset dev`'de görünür |
 | `weight` | tam sayı | Koleksiyonu `sort_by = "weight"` ile sıralarken sıra (küçük önce) |
 | `series_order` | tam sayı | Yazının [serisindeki](#seriler) sırası (küçük önce) |
+| `menu` | metin, tablo ya da liste | Sayfanın gireceği [menüler](#sayfayı-menüye-eklemek): `"main"` ya da `(name: "main", weight: 10)` |
 | `slug` | metin | Adresin son parçası: `slug: "merhaba"` → `/yazilar/merhaba/`. `index.typ`'de kullanılamaz |
 | `template` | metin | Bu sayfanın şablonu (ör. `"genis.html"`); yoksa `page.html` |
 | `image` | metin | Paylaşım kartı görseli: sayfaya göre dosya (`kapak.jpg`), site yolu (`/images/kart.png`) ya da tam adres |
@@ -314,6 +315,36 @@ Sonra her yazının frontmatter'ına serinin adını yazın:
 
 Sayfanın metnindeki sözcüklerden hesaplanır; çizimler, denklemler ve betikler sayılmaz, Çince ve Japoncada her karakter bir sözcüktür. Hız `[build] reading_speed` ile değişir. Typst tarafında, site verisini kendisi okuyan bir sayfanın süresi (ve kendi içindeki `page().reading_time`, `page().word_count`) `none`'dur: metni o sırada henüz kesinleşmemiştir. Şablonlarda, `pdf.typ` ve `og.typ`'de her sayfanınki doludur.
 
+## Sayfayı menüye eklemek
+
+```typst
+#metadata((
+  title: "Hakkımızda",
+  menu: "main",
+)) <frontmatter>
+```
+
+Sayfa, dilinin `main` menüsüne başlığıyla girer. Menüdeki yeri ve yazısı için:
+
+```typst
+menu: (name: "main", weight: 10, title: "Biz", parent: "/kurum/"),
+```
+
+| Alan | Ne işe yarar |
+|---|---|
+| `name` | Menünün adı (zorunlu) |
+| `weight` | Sırası: küçük olan önce; yazılmazsa `0`. Eksi olabilir |
+| `title` | Menüdeki yazı; yazılmazsa sayfanın başlığı |
+| `parent` | Altına gireceği menü öğesinin adresi: `site.toml`'daki bir öğe ya da menüdeki başka bir sayfa |
+
+- Aynı ağırlıkta önce [`site.toml`'daki öğeler](configuration.md#menu) kendi sırasıyla, sonra sayfalar başlığa göre dizilir.
+- Birden çok menü için liste yazın: `menu: ("main", (name: "footer", weight: 5))`.
+- Menüde olmayan bir `parent`, satırıyla gösterilen bir hatadır; menüdeki adresler listelenir.
+- Sayfa `site.toml`'da elle de yazılmışsa iki kez eklenmez: elle yazılan kalır, bir uyarı görürsünüz.
+- Yayımlanmayan sayfalar (taslaklar, ileri tarihliler) menüye girmez.
+
+Menüyü bir sayfanın içinde göstermek için: [`menu("main")`](#menüler-menu).
+
 ## Taslaklar ve ileri tarihli yazılar
 
 - `draft: true` olan sayfa yayınlanmaz.
@@ -420,7 +451,7 @@ Satır içi denklemler metnin çizgisine oturur; blok denklemler ortalanır, num
 `typeset` her sayfaya `@typeset/web` adlı yerleşik bir Typst paketi sunar:
 
 ```typst
-#import "@typeset/web:0.1.0": site, page, pages, group-by, collection, terms, page-link, class, raw-html, as-svg, script, data, data-file, item, island
+#import "@typeset/web:0.1.0": site, page, pages, group-by, collection, terms, menu, page-link, class, raw-html, as-svg, script, data, data-file, item, island
 ```
 
 ### Site verisi
@@ -431,6 +462,7 @@ Satır içi denklemler metnin çizgisine oturur; blok denklemler ortalanır, num
 | `page()` | Bu sayfanın bilgileri ve [ilişkili sayfalar](#birbiriyle-ilişkili-sayfalar) |
 | `pages()` | Bütün sayfalar, adres sırasıyla; [sorgularla](#sorgular-pages-ve-group-by) süzülür |
 | `group-by(sayfalar, "year")` | Sayfaları gruplar |
+| `menu("main")` | [Menü](#menüler-menu): `site.toml`'daki öğeler ve kendini ekleyen sayfalar |
 | `collection("yazilar")` | Bir koleksiyonun sıralı sayfaları, sayfanın dilinde |
 | `terms("tags")` | Bir taksonominin terimleri: `name`, `slug`, `url`, `pages` |
 
@@ -485,6 +517,20 @@ Olmayan koleksiyon, taksonomi ya da hiçbir sayfada bulunmayan bir `sort` alanı
 - Neye göre: `"year"`, `"month"`, bir taksonomi (`"tags"`), bir alan (`"lang"`, frontmatter'daki `"seviye"`) ya da bir işlev (`p => p.title.first()`).
 - Her grupta `name` (`2026`, `"2026-12"`, terimin adı ya da alanın değeri), `date` (yılın ya da ayın ilk günü), `url` (terimin sayfası) ve `pages` vardır.
 - Gruplar ilk sayfalarının sırasındadır, taksonomininkiler ad sırasında. Değeri olmayan sayfalar sonda, adı `none` olan gruptadır. Birden çok etiketi olan sayfa her etiketin grubunda yer alır.
+
+### Menüler: `menu`
+
+`menu("main")` menünün öğelerini verir: `site.toml`'da yazılanlar ve [kendini ekleyen sayfalar](#sayfayı-menüye-eklemek), sırasıyla.
+
+```typst
+#import "@typeset/web:0.1.0": menu
+
+#for oge in menu("main") [
+  - #link(oge.url)[#oge.title] #if oge.active [(buradasınız)]
+]
+```
+
+Her öğede `title`, `url`, `children` (altındaki öğeler), `current` (bu sayfa) ve `active` (bu sayfa ya da bu sayfa onun altında) vardır. Başka bir dilin menüsü: `menu("main", lang: "en")`. `site.menus` ise yalnızca `site.toml`'da yazılanlardır.
 
 ### Veri dosyaları: `data-file`
 

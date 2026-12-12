@@ -1,10 +1,24 @@
+{#- The items of a menu. An item with others below it opens them in a box,
+    where its own link comes first. `active`: the page is below the item. -#}
+{% macro link(item) %}<a href="{{ url(item.url) }}"{% if item.current %} aria-current="page"{% elif item.active %} aria-current="true"{% endif %}>{{ item.title }}</a>{% endmacro %}
+{% macro tree(items) %}{% for item in items %}<li>{{ link(item) }}{% if item.children %}
+<ul>
+{{ tree(item.children) }}</ul>
+{% endif %}</li>
+{% endfor %}{% endmacro %}
+{% macro menu(items) %}{% for item in items %}{% if item.children %}<li><details class="submenu" name="site-nav"><summary{% if item.active %} class="active"{% endif %}>{{ item.title }}</summary>
+<ul>
+<li>{{ link(item) }}</li>
+{{ tree(item.children) }}</ul>
+</details></li>
+{% else %}<li>{{ link(item) }}</li>
+{% endif %}{% endfor %}{% endmacro %}
 <header class="site-header">
 <div class="inner">
 <a class="site-title" href="{{ home }}">{{ site.title }}</a>
 {% if site.menus.main is defined %}<nav class="site-nav" aria-label="{{ t('menu') }}">
 <ul>
-{% for item in site.menus.main %}<li><a href="{{ url(item.url) }}"{% if url(item.url) == page.url %} aria-current="page"{% endif %}>{{ item.title }}</a></li>
-{% endfor %}</ul>
+{{ menu(site.menus.main) }}</ul>
 </nav>
 {% endif %}<div class="site-search">{% include "typeset/search.html" %}</div>
 </div>

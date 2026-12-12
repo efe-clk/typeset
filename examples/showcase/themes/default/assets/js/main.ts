@@ -1,4 +1,5 @@
-// The theme's script, on every page: a copy button on each code block.
+// The theme's script, on every page: a copy button on each code block, and
+// the boxes of the menu.
 import { el, lang } from "./_dom";
 
 const words: Record<string, { copy: string; copied: string }> = {
@@ -25,3 +26,25 @@ function addCopyButtons(): void {
 if (window.isSecureContext) {
   addCopyButtons();
 }
+
+// The boxes of the menu close with Escape, and when something else is used.
+function closeSubmenus(): void {
+  const open = () => document.querySelectorAll<HTMLDetailsElement>(".submenu[open]");
+  const closeOthers = (event: Event) => {
+    for (const submenu of open()) {
+      if (!submenu.contains(event.target as Node)) submenu.open = false;
+    }
+  };
+  document.addEventListener("click", closeOthers);
+  document.addEventListener("focusin", closeOthers);
+  document.addEventListener("keydown", (event) => {
+    if (event.key !== "Escape") return;
+    for (const submenu of open()) {
+      const inside = submenu.contains(document.activeElement);
+      submenu.open = false;
+      if (inside) submenu.querySelector("summary")?.focus();
+    }
+  });
+}
+
+closeSubmenus();

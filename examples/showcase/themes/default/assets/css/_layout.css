@@ -81,9 +81,48 @@ main {
 }
 
 .site-nav a:hover,
-.site-nav a[aria-current="page"] {
+.site-nav a[aria-current],
+.submenu summary.active {
   color: var(--accent);
   text-decoration: underline;
+}
+
+.submenu {
+  position: relative;
+}
+
+.submenu summary {
+  cursor: pointer;
+}
+
+.submenu > ul {
+  position: absolute;
+  inset-inline-start: -0.75rem;
+  z-index: 6;
+  display: block;
+  width: max-content;
+  max-width: min(18rem, 80vw);
+  margin-top: 0.25rem;
+  padding: 0.5rem 0.75rem;
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+}
+
+.submenu ul ul {
+  display: block;
+  padding-inline-start: 1rem;
+}
+
+.submenu li a {
+  display: block;
+}
+
+/* On a narrow screen the box pushes the page down, so it always fits. */
+@media (max-width: 40rem) {
+  .submenu > ul {
+    position: static;
+  }
 }
 
 main {

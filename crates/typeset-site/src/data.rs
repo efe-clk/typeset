@@ -2,7 +2,9 @@
 //!
 //! In this data, `path` is the source file relative to the site root with a
 //! leading `/` (`/content/news/first.typ`, ready for `page-link`), and `url`
-//! is ready for a link: it includes the path of `base_url`
+//! is ready for a link. In Typst that is the path on the site
+//! (`/news/first/`): links of a page get the path of `base_url` later
+//! (`passes::root_relative`). In templates it includes that path
 //! (`/blog/news/first/` on a site published at `https://example.com/blog/`).
 
 use std::sync::Arc;
@@ -11,7 +13,8 @@ use rayon::prelude::*;
 use serde_json::{Value, json};
 
 use crate::collections::Collection;
-use crate::config::Config;
+use crate::config::{Config, MenuItem};
+use crate::menus::Menus;
 use crate::relations::{Relations, Series};
 use crate::site::IndexEntry;
 use crate::taxonomies::{self, Taxonomy};
@@ -53,11 +56,7 @@ pub(crate) fn site_value(config: &Config, theme: Option<&Theme>, lang: &str) -> 
         "default_lang": config.default_lang,
         "languages": config.languages,
         "menus": config.menus(lang).into_iter().map(|(name, items)| {
-            let items: Vec<Value> = items
-                .iter()
-                .map(|item| json!({ "title": item.title, "url": item.url }))
-                .collect();
-            (name.to_owned(), Value::Array(items))
+            (name.to_owned(), Value::Array(items.iter().map(menu_item).collect()))
         }).collect::<serde_json::Map<String, Value>>(),
         "taxonomies": config.taxonomies.keys().collect::<Vec<_>>(),
         "extra": config.extra,
@@ -65,15 +64,25 @@ pub(crate) fn site_value(config: &Config, theme: Option<&Theme>, lang: &str) -> 
     })
 }
 
+/// An item of a menu as `site.toml` has it.
+fn menu_item(item: &MenuItem) -> Value {
+    json!({
+        "title": item.title,
+        "url": item.url,
+        "children": item.children.iter().map(menu_item).collect::<Vec<_>>(),
+    })
+}
+
 /// One page, as `page()` and the items of `pages()` show it.
-pub(crate) fn entry(entry: &IndexEntry, config: &Config) -> Value {
+/// `base` is put before each URL: nothing in Typst, [`base_path`] in templates.
+pub(crate) fn entry(entry: &IndexEntry, config: &Config, base: &str) -> Value {
     let mut value = serde_json::to_value(entry).expect("index entries are plain data");
     value["path"] = Value::String(format!("/{}", entry.path));
-    value["url"] = Value::String(format!("{}{}", base_path(config), entry.url));
+    value["url"] = Value::String(format!("{base}{}", entry.url));
     value["translations"] = entry
         .translations
         .iter()
-        .map(|t| json!({ "lang": t.lang, "url": format!("{}{}", base_path(config), t.url), "title": t.title }))
+        .map(|t| json!({ "lang": t.lang, "url": format!("{base}{}", t.url), "title": t.title }))
         .collect();
     // Terms and links to them for every taxonomy of `site.toml`, empty if
     // the page has none, so that the shape of the data never changes.
@@ -91,7 +100,7 @@ pub(crate) fn entry(entry: &IndexEntry, config: &Config) -> Value {
             .filter_map(|name| {
                 let url = taxonomies::term_url(taxonomy, name, &entry.lang, config)?;
                 let slug = typeset_html::slug(name);
-                Some(json!({ "name": name, "slug": slug, "url": format!("{}{url}", base_path(config)) }))
+                Some(json!({ "name": name, "slug": slug, "url": format!("{base}{url}") }))
             })
             .collect();
         links.insert(taxonomy.clone(), Value::Array(urls));
@@ -109,13 +118,13 @@ pub(crate) fn page(
     entries: &[IndexEntry],
     config: &Config,
 ) -> Arc<str> {
-    let one = |i: usize| self::entry(&entries[i], config);
+    let one = |i: usize| self::entry(&entries[i], config, "");
     let all = |pages: &[usize]| Value::Array(pages.iter().map(|&i| one(i)).collect());
-    let mut value = self::entry(entry, config);
+    let mut value = self::entry(entry, config, "");
     value["word_count"] = json!(entry.word_count);
     value["related"] = all(&relations.related);
     value["series"] = relations.series.as_ref().map_or(Value::Null, |series| {
-        let mut value = series_fields(series, config);
+        let mut value = series_fields(series, "");
         value["pages"] = all(&series.pages);
         value["previous"] = json!(series.previous().map(one));
         value["next"] = json!(series.next().map(one));
@@ -128,17 +137,17 @@ pub(crate) fn page(
 }
 
 /// What `page.series` has besides pages.
-pub(crate) fn series_fields(series: &Series, config: &Config) -> Value {
+pub(crate) fn series_fields(series: &Series, base: &str) -> Value {
     json!({
         "name": series.name,
         "slug": series.slug,
-        "url": format!("{}{}", base_path(config), series.url),
+        "url": format!("{base}{}", series.url),
         "position": series.index + 1,
         "total": series.pages.len(),
     })
 }
 
-/// `pages()`, `collection()` and `terms()` in Typst: all pages; per
+/// `pages()`, `collection()`, `terms()` and `menu()` in Typst: all pages; per
 /// collection and language the positions of its sorted pages in that list;
 /// per taxonomy and language its terms with the positions of their pages.
 /// `complete`: not before the first pass, when only the paths are known.
@@ -146,6 +155,7 @@ pub(crate) fn index(
     entries: &[IndexEntry],
     collections: &[Collection],
     taxonomies: &[Taxonomy],
+    menus: &Menus,
     config: &Config,
     complete: bool,
 ) -> Arc<str> {
@@ -153,7 +163,7 @@ pub(crate) fn index(
     // same text `json!` would give.
     let pages: Vec<String> = entries
         .par_iter()
-        .map(|e| entry(e, config).to_string())
+        .map(|e| entry(e, config, "").to_string())
         .collect();
     let mut groups = serde_json::Map::new();
     for collection in collections {
@@ -174,7 +184,7 @@ pub(crate) fn index(
                 json!({
                     "name": term.name,
                     "slug": term.slug,
-                    "url": format!("{}{}", base_path(config), term.url),
+                    "url": term.url,
                     "pages": term.pages,
                 })
             })
@@ -196,6 +206,8 @@ pub(crate) fn index(
     out.push_str(&groups);
     out.push_str(",\"taxonomies\":");
     out.push_str(&terms);
+    out.push_str(",\"menus\":");
+    out.push_str(&json!(menus).to_string());
     out.push_str(",\"complete\":");
     out.push_str(if complete { "true" } else { "false" });
     out.push('}');
