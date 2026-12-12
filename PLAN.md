@@ -229,8 +229,8 @@ TypeScript, TSX ve npm (Preact/React/Solid) Faz 9'da tam. Eksik olan, etkileşim
 - [x] 15.3 Yükleme stratejileri: `load`, `idle`, `visible`, `media(…)`, `interaction`, `manual`
 - [x] 15.4 Çerçeve yardımcıları: `typeset/islands/preact|react|solid|vue|svelte|element` (Web Components); `.vue`, `.svelte` ve Solid JSX'i çerçevenin kendi derleyicisiyle, ayrı süreçte; kullanmayan siteye maliyet sıfır
 - [x] 15.5 Props tür denetimi: betiğin beklediği türe karşı, Typst satırıyla; altı araçta da
-- [ ] 15.6 Island'lar arası küçük olay kanalı (`channel`)
-- [ ] 15.7 `typeset dev`'de island sıcak yenileme (sayfa yenilenmeden yeniden bağlama)
+- [x] 15.6 Island'lar arası küçük olay kanalı (`channel`)
+- [x] 15.7 `typeset dev`'de island sıcak yenileme (sayfa yenilenmeden yeniden bağlama)
 - [ ] 15.8 Betik raporu ve sayfa başına JS bütçesi (`[scripts] budget_kb`)
 - [ ] 15.9 Belgeler (`docs/islands.md`), showcase örnekleri, Chromium uçtan uca testleri (stratejiler, CSP, yardımcılar)
 

@@ -155,18 +155,19 @@ export default init;
 
 ### 15.6 Island'lar arası iletişim (küçük)
 
-- [ ] `typeset` modülünde `channel<T>(ad)`: sayfa içinde yayın ve dinleme (EventTarget üstünde; birkaç satır).
+- [x] `typeset` modülünde `channel<T>(ad)`: sayfa içinde yayın ve dinleme (`send`, `listen`). `last` son gönderilen değeri verir: sonradan yüklenen island (`visible`…) önceki değeri kaçırmaz.
   - Örnek: sepete ekle düğmesi ile sepet sayacı.
-- [ ] Durum yönetimi kütüphanesi yazılmaz; kanal yalnızca olay taşır.
+- [x] Durum yönetimi kütüphanesi yazılmaz; kanal yalnızca olay taşır.
 
 ### 15.7 `typeset dev`'de island sıcak yenileme (karar 2)
 
-- [ ] Island betiği değişince canlı yenileme kanalı yalnızca o betiğin adını gönderir. Runtime:
+- [x] Island betiği değişince tarayıcıya `islands` olayı gider; değişenleri sayfanın yeni sürümündeki betik adlarından bulur. `live.js` (runtime'a yalnızca bir bağlantı noktası eklendi):
   1. İlgili island'ların temizleme işlevlerini çağırır ve `signal`'ı iptal eder.
   2. Öğenin ilk HTML'ini geri yükler.
   3. Yeni modülü yükleyip yeniden bağlar.
-- [ ] Temizleme işlevi olmayan island'da tam sayfa yenilemeye düşülür.
-- [ ] Sayfa betiklerinde (`script()`) davranış bugünkü gibi kalır: tam yenileme.
+- [x] Temizleme işlevi döndürmeyen ve `ctx.signal`'ı kullanmayan island'da tam sayfa yenilemeye düşülür. Özel öğe (`customElements`) tanımlayan betikte de: tarayıcı bir adı ikinci kez tanımlatmaz.
+- [x] Sayfa betiklerinde (`script()`) davranış bugünkü gibi kalır: tam yenileme.
+- [x] Sayfanın geri kalanı (form alanları, kaydırma, öteki island'lar) olduğu gibi kalır; değişen bileşenin içindeki durum (ör. sayacın değeri) baştan başlar.
 
 ### 15.8 Betik bütçesi ve rapor (karar 3)
 
@@ -195,7 +196,7 @@ export default init;
   - Bir island'ın hatası diğerini durdurmuyor.
   - CSP ihlali yok (`securitypolicyviolation` olayı dinlenir).
   - Preact, React ve Solid yardımcılarının her biri bir island bağlıyor.
-- [ ] Dev testi: island betiği değişince sayfa yenilenmeden yeniden bağlanıyor.
+- [x] Dev testi: island betiği değişince sayfa yenilenmeden yeniden bağlanıyor.
 - [ ] Tekrarlanabilirlik: island'lı sayfa üç derlemede bayt bayt aynı.
 - [ ] Showcase:
   - `visible` ile yüklenen Preact bileşeni.

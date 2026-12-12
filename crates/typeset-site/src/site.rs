@@ -13,7 +13,8 @@ use std::time::{Duration, Instant};
 
 use rayon::prelude::*;
 use serde::Serialize;
-use typeset_assets::{ASSETS_DIR, ImageOptions, ImageSet, VariantFormat, has_variants};
+pub use typeset_assets::ASSETS_DIR;
+use typeset_assets::{ImageOptions, ImageSet, VariantFormat, has_variants};
 use typeset_typst::{
     Diagnostic, Environment, EnvironmentError, EnvironmentOptions, SiteData, SourceLocation,
 };

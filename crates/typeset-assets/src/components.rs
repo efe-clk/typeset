@@ -37,12 +37,18 @@ pub(crate) const ENTRY: &str = "\0typeset/component/";
 /// The module that gives the page a component's styles. Not a `<style>`
 /// element: strict content security policies do not allow one.
 const STYLE: &str = "\0typeset/style";
-const STYLE_CODE: &str = "export const style = (css) => {
-  const sheet = new CSSStyleSheet();
+const STYLE_CODE: &str = r#"// By component, on the document: `typeset dev` replaces them in place.
+const sheets = (document[Symbol.for("typeset.styles")] ??= new Map());
+export const style = (id, css) => {
+  let sheet = sheets.get(id);
+  if (!sheet) {
+    sheet = new CSSStyleSheet();
+    sheets.set(id, sheet);
+    document.adoptedStyleSheets.push(sheet);
+  }
   sheet.replaceSync(css);
-  document.adoptedStyleSheets.push(sheet);
 };
-";
+"#;
 
 /// Whether a file is a component with a file format of its own.
 pub(crate) fn is_component(logical: &str) -> bool {
@@ -243,13 +249,16 @@ impl Components {
         }
         let mut code = answer["code"].as_str().unwrap_or_default().to_owned();
         let css = answer["css"].as_str().unwrap_or_default();
-        if !css.trim().is_empty() {
+        // In development also without styles: the component may have had some.
+        let component = matches!(job.kind, "vue" | "svelte");
+        if !css.trim().is_empty() || (component && self.development) {
             let css = crate::component_css(css, job.logical.as_deref(), &self.urls, self.minify)
                 .map_err(|message| self.fail(job, None, message))?;
             // At the end, so the source map stays right; imports are hoisted.
             code += &format!(
-                "\nimport {{ style as __typesetStyle }} from {};\n__typesetStyle({});\n",
+                "\nimport {{ style as __typesetStyle }} from {};\n__typesetStyle({}, {});\n",
                 Value::from(STYLE),
+                Value::from(id),
                 Value::from(css)
             );
         }

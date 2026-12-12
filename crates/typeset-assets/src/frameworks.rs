@@ -142,7 +142,11 @@ export const mount = (component, make) => (el, props, ctx) => {
   return () => element.remove();
 };
 export const define = (tag, init) => {
-  if (customElements.get(tag)) return;
+  if (customElements.get(tag)) {
+    // A name is for good: `typeset dev` loads the page again.
+    document.dispatchEvent(new Event("typeset:defined"));
+    return;
+  }
   customElements.define(tag, class extends HTMLElement {
     async connectedCallback() {
       const abort = new AbortController();

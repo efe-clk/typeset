@@ -49,7 +49,7 @@ use typeset_site::config::{CONFIG_FILE, Override};
 use typeset_site::output::{DEFAULT_OUT_DIR, OutputFile};
 use typeset_site::reuse::Reuse;
 use typeset_site::search::{PendingSearch, is_search_file};
-use typeset_site::site::{SearchIndex, SiteAsset};
+use typeset_site::site::{ASSETS_DIR, SearchIndex, SiteAsset};
 use typeset_site::templates::THEMES_DIR;
 use typeset_site::theme::THEME_FILE;
 use typeset_site::{Site, SiteOptions};
@@ -119,6 +119,9 @@ enum Message {
     Reload,
     /// A build succeeded and only stylesheets changed: load them again.
     Styles,
+    /// A build succeeded and only scripts of islands (and stylesheets)
+    /// changed: replace those islands.
+    Islands,
     /// A build failed: show these errors (JSON).
     Errors(Arc<str>),
 }
@@ -327,6 +330,14 @@ fn rebuild(
             Some(last) if css_changed && !had_errors && styles_only(&last, &files) => {
                 Message::Styles
             }
+            Some(last)
+                if !changed.is_empty()
+                    && changed.iter().all(|path| is_asset(path))
+                    && !had_errors
+                    && islands_only(&last, &files) =>
+            {
+                Message::Islands
+            }
             _ => Message::Reload,
         };
         let _ = state.messages.send(message);
@@ -361,9 +372,65 @@ fn may_be_style(path: &Path) -> bool {
 /// pages only the `<link>` tags that load them. The search files, which
 /// follow later, are left out.
 fn styles_only(old: &Files, new: &Files) -> bool {
+    same_but(old, new, &|path| path.ends_with(".css"), &|html| {
+        without_links(html, &[".css"])
+    })
+}
+
+/// Whether a changed file (relative to the site) is in a folder of assets.
+fn is_asset(path: &Path) -> bool {
+    let mut parts = path.iter();
+    match parts.next() {
+        Some(first) if first == ASSETS_DIR => true,
+        Some(first) if first == THEMES_DIR => parts.nth(1).is_some_and(|part| part == ASSETS_DIR),
+        _ => false,
+    }
+}
+
+/// Whether `new` differs from `old` only in compiled scripts and
+/// stylesheets, and in pages only in the names of the islands' scripts. A
+/// changed script of the page itself changes its `<script>` tag.
+fn islands_only(old: &Files, new: &Files) -> bool {
+    let ours = |path: &str| {
+        path.ends_with(".css")
+            || path
+                .strip_prefix(ASSETS_DIR)
+                .is_some_and(|rest| rest.starts_with("/chunks/") || rest.ends_with(".js"))
+            || path.ends_with("/scripts-licenses.txt")
+    };
+    same_but(old, new, &ours, &|html| {
+        without_island_scripts(&without_links(html, &[".css", "\"modulepreload\""]))
+    })
+}
+
+/// `html` without the URLs in the islands' `data-island`, up to the hash
+/// in the name.
+fn without_island_scripts(html: &str) -> String {
+    const ATTRIBUTE: &str = " data-island=\"";
+    const HASH: usize = ".0123456789.js".len();
+    let mut parts = html.split(ATTRIBUTE);
+    let mut out = parts.next().unwrap_or_default().to_owned();
+    for part in parts {
+        let end = part.find('"').unwrap_or(0);
+        out.push_str(ATTRIBUTE);
+        out.push_str(part.get(..end.saturating_sub(HASH)).unwrap_or_default());
+        out.push_str(&part[end..]);
+    }
+    out
+}
+
+/// Whether the files are the same, but for those `leave_out` names and what
+/// `rest_of` takes out of pages. The search files, which follow later, are
+/// left out.
+fn same_but(
+    old: &Files,
+    new: &Files,
+    leave_out: &dyn Fn(&str) -> bool,
+    rest_of: &dyn Fn(&str) -> String,
+) -> bool {
     let same = |a: &OutputFile, b: &OutputFile| match (a, b) {
         (OutputFile::Page { html: a, .. }, OutputFile::Page { html: b, .. }) => {
-            Arc::ptr_eq(a, b) || a == b || without_stylesheets(a) == without_stylesheets(b)
+            Arc::ptr_eq(a, b) || a == b || rest_of(a) == rest_of(b)
         }
         (OutputFile::Data(a), OutputFile::Data(b)) => Arc::ptr_eq(a, b) || a == b,
         (OutputFile::Copy(a), OutputFile::Copy(b)) => a == b,
@@ -373,16 +440,16 @@ fn styles_only(old: &Files, new: &Files) -> bool {
         .keys()
         .chain(new.keys().filter(|path| !old.contains_key(*path)));
     paths
-        .filter(|path| !is_search_file(path) && !path.ends_with(".css"))
+        .filter(|path| !is_search_file(path) && !leave_out(path))
         .all(|path| match (old.get(path), new.get(path)) {
             (Some(a), Some(b)) => same(a, b),
             _ => false,
         })
 }
 
-/// `html` without the `<link>` tags of stylesheets (any that names a
-/// `.css` file).
-fn without_stylesheets(html: &str) -> String {
+/// `html` without the `<link>` tags that contain one of `marks`: `.css` for
+/// stylesheets.
+fn without_links(html: &str, marks: &[&str]) -> String {
     let mut out = String::with_capacity(html.len());
     let mut rest = html;
     while let Some(start) = rest.find("<link") {
@@ -391,7 +458,7 @@ fn without_stylesheets(html: &str) -> String {
         };
         let tag = &rest[start..=start + length];
         out.push_str(&rest[..start]);
-        if !tag.contains(".css") {
+        if !marks.iter().any(|mark| tag.contains(mark)) {
             out.push_str(tag);
         }
         rest = &rest[start + length + 1..];
@@ -480,7 +547,7 @@ fn errors_json(errors: &[typeset_typst::Diagnostic]) -> String {
 }
 
 /// `/__typeset/events`: `reload` after a successful build (`css` if only
-/// stylesheets changed), `errors` after a failed one; a browser connecting while the site has errors gets them
+/// stylesheets changed, `islands` if only they and islands' scripts did), `errors` after a failed one; a browser connecting while the site has errors gets them
 /// first.
 async fn events(
     State(state): State<AppState>,
@@ -493,6 +560,7 @@ async fn events(
             // Browsers drop an event without data.
             Message::Reload => SseEvent::default().event("reload").data("reload"),
             Message::Styles => SseEvent::default().event("css").data("css"),
+            Message::Islands => SseEvent::default().event("islands").data("islands"),
             Message::Errors(json) => SseEvent::default().event("errors").data(json.as_ref()),
         })
     });
@@ -664,6 +732,44 @@ mod tests {
     }
 
     #[test]
+    fn changes_of_island_scripts_are_told_apart() {
+        let site = |island: &str, script: &str, text: &str| -> Files {
+            let html = format!(
+                "<link rel=\"modulepreload\" href=\"/assets/a.{island}.js\">\
+                 <p data-island=\"/assets/a.{island}.js\" data-load=\"load\">{text}</p>\
+                 <script type=\"module\" src=\"/assets/main.{script}.js\"></script>"
+            );
+            let page = OutputFile::Page {
+                url: "/".into(),
+                html: html.into(),
+            };
+            let data = |text: &str| OutputFile::Data(Arc::from(text.as_bytes()));
+            HashMap::from([
+                ("index.html".into(), page),
+                (format!("assets/a.{island}.js"), data(island)),
+                (format!("assets/main.{script}.js"), data(script)),
+                (format!("assets/chunks/x.{island}.wasm"), data(island)),
+            ])
+        };
+        let old = site("0123456789", "aaaaaaaaaa", "Hi");
+        assert!(islands_only(&old, &site("abcdef0123", "aaaaaaaaaa", "Hi")));
+        // A script of the page, or the page itself.
+        assert!(!islands_only(&old, &site("0123456789", "bbbbbbbbbb", "Hi")));
+        assert!(!islands_only(&old, &site("abcdef0123", "aaaaaaaaaa", "Ho")));
+        // Another island in its place.
+        let mut other = site("0123456789", "aaaaaaaaaa", "Hi");
+        if let Some(OutputFile::Page { html, .. }) = other.get_mut("index.html") {
+            *html = html.replace("/assets/a.", "/assets/b.").into();
+        }
+        assert!(!islands_only(&old, &other));
+
+        assert!(is_asset(Path::new("assets/islands/a.ts")));
+        assert!(is_asset(Path::new("themes/docs/assets/a.ts")));
+        assert!(!is_asset(Path::new("themes/docs/templates/a.html")));
+        assert!(!is_asset(Path::new("content/assets/a.ts")));
+    }
+
+    #[test]
     fn only_stylesheet_changes_are_told_apart() {
         let page = |html: &str| OutputFile::Page {
             url: "/".into(),
@@ -698,7 +804,7 @@ mod tests {
         assert!(!styles_only(&more, &old));
 
         assert_eq!(
-            without_stylesheets(&html("aa", "Hi")),
+            without_links(&html("aa", "Hi"), &[".css"]),
             "<head><link rel=\"icon\" href=\"/a.png\"></head><p>Hi</p>"
         );
     }

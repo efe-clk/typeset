@@ -905,6 +905,21 @@ declare module "typeset" {
   ) => void | (() => void) | Promise<void | (() => void)>;
   /** Loads an island that has `load: "manual"`. */
   export function hydrate(el: Element): void;
+  /** What scripts and islands of a page tell each other ([`channel`]). */
+  export interface Channel<T> {
+    /** Gives `value` to every listener of the page, right away. */
+    send(value: T): void;
+    /**
+     * Calls `fn` with each value sent from now on, until the function it
+     * returns is called or `options.signal` (an island's `ctx.signal`) is
+     * aborted.
+     */
+    listen(fn: (value: T) => void, options?: { signal?: AbortSignal; once?: boolean }): () => void;
+    /** The value sent last, for an island loaded after it; `undefined` before the first. */
+    readonly last: T | undefined;
+  }
+  /** The page's channel by this name; every script gets the same one. */
+  export function channel<T = unknown>(name: string): Channel<T>;
 }
 "#;
 
@@ -920,6 +935,25 @@ export function hydrate(el) {
   // For a runtime that runs after this, then for one that did.
   el.setAttribute("data-load", "load");
   el.dispatchEvent(new Event("typeset:hydrate", { bubbles: true }));
+}
+export function channel(name) {
+  // On the document: `typeset dev` may load this module again.
+  const values = (document[Symbol.for("typeset.channels")] ??= new Map());
+  const type = "typeset:channel:" + name;
+  return {
+    send(value) {
+      values.set(name, value);
+      document.dispatchEvent(new CustomEvent(type, { detail: [value] }));
+    },
+    listen(fn, options) {
+      const on = (event) => fn(event.detail[0]);
+      document.addEventListener(type, on, options);
+      return () => document.removeEventListener(type, on);
+    },
+    get last() {
+      return values.get(name);
+    },
+  };
 }
 "#;
 

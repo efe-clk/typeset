@@ -6,7 +6,7 @@ const ISLAND = "[data-island]";
 const READY = "data-island-ready";
 const FAILED = "data-island-error";
 // What is known of each started island: its AbortController, its cleanup
-// function, its first HTML.
+// function, its first HTML, whether it asked for the signal.
 const started = new Map();
 const base = new URL("../..", import.meta.url).pathname;
 
@@ -22,7 +22,16 @@ const start = async (el) => {
   const state = { abort, html: el.innerHTML };
   started.set(el, state);
   const lang = el.closest("[lang]")?.lang ?? "";
-  const ctx = { signal: abort.signal, lang, baseUrl: base, id: el.id, initialHtml: state.html };
+  const ctx = {
+    get signal() {
+      state.signal = true;
+      return abort.signal;
+    },
+    lang,
+    baseUrl: base,
+    id: el.id,
+    initialHtml: state.html,
+  };
   try {
     const { default: init } = await import(src);
     if (typeof init !== "function") throw new Error("its default export is not a function");
@@ -101,4 +110,6 @@ const find = (root) => {
 
 // `hydrate(el)` of the `typeset` module, for `load: "manual"`.
 document.addEventListener("typeset:hydrate", (event) => start(event.target));
+// `typeset dev` replaces islands whose script changed.
+document.addEventListener("typeset:dev", (event) => event.detail(started, start));
 find(document);

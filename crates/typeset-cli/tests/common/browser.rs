@@ -27,18 +27,39 @@ pub fn find() -> Option<PathBuf> {
 #[allow(dead_code)] // each test file uses its own part of this module
 pub fn log(browser: &Path, root: PathBuf, path: &str) -> String {
     let (address, posted) = serve_and_listen(root);
+    let _open = open(browser, &format!("http://{address}{path}"));
+    posted
+        .recv_timeout(Duration::from_secs(60))
+        .expect("the page was not used to the end")
+}
+
+/// A page open in the browser; closed when dropped.
+pub struct Open {
+    child: std::process::Child,
+    _profile: tempfile::TempDir,
+}
+
+impl Drop for Open {
+    fn drop(&mut self) {
+        let _ = self.child.kill();
+        let _ = self.child.wait();
+    }
+}
+
+/// Opens `url`, in real time.
+pub fn open(browser: &Path, url: &str) -> Open {
     let profile = tempfile::tempdir().unwrap();
-    let mut child = command(browser, profile.path())
+    let child = command(browser, profile.path())
         .args(["--remote-debugging-port=0"])
-        .arg(format!("http://{address}{path}"))
+        .arg(url)
         .stdout(Stdio::null())
         .stderr(Stdio::null())
         .spawn()
         .unwrap();
-    let log = posted.recv_timeout(Duration::from_secs(60));
-    let _ = child.kill();
-    let _ = child.wait();
-    log.expect("the page was not used to the end")
+    Open {
+        child,
+        _profile: profile,
+    }
 }
 
 fn command(browser: &Path, profile: &Path) -> Command {
@@ -99,7 +120,8 @@ pub fn serve(root: PathBuf) -> std::net::SocketAddr {
 }
 
 /// [`serve`], and what is `POST`ed to `/log`.
-fn serve_and_listen(root: PathBuf) -> (std::net::SocketAddr, Receiver<String>) {
+#[allow(dead_code)]
+pub fn serve_and_listen(root: PathBuf) -> (std::net::SocketAddr, Receiver<String>) {
     let (send, posted) = std::sync::mpsc::channel();
     let csp = csp();
     let listener = std::net::TcpListener::bind("127.0.0.1:0").unwrap();

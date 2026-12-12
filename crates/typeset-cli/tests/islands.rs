@@ -3,10 +3,15 @@
 
 #[path = "common/browser.rs"]
 mod browser;
+mod common;
 
 use std::fs;
 use std::path::Path;
 use std::process::Command;
+use std::sync::mpsc::Receiver;
+use std::time::Duration;
+
+use common::Server;
 
 fn write(root: &Path, path: &str, text: &str) {
     let path = root.join(path);
@@ -175,6 +180,157 @@ fn each_strategy_loads_when_it_should() {
         }),
         "{log:#}"
     );
+}
+
+/// Waits for a state a page posts that is as `wanted`.
+fn until(
+    posted: &Receiver<String>,
+    wanted: impl Fn(&serde_json::Value) -> bool,
+) -> serde_json::Value {
+    let mut last = String::new();
+    loop {
+        let Ok(text) = posted.recv_timeout(Duration::from_secs(30)) else {
+            panic!("the page never got there; last: {last}");
+        };
+        let state = serde_json::from_str(&text).unwrap();
+        if wanted(&state) {
+            return state;
+        }
+        last = text;
+    }
+}
+
+/// `channel()`, and what `typeset dev` does when the script of an island
+/// changes.
+#[test]
+fn islands_talk_and_are_replaced_in_place() {
+    let Some(browser) = browser::find() else {
+        return;
+    };
+    let dir = tempfile::tempdir().unwrap();
+    let root = dir.path();
+    let (address, posted) = browser::serve_and_listen(root.join("dist"));
+    write(
+        root,
+        "site.toml",
+        "schema_version = 1\ntitle = \"T\"\nbase_url = \"https://example.com/\"\n\
+         default_lang = \"en\"\n",
+    );
+    write(
+        root,
+        "content/index.typ",
+        "#import \"@typeset/web:0.1.0\": island, raw-html, script\n#script(\"watch.ts\")\n\
+         #raw-html(\"<input id='field'>\")\n\
+         #island(\"islands/add.ts\", id: \"add\")[#island(\"islands/inner.ts\", id: \"inner\")[i]]\n\
+         #island(\"islands/total.ts\", id: \"total\", load: \"manual\")[none]\n\
+         #island(\"islands/plain.ts\", id: \"plain\")[none]\n",
+    );
+    write(
+        root,
+        "assets/_cart.ts",
+        "import { channel } from \"typeset\";\nexport const cart = channel<number>(\"cart\");\n",
+    );
+    write(
+        root,
+        "assets/islands/add.ts",
+        "import { cart } from \"../_cart.ts\";\n\
+         export default (el: HTMLElement) => {\n\
+           const add = () => cart.send((cart.last ?? 0) + 1);\n\
+           el.addEventListener(\"click\", add);\n\
+           el.dataset.version = \"1\";\n\
+           return () => { el.removeEventListener(\"click\", add); el.dataset.stopped = \"yes\"; };\n\
+         };\n",
+    );
+    write(
+        root,
+        "assets/islands/inner.ts",
+        "import type { Island } from \"typeset\";\n\
+         const init: Island = (el, _, ctx) => { el.textContent += \"+\"; void ctx.signal; };\n\
+         export default init;\n",
+    );
+    write(
+        root,
+        "assets/islands/total.ts",
+        "import type { Island } from \"typeset\";\nimport { cart } from \"../_cart.ts\";\n\
+         const init: Island = (el, _, ctx) => {\n\
+           const show = (n: number) => { el.textContent = `total ${n}`; };\n\
+           show(cart.last ?? 0);\n\
+           cart.listen(show, { signal: ctx.signal });\n\
+         };\nexport default init;\n",
+    );
+    write(
+        root,
+        "assets/islands/plain.ts",
+        "export default (el: HTMLElement) => { el.textContent = \"plain 1\"; };\n",
+    );
+    write(
+        root,
+        "assets/watch.ts",
+        &r#"import { hydrate } from "typeset";
+const get = (id: string) => document.getElementById(id)!;
+const ready = (id: string) => get(id).hasAttribute("data-island-ready");
+const field = get("field") as HTMLInputElement;
+const until = async (test: () => boolean) => {
+  while (!test()) await new Promise((done) => setTimeout(done, 20));
+};
+await until(() => ready("add") && ready("inner") && ready("plain"));
+field.value = "typed";
+get("add").click();
+get("add").click();
+// Loaded after two values: it starts with the last one.
+hydrate(get("total"));
+await until(() => ready("total"));
+let last = "";
+setInterval(() => {
+  if (!ready("add") || !ready("inner") || !ready("total") || !ready("plain")) return;
+  const state = JSON.stringify({
+    page: performance.timeOrigin,
+    field: field.value,
+    version: get("add").dataset.version,
+    stopped: get("add").dataset.stopped ?? "no",
+    inner: get("inner").textContent,
+    total: get("total").textContent,
+    plain: get("plain").textContent,
+  });
+  if (state === last) return;
+  last = state;
+  if (get("add").dataset.version === "2" && cart === 2) { cart = 3; get("add").click(); }
+  fetch("http://ADDRESS/log", { method: "POST", mode: "no-cors", body: state });
+}, 20);
+let cart = 2;
+"#
+        .replace("ADDRESS", &address.to_string()),
+    );
+
+    let server = Server::start(root);
+    let _open = browser::open(&browser, &format!("http://{}/", server.address()));
+    let first = until(&posted, |_| true);
+    assert_eq!(first["total"], "total 2");
+    assert_eq!(first["inner"], "i+");
+
+    // The new script: taken down, the first HTML back, the inner one with it;
+    // one click is one more, so the old listener is gone.
+    let edit = |path: &str, from: &str, to: &str| {
+        let text = fs::read_to_string(root.join(path)).unwrap();
+        assert!(text.contains(from), "{path}");
+        write(root, path, &text.replace(from, to));
+    };
+    edit(
+        "assets/islands/add.ts",
+        "version = \"1\"",
+        "version = \"2\"",
+    );
+    let state = until(&posted, |state| state["total"] == "total 3");
+    assert_eq!(state["page"], first["page"]);
+    assert_eq!(state["field"], "typed");
+    assert_eq!(state["version"], "2");
+    assert_eq!(state["stopped"], "yes");
+    assert_eq!(state["inner"], "i+");
+
+    // One that cannot clean up after itself needs a new page.
+    edit("assets/islands/plain.ts", "plain 1", "plain 2");
+    let state = until(&posted, |state| state["plain"] == "plain 2");
+    assert_ne!(state["page"], first["page"]);
 }
 
 /// Every framework, from npm, with its helper (`typeset/islands/…`): each
@@ -404,6 +560,77 @@ export {};
             format!("island `islands/{file}`: prop `start`: Type 'string' is not assignable");
         assert!(errors.contains(&expected), "{expected}\n{errors}");
     }
+
+    // `typeset dev` replaces a changed one in place: the page stays, but for
+    // custom elements, whose names are for good.
+    let text = text.replace("#script(\"drive.ts\")\n", "#script(\"watch.ts\")\n");
+    write(root, "content/index.typ", &text);
+    let (address, posted) = browser::serve_and_listen(root.join("dist"));
+    write(
+        root,
+        "assets/watch.ts",
+        &r##"let last = "";
+setInterval(() => {
+  const state: Record<string, string> = {};
+  for (const id of NAMES) {
+    const el = document.getElementById(id)!;
+    if (!el.hasAttribute("data-island-ready")) return;
+    state[id] = el.textContent!.trim();
+    if (id !== "element") state[id] += " " + getComputedStyle(el.querySelector("button")!).color;
+  }
+  const text = JSON.stringify(state);
+  if (text === last) return;
+  last = text;
+  const body = JSON.stringify({ page: performance.timeOrigin, ...state });
+  fetch("http://ADDRESS/log", { method: "POST", mode: "no-cors", body });
+}, 20);
+export {};
+"##
+        .replace("NAMES", &serde_json::to_string(&names).unwrap())
+        .replace("ADDRESS", &address.to_string()),
+    );
+    let server = Server::start(root);
+    let _open = browser::open(&browser, &format!("http://{}/", server.address()));
+    let first = until(&posted, |state| state["svelte"].is_string());
+    let mut page = first["page"].clone();
+    for (name, file, from, to) in [
+        ("preact", "preact.tsx", ">{n}<", ">{n} new<"),
+        ("react", "react.tsx", ">{n}<", ">{n} new<"),
+        ("solid", "solid.tsx", ">{n()}<", ">{n()} new<"),
+        ("vue", "_label.vue", "{{ n }}", "{{ n }} new"),
+        ("svelte", "_Label.svelte", "{n}</b>", "{n} new</b>"),
+        (
+            "element",
+            "element.ts",
+            "String(this.start);",
+            "`${this.start} new`;",
+        ),
+    ] {
+        let path = format!("assets/islands/{file}");
+        let source = fs::read_to_string(root.join(&path)).unwrap();
+        assert!(source.contains(from), "{file}");
+        write(root, &path, &source.replacen(from, to, 1));
+        let state = until(&posted, |state| {
+            state[name].as_str().unwrap().starts_with("3 new")
+        });
+        if name == "element" {
+            assert_ne!(state["page"], page);
+        } else {
+            assert_eq!(state["page"], page, "{name} loaded the page again");
+        }
+        page = state["page"].clone();
+    }
+    // Styles alone; the old ones go.
+    let source = fs::read_to_string(root.join("assets/islands/svelte.svelte")).unwrap();
+    write(
+        root,
+        "assets/islands/svelte.svelte",
+        &source.replace("color: rgb(4, 5, 6);", ""),
+    );
+    let state = until(&posted, |state| {
+        !state["svelte"].as_str().unwrap().contains("rgb(4, 5, 6)")
+    });
+    assert_eq!(state["page"], page);
     assert_eq!(log["violation"], serde_json::Value::Null);
 }
 
