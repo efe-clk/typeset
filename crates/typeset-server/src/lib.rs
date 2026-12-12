@@ -180,18 +180,39 @@ pub fn serve(mut options: DevOptions, report: Reporter) -> Result<(), String> {
         },
     )
     .map_err(|err| format!("cannot watch the site folder: {err}"))?;
+    // Watch the root non-recursively and each source folder recursively, so
+    // `.typeset/`, `dist/`, `.git/`, `node_modules/` and `target/` never add
+    // OS watches or flood the watcher with build-artifact events.
     debouncer
-        .watch(&options.root, RecursiveMode::Recursive)
+        .watch(&options.root, RecursiveMode::NonRecursive)
         .map_err(|err| format!("cannot watch `{}`: {err}", options.root.display()))?;
+    if let Ok(entries) = std::fs::read_dir(&options.root) {
+        for entry in entries.flatten() {
+            let path = entry.path();
+            if path.is_dir() && is_source(&options.root, &path) {
+                let _ = debouncer.watch(&path, RecursiveMode::Recursive);
+            }
+        }
+    }
     {
         let state = state.clone();
         let report = report.clone();
         let root = options.root.clone();
         std::thread::spawn(move || {
+            let mut debouncer = debouncer;
             while let Ok(mut events) = received.recv() {
                 // Take every change that arrived meanwhile.
                 while let Ok(more) = received.try_recv() {
                     events.extend(more);
+                }
+                // Watch newly created top-level source directories too.
+                for (path, _) in &events {
+                    if path.parent() == Some(root.as_path())
+                        && path.is_dir()
+                        && is_source(&root, path)
+                    {
+                        let _ = debouncer.watch(path, RecursiveMode::Recursive);
+                    }
                 }
                 // Files the build hooks wrote into the site must not start
                 // another build, or a hook writing into `content/` would
@@ -237,7 +258,6 @@ pub fn serve(mut options: DevOptions, report: Reporter) -> Result<(), String> {
             .await
             .map_err(|err| format!("the server stopped: {err}"))
     })?;
-    drop(debouncer);
     Ok(())
 }
 

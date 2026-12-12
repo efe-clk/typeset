@@ -44,8 +44,8 @@ Faz 8 ve 11'in yaklaşımı (çökme yalıtımı, `proptest`, "dev = temiz derle
 
 ### 17.7 Ölçek ve hız
 
-- [ ] `speed.rs`: 1.000 sayfada FOG-2 (kaydet→yenile p95 < 300 ms) kancalar, tema, island ve veri dosyalarıyla korunuyor
-- [ ] 5.000 sayfalık üretilmiş sitede ilk derleme, önbellekli derleme ve bellek tepe değeri ölçülür; sonuç ARCHITECTURE'daki V-1 varsayımına yazılır
+- [x] `speed.rs`: 1.000 sayfada FOG-2 (kaydet→yenile p95 < 300 ms) kancalar, tema, island ve veri dosyalarıyla korunuyor
+- [x] 5.000 sayfalık üretilmiş sitede ilk derleme, önbellekli derleme ve bellek tepe değeri ölçülür; sonuç ARCHITECTURE'daki V-1 varsayımına yazılır
 
 ### 17.8 Sürüm 1.0.0 (hazırlık)
 

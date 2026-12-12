@@ -105,7 +105,7 @@
 
 **Varsayımlar**
 
-- [V-1] Site başına en fazla ~2.000 sayfa. → Çok daha büyükse kalıcı önbellek ve bellek stratejisi yeniden ele alınır.
+- [V-1] Site başına en fazla ~2.000 sayfa. → 17.7 ölçümü (12.12.2026, release, tema + kanca + island + veri dosyası): 5.000 sayfalık üretilmiş sitede temiz derleme 4,81 s (tepe bellek 1,22 GiB), önbellekli derleme 1,68 s (tepe bellek 460 MiB). FOG-3 (< 2 GB) 5.000 sayfada da rahatlıkla karşılanıyor.
 - [V-2] Tek yazar, içerik git'te. → Çok yazarlı/editörlü olursa CMS entegrasyonu (kapsam dışı) gündeme gelir.
 - [V-3] Ziyaretçiler son iki yılın tarayıcılarını kullanır (MathML Core, `loading=lazy`, AVIF desteği var). → Eski tarayıcı gerekirse MathML yerine yalnızca SVG kullanılır.
 - [V-4] Derleme ortamında paket indirmek için internet vardır; Docker derlemesi `typeset vendor` ile çevrimdışı da yapılabilir.
@@ -1298,6 +1298,16 @@ count = "{n} yazı"                                      # {{ t("count", n=3) }}
     | `typeset dev` kaydet→yenile p95 | 0,36 s | 0,22–0,23 s |
 
     FOG-2 geliştirme makinesinde 1.000 sayfada karşılanıyor (p95 0,22 s; 100 ms'si dosya izleyicinin bekleme süresi, yeniden derleme yaklaşık 90 ms). GitHub'ın 4 çekirdekli makinesinde 0,36 s. `typeset build`'de tek sayfa değişince sürenin çoğu Pagefind'ın dizini baştan kurması (sırayla çalışır, kütüphanesi artımlı kurmayı desteklemiyor); `typeset dev` bunu beklemez. Sınırlar (`LIMITS`) yeni ölçümün yaklaşık iki katına indirildi.
+
+    Faz 17.7 ölçümü (12.12.2026, release, 20 çekirdekli geliştirme makinesi; tema + ayar, `post_build` kancası, island ve veri dosyası ekli): `post_build` kancasının `TYPESET_DIST` kopyası artımlı (`dist.manifest` + paralel BLAKE3) yapılıp dosya izleyici `.typeset/` altını izlemeyi bırakınca `typeset dev` p95 882 ms'den 273 ms'ye indi:
+
+    | Ölçüm | 1.000 yazı (tema + kanca + island + veri) | 5.000 yazı (tema + kanca + island + veri) |
+    |---|---:|---:|
+    | Temiz derleme | 1,29 s (773 sayfa/s) | 4,81 s (tepe bellek 1,22 GiB) |
+    | Önbellekli, değişiklik yok | 0,22 s | 1,68 s (tepe bellek 460 MiB) |
+    | Tek sayfa değişti | 0,97 s | — |
+    | Ortak dosya değişti | 0,40 s | — |
+    | `typeset dev` kaydet→yenile p95 | 0,27 s (p50 0,25 s) | — |
 - **Dağıtım ve operasyon:**
   - CI (GitHub Actions): `fmt`, `clippy -D warnings`, `test`, `cargo-deny`, örnek site derlemesi; yalnızca Linux.
   - Uygulama (5.9, `.github/workflows/ci.yml`), dört iş:

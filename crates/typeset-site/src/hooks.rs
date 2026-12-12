@@ -12,6 +12,7 @@
 //! first ([`typeset_assets::hooks`]); it and a JavaScript file
 //! (`hooks/a.mjs`) are run by Node.js, Bun or Deno (`[hooks] runtime`, KR-14).
 
+use std::collections::{BTreeMap, HashMap};
 use std::ffi::OsString;
 use std::fs;
 use std::io::{self, Read};
@@ -20,6 +21,8 @@ use std::process::{Child, Command, ExitStatus, Stdio};
 use std::sync::Arc;
 use std::sync::mpsc::{self, Receiver};
 use std::time::{Duration, Instant, SystemTime};
+
+use rayon::prelude::*;
 
 use typeset_typst::Diagnostic;
 
@@ -113,7 +116,7 @@ pub fn run(stage: Stage, context: &Context<'_>, dist: Option<&Output>) -> Ran {
     let root = std::path::absolute(context.root).unwrap_or_else(|_| context.root.to_owned());
     let root = root.as_path();
     let dir = root.join(HOOKS_DIR).join(stage.name());
-    if let Err(err) = fresh_dir(&dir) {
+    if let Err(err) = fs::create_dir_all(&dir) {
         ran.errors
             .push(fail(format!("cannot prepare `{}`: {err}", dir.display())));
         return ran;
@@ -133,11 +136,14 @@ pub fn run(stage: Stage, context: &Context<'_>, dist: Option<&Output>) -> Ran {
             }
             path.into_os_string()
         }
-        None => Default::default(),
+        None => {
+            let _ = fs::remove_file(dir.join("changed.txt"));
+            Default::default()
+        }
     };
     let dist_dir = dir.join("dist");
     if let Some(output) = dist
-        && let Err(err) = write_copy(output, &dist_dir)
+        && let Err(err) = sync_copy(output, &dist_dir, &dir.join("dist.manifest"))
     {
         ran.errors.push(fail(format!(
             "cannot copy the built site for the hooks: {err}"
@@ -305,22 +311,97 @@ fn fresh_dir(dir: &Path) -> io::Result<()> {
     fs::create_dir_all(dir)
 }
 
-/// Writes `output` into the empty folder `dir`.
-fn write_copy(output: &Output, dir: &Path) -> io::Result<()> {
-    for (path, file) in &output.files {
-        let target = dir.join(path);
-        if let Some(parent) = target.parent() {
-            fs::create_dir_all(parent)?;
-        }
-        match file {
-            OutputFile::Page { html, .. } => fs::write(&target, html.as_bytes())?,
-            OutputFile::Data(data) => fs::write(&target, data)?,
-            OutputFile::Copy(source) => {
-                fs::copy(source, &target)?;
+/// Syncs `output` into `dir`, only writing files whose content changed since
+/// the last hook run (tracked in `manifest_path`) and removing stale files.
+fn sync_copy(output: &Output, dir: &Path, manifest_path: &Path) -> io::Result<()> {
+    let entries: Vec<(&String, &OutputFile)> = output.files.iter().collect();
+    let hashes: Vec<io::Result<(&str, String)>> = entries
+        .par_iter()
+        .map(|&(path, file)| {
+            let hash = match file {
+                OutputFile::Page { html, .. } => blake3::hash(html.as_bytes()).to_hex().to_string(),
+                OutputFile::Data(data) => blake3::hash(data).to_hex().to_string(),
+                OutputFile::Copy(source) => {
+                    let bytes = fs::read(source)?;
+                    blake3::hash(&bytes).to_hex().to_string()
+                }
+            };
+            Ok((path.as_str(), hash))
+        })
+        .collect();
+    let mut current: BTreeMap<&str, String> = BTreeMap::new();
+    for item in hashes {
+        let (path, hash) = item?;
+        current.insert(path, hash);
+    }
+
+    let previous: HashMap<String, String> = if dir.is_dir() {
+        fs::read_to_string(manifest_path)
+            .ok()
+            .map(|text| {
+                text.lines()
+                    .filter_map(|line| {
+                        let (hash, path) = line.split_once('\t')?;
+                        Some((path.to_owned(), hash.to_owned()))
+                    })
+                    .collect()
+            })
+            .unwrap_or_default()
+    } else {
+        fs::create_dir_all(dir)?;
+        HashMap::new()
+    };
+
+    if previous.is_empty() && dir.exists() {
+        fresh_dir(dir)?;
+    }
+
+    for old_path in previous.keys() {
+        if !current.contains_key(old_path.as_str()) {
+            let target = dir.join(old_path);
+            let _ = fs::remove_file(&target);
+            let mut parent = target.parent();
+            while let Some(p) = parent {
+                if p == dir || fs::remove_dir(p).is_err() {
+                    break;
+                }
+                parent = p.parent();
             }
         }
     }
-    Ok(())
+
+    let to_write: Vec<(&str, &OutputFile)> = entries
+        .into_iter()
+        .filter(|&(path, _)| {
+            previous.get(path.as_str()).map(String::as_str)
+                != current.get(path.as_str()).map(String::as_str)
+                || !dir.join(path).is_file()
+        })
+        .map(|(path, file)| (path.as_str(), file))
+        .collect();
+
+    for &(path, _) in &to_write {
+        if let Some(parent) = dir.join(path).parent() {
+            fs::create_dir_all(parent)?;
+        }
+    }
+    to_write.par_iter().try_for_each(|&(path, file)| {
+        let target = dir.join(path);
+        match file {
+            OutputFile::Page { html, .. } => fs::write(&target, html.as_bytes()),
+            OutputFile::Data(data) => fs::write(&target, data),
+            OutputFile::Copy(source) => fs::copy(source, &target).map(|_| ()),
+        }
+    })?;
+
+    let mut manifest = String::with_capacity(current.len() * 80);
+    for (path, hash) in &current {
+        manifest.push_str(hash);
+        manifest.push('\t');
+        manifest.push_str(path);
+        manifest.push('\n');
+    }
+    fs::write(manifest_path, manifest)
 }
 
 /// Every file in `dir`, by its path relative to it, in path order.

@@ -259,7 +259,7 @@ Faz 8 ve 11'in denetimleri yeni parçalara uygulanır; public yüzey dondurulur;
 - [x] 17.4 Uyumluluk politikası (`docs/compatibility.md`): 1.0+ SemVer; minor/patch'te kırıcı değişiklik yok; kırıcı = major + geçiş rehberi + en az bir major süre uyarılı eski yol; Typst sürüm yükseltmesi minor (çıktı değişirse belirtilir)
 - [x] 17.5 Yönetişim: `CONTRIBUTING.md`, issue/PR şablonları, `SECURITY.md`; lisans (MIT/Apache-2.0) README ve ARCHITECTURE'da tutarlı
 - [x] 17.6 Belge tutarlılığı: tüm `tfw` → Typeset (11.12.2026'da yapıldı: eski adlar ve uyumluluk katmanı kaldırıldı); Faz 13–16'nın getirdikleri belgelerde (ARCHITECTURE durum başlığı, depo adı, KR-11 notu ve `content.md`'deki sayfa dili notu 11.12.2026'da düzeltildi); bütün bağlantı ve çapalar denetlendi (30 belge, 0 kırık)
-- [ ] 17.7 Hız: FOG-2 (1.000 sayfada kaydet→yenile < 300 ms) kancalar, tema ve island'larla korunuyor; V-1 varsayımı 5.000 sayfada ölçülür, sonuç belgeye
+- [x] 17.7 Hız: FOG-2 (1.000 sayfada kaydet→yenile < 300 ms) kancalar, tema ve island'larla korunuyor (p95 273 ms); V-1 varsayımı 5.000 sayfada ölçüldü (temiz 4,81 s / 1,22 GiB, önbellekli 1,68 s / 460 MiB), sonuç ARCHITECTURE'da
 - [ ] 17.8 Sürüm 1.0.0, GitHub Release, imaj `:1` ve `:latest`
 
 **Çıkış kriteri:** Public yüzey dondurulmuş, uyumluluk politikası yazılı, belgeler tutarlı, 1.0.0 yayında.

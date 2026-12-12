@@ -31,22 +31,57 @@ const LIMITS: &[(&str, Duration)] = &[
     ("5000 items: clean build", Duration::from_secs(20)),
     ("5000 items: cached build", Duration::from_secs(10)),
     ("5000 items: one item changed", Duration::from_secs(15)),
-    // Measured on 06.12.2026 (10.5): 1.32 s, 0.26 s, 0.90 s, 0.80 s, 0.36 s.
-    ("clean build", Duration::from_secs(3)),
+    // Measured on 06.12.2026 (10.5) and updated in 17.7 with theme, hook, island and data.
+    ("clean build", Duration::from_secs(4)),
     ("cached build", Duration::from_secs(2)),
     ("one page changed", Duration::from_secs(2)),
     ("shared file changed", Duration::from_secs(2)),
     ("typeset dev: save to reload (p95)", Duration::from_secs(1)),
 ];
 
-/// Writes a site of `count` blog posts, a home page and a shared helper file.
+/// Writes a site of `count` blog posts, a home page, a shared helper file,
+/// a theme with options, a data file, an island, and a post_build hook (17.7).
 fn generate(root: &Path, count: usize) {
+    typeset_assets::typescript::tsc(true).unwrap();
     fs::write(
         root.join("site.toml"),
         "schema_version = 1\ntitle = \"Hız Sitesi\"\nbase_url = \"https://speed.example.com/\"\n\
          default_lang = \"tr\"\n\n\
+         [theme]\nname = \"bench\"\n[theme.options]\naccent = \"#0f6b63\"\n\n\
+         [hooks]\npost_build = [\"hooks/stamp.sh\"]\n\n\
          [taxonomies]\ntags = { feed = true, paginate = 20 }\ncategories = {}\n\n\
          [build]\nsitemap = true\nrobots = true\nnot_found = true\nsearch = true\n",
+    )
+    .unwrap();
+    fs::create_dir_all(root.join("themes/bench")).unwrap();
+    fs::write(
+        root.join("themes/bench/theme.toml"),
+        "schema_version = 1\nname = \"bench\"\nversion = \"1.0.0\"\n\n\
+         [options.accent]\ntype = \"color\"\ndefault = \"#0b5cad\"\ncss = \"--accent\"\n",
+    )
+    .unwrap();
+    fs::create_dir_all(root.join("hooks")).unwrap();
+    let hook = root.join("hooks/stamp.sh");
+    fs::write(&hook, "#!/bin/sh\necho ok > \"$TYPESET_OUT/hook.txt\"\n").unwrap();
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::PermissionsExt;
+        fs::set_permissions(&hook, fs::Permissions::from_mode(0o755)).unwrap();
+    }
+    fs::create_dir_all(root.join("data")).unwrap();
+    fs::write(
+        root.join("data/meta.toml"),
+        "tagline = \"Ölçüm sitesi\"\nedition = 1\n",
+    )
+    .unwrap();
+    fs::create_dir_all(root.join("assets/islands")).unwrap();
+    fs::write(
+        root.join("assets/islands/counter.ts"),
+        "import type { Island } from \"typeset\";\n\
+         const init: Island<{ start: number }> = (el, props) => {\n\
+           el.textContent = String(props.start);\n\
+         };\n\
+         export default init;\n",
     )
     .unwrap();
     let content = root.join("content");
@@ -59,9 +94,11 @@ fn generate(root: &Path, count: usize) {
     .unwrap();
     fs::write(
         content.join("index.typ"),
-        "#import \"@typeset/web:0.1.0\": collection, page-link\n\
+        "#import \"@typeset/web:0.1.0\": collection, data-file, island, page-link\n\
          #metadata((title: \"Ana sayfa\"))<frontmatter>\n\
-         = Son yazılar\n\
+         = #data-file(\"meta\").tagline\n\
+         #island(\"islands/counter.ts\", props: (start: 1), load: \"visible\")[1]\n\
+         == Son yazılar\n\
          #let posts = collection(\"yazilar\")\n\
          #for post in posts.slice(0, calc.min(20, posts.len())) [\n\
            - #page-link(post.path)[#post.title]\n\
