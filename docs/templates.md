@@ -135,6 +135,7 @@ Böylece `typeset`'e eklenen yeni SEO özellikleri temanıza kendiliğinden geli
 | `sections` | Sayfanın dilindeki koleksiyonların ağacı, bir menü için. Her biri: `name`, `title`, `url`, `pages` (sıralı sayfalar), `sections` (içindeki koleksiyonlar). Sıra: liste sayfasının (`index.typ`) `weight`'i, sonra başlık |
 | `taxonomies` | Taksonomiler: `taxonomies.tags.title` (sayfanın dilinde, `site.toml`'daki `title`, yoksa `tags`), `taxonomies.tags.terms` (`name`, `slug`, `url`, `count`) |
 | `feeds` | Bu sayfayla ilgili beslemeler: `title`, `type`, `format`, `url` |
+| `data` | `data/` klasöründeki veri dosyaları: `data.ekip` (aşağıda) |
 | `collection` | Liste sayfasında: `name`, `title`, `url`, `pages` |
 | `paginator` | Sayfalanmış listede: `number`, `total`, `pages` (bu sayfadakiler), `previous`, `next`, `urls` |
 | `taxonomy`, `term` | Taksonomi ve terim sayfalarında |
@@ -151,6 +152,22 @@ Böylece `typeset`'e eklenen yeni SEO özellikleri temanıza kendiliğinden geli
 | `x \| date("[day].[month].[year]")` | Tarih biçimi; Typst'in `display` biçimiyle aynı. Biçimsiz: `2026-12-01` |
 | `x \| date("[day padding:none] [month repr:long] [year]")` | `3 Aralık 2026`: `padding:none` baştaki sıfırı atar; `[month repr:long]` ve `[month repr:short]` ay adını sayfanın dilinde yazar |
 | `t("next")` | Arayüz sözcüğü, sayfanın dilinde (aşağıda) |
+
+### Veri dosyaları: `data`
+
+`data/` klasöründeki [veri dosyaları](content.md#veri-dosyaları-data-file) şablonlarda adlarıyla okunur:
+
+```jinja
+{% for uye in data.ekip.uyeler %}
+  <li>{{ uye.ad }}, {{ uye.katildi | date("[month repr:long] [year]") }}</li>
+{% endfor %}
+```
+
+- Alt klasördeki dosya klasörün içindedir: `data/kurum/birimler.yaml` → `data.kurum.birimler`. Adında `-` olan dosya için köşeli ayraç kullanın: `data["yan-menu"]`.
+- `{% for ad in data.kurum %}` klasördeki dosyaların adlarını verir.
+- Olmayan bir dosyanın içine bakmak hatadır; isteğe bağlı bir dosya için `{% if data.duyuru is defined %}`.
+- Tarihler `2024-03-01` gibi metindir, `date` filtresi onları biçimler. CSV'de her değer metindir.
+- `typeset dev`'de bir veri dosyası değişince yalnızca şablonu onu okuyan sayfalar yenilenir.
 
 ### Arayüz sözcükleri: `i18n/`
 

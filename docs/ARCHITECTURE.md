@@ -335,6 +335,7 @@ flowchart TD
   - `terms(taksonomi, lang: auto)`: Taksonominin terimleri (`name`, `slug`, `url`, `pages`), sayfanın dilinde. Bilinmeyen taksonomi hata verir.
   - `site.taxonomies`: Tanımlı taksonomilerin adları.
   - `collection(ad, lang: auto)`: Koleksiyonun sıralı sayfaları (`pages()` öğeleri), sayfanın dilinde. Bilinmeyen ad hata verir ve var olanları listeler.
+  - `data-file(ad)` (16.1): `data/` içindeki veri dosyası, uzantısız yoluyla. Paket, sanal `data/files.json`'dan (ad → uzantı) biçimi öğrenir ve `data/files/<ad>.<uzantı>`'yı Typst'in kendi `toml`/`json`/`yaml`/`csv` işleviyle okur; `World` bu yolu sitenin ya da temanın gerçek dosyasına çevirir. Yeniden derleme geçişi gerektirmez.
 - **İki geçiş:**
   - Geçiş 1'de veri geçicidir: indeks bütün sayfaların yolunu, dilini ve `slug` öncesi URL'sini içerir, frontmatter alanları `none`'dır.
   - Yalnızca `page()` ya da `pages()` çağıran sayfalar (Typst tarafında hangi veri dosyasının okunduğu izlenir) geçiş 2'de, geçiş 1'den kurulan indeksle yeniden derlenir. `site`, `class` gibi araçlar yeniden derleme gerektirmez.
@@ -388,6 +389,7 @@ erDiagram
     - Ortam parmak izi aynı olmalıdır: `typeset` sürümü, çalıştırılabilir dosyanın boyutu ve değişme zamanı (yeniden derlenen `typeset` eski kayıtları kullanmaz), font klasörlerindeki dosyalar, sistem fontu seçeneği ve paket klasörleri.
     - Kaydedilen her dosyanın içeriği aynı olmalıdır (her dosya derleme başına bir kez özetlenir).
     - Sayfa `site` verisini okuduysa, o veri de aynı olmalıdır. Böylece `site.toml` değişince yalnızca `site`'ı okuyan sayfalar yeniden derlenir.
+    - Sayfa `data-file()` kullandıysa (16.1) okuduğu veri dosyaları sıradan bağımlılıktır; ayrıca veri dosyalarının listesi (ad, uzantı, yol) aynı olmalıdır. Böylece sitenin, temanınkinin yerine geçen yeni bir dosyası da fark edilir.
     - Sayfa başka sayfaların verisini okuduysa (`page()`, `pages()`, `collection()`, `terms()`; 10.3), kayıt okuduğu verinin (sayfanın kendi verisi ve bütün sayfaların dizini) özetini tutar. 1. geçişte veri henüz kesin olmadığından kayıt geçici olarak kullanılır; 2. geçişte kesin veriyle denetlenir, özet tutmazsa sayfa yeniden derlenir. Böylece bir yazının yalnızca metni değişince dizin aynı kalır ve dizini okuyan sayfalar da önbellekten gelir; bir başlık ya da tarih değişince yeniden derlenirler.
   - **Hiç kaydedilmeyenler:**
     - Bugünün tarihini soran sayfalar.
@@ -478,7 +480,7 @@ sequenceDiagram
   - Herhangi bir hata varsa hiçbir şey yazılmaz.
   - Yoksa çıktı önce yandaki `.<ad>.tmp/` klasörüne yazılır, sonra eski klasörle yer değiştirir (`.<ad>.old/` üzerinden); eski çıktı ancak yeni çıktı tamamen yazıldıktan sonra silinir.
 - **Çıktı klasörünün güvenliği:**
-  - Sitenin klasörü, onu içeren bir klasör ya da kaynak klasörlerinden biri (`content`, `static`, `templates`, `themes`, `assets`, `fonts`, `vendor`, `i18n`) reddedilir.
+  - Sitenin klasörü, onu içeren bir klasör ya da kaynak klasörlerinden biri (`content`, `static`, `templates`, `themes`, `assets`, `fonts`, `vendor`, `i18n`, `data`) reddedilir.
   - Site dışında, içi dolu bir klasör de reddedilir.
 
 **Sayfa bilgileri** (3.3): Frontmatter'ın tanınan alanları `PageMeta` olarak okunur. Frontmatter'daki `lang`, sayfanın klasöründen ya da dosya adından gelen dille aynı olmalıdır; dil yalnızca yoldan belirlenir. `site.toml`'daki özel taksonomilerin alanları (ör. `series`) metin ya da metin dizisi olmalıdır. Site indeksi her sayfanın URL'sini, dilini, tanınan alanlarını ve bütün frontmatter'ını URL sırasıyla tutar. Derleme sonucu, iş parçacığı sayısından bağımsız olarak aynıdır.
@@ -883,6 +885,10 @@ Kurallar:
 - `taxonomies`: Sayfanın dilindeki taksonomiler, ada göre: `url`, `terms` (`name`, `slug`, `url`, `count`).
 - `feeds`: Sayfanın dilindeki koleksiyonların beslemeleri, terim sayfasında ayrıca terimin beslemeleri: `title`, `type` (`application/atom+xml` …), `format` (`atom`, `rss`, `json`), `url`. Beslemesi olmayan sitede boştur.
 - Taksonomi sayfasında `taxonomy`, terim sayfasında ayrıca `term` (`name`, `slug`, `url`, `taxonomy`, `pages`) ve `paginator` vardır. Şablonları `taxonomy.html` ve `term.html`'dir.
+- `data` (16.1, `data_files.rs`): Veri dosyaları, adlarıyla; klasörler iç içedir.
+  - Dosyalar site yüklenirken (`pre_build` kancalarından sonra) bir kez okunur, katmanlar üst tema < tema < site'dir ve aynı adda sonraki katmanın dosyası geçerlidir.
+  - Değer tembeldir ve şablonun hangi dosyaya ya da klasöre baktığını kaydeder. `typeset dev` bitmiş sayfayı bu dosyaların özetleriyle saklar: veri değişince yalnızca onu okuyan sayfalar yeniden çizilir.
+  - Betiklerde aynı veri `typeset/data/<ad>` modülüdür; türleri veriden çıkarılıp `env.d.ts`'e yazılır. Bir dosyanın değeri betik önbelleğinin anahtarına yalnızca betiklerde adı geçiyorsa girer.
 - `none` değeri hiçbir şey yazdırmaz.
 
 **Fonksiyonlar ve filtreler:**
@@ -1428,3 +1434,4 @@ Her faz kendi içinde küçük adımlara bölünür (ayrıntı: `PLAN.md`). Her 
 | 0.82 | 12.12.2026 | Faz 14 bitti: `theme.toml` ve tema ayarları, kalıtım, `typeset theme` komutları ve `typeset.lock`, `typeset dev`'de temalar, hazır `default` ve `docs` temaları |
 | 0.83 | 12.12.2026 | 15.1–15.4: etkileşimli parçalar (`island()`), çalışma zamanı ve yükleme stratejileri; çerçeve yardımcıları (`typeset/islands/*`) ve KR-15 (Vue, Svelte, Solid derleyicileri ayrı süreçte) |
 | 0.84 | 12.12.2026 | 15.5–15.9: `props` tür denetimi, `channel`, `typeset dev`'de parça yenileme, betik raporu ve bütçesi, kullanım kılavuzu (`docs/islands.md`) ve showcase örnekleri; Faz 15 tamamlandı |
+| 0.85 | 12.12.2026 | 16.1: veri dosyaları (`data/`): `data-file()`, şablonlarda `data`, betiklerde `typeset/data/<ad>`; Faz 16'nın üç kararı öneriler yönünde alındı |

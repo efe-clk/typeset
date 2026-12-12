@@ -178,6 +178,7 @@ themes/default/
   assets/         CSS, TypeScript, yazı tipleri, görseller
   i18n/           arayüz sözcükleri (tr.toml, en.toml…)
   static/         olduğu gibi kopyalanan dosyalar (favicon, robots.txt…)
+  data/           veri dosyaları (TOML, JSON, YAML, CSV); site aynı adlısını koyarak değiştirir
   typst/lib.typ   sayfaların içe aktarabildiği Typst yardımcıları
 ```
 
@@ -312,7 +313,7 @@ extends = "base"
 
 Genişletilen tema da `themes/` altında olmalıdır. En fazla 3 tema üst üste kurulabilir (site → `docs` → `base` → bir tane daha); temalar birbirini çember hâlinde genişletemez. İkisi de derlemeyi durdurur ve `extends` satırını gösterir.
 
-**Hangi dosya kullanılır.** Bir dosya önce sitede, sonra temada, sonra genişlettiği temada, en son Typeset'in gömülü dosyalarında aranır; ilk bulunan kullanılır. Bu sıra şablonlar, `assets/`, `i18n/` sözcükleri (anahtar anahtar), `static/`, `og.typ` ve `pdf.typ` için aynıdır.
+**Hangi dosya kullanılır.** Bir dosya önce sitede, sonra temada, sonra genişlettiği temada, en son Typeset'in gömülü dosyalarında aranır; ilk bulunan kullanılır. Bu sıra şablonlar, `assets/`, `i18n/` sözcükleri (anahtar anahtar), `static/`, `data/` (dosya dosya, uzantıya bakmadan), `og.typ` ve `pdf.typ` için aynıdır.
 
 **Ayarlar.** Tema, genişlettiği temanın ayarlarını devralır; yeni ayar ekleyebilir, var olan bir ayarın varsayılanını, adını (`label`) ya da `css` özelliğini değiştirebilir. Bunun için ayarı türüyle yeniden yazar; yazmadığı anahtarlar genişlettiği temadaki gibi kalır. Bir ayarın türünü değiştiremez: bu, o ayarı kullanan şablonları bozardı ve derlemeyi durdurur.
 

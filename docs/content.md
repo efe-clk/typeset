@@ -203,7 +203,7 @@ Satır içi denklemler metnin çizgisine oturur; blok denklemler ortalanır, num
 `typeset` her sayfaya `@typeset/web` adlı yerleşik bir Typst paketi sunar:
 
 ```typst
-#import "@typeset/web:0.1.0": site, page, pages, collection, terms, page-link, class, raw-html, as-svg, script, data, island
+#import "@typeset/web:0.1.0": site, page, pages, collection, terms, page-link, class, raw-html, as-svg, script, data, data-file, island
 ```
 
 ### Site verisi
@@ -230,6 +230,39 @@ Ana sayfada son üç yazı:
 
 - Bir koleksiyonda `slice(0, 3)` istediğinizden az sayfa varsa hata verir. Güvenli yazım: `.slice(0, calc.min(3, liste.len()))`.
 - Frontmatter, site verisini kullanamaz (`title: site.title` gibi).
+
+### Veri dosyaları: `data-file`
+
+Bir ekip listesi, fiyatlar ya da ürünler gibi bilgiler sayfaların içine değil `data/` klasörüne yazılır; her sayfa, şablon ve betik aynı dosyayı adıyla okur:
+
+```toml
+# data/ekip.toml
+[[uyeler]]
+ad = "Ayşe Yılmaz"
+gorev = "Editör"
+katildi = 2024-03-01
+```
+
+```typst
+#import "@typeset/web:0.1.0": data-file
+
+#for uye in data-file("ekip").uyeler [
+  - #uye.ad (#uye.gorev), #uye.katildi.year()'ten beri
+]
+```
+
+- **Ad**, dosyanın `data/` içindeki yoludur, uzantısız: `data/ekip.toml` → `"ekip"`, `data/kurum/birimler.yaml` → `"kurum/birimler"`.
+- **Biçimler:** `.toml`, `.json`, `.yaml` (`.yml`) ve `.csv`. `data/` içindeki başka dosyalara bakılmaz.
+- **CSV:** ilk satır sütun adlarıdır; her satır bir sözlük olur: `#for satir in data-file("fiyatlar") [#satir.urun: #satir.fiyat]`. Bütün değerler metindir; hesap için `int(satir.adet)` ya da `float(satir.fiyat)` yazın.
+- **Tarihler:** TOML'daki tarihler Typst'te `datetime`'dır (`.display()` çalışır); şablonlarda ve betiklerde `2024-03-01` gibi metindir.
+- **Tema:** tema da `data/` ile veri verebilir. Sitede aynı adlı dosya varsa temanınkinin yerine geçer; ikisi birleştirilmez, uzantıları farklı olabilir.
+- Aynı klasörde aynı adı iki dosya (`ekip.toml` ve `ekip.json`) ya da bir dosyayla bir klasör (`ekip.toml` ve `ekip/a.toml`) taşıyamaz.
+- Bozuk bir dosya, hiçbir sayfa kullanmasa da derlemeyi durdurur: `data/ekip.toml:4:8: …`. Olmayan bir ad, sayfadaki `data-file` satırında hatadır ve var olan adları listeler.
+- Bir veri dosyası değişince yalnızca onu okuyan sayfalar yeniden derlenir.
+
+Şablonda aynı dosya [`data.ekip`](templates.md#veri-dosyaları-data), TypeScript'te [`import ekip from "typeset/data/ekip"`](scripts.md#veri-dosyaları-typesetdata) ile okunur. Veriyi her derlemede bir API'den getirmek için: [Kanca örnekleri](extending.md#örnekler).
+
+`data-file` ile aşağıdaki `data` ayrı şeylerdir: `data-file` dosyadan okur, `data` sayfadaki bir değeri betiğe verir.
 
 ### Sayfalar arası bağlantı: `page-link`
 

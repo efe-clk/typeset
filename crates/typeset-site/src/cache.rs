@@ -148,15 +148,19 @@ pub(crate) struct Cache {
 
 impl Cache {
     /// The cache of the site at `root`; `site_json` is what `site` gives
-    /// pages.
-    pub(crate) fn new(root: &Path, fingerprint: &str, site_json: &str) -> Self {
+    /// pages, `data_list` the hash of the list of data files
+    /// ([`typeset_typst::DATA_LIST`]).
+    pub(crate) fn new(root: &Path, fingerprint: &str, site_json: &str, data_list: &str) -> Self {
         Self {
             dir: root.join(CACHE_DIR).join("pages"),
             og: Store::new(root.join(CACHE_DIR).join("og")),
             pdf: Store::new(root.join(CACHE_DIR).join("pdf")),
             fingerprint: fingerprint.to_owned(),
             site: content_hash(site_json.as_bytes()),
-            hashes: Mutex::new(HashMap::new()),
+            hashes: Mutex::new(HashMap::from([(
+                PathBuf::from(typeset_typst::DATA_LIST),
+                Some(data_list.to_owned()),
+            )])),
             hits: AtomicU64::new(0),
         }
     }

@@ -30,7 +30,7 @@ pre_build = ["hooks/fetch-data.sh"]
 post_build = ["hooks/stats.ts"]
 ```
 
-- `pre_build` kancaları Typeset siteyi okumadan önce çalışır. Sitenin klasörüne dosya yazabilirler; örneğin `content/` için bir sayfa ya da Typst'in okuyacağı bir JSON dosyası.
+- `pre_build` kancaları Typeset siteyi okumadan önce çalışır. Sitenin klasörüne dosya yazabilirler; örneğin `content/` için bir sayfa ya da `data/` için bir [veri dosyası](content.md#veri-dosyaları-data-file).
 - `post_build` kancaları site hatasız derlendikten sonra, dosyalar `dist/`'e yazılmadan önce çalışır. Derlenmiş siteyi `TYPESET_DIST` klasöründe görürler.
 - İki tür de `TYPESET_OUT` klasörüne yazdıklarını siteye ekler.
 
@@ -95,16 +95,17 @@ Kabuk bilmeyen biri kancasını TypeScript ile yazabilir. Typeset dosyayı derle
 
 ### Örnekler
 
-**Dışarıdan veri getirmek (`pre_build`).** Bir API'den veri çekip Typst'in okuyacağı yere yazın:
+**Dışarıdan veri getirmek (`pre_build`).** Bir API'den veri çekip [`data/`](content.md#veri-dosyaları-data-file) klasörüne yazın:
 
 ```sh
 #!/bin/sh
 # hooks/fetch-data.sh
 set -e
-curl -fsS https://api.example.com/projects.json > content/_projects.json
+mkdir -p data
+curl -fsS https://api.example.com/projects.json > data/projeler.json
 ```
 
-Sayfa bunu Typst'le okur: `#let projects = json("_projects.json")`. `content/`'teki bir JSON dosyası kendiliğinden yayınlanmaz; yalnızca onu okuyan sayfa kullanır. Üretilen dosyaları `.gitignore`'a eklemeyi unutmayın.
+Dosya bundan sonra sıradan bir veri dosyasıdır: sayfada `data-file("projeler")`, şablonda `data.projeler`, TypeScript'te `typeset/data/projeler`. Yanıt bozuksa derleme dosyanın satırıyla durur, eksik bir site yayınlanmaz. `data/` olduğu gibi yayınlanmaz; yalnızca okuyan sayfalar kullanır. Üretilen dosyaları `.gitignore`'a eklemeyi unutmayın.
 
 **Derlenmiş siteyi denetlemek (`post_build`).** Bir sorun bulunca sıfır olmayan kodla çıkan kanca, yayını durdurur:
 

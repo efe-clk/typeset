@@ -58,8 +58,9 @@ Ayrıntı: [Komutlar](../commands.md).
 | `templates/` | Sitenin şablonları; temanınkileri ezer | kararlı |
 | `assets/` | CSS, TypeScript, yazı tipleri; işlenir ve özetli adla yayınlanır | kararlı |
 | `static/` | Olduğu gibi kopyalanır | kararlı |
+| `data/` | Veri dosyaları (`.toml`, `.json`, `.yaml`, `.yml`, `.csv`); adları uzantısız yollarıdır | kararlı |
 | `i18n/` | Arayüz sözcükleri | kararlı |
-| `themes/<ad>/` | Temalar (`theme.toml`, `templates/`, `assets/`, `i18n/`, `static/`, `typst/lib.typ`) | kararlı |
+| `themes/<ad>/` | Temalar (`theme.toml`, `templates/`, `assets/`, `i18n/`, `static/`, `data/`, `typst/lib.typ`) | kararlı |
 | `typeset.lock` | Kurulan temaların kaynağı, sürümü ve dosya özeti (`typeset theme` yazar) | kararlı |
 | `fonts/` | Typst'in kullanacağı yazı tipleri | kararlı |
 | `vendor/packages/` | Siteyle saklanan Typst paketleri | kararlı |
@@ -244,6 +245,7 @@ Ayrıntı: [İçerik yazmak](../content.md#frontmatter-alanları). Listede olmay
 | `as-svg` | işlev | İçeriği SVG olarak çizer | kararlı |
 | `script` | işlev | Sayfaya betik ekler | kararlı |
 | `data` | işlev | Betiğe veri verir | kararlı |
+| `data-file` | işlev | `data/`'daki bir veri dosyasının içeriği | kararlı |
 | `island` | işlev | Etkileşimli parça: bir betiği sayfadaki yerine bağlar (`props`, `load`, `margin`, `timeout`, `inline`, `id`, `class`, `tag`) | kararlı |
 | `pdf-template` | işlev | Gömülü PDF düzeni (`pdf.typ` için) | kararlı |
 | `_` ile başlayan adlar | | Paketin kendi yardımcıları | iç |
@@ -276,6 +278,7 @@ Ayrıntı: [Şablonlar ve temalar](../templates.md), genişletme kuralları: [Ş
 | `collection` | Liste sayfasında koleksiyon | kararlı |
 | `paginator` | Sayfalanmış listede | kararlı |
 | `taxonomy`, `term` | Taksonomi ve terim sayfalarında | kararlı |
+| `data` | `data/`'daki veri dosyaları, adlarıyla (`data.ekip`, `data.kurum.birimler`) | kararlı |
 | `search` | Arama dosyalarının adresi; arama kapalıysa boş | kararlı |
 | `__` ile başlayan değişkenler | Gömülü parçaların iç verisi; şablonda kullanmak uyarı verir | iç |
 
@@ -322,6 +325,7 @@ Ayrıntı: [Şablonlar ve temalar](../templates.md), genişletme kuralları: [Ş
 | `/assets/` altındaki dosyaların özetli adları | iç (şablonda `asset()` kullanın) |
 | `/assets/typeset/` (matematik fontu), `data-typeset-script`, `typeset-data-<ad>` | iç |
 | Betiklerin `"typeset"` modülü: `data`, `theme`, `hydrate`, `channel`; `Island`, `IslandContext` ve `Channel` türleri | kararlı |
+| Betiklerin `"typeset/data/<ad>"` modülleri: veri dosyasının içeriği (`default`), türü veriden | kararlı |
 | Betiklerin `"typeset/islands/preact"`, `react`, `solid`, `vue`, `svelte` modülleri: `mount(bileşen, props?)`; `"typeset/islands/element"`: `mount(etiket, props?)`, `define(etiket, init)` | kararlı |
 | `.vue` ve `.svelte` dosyaları `assets/` altında: `_` ile başlamayan her biri bir etkileşimli parçadır | kararlı |
 | Etkileşimli parçaların `data-island`, `data-island-ready`, `data-island-error` öznitelikleri (CSS'te seçmek için) | kararlı (ad); `data-island`'ın değeri iç |

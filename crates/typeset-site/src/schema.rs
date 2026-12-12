@@ -921,6 +921,20 @@ pub fn json_from_toml(value: &toml::Value) -> Value {
     }
 }
 
+/// Line and column (1-based) of a byte offset.
+pub(crate) fn line_column(text: &str, offset: usize) -> (usize, usize) {
+    let before = &text[..offset.min(text.len())];
+    let line = before.matches('\n').count() + 1;
+    let column = before
+        .rsplit('\n')
+        .next()
+        .unwrap_or_default()
+        .chars()
+        .count()
+        + 1;
+    (line, column)
+}
+
 /// Where a key path is written in a TOML text: line and column (1-based)
 /// of the key, or of the closest table on the path that is written.
 pub fn locate(text: &str, path: &[String]) -> Option<(usize, usize)> {

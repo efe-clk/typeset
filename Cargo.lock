@@ -6646,6 +6646,7 @@ name = "typeset-site"
 version = "0.8.0"
 dependencies = [
  "blake3",
+ "csv",
  "flate2",
  "html5ever",
  "image",
@@ -6663,6 +6664,7 @@ dependencies = [
  "scraper",
  "serde",
  "serde_json",
+ "serde_yaml 0.9.34+deprecated",
  "similar",
  "strsim",
  "tar",

@@ -125,6 +125,33 @@
 // second time, once all pages are known.
 #let pages() = json("data/index.json").pages.map(_page)
 
+// The contents of a data file of the site (`data/team.toml`) or its theme,
+// by its path below `data/` without the extension: `data-file("team")`,
+// `data-file("org/units")`. TOML, JSON and YAML as Typst's own functions
+// give them; a CSV file as an array with a dictionary per row, by the names
+// in its first row.
+#let data-file(name) = {
+  assert(
+    type(name) == str and name != "",
+    message: "data-file: expected the name of a file in `data/`, like \"team\"",
+  )
+  let files = json("data/files.json")
+  let stem = name.replace(regex("\\.(toml|json|ya?ml|csv)$"), "")
+  assert(
+    name in files,
+    message: "data-file: there is no data file `" + name + "`; "
+      + if stem != name and stem in files { "write its name without the extension: `" + stem + "`" }
+      else if files.len() == 0 { "the site has none (they are in `data/`, like `data/team.toml`)" }
+      else { "data files: " + files.keys().join(", ") },
+  )
+  let format = files.at(name)
+  let path = "data/files/" + name + "." + format
+  if format == "toml" { toml(path) }
+  else if format == "json" { json(path) }
+  else if format == "csv" { csv(path, row-type: dictionary) }
+  else { yaml(path) }
+}
+
 // A link to another page, by its source file: relative to the current page
 // (`"first.typ"`, `"../about.typ"`) or to the site root
 // (`"/content/news/first.typ"`), optionally with a `#fragment`. typeset turns it

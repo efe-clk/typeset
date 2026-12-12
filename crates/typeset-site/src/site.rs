@@ -74,6 +74,8 @@ pub enum LoadError {
     Theme(crate::theme::ThemeError),
     /// Bad `[theme.options]`, each with its line.
     ThemeOptions(Vec<String>),
+    /// Broken data files ([`crate::data_files`]), each with its place.
+    Data(Vec<String>),
 }
 
 impl LoadError {
@@ -83,7 +85,9 @@ impl LoadError {
     pub fn diagnostics(&self, root: &Path) -> Vec<Diagnostic> {
         let messages = match self {
             Self::Content(errors) => errors.iter().map(ToString::to_string).collect(),
-            Self::Templates(errors) | Self::ThemeOptions(errors) => errors.clone(),
+            Self::Templates(errors) | Self::ThemeOptions(errors) | Self::Data(errors) => {
+                errors.clone()
+            }
             Self::Config(_) | Self::Environment(_) | Self::Theme(_) => vec![self.to_string()],
         };
         messages
@@ -132,7 +136,7 @@ impl fmt::Display for LoadError {
             Self::Environment(err) => err.fmt(f),
             Self::Templates(errors) => f.write_str(&errors.join("\n")),
             Self::Theme(err) => err.fmt(f),
-            Self::ThemeOptions(errors) => f.write_str(&errors.join("\n")),
+            Self::ThemeOptions(errors) | Self::Data(errors) => f.write_str(&errors.join("\n")),
         }
     }
 }
@@ -151,6 +155,8 @@ pub struct Site {
     pub theme: Option<crate::theme::Theme>,
     /// Warnings about `[theme.options]`: renamed or deprecated settings.
     pub(crate) theme_warnings: Vec<String>,
+    /// The files of `data/`.
+    pub data_files: Arc<crate::data_files::DataFiles>,
     collection_defs: Vec<CollectionDef>,
     jobs: Option<usize>,
     pub(crate) use_cache: bool,
@@ -334,7 +340,10 @@ impl Site {
         };
         let content = discover(root, &config).map_err(LoadError::Content)?;
         let collection_defs = collections::load(root, &content).map_err(LoadError::Content)?;
+        let data_files =
+            crate::data_files::DataFiles::load(root, theme.as_ref()).map_err(LoadError::Data)?;
         let mut env_options = EnvironmentOptions::new(root);
+        env_options.data_files = data_files.for_typst();
         env_options.system_fonts = options.system_fonts;
         env_options.packages.online = !options.offline;
         env_options.now = options.now;
@@ -356,6 +365,7 @@ impl Site {
             templates,
             theme,
             theme_warnings,
+            data_files: Arc::new(data_files),
             collection_defs,
             jobs: options.jobs,
             offline: options.offline,
@@ -414,8 +424,11 @@ impl Site {
         let mut rendering = self.in_pool(|| {
             render::render(
                 &self.config,
-                self.theme.as_ref(),
-                &self.templates,
+                &render::Sources {
+                    theme: self.theme.as_ref(),
+                    templates: &self.templates,
+                    data_files: &self.data_files,
+                },
                 compilation,
                 &self.now,
                 &in_static,
@@ -524,9 +537,14 @@ impl Site {
             .map(|lang| &*sites[lang.as_str()])
             .collect::<Vec<_>>()
             .join("\n");
-        let cache = self
-            .use_cache
-            .then(|| Cache::new(&self.root, self.env.fingerprint(), &all_sites));
+        let cache = self.use_cache.then(|| {
+            Cache::new(
+                &self.root,
+                self.env.fingerprint(),
+                &all_sites,
+                self.env.data_list_hash(),
+            )
+        });
         let cache = cache.as_ref();
         let sources = &self.content.pages;
 
@@ -1162,6 +1180,11 @@ impl Site {
                 .as_ref()
                 .map(crate::theme::Theme::typescript_type)
                 .unwrap_or_default(),
+            scripts_data: self
+                .data_files
+                .iter()
+                .map(|(name, file)| (name.to_owned(), file.value.clone()))
+                .collect(),
             npm_cache: None,
             type_check: self.type_check(),
             scripts_source_maps: self.dev,

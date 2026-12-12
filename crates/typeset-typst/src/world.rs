@@ -46,7 +46,25 @@ pub struct EnvironmentOptions {
     /// the folder (relative to `root`, with `lib.typ` in it). `theme` is the
     /// site's theme, `theme-<name>` each theme by its name.
     pub theme_packages: Vec<(String, PathBuf)>,
+    /// The site's data files, for `data-file()` of `@typeset/web`.
+    pub data_files: Vec<DataFile>,
 }
+
+/// A data file pages read by its name ([`EnvironmentOptions::data_files`]).
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct DataFile {
+    /// The path below `data/` without the extension: `team`, `org/units`.
+    pub name: String,
+    /// `toml`, `json`, `yaml`, `yml` or `csv`.
+    pub extension: String,
+    /// Where it is, relative to the root: `themes/docs/data/team.toml`.
+    pub path: PathBuf,
+}
+
+/// The [`crate::Dependency`] path that stands for the list of data files
+/// (which names there are, and where each is), not for a file. Its hash is
+/// [`Environment::data_list_hash`].
+pub const DATA_LIST: &str = "<data files>";
 
 /// How equations are shown on pages.
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
@@ -71,6 +89,7 @@ impl EnvironmentOptions {
             now: None,
             math: MathOutput::default(),
             theme_packages: Vec::new(),
+            data_files: Vec::new(),
             root,
         }
     }
@@ -106,6 +125,11 @@ pub struct Environment {
     math: MathOutput,
     /// [`EnvironmentOptions::theme_packages`].
     themes: Arc<[(String, PathBuf)]>,
+    /// [`EnvironmentOptions::data_files`], and their names and formats as
+    /// `data-file()` reads them.
+    data_files: Arc<[DataFile]>,
+    data_list: Arc<str>,
+    data_list_hash: String,
 }
 
 /// Which fonts an [`Environment`] has, for `typeset doctor`.
@@ -154,10 +178,16 @@ impl Environment {
 
         let packages = Arc::new(Packages::new(&options.packages));
         let themes: Arc<[(String, PathBuf)]> = options.theme_packages.clone().into();
+        let data_files: Arc<[DataFile]> = options.data_files.clone().into();
+        let data_list: serde_json::Map<String, serde_json::Value> = data_files
+            .iter()
+            .map(|file| (file.name.clone(), file.extension.clone().into()))
+            .collect();
         let loader = Loader {
             project: root.clone(),
             packages: packages.clone(),
             themes: themes.clone(),
+            data_files: data_files.clone(),
         };
 
         Ok(Self {
@@ -169,6 +199,9 @@ impl Environment {
             time,
             fingerprint: fingerprint(options),
             themes,
+            data_list_hash: crate::diag::content_hash(format!("{data_files:?}").as_bytes()),
+            data_files,
+            data_list: serde_json::Value::Object(data_list).to_string().into(),
             font_summary: summary,
             package_options: options.packages.clone(),
             math: options.math,
@@ -185,6 +218,11 @@ impl Environment {
     /// cached page is valid only for the same fingerprint.
     pub fn fingerprint(&self) -> &str {
         &self.fingerprint
+    }
+
+    /// The hash of the list of data files: see [`DATA_LIST`].
+    pub fn data_list_hash(&self) -> &str {
+        &self.data_list_hash
     }
 
     /// Which fonts pages can use.
@@ -214,6 +252,11 @@ impl Environment {
         let root = match id.root() {
             VirtualRoot::Project => self.root.path().to_owned(),
             VirtualRoot::Package(spec) if crate::typeset_pkg::is_built_in(&spec.namespace) => {
+                if let Some(path) =
+                    crate::typeset_pkg::data_file(spec, id.vpath(), &self.data_files)
+                {
+                    return Some(self.root.path().join(path));
+                }
                 let dir = crate::typeset_pkg::theme_package(spec, &self.themes).ok()??;
                 if id.vpath().get_without_slash() == "typst.toml" {
                     return None;
@@ -300,25 +343,31 @@ struct Loader {
     project: SandboxRoot,
     packages: Arc<Packages>,
     themes: Arc<[(String, PathBuf)]>,
+    data_files: Arc<[DataFile]>,
 }
 
 impl FileLoader for Loader {
     fn load(&self, id: FileId) -> FileResult<Bytes> {
+        let in_project = |path: &Path| {
+            let vpath = VirtualPath::new(crate::typeset_pkg::slash(path))
+                .map_err(|_| typst_library::diag::FileError::AccessDenied)?;
+            self.project.load(&vpath)
+        };
         match id.root() {
             VirtualRoot::Project => self.project.load(id.vpath()),
             VirtualRoot::Package(spec) if crate::typeset_pkg::is_built_in(&spec.namespace) => {
+                if let Some(path) =
+                    crate::typeset_pkg::data_file(spec, id.vpath(), &self.data_files)
+                {
+                    return in_project(path);
+                }
                 match crate::typeset_pkg::theme_package(spec, &self.themes)? {
                     // A theme's helpers are a folder with `lib.typ`; the
                     // package manifest is made here.
                     Some(_) if id.vpath().get_without_slash() == "typst.toml" => {
                         Ok(crate::typeset_pkg::theme_manifest(spec))
                     }
-                    Some(dir) => {
-                        let path = dir.join(id.vpath().get_without_slash());
-                        let vpath = VirtualPath::new(crate::typeset_pkg::slash(&path))
-                            .map_err(|_| typst_library::diag::FileError::AccessDenied)?;
-                        self.project.load(&vpath)
-                    }
+                    Some(dir) => in_project(&dir.join(id.vpath().get_without_slash())),
                     None => crate::typeset_pkg::load(spec, id.vpath()),
                 }
             }
@@ -344,6 +393,8 @@ pub(crate) struct PageWorld<'a> {
     read_pages: AtomicBool,
     /// Whether the page read `site.json`.
     read_site: AtomicBool,
+    /// Whether the page read a data file, or looked for one.
+    read_data_list: AtomicBool,
     /// Whether the page asked for the current date.
     used_today: AtomicBool,
     /// The files the page read.
@@ -396,6 +447,7 @@ impl<'a> PageWorld<'a> {
             read_index: AtomicBool::new(false),
             read_pages: AtomicBool::new(false),
             read_site: AtomicBool::new(false),
+            read_data_list: AtomicBool::new(false),
             used_today: AtomicBool::new(false),
             accessed: Mutex::new(HashSet::new()),
         }
@@ -424,7 +476,8 @@ impl<'a> PageWorld<'a> {
 
     /// The files the page read, with where they are and a hash of what was
     /// read, in path order. The built-in `@typeset` packages are left out: they
-    /// belong to this program.
+    /// belong to this program. [`DATA_LIST`] is among them if the page read a
+    /// data file: another file may take the name.
     pub(crate) fn dependencies(&self) -> Vec<crate::diag::Dependency> {
         let accessed = self.accessed.lock().expect("not poisoned");
         let mut deps: Vec<crate::diag::Dependency> = accessed
@@ -438,6 +491,12 @@ impl<'a> PageWorld<'a> {
                 })
             })
             .collect();
+        if self.read_data_list.load(Ordering::Relaxed) {
+            deps.push(crate::diag::Dependency {
+                path: DATA_LIST.into(),
+                hash: self.env.data_list_hash.clone(),
+            });
+        }
         deps.sort_by(|a, b| a.path.cmp(&b.path));
         deps.dedup();
         deps
@@ -455,6 +514,10 @@ impl<'a> PageWorld<'a> {
             "data/site.json" => &self.data.site,
             "data/page.json" => &self.data.page,
             "data/index.json" => &self.data.index,
+            "data/files.json" => {
+                self.read_data_list.store(true, Ordering::Relaxed);
+                return Some(Bytes::new(Json(self.env.data_list.clone())));
+            }
             _ => return None,
         };
         if id.vpath().get_without_slash().ends_with("site.json") {

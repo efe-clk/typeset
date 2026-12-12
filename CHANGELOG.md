@@ -2,6 +2,17 @@
 
 Typeset'in (0.4'e kadar adı `tfw`) her sürümünde neyin değiştiği. Sürümler [SemVer](https://semver.org/lang/tr/) ile numaralanır; 1.0'a kadar küçük sürümler (0.2, 0.3…) kırıcı olabilir, öyleyse geçiş notu buradadır.
 
+## Yayımlanmadı
+
+### Özellikler
+
+- **Veri dosyaları:** `data/` klasöründeki TOML, JSON, YAML ve CSV dosyaları her yerden adıyla okunur: sayfada `data-file("ekip")`, şablonda `data.ekip`, TypeScript'te `import ekip from "typeset/data/ekip"` (türleriyle). Tema da veri verebilir; sitenin aynı adlı dosyası onun yerine geçer. Bozuk dosya satırıyla gösterilir. Ayrıntı: [docs/content.md](docs/content.md#veri-dosyaları-data-file).
+
+### Geçiş
+
+- Şablonlarda `data` artık veri dosyalarıdır. Kendi şablonunuzda `{% set data = … %}` yazdıysanız çalışmaya devam eder.
+- Sitenizde başka bir iş için bir `data/` klasörü varsa içindeki `.toml`, `.json`, `.yaml` ve `.csv` dosyaları artık okunur; bozuk olan derlemeyi durdurur. `data/` çıktı klasörü olamaz.
+
 ## 0.8.0 - 2026-12-12
 
 ### Özellikler

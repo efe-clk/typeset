@@ -39,7 +39,8 @@ pub fn frontmatter_fields() -> impl Iterator<Item = &'static str> {
 }
 
 pub use world::{
-    Environment, EnvironmentError, EnvironmentOptions, FontSummary, MathOutput, SiteData,
+    DATA_LIST, DataFile, Environment, EnvironmentError, EnvironmentOptions, FontSummary,
+    MathOutput, SiteData,
 };
 
 #[cfg(test)]

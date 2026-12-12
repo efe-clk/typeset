@@ -405,7 +405,7 @@ impl Manifest {
     pub fn parse(text: &str, folder: &str, path: &Path) -> Result<Self, ThemeError> {
         let invalid = |span: Option<std::ops::Range<usize>>, message: String| ThemeError::Invalid {
             path: path.to_owned(),
-            location: span.map(|span| line_column(text, span.start)),
+            location: span.map(|span| schema::line_column(text, span.start)),
             message,
         };
         let raw: Raw =
@@ -636,20 +636,6 @@ fn css_value(kind: &Kind, value: &serde_json::Value) -> Option<String> {
         }
         _ => return None,
     })
-}
-
-/// Line and column (1-based) of a byte offset.
-fn line_column(text: &str, offset: usize) -> (usize, usize) {
-    let before = &text[..offset.min(text.len())];
-    let line = before.matches('\n').count() + 1;
-    let column = before
-        .rsplit('\n')
-        .next()
-        .unwrap_or_default()
-        .chars()
-        .count()
-        + 1;
-    (line, column)
 }
 
 fn slash(path: &Path) -> String {

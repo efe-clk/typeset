@@ -30,6 +30,7 @@ use std::path::{Component, Path, PathBuf};
 use std::sync::Arc;
 
 mod components;
+mod data;
 mod frameworks;
 pub mod hooks;
 mod images;
@@ -74,6 +75,8 @@ pub struct Options {
     pub scripts_theme: serde_json::Value,
     /// The TypeScript type of `scripts_theme`; `null` if empty.
     pub scripts_theme_types: String,
+    /// The site's data files by name, for `typeset/data/<name>` in scripts.
+    pub scripts_data: BTreeMap<String, Arc<serde_json::Value>>,
     /// Where downloaded npm packages are kept; `~/.cache/typeset/npm` if unset.
     pub npm_cache: Option<PathBuf>,
     /// What TypeScript's type errors are.
@@ -295,6 +298,7 @@ pub fn process(root: &Path, dirs: &[PathBuf], options: &Options) -> (Assets, Vec
             } else {
                 &options.scripts_theme_types
             },
+            data: &options.scripts_data,
             type_check: options.type_check,
             source_maps: options.scripts_source_maps,
             cache: options

@@ -82,6 +82,27 @@ pub(crate) fn theme_package<'a>(
     Ok(Some(dir))
 }
 
+/// The site's data file (relative to the site root) a path of `@typeset/web`
+/// stands for, if one does: `data/files/org/units.toml`.
+pub(crate) fn data_file<'a>(
+    spec: &PackageSpec,
+    vpath: &VirtualPath,
+    files: &'a [crate::world::DataFile],
+) -> Option<&'a std::path::Path> {
+    if spec.name != "web" {
+        return None;
+    }
+    let path = vpath.get_without_slash().strip_prefix("data/files/")?;
+    files
+        .iter()
+        .find(|file| {
+            path.strip_prefix(file.name.as_str())
+                .and_then(|rest| rest.strip_prefix('.'))
+                == Some(file.extension.as_str())
+        })
+        .map(|file| file.path.as_path())
+}
+
 /// The `typst.toml` of a theme package.
 pub(crate) fn theme_manifest(spec: &PackageSpec) -> Bytes {
     Bytes::from_string(format!(

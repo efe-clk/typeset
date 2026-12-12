@@ -228,6 +228,7 @@ fn blog(dir: &Path) -> PathBuf {
          find \"$TYPESET_DIST\" -name '*.html' | wc -l | tr -d ' ' > \"$TYPESET_OUT/pages.txt\"\n",
     );
     themes(&root);
+    data(&root);
     edit(&root, "site.toml", |t| {
         t + "\n[hooks]\npre_build = [\"hooks/gen.sh\"]\npost_build = [\"hooks/stats.sh\"]\n"
     });
@@ -285,6 +286,36 @@ fn themes(root: &Path) {
          #metadata((title: \"Tema\"))<frontmatter>\n#badge, #site.theme.options.greeting",
     )
     .unwrap();
+}
+
+/// A data file of the site and one of its theme, read by a page, a template
+/// and the script.
+fn data(root: &Path) {
+    for (path, text) in [
+        ("data/ekip.toml", "[[uyeler]]\nad = \"Ayşe\"\n"),
+        ("themes/soft/data/renk.json", "\"mavi\""),
+        ("themes/bold/data/renk.json", "\"kırmızı\""),
+        (
+            "content/ekip.typ",
+            "#import \"@typeset/web:0.1.0\": data-file\n\
+             #metadata((title: \"Ekip\"))<frontmatter>\n\
+             #data-file(\"ekip\").uyeler.map(u => u.ad).join(\", \"), #data-file(\"renk\")",
+        ),
+    ] {
+        let path = root.join(path);
+        fs::create_dir_all(path.parent().unwrap()).unwrap();
+        fs::write(path, text).unwrap();
+    }
+    edit(root, "themes/soft/templates/page.html", |t| {
+        t.replace(
+            "{{ t(\"theme.word\") }}",
+            "{{ t(\"theme.word\") }} {{ data.renk }}",
+        )
+    });
+    edit(root, "assets/js/main.ts", |t| {
+        "import ekip from \"typeset/data/ekip\";\n".to_owned()
+            + &t.replace("+= name", "+= name + ekip.uyeler.length")
+    });
 }
 
 /// Writes an executable script.
@@ -500,6 +531,26 @@ fn steps() -> Vec<(&'static str, Change)> {
                     t.replace("rozeti", "nişanı")
                 })
             }),
+        ),
+        (
+            "a data file changes",
+            Box::new(|root| edit(root, "data/ekip.toml", |t| t + "[[uyeler]]\nad = \"Ali\"\n")),
+        ),
+        (
+            "a theme's data file changes",
+            Box::new(|root| {
+                edit(root, "themes/soft/data/renk.json", |t| {
+                    t.replace("mavi", "yeşil")
+                })
+            }),
+        ),
+        (
+            "a data file takes the place of the theme's",
+            Box::new(|root| fs::write(root.join("data/renk.yaml"), "sarı").unwrap()),
+        ),
+        (
+            "a data file is removed",
+            Box::new(|root| fs::remove_file(root.join("data/renk.yaml")).unwrap()),
         ),
         (
             "the theme is switched",

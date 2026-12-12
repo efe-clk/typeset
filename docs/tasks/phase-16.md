@@ -18,6 +18,8 @@ Ortak kurallar: [README.md](README.md). Önkoşul: Faz 14. Ortak şema motoru 14
 
 ## Sahibin kararı gereken noktalar
 
+**Karar (12.12.2026):** üçünde de önerilen seçenek uygulanır.
+
 1. **Veriden sayfa nerede tanımlanır?**
    - **Önerilen:** içerik klasöründe `_from_data.toml` + öğe şablonu `_item.typ`. Klasör adresi, dili ve koleksiyon kuralları bugünkü `_collection.toml` düzeniyle aynı çalışır.
    - Alternatif: `site.toml` `[[pages.from_data]]` (her şey tek dosyada, ama dil ve adres kuralları yeniden yazılır).
@@ -71,23 +73,23 @@ strict = true          # şemada olmayan alan hata
 
 ### 16.1 Veri dosyaları
 
-- [ ] Klasör ve katmanlar:
+- [x] Klasör ve katmanlar:
   - `data/` klasörü; katmanlar site > tema (> üst tema). Aynı adlı dosyada site kazanır; derin birleştirme yapılmaz.
-  - Biçimler: `.toml`, `.json`, `.yaml`/`.yml`, `.csv` (başlık satırıyla; sayılar ve tarihler metin kalır, şema varsa türe çevrilir).
+  - Biçimler: `.toml`, `.json`, `.yaml`/`.yml`, `.csv` (başlık satırıyla; sayılar ve tarihler metin kalır; şemayla türe çevirme 16.2'de).
   - Aynı adın iki biçimde bulunması (`team.toml` ve `team.json`) hata verir.
-- [ ] Erişim yolları:
+- [x] Erişim yolları:
   - Typst: `data-file("team")`, alt klasör için `data-file("org/units")`.
     - Gerçek dosya World üzerinden okunur, bağımlılık kaydına kendiliğinden girer.
     - Biçime göre Typst'in kendi işlevi kullanılır; Rust tarafında ikinci bir çevirme yapılmaz.
   - Şablonlarda `data.team`.
     - Rust'ta okunur ve derleme başına bir kez ayrıştırılır.
-    - Şablon önbellek anahtarına, şablonun okuduğu veri dosyalarının özeti girer.
+    - `typeset dev`'in sakladığı sayfa, şablonun okuduğu veri dosyalarının özetiyle geçerlidir (şablon çıktısının diskte önbelleği yoktur).
   - TypeScript (karar 2):
     - Sanal modül `typeset/data/<ad>`, JSON olarak gömülür.
-    - Türü veriden ya da şemadan üretilir: `.typeset/scripts/data.d.ts`.
-- [ ] Hatalar dosya, satır ve sütunla gösterilir (TOML/JSON/YAML konumları; CSV'de satır numarası).
-- [ ] `pre_build` kancasının `data/`'ya yazdığı dosyalar normal veri dosyası gibi çalışır. Belgede "uzak veri" örneği bulunur (Faz 13 kancasıyla JSON çekmek).
-- [ ] `typeset dev`: veri dosyası değişince yalnızca onu okuyan sayfalar ve şablon çıktıları yenilenir.
+    - Türü veriden ya da şemadan üretilir: `env.d.ts` (ayrı bir `data.d.ts` yerine: aynı dosya öteki `typeset` modüllerini de bildirir).
+- [x] Hatalar dosya, satır ve sütunla gösterilir (TOML/JSON/YAML konumları; CSV'de satır numarası).
+- [x] `pre_build` kancasının `data/`'ya yazdığı dosyalar normal veri dosyası gibi çalışır. Belgede "uzak veri" örneği bulunur (Faz 13 kancasıyla JSON çekmek).
+- [x] `typeset dev`: veri dosyası değişince yalnızca onu okuyan sayfalar ve şablon çıktıları yenilenir.
 
 ### 16.2 Şemalar: koleksiyonlar ve veri dosyaları
 

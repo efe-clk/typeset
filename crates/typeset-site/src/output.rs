@@ -38,6 +38,7 @@ pub const DEFAULT_OUT_DIR: &str = "dist";
 /// Folders of a site that must never be the output.
 const SOURCE_DIRS: &[&str] = &[
     "content",
+    crate::data_files::DATA_DIR,
     STATIC_DIR,
     "templates",
     "themes",

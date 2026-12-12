@@ -71,6 +71,21 @@ Bir betik yalnızca bazı sayfalarda gerekiyorsa (bir grafik, bir harita) şablo
 - Beslemelerde (RSS, Atom, JSON Feed) betikler yer almaz; PDF'te `script` ve `data`'nın etkisi yoktur.
 - Olmayan bir betik dosyası ya da bir sayfada aynı adla iki `data` derlemeyi durdurur.
 
+## Veri dosyaları: `typeset/data/…`
+
+`data/` klasöründeki [veri dosyaları](content.md#veri-dosyaları-data-file) betiklere adlarıyla içe aktarılır:
+
+```ts
+import ekip from "typeset/data/ekip"; // data/ekip.toml
+
+const adlar = ekip.uyeler.map((uye) => uye.ad);
+```
+
+- Veri derlemede betiğin içine yazılır; tarayıcı ayrıca bir dosya indirmez. Büyük bir dosyanın tamamı sayfaya iner: yalnızca birkaç değer gerekiyorsa onları sayfadan [`data()`](#sayfada-script-ve-data) ile verin. İçe aktarılan her şey ziyaretçilere açıktır.
+- Türü verinin kendisinden çıkarılır: `uye.adi` gibi yanlış bir alan, satırıyla tür hatasıdır. Bazı öğelerde olmayan bir alan isteğe bağlıdır (`gorev?: string`).
+- Alt klasör adın parçasıdır: `typeset/data/kurum/birimler`. Tarihler `2024-03-01` gibi metindir; CSV'de her değer metindir.
+- Olmayan bir dosya hatadır ve var olan adları listeler.
+
 ## Dosyalar ve içe aktarma
 
 - **Yalnızca içe aktarılan dosyalar:** adı `_` ile başlayan (`_yardimci.ts`) ve `.d.ts` dosyaları ayrıca yayınlanmaz, onları içe aktaran betiklere girer.

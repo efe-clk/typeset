@@ -16,6 +16,7 @@ use typeset_typst::Diagnostic;
 
 use crate::collections::{self, Collection};
 use crate::config::Config;
+use crate::data_files::{DataFiles, TemplateData, Used};
 use crate::feeds::{self, FeedSource};
 use crate::reuse::Renders;
 use crate::seo::{self, LinkedData, PageSeo};
@@ -262,18 +263,29 @@ impl Sections<'_> {
     }
 }
 
+/// What pages are rendered with, besides their own contents.
+pub(crate) struct Sources<'a> {
+    pub theme: Option<&'a crate::theme::Theme>,
+    pub templates: &'a Templates,
+    pub data_files: &'a Arc<DataFiles>,
+}
+
 /// Renders every output page and makes the feeds and the redirects of
 /// aliases. `now` is the build time (`YYYY-MM-DDTHH:MM:SS`, UTC);
 /// `in_static`: whether `static/` has a file for a URL.
 pub(crate) fn render(
     config: &Config,
-    theme: Option<&crate::theme::Theme>,
-    templates: &Templates,
+    sources: &Sources<'_>,
     compilation: &Compilation,
     now: &str,
     in_static: &(dyn Fn(&str) -> bool + Sync),
     renders: Option<&Renders<'_>>,
 ) -> Rendering {
+    let &Sources {
+        theme,
+        templates,
+        data_files,
+    } = sources;
     let entries: Vec<Json> = compilation
         .index
         .pages
@@ -561,7 +573,17 @@ pub(crate) fn render(
     });
     let results: Vec<Result<RenderedPage, String>> = jobs
         .par_iter()
-        .map(|job| render_job(job, &shared, &positions, config, templates, reuse.as_ref()))
+        .map(|job| {
+            render_job(
+                job,
+                &shared,
+                &positions,
+                config,
+                templates,
+                data_files,
+                reuse.as_ref(),
+            )
+        })
         .collect();
     let mut pages = Vec::new();
     let mut errors = Vec::new();
@@ -673,6 +695,7 @@ fn render_job(
     positions: &HashMap<&str, usize>,
     config: &Config,
     templates: &Templates,
+    data_files: &Arc<DataFiles>,
     reuse: Option<&Reusing<'_>>,
 ) -> Result<RenderedPage, String> {
     let base = data::base_path(config);
@@ -1011,11 +1034,18 @@ fn render_job(
     let inputs = reuse.and_then(|reuse| page_inputs(reuse.inputs, name, &context, &lists));
     let kept = reuse
         .zip(inputs.as_ref())
-        .and_then(|(reuse, inputs)| reuse.renders.get(&url, inputs));
+        .and_then(|(reuse, inputs)| reuse.renders.get(&url, inputs, data_files));
     let html = match kept {
         Some(html) => html,
         None => {
             let shown = slash_path(&path);
+            // Not among the inputs: which data files the template reads is
+            // known only once it has run.
+            let used = Used::default();
+            context.insert(
+                "data",
+                Value::from_object(TemplateData::new(data_files.clone(), used.clone())),
+            );
             let html = typeset_html::guard::catch(&format!("while rendering `{shown}`"), || {
                 templates
                     .render(name, &Value::from(context))
@@ -1034,7 +1064,12 @@ fn render_job(
             })?;
             let html: Arc<str> = html.into();
             if let (Some(reuse), Some(inputs)) = (reuse, inputs) {
-                reuse.renders.keep(&url, inputs, html.clone());
+                let used = used.lock().expect("not poisoned");
+                let used = used
+                    .iter()
+                    .map(|name| (name.clone(), data_files.hash(name)))
+                    .collect();
+                reuse.renders.keep(&url, inputs, used, html.clone());
             }
             html
         }

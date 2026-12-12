@@ -11,6 +11,7 @@ pub mod cache;
 pub mod collections;
 pub mod config;
 mod data;
+pub mod data_files;
 pub mod discover;
 pub mod external;
 pub mod feeds;

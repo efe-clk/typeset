@@ -230,7 +230,7 @@ fn dangerous_output_folders_are_refused_through_symbolic_links() {
     std::os::unix::fs::symlink(dir.path(), &link).unwrap();
     let site = load(&link);
     let output = plan(&site).unwrap();
-    for out in [".", "..", "content", "templates/x", "assets/a/b"] {
+    for out in [".", "..", "content", "data", "templates/x", "assets/a/b"] {
         let err = output.write(&site, Path::new(out)).unwrap_err();
         assert!(
             err.starts_with("refusing to write the site into"),

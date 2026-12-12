@@ -41,6 +41,7 @@ use rolldown::{
 use rolldown_common::{AssetFilenamesOutputOption, EmittedChunk, ModuleType, Output, TsConfig};
 
 use crate::components::{self, Components, Problems};
+use crate::data::{self, Data};
 use crate::frameworks::{self, Framework};
 use crate::{AssetError, TypeCheck, props};
 
@@ -91,6 +92,8 @@ pub(crate) struct Settings<'a> {
     /// `theme` of the `typeset` module, and its TypeScript type.
     pub theme: &'a serde_json::Value,
     pub theme_types: &'a str,
+    /// The site's data files, for `typeset/data/<name>`.
+    pub data: &'a Data,
     pub type_check: TypeCheck,
     /// Source maps in the scripts, inline: the browser shows the line of
     /// the `.ts` file (`typeset dev`).
@@ -213,6 +216,7 @@ pub(crate) fn compile(
             "env.d.ts",
             frameworks::references(settings.root).to_owned()
                 + &env_types(settings.env, settings.theme_types)
+                + &data::types(settings.data)
                 + &frameworks::types(settings.root),
         ),
     ];
@@ -528,6 +532,17 @@ fn cache_key(
         .unwrap_or_default()
         .as_bytes());
     add(settings.theme.to_string().as_bytes());
+    // Of the data files, those a script may import.
+    for (name, value) in settings.data {
+        let module = format!("{}{name}", data::PREFIX);
+        let named = |script: &Script<'_>| {
+            std::str::from_utf8(script.data).is_ok_and(|text| text.contains(&module))
+        };
+        if scripts.iter().any(named) {
+            add(module.as_bytes());
+            add(value.to_string().as_bytes());
+        }
+    }
     for script in scripts {
         add(script.logical.as_bytes());
         add(script.shown.as_bytes());
@@ -960,13 +975,15 @@ export function channel(name) {
 /// The id of the `typeset` module in the bundle.
 const TYPESET_MODULE_ID: &str = "\0typeset";
 
-/// Gives scripts the `typeset` module ([`TYPESET_MODULE`], then `theme`) and
-/// the helpers of the frameworks ([`Framework`]).
+/// Gives scripts the `typeset` module ([`TYPESET_MODULE`], then `theme`), the
+/// helpers of the frameworks ([`Framework`]) and the site's data files
+/// ([`crate::data`]).
 #[derive(Debug)]
 struct TypesetModule {
     code: String,
     /// The site root, where the frameworks are.
     root: PathBuf,
+    data: Data,
 }
 
 impl Plugin for TypesetModule {
@@ -986,6 +1003,15 @@ impl Plugin for TypesetModule {
         if args.specifier == "typeset" {
             return Ok(Some(HookResolveIdOutput::from_id(TYPESET_MODULE_ID)));
         }
+        if let Some(name) = args.specifier.strip_prefix(data::PREFIX) {
+            if !self.data.contains_key(name) {
+                anyhow::bail!(data::missing(args.specifier, &self.data));
+            }
+            return Ok(Some(HookResolveIdOutput::from_id(format!(
+                "\0{}",
+                args.specifier
+            ))));
+        }
         let Some(framework) = Framework::by_module(args.specifier, &self.root) else {
             return Ok(None);
         };
@@ -1002,11 +1028,18 @@ impl Plugin for TypesetModule {
     }
 
     async fn load(&self, _ctx: SharedLoadPluginContext, args: &HookLoadArgs<'_>) -> HookLoadReturn {
+        let module = args.id.strip_prefix('\0');
+        let file = module.and_then(|module| self.data.get(module.strip_prefix(data::PREFIX)?));
+        if let Some(value) = file {
+            return Ok(Some(HookLoadOutput {
+                code: data::code(value).into(),
+                ..HookLoadOutput::default()
+            }));
+        }
         let code = if args.id == TYPESET_MODULE_ID {
             Some(self.code.as_str())
         } else {
-            args.id
-                .strip_prefix('\0')
+            module
                 .and_then(|module| Framework::by_module(module, &self.root))
                 .map(|framework| framework.code)
         };
@@ -1125,6 +1158,7 @@ fn bundle(
     let module = TypesetModule {
         code: format!("{TYPESET_MODULE}export const theme = {};\n", settings.theme),
         root: settings.root.to_owned(),
+        data: settings.data.clone(),
     };
     // In the maps, a file is named by its address in the site
     // (`/assets/js/main.ts`, `/node_modules/x/index.js`).
