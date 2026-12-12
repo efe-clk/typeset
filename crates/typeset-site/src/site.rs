@@ -1145,6 +1145,7 @@ impl Site {
             scripts_cache: self
                 .use_cache
                 .then(|| Path::new(crate::cache::CACHE_DIR).join("scripts")),
+            scripts_runtime: hooks::runtime_command(self.config.hooks.runtime).unwrap_or_default(),
         };
         let (mut assets, errors) = typeset_assets::process(&self.root, &dirs, &options);
         if scripts.integrity {

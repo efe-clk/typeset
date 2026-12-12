@@ -399,7 +399,7 @@ fn invocation(
         root.join(program)
     };
     let runtime = context.config.hooks.runtime;
-    let Some(executable) = find_runtime(runtime) else {
+    let Some(mut all) = runtime_command(runtime) else {
         let message = match runtime {
             Runtime::Auto => format!(
                 "hook `{program}` needs a JavaScript runtime, but none of Node.js, Bun and Deno \
@@ -412,16 +412,7 @@ fn invocation(
         };
         return Err(vec![Diagnostic::error(message)]);
     };
-    let name = executable
-        .file_name()
-        .map(|name| name.to_string_lossy().into_owned())
-        .unwrap_or_default();
-    let mut all: Vec<OsString> = match name.as_str() {
-        "bun" => vec!["run".into()],
-        // A hook is the site owner's own code: it may do what they can.
-        "deno" => vec!["run".into(), "--allow-all".into()],
-        _ => Vec::new(),
-    };
+    let executable = PathBuf::from(all.remove(0));
     all.push(module.into_os_string());
     all.extend(args.iter().map(OsString::from));
     Ok(Invocation {
@@ -438,6 +429,20 @@ fn asset_diagnostic(error: typeset_assets::AssetError) -> Diagnostic {
         None => error.file,
     };
     Diagnostic::error(format!("{place}: {}", error.message))
+}
+
+/// The runtime's program and its arguments before a module to run.
+pub(crate) fn runtime_command(runtime: Runtime) -> Option<Vec<OsString>> {
+    let executable = find_runtime(runtime)?;
+    let args: &[&str] = match executable.file_name().and_then(|name| name.to_str()) {
+        Some("bun") => &["run"],
+        // A hook is the site owner's own code: it may do what they can.
+        Some("deno") => &["run", "--allow-all"],
+        _ => &[],
+    };
+    let mut all = vec![executable.into_os_string()];
+    all.extend(args.iter().map(OsString::from));
+    Some(all)
 }
 
 /// The runtime's program in `PATH`; for `Auto` the first of Node.js, Bun

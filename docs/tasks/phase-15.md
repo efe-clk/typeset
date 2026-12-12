@@ -14,7 +14,7 @@ Ortak kurallar: [README.md](README.md). Önkoşul: Faz 13. Faz 14'ten bağımsı
 
 ## Sahibin kararları (12.12.2026)
 
-1. **Çerçeve yardımcıları:** Preact, React, Solid ve Web Components (`customElements`), hepsi tam destekle: örnek, tür denetimi, sıcak yenileme ve tarayıcı testi. Vue/Svelte kendi derleyicilerini ister; kapsam dışı.
+1. **Çerçeve yardımcıları:** Preact, React, Solid, Vue, Svelte ve Web Components (`customElements`), hepsi tam destekle: örnek, tür denetimi, sıcak yenileme ve tarayıcı testi. Vue, Svelte ve Solid kendi derleyicilerini ister; derleyici ayrı süreçte çalışır (KR-15).
 2. **Dev'de island düzeyinde sıcak yenileme:** evet (15.7).
 3. **Sayfa başına JS boyutu uyarısı:** evet (15.8). Varsayılan kapalı, `site.toml`'da açılır; açılmadıkça hiçbir sınır yoktur.
 
@@ -123,13 +123,20 @@ export default init;
 
 ### 15.4 Çerçeve yardımcıları (karar 1)
 
-- [ ] Sanal modüller:
-  - `typeset/islands/preact`, `typeset/islands/react`, `typeset/islands/solid`: `mount(Component)`, `init` döndürür; temizlemede bileşeni söker.
+- [x] Sanal modüller:
+  - `typeset/islands/preact`, `react`, `solid`, `vue`, `svelte`: `mount(Component)`, `init` döndürür; temizlemede bileşeni söker.
   - `typeset/islands/element`: `define("benim-sayac", init)` bir `customElements` sınıfı üretir.
-- [ ] Kütüphanenin kendisi sitenin `node_modules`'undan gelir; Typeset paketlemez.
+- [x] Kütüphanenin kendisi sitenin `node_modules`'undan gelir; Typeset paketlemez.
   - Kütüphane kurulu değilse açık bir hata verilir ("`typeset add preact` ile kurun").
-- [ ] Türler `env.d.ts`'e eklenir; kullanılmayan yardımcı paketlere girmez (kullanmayan siteye maliyeti sıfır).
-- [ ] Children: Typst `body`'si `props.children` olarak geçmez (SSR yok). Bileşen `el`'in ilk HTML'ini okuyabilir: `ctx.initialHtml`.
+- [x] Türler `env.d.ts`'e eklenir; kullanılmayan yardımcı paketlere girmez (kullanmayan siteye maliyeti sıfır).
+- [x] Children: Typst `body`'si `props.children` olarak geçmez (SSR yok). Bileşen `el`'in ilk HTML'ini okuyabilir: `ctx.initialHtml`.
+- [x] `.vue` ve `.svelte` dosyaları doğrudan island olur (`island("islands/Sayac.svelte")`); `_` ile başlayanlar yalnızca içe aktarılır. `.svelte.ts` rune modülleri ve npm'deki `.svelte` bileşen kütüphaneleri de çalışır.
+- [x] Solid'in JSX'i: Solid 2 (`@solidjs/compiler`) ve Solid 1 (`babel-preset-solid`). Hangi `.tsx`'in Solid olduğunu `jsxImportSource` söyler; sitede tek JSX kütüphanesi varsa kendiliğinden seçilir.
+- [x] Bileşen stilleri (`scoped`, `module`, `v-bind`, `lang="scss"`) CSP'ye uyan `adoptedStyleSheets` ile sayfaya girer; `url(…)` site varlıklarına çevrilir.
+- [x] Derleyici hataları ve Svelte'nin uyarıları dosya ve satırıyla gösterilir; eksik paket ya da çalıştırıcı için ne yapılacağı yazılır.
+- [x] Tarayıcı testi: altı aracın hepsi gerçek npm paketleriyle (`typeset-cli/tests/islands.rs`).
+
+**Bilinen sınır:** `.vue`/`.svelte` dosyalarının içindeki betiğin türleri denetlenmez (`tsc` bu dosyaları okuyamaz); yalnızca içe aktardıkları `.ts` dosyaları denetlenir. `<script src>`, `<template src>` ve Vue'da `lang="tsx"` desteklenmez.
 
 ### 15.5 Props tür denetimi
 
@@ -199,6 +206,5 @@ export default init;
 ## Kapsam dışı
 
 - SSR, sunucuda bileşen çalıştırma, kısmi hydration.
-- Vue/Svelte yardımcıları.
 - Durum yönetimi kütüphanesi.
 - Island'ları istemci tarafı yönlendirmeyle (SPA) değiştirmek.

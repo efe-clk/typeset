@@ -198,7 +198,7 @@ fn mistakes_are_shown_where_they_are() {
             "island('islands/none.ts')",
             "there is no `assets/islands/none.ts`",
         ),
-        ("island('a.js')", "`a.js` is not a TypeScript file"),
+        ("island('a.js')", "`a.js` is not a script of an island"),
         (
             "island('islands/other.ts', load='soon')",
             "unknown `load` \"soon\"",

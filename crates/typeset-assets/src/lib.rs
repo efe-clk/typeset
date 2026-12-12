@@ -29,6 +29,8 @@ use std::fs;
 use std::path::{Component, Path, PathBuf};
 use std::sync::Arc;
 
+mod components;
+mod frameworks;
 pub mod hooks;
 mod images;
 pub mod npm;
@@ -40,7 +42,7 @@ pub use images::{ImageOptions, ImageSet, Variant, VariantFormat, has_variants, v
 use lightningcss::bundler::{Bundler, ResolveResult, SourceProvider};
 use lightningcss::dependencies::{Dependency, DependencyOptions};
 use lightningcss::printer::PrinterOptions;
-use lightningcss::stylesheet::{MinifyOptions, ParserOptions};
+use lightningcss::stylesheet::{MinifyOptions, ParserOptions, StyleSheet};
 use lightningcss::targets::{Browsers, Targets};
 
 /// The folder of assets in a site (and in a theme).
@@ -81,6 +83,10 @@ pub struct Options {
     /// Where compiled scripts are kept between runs, relative to the site
     /// root (`.typeset/cache/scripts`); none keeps them only in memory.
     pub scripts_cache: Option<PathBuf>,
+    /// The system's JavaScript runtime (Node.js, Bun or Deno): the program,
+    /// then the arguments before a module. The compilers of Vue, Svelte and
+    /// Solid run in it; empty if there is none.
+    pub scripts_runtime: Vec<std::ffi::OsString>,
 }
 
 /// What TypeScript's type errors are. Mistakes it cannot compile past
@@ -175,7 +181,7 @@ pub fn process(root: &Path, dirs: &[PathBuf], options: &Options) -> (Assets, Vec
     let mut assets = Assets::default();
     // Everything but stylesheets first: stylesheets refer to them.
     for (logical, source) in &sources {
-        if !is_css(logical) && !is_typescript(logical) && is_published(logical) {
+        if !is_css(logical) && !is_script(logical) && is_published(logical) {
             let data: Arc<[u8]> = source.data.clone().into();
             assets.files.insert(
                 logical.clone(),
@@ -234,7 +240,7 @@ pub fn process(root: &Path, dirs: &[PathBuf], options: &Options) -> (Assets, Vec
 
     let typescript: Vec<scripts::Script<'_>> = sources
         .iter()
-        .filter(|(logical, _)| is_typescript(logical) || scripts::is_script_data(logical))
+        .filter(|(logical, _)| is_script(logical) || scripts::is_script_data(logical))
         .map(|(logical, source)| scripts::Script {
             logical,
             shown: &source.shown,
@@ -290,6 +296,12 @@ pub fn process(root: &Path, dirs: &[PathBuf], options: &Options) -> (Assets, Vec
                 .scripts_cache
                 .as_ref()
                 .map(|dir| std::path::absolute(root.join(dir)).unwrap_or_else(|_| root.join(dir))),
+            runtime: &options.scripts_runtime,
+            files: assets
+                .files
+                .iter()
+                .map(|(logical, file)| (logical.clone(), file.path.clone()))
+                .collect(),
         };
         let (compiled, mut problems) = guarded("while compiling the scripts", || {
             scripts::compile(&settings, &typescript, || typescript::tsc(options.online))
@@ -493,6 +505,64 @@ fn stylesheet(
     }
 }
 
+/// The styles of a component, as its framework's compiler wrote them, made
+/// ready for browsers like a stylesheet. `logical` is the component's path,
+/// none if it is not the site's; `urls` the URL of each asset.
+fn component_css(
+    css: &str,
+    logical: Option<&str>,
+    urls: &BTreeMap<String, String>,
+    minify: bool,
+) -> Result<String, String> {
+    let mut sheet = StyleSheet::parse(css, ParserOptions::default())
+        .map_err(|err| format!("in its styles: {}", err.kind))?;
+    sheet
+        .minify(MinifyOptions {
+            targets: targets(),
+            ..MinifyOptions::default()
+        })
+        .map_err(|err| format!("in its styles: {}", err.kind))?;
+    let printed = sheet
+        .to_css(PrinterOptions {
+            minify,
+            targets: targets(),
+            analyze_dependencies: Some(DependencyOptions {
+                remove_imports: false,
+            }),
+            ..PrinterOptions::default()
+        })
+        .map_err(|err| format!("in its styles: {}", err.kind))?;
+    let mut code = printed.code;
+    for dependency in printed.dependencies.unwrap_or_default() {
+        let url = match dependency {
+            Dependency::Import(import) => {
+                return Err(format!(
+                    "in its styles: `@import \"{}\"` is not possible in a component; import it in a \
+                     stylesheet of the site",
+                    import.url
+                ));
+            }
+            Dependency::Url(url) => url,
+        };
+        let replacement = if is_external(&url.url) {
+            url.url
+        } else {
+            let target = logical
+                .ok_or_else(|| "only absolute URLs work in a package's component".to_owned())
+                .and_then(|logical| resolve(&url.url, Path::new(logical)))
+                .and_then(|target| {
+                    urls.get(&target)
+                        .ok_or_else(|| format!("no such file in the assets: `{target}`"))
+                })
+                .map_err(|message| format!("in its styles: `url({})`: {message}", url.url))?;
+            let suffix = url.url.find(['?', '#']).map_or("", |at| &url.url[at..]);
+            format!("{target}{suffix}")
+        };
+        code = code.replace(&url.placeholder, &escape_string(&replacement));
+    }
+    Ok(code)
+}
+
 /// Serves the stylesheets to the bundler, by logical path.
 struct Provider<'a> {
     files: &'a HashMap<PathBuf, (String, &'a str)>,
@@ -627,10 +697,10 @@ fn is_css(logical: &str) -> bool {
     logical.to_ascii_lowercase().ends_with(".css")
 }
 
-/// TypeScript files (`.d.ts` and `.tsx` included) are compiled, never
-/// published as they are.
-fn is_typescript(logical: &str) -> bool {
-    scripts::is_typescript(logical)
+/// TypeScript files (`.d.ts` and `.tsx` included) and components are
+/// compiled, never published as they are.
+fn is_script(logical: &str) -> bool {
+    scripts::is_typescript(logical) || components::is_component(logical)
 }
 
 /// Files whose name starts with `_` are only imported.

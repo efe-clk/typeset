@@ -1003,6 +1003,7 @@ count = "{n} yazı"                                      # {{ t("count", n=3) }}
 | KR-12 | Görsel varyantları: AVIF + orijinal biçim, WebP yok | Kabul edildi |
 | KR-13 | Betikler: TypeScript'in kendi derleyicisi (`tsc` 7) + `rolldown` ile paketleme | Kabul edildi (9.1) |
 | KR-14 | TypeScript kancaları: `rolldown` + `tsc` derler, sistemdeki Node.js/Bun/Deno çalıştırır | Kabul edildi (13.4) |
+| KR-15 | Vue, Svelte ve Solid bileşenleri: çerçevenin kendi derleyicisi, sitenin paketlerinden, ayrı süreçte | Kabul edildi (15.4) |
 
 ### KR-1: typst-html yerine kendi HTML katmanımız
 
@@ -1190,6 +1191,15 @@ count = "{n} yazı"                                      # {{ t("count", n=3) }}
 - **Neden tür silme için `tsc` değil `rolldown`:** Kanca tek bir dosyaya birleştirilmelidir; `rolldown`'un TypeScript dönüştürücüsü (`oxc`) `enum` dahil kancaların kullandığı her şeyi işler. Dosyalar arası `namespace` birleştirme ve `const enum` gibi tek dosyada çözülemeyenler kancalarda gerekmez.
 - **Sonuçlar:** Docker imajı (`ghcr.io/efe-clk/typeset`) `debian:trixie-slim` yerine aynı Debian'ın üstündeki `node:26-trixie-slim`'den yapılır (imaj ~150 MB büyür; Node.js'in `libatomic` gereksinimi yüzünden yalnızca `node` dosyasını kopyalamak yetmedi ve imaj emülasyonsuz yapıldığı için paket kurulamaz). Site betikleri için "Node.js gerekmez" sözü değişmez: Node.js yalnızca TypeScript/JavaScript kancası olan sitede gerekir.
 - **Yeniden değerlendirme:** Olgun, küçük ve gömülebilir bir JavaScript motoru çıkarsa ya da sahibi Docker imajının boyutunu sorun ederse.
+
+### KR-15: Vue, Svelte ve Solid bileşenleri — çerçevenin kendi derleyicisi
+
+- **Bağlam:** `.vue` ve `.svelte` dosyalarını ve Solid'in JSX'ini yalnızca o çerçevenin derleyicisi anlar; hepsi JavaScript ile yazılmıştır. Sahibin kararı: bütün araçlar tam desteklensin (12.12.2026).
+- **Karar:**
+  - Derleyici sitenin `node_modules/`'undan gelir (`vue/compiler-sfc`, `svelte/compiler`, `@solidjs/compiler`; Solid 1 için `babel-preset-solid`) ve KR-14'teki çalıştırıcıda (`[hooks] runtime`) **ayrı süreç** olarak çalışır (`js/compile.mjs`). KR-11'deki sınır korunur: Typeset'in sürecine dış kod girmez.
+  - Süreç, `rolldown` ilk bileşen dosyasına rastlayınca başlar; her satırda bir JSON istek alır, bir JSON yanıt verir; paketleme bitince kapanır. Böyle dosyası olmayan sitede hiç başlamaz.
+  - Stiller `<style>` ile değil `adoptedStyleSheets` ile girer: sıkı CSP (`style-src 'self'`) `<style>`'a izin vermez. CSS, öteki stil dosyalarıyla aynı hedef tarayıcılara uyarlanır.
+- **Sonuç:** Preact, React ve Web Components için çalıştırıcı gerekmez. Bileşen dosyalarının içindeki türler denetlenmez.
 
 ## 12. Ölçeklenebilirlik ve güvenilirlik
 
@@ -1414,3 +1424,4 @@ Her faz kendi içinde küçük adımlara bölünür (ayrıntı: `PLAN.md`). Her 
 | 0.80 | 11.12.2026 | Eski adlar (`tfw` ikilisi, `@tfw/web`, `TFW_*`, `tfw/head.html`, `.tfw/`) kaldırıldı; iç adlar (`/assets/typeset/`, `data-typeset-script`, `typeset-data-<ad>`, betiklerin `"typeset"` modülü, `/__typeset/events`) yeni adla; belgede kalan eski adlar değişti |
 | 0.81 | 11.12.2026 | Sahibin kararı: yerel yönetim paneli (`typeset admin`) Faz 19 olarak plana girdi; kapsam dışı listesi buna göre daraltıldı (06.12.2026'da bırakılan CMS fikrinin yerine) |
 | 0.82 | 12.12.2026 | Faz 14 bitti: `theme.toml` ve tema ayarları, kalıtım, `typeset theme` komutları ve `typeset.lock`, `typeset dev`'de temalar, hazır `default` ve `docs` temaları |
+| 0.83 | 12.12.2026 | 15.1–15.4: etkileşimli parçalar (`island()`), çalışma zamanı ve yükleme stratejileri; çerçeve yardımcıları (`typeset/islands/*`) ve KR-15 (Vue, Svelte, Solid derleyicileri ayrı süreçte) |

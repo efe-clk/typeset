@@ -160,7 +160,7 @@ Faz 8'in denetimleri, Faz 9 ve 10'da eklenen parçalara (TypeScript, npm, arama 
 
 Karar (sahibi, 09.12.2026): tfw, **Typeset** adıyla, Rust ile yazılmış, Typst ile web sitesi üreten en gelişmiş ve en kapsamlı framework olacak. Depo `efe-clk/typeset` olarak yeniden adlandırıldı; kod ve belgeler henüz `tfw` adını kullanıyor (Faz 12'de değişir). Geliştirme `main` dalında yürür (11.12.2026: `main2` ile ayrı dal düzeni bırakıldı).
 
-Sabit sınırlar: yalnızca Linux (x86_64 + ARM64); içerik ve şablon dili Typst, betik dili TypeScript. Kapsam dışı: macOS/Windows, SSR, API route, form arka ucu, kullanıcı hesabı, veritabanı, React/Vue/Svelte'ye özel entegrasyon, in-process eklenti çalışma zamanı, kendi paket yöneticisi. Bu kararlar yalnızca somut, belgelenmiş bir ihtiyaçla geri alınır.
+Sabit sınırlar: yalnızca Linux (x86_64 + ARM64); içerik ve şablon dili Typst, betik dili TypeScript. Kapsam dışı: macOS/Windows, SSR, API route, form arka ucu, kullanıcı hesabı, veritabanı, in-process eklenti çalışma zamanı, kendi paket yöneticisi. Bu kararlar yalnızca somut, belgelenmiş bir ihtiyaçla geri alınır.
 
 İki temel karar:
 
@@ -227,7 +227,7 @@ TypeScript, TSX ve npm (Preact/React/Solid) Faz 9'da tam. Eksik olan, etkileşim
 - [x] 15.1 `island(script, props, load, body)` Typst'te ve şablonda; props CSP uyumlu JSON (paylaşılan props tek blok); hata konumu için çağrı satırını taşıma (ilk teknik risk)
 - [x] 15.2 Runtime (< 1,5 KB gzip): `init(el, props, ctx)` sözleşmesi, temizleme, `AbortSignal`, hata yalıtımı, `data-island-ready`
 - [x] 15.3 Yükleme stratejileri: `load`, `idle`, `visible`, `media(…)`, `interaction`, `manual`
-- [ ] 15.4 Çerçeve yardımcıları: `typeset/islands/preact|react|solid|element` (Web Components); kullanmayan siteye maliyet sıfır
+- [x] 15.4 Çerçeve yardımcıları: `typeset/islands/preact|react|solid|vue|svelte|element` (Web Components); `.vue`, `.svelte` ve Solid JSX'i çerçevenin kendi derleyicisiyle, ayrı süreçte; kullanmayan siteye maliyet sıfır
 - [ ] 15.5 Props tür denetimi: betiğin `Props` türüne karşı, tek `tsc` çağrısında, Typst satırıyla
 - [ ] 15.6 Island'lar arası küçük olay kanalı (`channel`)
 - [ ] 15.7 `typeset dev`'de island sıcak yenileme (sayfa yenilenmeden yeniden bağlama)

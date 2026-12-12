@@ -321,5 +321,7 @@ Ayrıntı: [Şablonlar ve temalar](../templates.md), genişletme kuralları: [Ş
 | `/assets/` altındaki dosyaların özetli adları | iç (şablonda `asset()` kullanın) |
 | `/assets/typeset/` (matematik fontu), `data-typeset-script`, `typeset-data-<ad>` | iç |
 | Betiklerin `"typeset"` modülü: `data`, `theme`, `hydrate`, `Island` ve `IslandContext` türleri | kararlı |
+| Betiklerin `"typeset/islands/preact"`, `react`, `solid`, `vue`, `svelte` modülleri: `mount(bileşen, props?)`; `"typeset/islands/element"`: `mount(etiket, props?)`, `define(etiket, init)` | kararlı |
+| `.vue` ve `.svelte` dosyaları `assets/` altında: `_` ile başlamayan her biri bir etkileşimli parçadır | kararlı |
 | Etkileşimli parçaların `data-island`, `data-island-ready`, `data-island-error` öznitelikleri (CSS'te seçmek için) | kararlı (ad); `data-island`'ın değeri iç |
 | `data-load`, `data-margin`, `data-timeout`, `data-props`, `typeset-props-…` | iç |

@@ -22,6 +22,7 @@
 
 use std::borrow::Cow;
 use std::collections::{BTreeMap, BTreeSet};
+use std::ffi::OsString;
 use std::fs;
 use std::path::{Component, Path, PathBuf};
 use std::process::Command;
@@ -39,6 +40,8 @@ use rolldown::{
 };
 use rolldown_common::{AssetFilenamesOutputOption, EmittedChunk, ModuleType, Output, TsConfig};
 
+use crate::components::{self, Components, Problems};
+use crate::frameworks::{self, Framework};
 use crate::{AssetError, TypeCheck};
 
 /// One file for the scripts: TypeScript, or a file they import.
@@ -93,6 +96,11 @@ pub(crate) struct Settings<'a> {
     /// The folder results are kept in between runs (`.typeset/cache/scripts`,
     /// absolute); none keeps them only in memory.
     pub cache: Option<PathBuf>,
+    /// The system's JavaScript runtime, for the components that need their
+    /// framework's compiler ([`crate::Options::scripts_runtime`]).
+    pub runtime: &'a [OsString],
+    /// Where the other assets are published, by logical path.
+    pub files: BTreeMap<String, String>,
 }
 
 /// The site's own TypeScript settings, at its root, as editors read them.
@@ -103,6 +111,7 @@ const DEFAULTS: &[(&str, &str)] = &[
     ("target", r#""es2022""#),
     ("lib", r#"["es2023", "dom", "dom.iterable"]"#),
     ("strict", "true"),
+    ("jsx", r#""react-jsx""#),
     ("skipLibCheck", "true"),
     ("forceConsistentCasingInFileNames", "true"),
     ("types", "[]"),
@@ -196,7 +205,12 @@ pub(crate) fn compile(
     let files = [
         ("tsconfig.json", compiler),
         ("tsconfig.bundle.json", bundler),
-        ("env.d.ts", env_types(settings.env, settings.theme_types)),
+        (
+            "env.d.ts",
+            frameworks::references(settings.root).to_owned()
+                + &env_types(settings.env, settings.theme_types)
+                + &frameworks::types(settings.root),
+        ),
     ];
     // The same inputs give the same scripts: `typeset dev` does not compile
     // them again when only pages changed, nor `typeset build` when only pages
@@ -293,7 +307,17 @@ pub(crate) fn compile(
         }
 
         let entries: Vec<&Script<'_>> = scripts.iter().filter(|s| is_entry(s.logical)).collect();
-        match bundle(work, &entries, scripts, settings) {
+        let problems = Arc::default();
+        let solid = solid_files(scripts, &files);
+        let bundled = bundle(work, &entries, scripts, solid, settings, &problems);
+        let mut problems = problems
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner);
+        if problems.transient {
+            transient.set(true);
+        }
+        warnings.append(&mut problems.warnings);
+        match bundled {
             Ok(compiled) => (
                 Compiled {
                     warnings,
@@ -301,6 +325,9 @@ pub(crate) fn compile(
                 },
                 Vec::new(),
             ),
+            Err(_) if !problems.errors.is_empty() => {
+                (Compiled::default(), std::mem::take(&mut problems.errors))
+            }
             Err(message) => fail(message),
         }
     })();
@@ -458,7 +485,18 @@ fn cache_key(
         u8::from(settings.minify),
         settings.type_check as u8,
         u8::from(settings.source_maps),
+        u8::from(settings.runtime.is_empty()),
     ]);
+    // `url()` in the styles of components.
+    if scripts
+        .iter()
+        .any(|script| components::is_component(script.logical))
+    {
+        for (logical, path) in &settings.files {
+            add(logical.as_bytes());
+            add(path.as_bytes());
+        }
+    }
     add(serde_json::to_string(settings.env)
         .unwrap_or_default()
         .as_bytes());
@@ -527,14 +565,44 @@ pub(crate) fn work_dir(root: &Path, inside: PathBuf) -> PathBuf {
     inside
 }
 
-/// Whether a file is a TypeScript file published as its own script.
+/// Whether a file is published as its own script: a TypeScript file or a
+/// component (`.vue`, `.svelte`). `x.svelte.ts` is a part of components.
 pub(crate) fn is_entry(logical: &str) -> bool {
     let name = logical
         .rsplit('/')
         .next()
         .unwrap_or(logical)
         .to_ascii_lowercase();
-    is_typescript(&name) && !name.starts_with('_') && !name.ends_with(".d.ts")
+    let script =
+        is_typescript(&name) && !name.ends_with(".d.ts") && !components::is_component(stem(&name));
+    (script || components::is_component(&name)) && !name.starts_with('_')
+}
+
+/// The `.tsx` files with Solid's JSX: those that say so
+/// (`@jsxImportSource`), or all when the compiler's options do.
+fn solid_files(scripts: &[Script<'_>], files: &[(&str, String)]) -> BTreeSet<String> {
+    const PRAGMA: &str = "@jsxImportSource";
+    let options: serde_json::Value = files
+        .iter()
+        .find(|(name, _)| *name == "tsconfig.json")
+        .and_then(|(_, text)| serde_json::from_str(text).ok())
+        .unwrap_or_default();
+    let default = options["compilerOptions"]["jsxImportSource"]
+        .as_str()
+        .unwrap_or_default();
+    scripts
+        .iter()
+        .filter(|script| script.logical.ends_with(".tsx"))
+        .filter(|script| {
+            let text = String::from_utf8_lossy(script.data);
+            let source = text
+                .split_once(PRAGMA)
+                .and_then(|(_, rest)| rest.split_whitespace().next())
+                .unwrap_or(default);
+            frameworks::is_solid(source)
+        })
+        .map(|script| script.logical.to_owned())
+        .collect()
 }
 
 /// Whether a file is TypeScript: `.ts` (`.d.ts` too) or `.tsx`.
@@ -546,7 +614,7 @@ pub(crate) fn is_typescript(logical: &str) -> bool {
 /// Whether scripts may import a file that is not TypeScript.
 pub(crate) fn is_script_data(logical: &str) -> bool {
     let logical = logical.to_ascii_lowercase();
-    logical.ends_with(".json") || logical.ends_with(".wasm")
+    logical.ends_with(".json") || logical.ends_with(".wasm") || components::is_component(&logical)
 }
 
 /// Writes the scripts and the generated `files` into `work`. Files that
@@ -667,13 +735,24 @@ fn configs(
         .iter()
         .map(|(name, value)| ((*name).to_owned(), parse(value)))
         .collect();
+    if !site.contains_key("jsx")
+        && let Some(source) = frameworks::jsx_import_source(settings.root)
+    {
+        options.insert("jsxImportSource".into(), source.into());
+    }
     let mut compiled_paths = Map::new();
     let mut bundled_paths = Map::new();
+    let solid = site
+        .get("jsxImportSource")
+        .and_then(Value::as_str)
+        .is_some_and(frameworks::is_solid);
     for (name, value) in site {
         if DROPPED.contains(&name.as_str()) || FORCED.iter().any(|(forced, _)| *forced == name) {
             continue;
         }
         match (name.as_str(), &value) {
+            // What Solid's guide says: its compiler gets the JSX anyway.
+            ("jsx", Value::String(jsx)) if solid && jsx == "preserve" => {}
             ("jsx", Value::String(jsx)) if matches!(jsx.as_str(), "preserve" | "react-native") => {
                 return Err(format!(
                     "`jsx`: \"{jsx}\" leaves JSX for another tool, but typeset publishes the \
@@ -725,7 +804,7 @@ fn configs(
 }
 
 /// `x.ts` or `x.tsx` → `x.js`: the name `tsc` writes.
-fn compiled_name(path: &str) -> String {
+pub(crate) fn compiled_name(path: &str) -> String {
     let lower = path.to_ascii_lowercase();
     if lower.ends_with(".d.ts") {
         return path.to_owned();
@@ -816,10 +895,13 @@ export function hydrate(el) {
 /// The id of the `typeset` module in the bundle.
 const TYPESET_MODULE_ID: &str = "\0typeset";
 
-/// Gives scripts the `typeset` module ([`TYPESET_MODULE`], then `theme`).
+/// Gives scripts the `typeset` module ([`TYPESET_MODULE`], then `theme`) and
+/// the helpers of the frameworks ([`Framework`]).
 #[derive(Debug)]
 struct TypesetModule {
     code: String,
+    /// The site root, where the frameworks are.
+    root: PathBuf,
 }
 
 impl Plugin for TypesetModule {
@@ -836,12 +918,35 @@ impl Plugin for TypesetModule {
         _ctx: &PluginContext,
         args: &HookResolveIdArgs<'_>,
     ) -> HookResolveIdReturn {
-        Ok((args.specifier == "typeset").then(|| HookResolveIdOutput::from_id(TYPESET_MODULE_ID)))
+        if args.specifier == "typeset" {
+            return Ok(Some(HookResolveIdOutput::from_id(TYPESET_MODULE_ID)));
+        }
+        let Some(framework) = Framework::by_module(args.specifier, &self.root) else {
+            return Ok(None);
+        };
+        if framework
+            .package
+            .is_some_and(|package| !frameworks::installed(&self.root, package))
+        {
+            anyhow::bail!(framework.missing());
+        }
+        Ok(Some(HookResolveIdOutput::from_id(format!(
+            "\0{}",
+            args.specifier
+        ))))
     }
 
     async fn load(&self, _ctx: SharedLoadPluginContext, args: &HookLoadArgs<'_>) -> HookLoadReturn {
-        Ok((args.id == TYPESET_MODULE_ID).then(|| HookLoadOutput {
-            code: self.code.as_str().into(),
+        let code = if args.id == TYPESET_MODULE_ID {
+            Some(self.code.as_str())
+        } else {
+            args.id
+                .strip_prefix('\0')
+                .and_then(|module| Framework::by_module(module, &self.root))
+                .map(|framework| framework.code)
+        };
+        Ok(code.map(|code| HookLoadOutput {
+            code: code.into(),
             ..HookLoadOutput::default()
         }))
     }
@@ -920,24 +1025,48 @@ fn bundle(
     work: &Path,
     entries: &[&Script<'_>],
     scripts: &[Script<'_>],
+    solid: BTreeSet<String>,
     settings: &Settings<'_>,
+    problems: &Arc<std::sync::Mutex<Problems>>,
 ) -> Result<Compiled, String> {
     let names: BTreeMap<String, String> = entries
         .iter()
         .map(|script| (stem(script.logical).to_owned(), script.logical.to_owned()))
         .collect();
     let work = work.to_owned();
+    let shown: BTreeMap<String, String> = scripts
+        .iter()
+        .map(|script| (script.logical.to_owned(), script.shown.to_owned()))
+        .collect();
+    let root = std::path::absolute(settings.root).unwrap_or_else(|_| settings.root.to_owned());
+    let base = settings.env.get("BASE_URL").and_then(|url| url.as_str());
+    let components = Components {
+        work: work.clone(),
+        root: root.clone(),
+        shown: shown.clone(),
+        solid,
+        runtime: settings.runtime.to_vec(),
+        development: settings.env.get("DEV") == Some(&serde_json::Value::Bool(true)),
+        minify: settings.minify,
+        urls: settings
+            .files
+            .iter()
+            .map(|(logical, path)| (logical.clone(), format!("{}{path}", base.unwrap_or("/"))))
+            .collect(),
+        process: std::sync::Mutex::default(),
+        problems: problems.clone(),
+    };
     let minify = settings.minify;
-    let module = format!("{TYPESET_MODULE}export const theme = {};\n", settings.theme);
+    let module = TypesetModule {
+        code: format!("{TYPESET_MODULE}export const theme = {};\n", settings.theme),
+        root: settings.root.to_owned(),
+    };
     // In the maps, a file is named by its address in the site
     // (`/assets/js/main.ts`, `/node_modules/x/index.js`).
     let source_maps = settings.source_maps.then(|| SourceNames {
-        root: std::path::absolute(settings.root).unwrap_or_else(|_| settings.root.to_owned()),
+        root,
         src: work.join("src"),
-        shown: scripts
-            .iter()
-            .map(|script| (script.logical.to_owned(), script.shown.to_owned()))
-            .collect(),
+        shown,
     });
     // `import.meta.env.NAME` and `import.meta.env` become their values.
     let mut define: Vec<(String, String)> = settings
@@ -960,6 +1089,15 @@ fn bundle(
         }
         .into(),
     ));
+    // What Vue asks its bundler: the options API stays, its development
+    // tools go.
+    for (name, value) in [
+        ("__VUE_OPTIONS_API__", "true"),
+        ("__VUE_PROD_DEVTOOLS__", "false"),
+        ("__VUE_PROD_HYDRATION_MISMATCH_DETAILS__", "false"),
+    ] {
+        define.push((name.into(), value.into()));
+    }
     // rolldown is asynchronous: its own runtime, on its own thread, so this
     // also works when called from within one (`typeset dev`).
     // A crash there is caught there: the guard only sees its own thread.
@@ -969,7 +1107,14 @@ fn bundle(
                 .enable_all()
                 .build()
                 .map_err(|err| format!("cannot start the bundler: {err}"))?;
-            runtime.block_on(generate(module, &work, &names, minify, define, source_maps))
+            runtime.block_on(generate(
+                (module, components),
+                &work,
+                &names,
+                minify,
+                define,
+                source_maps,
+            ))
         })
         .unwrap_or_else(|crash| Err(format!("{crash}; {}", typeset_html::guard::REPORT)))
     });
@@ -978,7 +1123,7 @@ fn bundle(
 }
 
 async fn generate(
-    module: String,
+    (module, components): (TypesetModule, Components),
     work: &Path,
     names: &BTreeMap<String, String>,
     minify: bool,
@@ -989,7 +1134,8 @@ async fn generate(
         Arc::new(Pluginable::new(Workers {
             out: work.join("out"),
         })),
-        Arc::new(Pluginable::new(TypesetModule { code: module })),
+        Arc::new(Pluginable::new(module)),
+        Arc::new(Pluginable::new(components)),
     ];
     let mut sourcemap = None;
     let mut sourcemap_path_transform = None;
@@ -1015,15 +1161,24 @@ async fn generate(
         BundlerOptions {
             input: Some(
                 names
-                    .keys()
-                    .map(|stem| rolldown::InputItem {
+                    .iter()
+                    .map(|(stem, logical)| rolldown::InputItem {
                         name: Some(stem.clone()),
-                        import: format!("./out/{stem}.js"),
+                        import: if components::is_component(logical) {
+                            format!("{}{logical}", components::ENTRY)
+                        } else {
+                            format!("./out/{stem}.js")
+                        },
                     })
                     .collect(),
             ),
             cwd: Some(work.to_owned()),
             platform: Some(Platform::Browser),
+            // Svelte's packages publish their components under `svelte`.
+            resolve: Some(rolldown::ResolveOptions {
+                condition_names: Some(vec!["module".into(), "svelte".into()]),
+                ..rolldown::ResolveOptions::default()
+            }),
             format: Some(OutputFormat::Esm),
             minify: Some(RawMinifyOptions::Bool(minify)),
             define: Some(define.into_iter().collect()),
@@ -1191,7 +1346,9 @@ impl Plugin for Workers {
         ctx: SharedTransformPluginContext,
         args: &HookTransformArgs<'_>,
     ) -> HookTransformReturn {
-        if !matches!(args.module_type, ModuleType::Js) || !args.code.contains("import.meta.url") {
+        if !matches!(args.module_type, ModuleType::Js | ModuleType::Ts)
+            || !args.code.contains("import.meta.url")
+        {
             return Ok(None);
         }
         let urls = script_urls(args.code);

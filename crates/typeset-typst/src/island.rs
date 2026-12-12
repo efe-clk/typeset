@@ -80,15 +80,18 @@ pub fn check_margin(margin: &str) -> Result<(), String> {
     }
 }
 
-/// Checks that `path` names a TypeScript file.
+/// Checks that `path` names a file an island can be written in.
 pub fn check_script(path: &str) -> Result<(), String> {
     let lower = path.to_ascii_lowercase();
-    if lower.ends_with(".ts") || lower.ends_with(".tsx") {
+    if [".ts", ".tsx", ".vue", ".svelte"]
+        .iter()
+        .any(|extension| lower.ends_with(extension))
+    {
         Ok(())
     } else {
         Err(format!(
-            "`{path}` is not a TypeScript file; use the path of one in the assets, like \
-             \"islands/counter.tsx\""
+            "`{path}` is not a script of an island; use the path of a `.ts`, `.tsx`, `.vue` or \
+             `.svelte` file in the assets, like \"islands/counter.tsx\""
         ))
     }
 }

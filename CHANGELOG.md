@@ -7,6 +7,7 @@ Typeset'in (0.4'e kadar adı `tfw`) her sürümünde neyin değiştiği. Sürüm
 ### Özellikler
 
 - **Etkileşimli parçalar:** `#island("islands/sayac.tsx", props: (start: 3), load: "visible")[…]` bir TypeScript betiğini sayfadaki yerine bağlar; şablonlarda `{{ island(…) }}`. Betik hemen, boşta, ekrana girince, ilk dokunuşta, ekran genişliğine göre ya da elle yüklenir. Kullanmayan sayfaya hiçbir şey eklenmez.
+- **Preact, React, Solid, Vue, Svelte ve Web Components:** `typeset/islands/<araç>` modülündeki `mount()` bir bileşeni etkileşimli parçaya çevirir. `.vue` ve `.svelte` dosyaları doğrudan kullanılır: `#island("islands/Sayac.svelte")`. Vue, Svelte ve Solid'in derleyicisi sitenin npm paketlerinden gelir ve sistemdeki Node.js, Bun ya da Deno ile çalışır; ötekiler için çalıştırıcı gerekmez.
 
 ## 0.7.0 - 2026-12-12
 

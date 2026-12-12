@@ -355,7 +355,7 @@ fn island_errors_name_the_call() {
     for (call, message) in [
         ("island()", "missing the path of the script"),
         ("island(1)", "the first argument is the path of a script"),
-        ("island(\"a.js\")", "`a.js` is not a TypeScript file"),
+        ("island(\"a.js\")", "`a.js` is not a script of an island"),
         ("island(\"a.ts\", propz: 1)", "unexpected argument `propz`"),
         (
             "island(\"a.ts\")[a][b]",
