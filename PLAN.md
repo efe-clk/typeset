@@ -270,7 +270,7 @@ Yalnızca Typeset dış kullanıcılara açılacaksa; ihtiyaç doğunca başlan�
 
 - [x] 18.1 İngilizce belgeler (`docs/en/`): getting-started, content, configuration, templates, scripts, themes, islands, extending, deploy, commands, compatibility ve reference/surface
 - [x] 18.2 Typeset ile üretilmiş belge sitesi (dogfood), 14.6'daki belge temasıyla ([`examples/docs/`](examples/docs/), iki dilli EN/TR, `docs_site` testiyle doğrulanıyor)
-- [ ] 18.3 Typst Universe'te ayrı bir yardımcı paket gerekip gerekmediğine karar (gömülü `@typeset/web` yeterliyse yayınlanmaz)
+- [x] 18.3 Typst Universe'te ayrı bir yardımcı paket gerekip gerekmediğine karar: gömülü `@typeset/web:0.1.0` yeterli, ayrı paket yayımlanmaz ([karar kaydı](docs/decisions/18-typst-universe.md))
 
 **Çıkış kriteri:** (Açılırsa) İngilizce belgeler ve canlı belge sitesi yayında.
 

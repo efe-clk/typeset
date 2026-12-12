@@ -16,6 +16,7 @@ Typeset'in (0.4'e kadar adı `tfw`) her sürümünde neyin değiştiği. Sürüm
 - **Menüler:** bir sayfa kendini menüye ekler: `menu: "main"` ya da `menu: (name: "main", weight: 10, parent: "/rehber/")`. `site.toml`'daki öğeler `weight` ve alt menü için `children` alır. Her öğe açık olan sayfa olup olmadığını bilir (`current`, `active`); sayfada `menu("main")`. `default` ve `docs` temaları alt menüleri açılır kutuda gösterir. Ayrıntı: [docs/content.md](docs/content.md#sayfayı-menüye-eklemek).
 - Frontmatter hataları `#metadata` satırı yerine alanın kendi satırını, `_collection.toml` hataları satır ve sütunu gösterir.
 - **Kararlılık ve 1.0 yüzeyi:** kancalar, tema kurulumu ve `typeset.lock`, `theme.toml` ve `[theme.options]`, island props, veri dosyaları, koleksiyon şemaları ve `_from_data.toml` çökme yalıtımı ve `proptest` güvencesine alındı. [Uyumluluk politikası](docs/compatibility.md), [katkı rehberi](CONTRIBUTING.md) ve [güvenlik politikası](SECURITY.md) eklendi. Docker imajı artık `:1`, `:1.0`, `:1.0.0` ve `:latest` etiketleriyle yayımlanır.
+- **İngilizce belgeler ve belge sitesi:** [`docs/en/`](docs/en/README.md) altında eksiksiz İngilizce kullanım kılavuzu ve Typeset'in hazır `docs` temasıyla üretilmiş iki dilli [`examples/docs/`](examples/docs/) belge sitesi eklendi.
 
 ### Değişen
 
