@@ -1,0 +1,5 @@
+title = "Ürünler"
+sort_by = "title"
+
+[schema]
+title = { type = "string", required = true }

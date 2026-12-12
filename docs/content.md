@@ -157,7 +157,7 @@ tanitim = "markup"
 | `string` | Metin. `min`/`max` uzunluğu, `pattern` izinli biçimi sınırlar |
 | `int`, `float` | Tam sayı, sayı. `min`/`max` |
 | `bool` | `true` ya da `false` |
-| `date`, `datetime` | Tarih, tarih ve saat. Frontmatter'da `datetime(…)`, veri dosyasında `2026-12-01` ya da `2026-12-01T09:30:00` |
+| `date`, `datetime` | `date` yalnızca tarih, `datetime` istenirse saatiyle. Yazıların tarihine saat de yazıyorsanız `datetime` seçin. Frontmatter'da `datetime(…)`, veri dosyasında `2026-12-01` ya da `2026-12-01T09:30:00` |
 | `enum` | `values` listesindeki metinlerden biri |
 | `color` | `#rgb`, `#rrggbb` ya da `#rrggbbaa` |
 | `url` | `https://…` adresi |

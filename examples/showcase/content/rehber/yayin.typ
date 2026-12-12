@@ -1,6 +1,6 @@
 #metadata((
   title: "Yayına almak",
-  weight: 14,
+  weight: 15,
   date: datetime(year: 2026, month: 12, day: 4),
   summary: "Docker ve Caddy ile yayın, profiller ve ağsız derleme.",
   tags: ("yayın", "komutlar"),

@@ -179,36 +179,36 @@ strict = true          # şemada olmayan alan hata
 
 ### 16.6 Belgeler
 
-- [ ] `docs/content.md`'ye yeni bölümler:
+- [x] `docs/content.md`'ye yeni bölümler:
   - Veri dosyaları, şemalar, veriden sayfa.
   - Sorgular, ilgili yazılar, seriler, geri bağlantılar.
   - Frontmatter'dan menü.
-- [ ] `docs/configuration.md` (`_collection.toml` `[schema]`, `_from_data.toml`, `[build] related`) ve `docs/templates.md` (yeni şablon değişkenleri).
-- [ ] `docs/reference/surface.md` güncel; yüzey testi yeni anahtarları yakalar.
-- [ ] Hazır temaların `theme.toml`'ındaki `typeset` alt sınırı yayımlanacak sürüme çekilir: şablonları artık `page.related` gibi yeni alanları kullanıyor, eski sürümde hata verir.
-- [ ] Showcase:
+- [x] `docs/configuration.md` (`_collection.toml` `[schema]`, `_from_data.toml`, `[build] related`) ve `docs/templates.md` (yeni şablon değişkenleri).
+- [x] `docs/reference/surface.md` güncel; yüzey testi yeni anahtarları yakalar.
+- [ ] (Sürüm çıkarken, sürüm numarasıyla birlikte; daha önce çekilirse hazır temalar geliştirme sürümünde açılmaz.) Hazır temaların `theme.toml`'ındaki `typeset` alt sınırı yayımlanacak sürüme çekilir: şablonları artık `page.related` gibi yeni alanları kullanıyor, eski sürümde hata verir.
+- [x] Showcase:
   - "Ekip" sayfaları `data/team.toml`'dan.
   - Şemalı bir koleksiyon.
   - Seri gezinmesi, ilgili yazılar ve yıl arşivi.
 
 ## Testler
 
-- [ ] Birim testleri:
+- [x] Birim testleri:
   - Her veri biçimi ve hata konumları.
   - Katman önceliği.
   - Şema türleri ve kısıtları; `ref` ve kırık başvuru.
   - Slug kalıbı ve çakışmalar.
   - `related` ve seri sırası (deterministik).
   - Menü birleştirme.
-- [ ] Anlık görüntü testleri: veriden üretilen sayfa, sorgu sonuçları, seri ve ilgili yazı HTML'i.
-- [ ] `cached_equals_clean.rs`'e yeni değişiklik türleri:
+- [x] Anlık görüntü testleri: veriden üretilen sayfa, sorgu sonuçları, seri ve ilgili yazı HTML'i.
+- [x] `cached_equals_clean.rs`'e yeni değişiklik türleri:
   - Veri dosyası değişir.
   - Şema değişir.
   - Veriden sayfa eklenir ya da silinir.
   - Bir öğe değişir (yalnızca onun sayfası derlenir).
   - Seri sırası değişir.
-- [ ] `tests/sites/blog`'a veri dosyası, `_from_data.toml` ve şema eklenir; tekrarlanabilirlik testi geçer.
-- [ ] Ölçek testi: 5.000 öğe (16.3).
+- [x] `tests/sites/blog`'a veri dosyası, `_from_data.toml` ve şema eklenir; tekrarlanabilirlik testi geçer.
+- [x] Ölçek testi: 5.000 öğe (16.3).
 
 ## Çıkış kriteri
 

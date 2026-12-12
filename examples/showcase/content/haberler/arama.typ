@@ -1,6 +1,7 @@
 #metadata((
   title: "Site içi arama",
   date: datetime(year: 2026, month: 11, day: 20),
+  editor: "can",
   summary: "Pagefind ile, sunucusuz ve her dil için ayrı arama.",
   tags: ("arama", "duyuru"),
   categories: "özellik",

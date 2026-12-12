@@ -1,0 +1,9 @@
+[[urunler]]
+kod = "kalem"
+ad = "Kurşun kalem"
+fiyat = 12.5
+tanitim = "Yumuşak *HB* uç."
+
+[[urunler]]
+kod = "defter"
+ad = "Çizgisiz defter"

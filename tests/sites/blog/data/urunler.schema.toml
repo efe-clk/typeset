@@ -1,0 +1,11 @@
+[urunler]
+type = "list"
+
+[urunler.items]
+type = "object"
+
+[urunler.items.fields]
+kod = { type = "string", required = true }
+ad = { type = "string", required = true }
+fiyat = { type = "float", default = 40.0 }
+tanitim = { type = "markup", default = "" }

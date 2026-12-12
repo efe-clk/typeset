@@ -883,14 +883,15 @@ fn check_value(
                 .and_then(|text| text.parse::<toml::value::Datetime>().ok());
             let ok = match (kind, parsed) {
                 (Kind::Date, Some(dt)) => dt.date.is_some() && dt.time.is_none(),
-                (_, Some(dt)) => dt.date.is_some() && dt.time.is_some(),
+                // The time may be left out.
+                (_, Some(dt)) => dt.date.is_some(),
                 _ => false,
             };
             if !ok {
                 let example = if matches!(kind, Kind::Date) {
                     "`2026-12-01`"
                 } else {
-                    "`2026-12-01T09:30:00`"
+                    "`2026-12-01T09:30:00` or `2026-12-01`"
                 };
                 fail(format!("expected a date like {example}, found {found}"));
             }
@@ -1355,7 +1356,11 @@ at = "datetime"
             &schema,
             "slug = \"a\"\nday = 2026-12-01T09:30:00\nat = 2026-12-01\n",
         );
-        assert_eq!(checked.errors.len(), 2, "{:?}", checked.errors);
+        // A `date` has no time; that of a `datetime` may be left out.
+        assert_eq!(
+            messages(&checked.errors),
+            ["`day`: expected a date like `2026-12-01`, found `\"2026-12-01T09:30:00\"`"]
+        );
     }
 
     #[test]

@@ -1,6 +1,7 @@
 #metadata((
   title: "Her sayfanın PDF sürümü",
   date: datetime(year: 2026, month: 11, day: 30),
+  editor: "ada",
   summary: "Sayfalar Typst'in kendi dizgisiyle PDF olarak da yayınlanabiliyor.",
   tags: ("PDF", "duyuru"),
   categories: "özellik",

@@ -259,7 +259,7 @@ Kuralı olmayan bir ayar yalnızca türüyle yazılabilir: `subtitle = "string"`
 | `bool` | `true` ya da `false` |
 | `color` | `#rgb`, `#rrggbb` ya da `#rrggbbaa` |
 | `url` | `https://…` adresi |
-| `date`, `datetime` | `2026-12-01`, `2026-12-01T09:30:00` |
+| `date`, `datetime` | `2026-12-01`; `datetime`'da istenirse saatiyle: `2026-12-01T09:30:00` |
 | `enum` | `values` listesindeki metinlerden biri |
 | `image` | Bir görselin yolu |
 | `markup` | Typst biçimlendirmesi içeren metin; sayfada `eval(…, mode: "markup")` ile kullanılır |

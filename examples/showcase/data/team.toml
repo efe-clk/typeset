@@ -1,0 +1,23 @@
+# The team of the example: made-up people. Each gets a page in Turkish
+# (content/ekip/) and in English (content/en/team/).
+
+[[members]]
+code = "ada"
+name = "Ada Yıldız"
+role = { tr = "Yayın yönetmeni", en = "Editor in chief" }
+joined = 2025-03-01
+about = { tr = "Haberleri seçer ve *son okumayı* yapar.", en = "Picks the news and has the *last look*." }
+
+[[members]]
+code = "deniz"
+name = "Deniz Kaya"
+role = { tr = "Yazar", en = "Writer" }
+joined = 2025-09-15
+about = { tr = "Rehberin matematik ve çizim bölümlerini yazar.", en = "Writes the chapters on math and drawings." }
+
+[[members]]
+code = "can"
+name = "Can Demir"
+role = { tr = "Geliştirici", en = "Developer" }
+joined = 2026-01-10
+about = { tr = "Aramayı, betikleri ve `typeset dev`'i anlatır.", en = "Explains search, scripts and `typeset dev`." }

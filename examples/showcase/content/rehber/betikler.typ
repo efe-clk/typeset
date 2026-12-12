@@ -2,7 +2,7 @@
 
 #metadata((
   title: "TypeScript betikleri",
-  weight: 11,
+  weight: 12,
   date: datetime(year: 2026, month: 12, day: 6),
   summary: "Tema ve sayfa betikleri, Typst'ten betiğe veri, tür denetimi.",
   tags: ("TypeScript", "şablonlar"),

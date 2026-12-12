@@ -628,7 +628,7 @@ impl Site {
         };
         // Compiles the pages that read the index again, with the index of the
         // pages compiled so far.
-        let index_pass = |results: &mut Vec<PageResult>| {
+        let index_pass = |results: &mut Vec<PageResult>, last: bool| {
             let compiled: Vec<&CompiledPage> = results
                 .iter()
                 .filter(|result| !left_out(result))
@@ -670,10 +670,16 @@ impl Site {
             for (i, mut result) in recompiled {
                 result.time += results[i].time;
                 // The frontmatter decides the URL and the index; if it depends
-                // on the index itself, there is no consistent result.
+                // on the index itself, there is no consistent result. (Of a
+                // `partial` page it may also be somewhere else: pass 3.)
                 if let (Ok(before), Ok(after)) = (&results[i].page, &result.page)
                     && before.page.frontmatter != after.page.frontmatter
                 {
+                    if results[i].partial && !last {
+                        result.partial = true;
+                        results[i] = result;
+                        continue;
+                    }
                     result.page = Err(vec![Diagnostic::error(format!(
                         "{}: the frontmatter changes with the site data; it must not use \
                          `page()` or `pages()`",
@@ -684,15 +690,16 @@ impl Site {
             }
         };
         let failed: Vec<bool> = results.iter().map(|result| result.page.is_err()).collect();
-        index_pass(&mut results);
+        index_pass(&mut results, false);
         // Pass 3, only if a page failed in pass 1 (it read data that is not
         // there yet, such as a date) and compiled in pass 2: the index of
         // pass 2 lacked it. Frontmatter cannot depend on the site data, so
         // the index of pass 3 has every page and is final.
-        let late = (0..results.len())
-            .any(|i| failed[i] && results[i].page.is_ok() && !left_out(&results[i]));
+        let late = (0..results.len()).any(|i| {
+            (failed[i] || results[i].partial) && results[i].page.is_ok() && !left_out(&results[i])
+        });
         if late {
-            index_pass(&mut results);
+            index_pass(&mut results, true);
         }
 
         phases.push(("compile: pass 2", started.elapsed()));
@@ -1500,6 +1507,7 @@ impl Site {
         provisional: bool,
     ) -> PageResult {
         let final_data = (!provisional).then_some(data);
+        let mut partial = false;
         let (page, warnings, read_index) =
             match cache.and_then(|cache| cache.get(source, final_data)) {
                 // A page that read the site data goes to the next pass even from
@@ -1509,11 +1517,28 @@ impl Site {
                     let compiled = self.env.compile_page_with(source.file(), data);
                     let page = match compiled.output {
                         Ok(page) => page,
+                        // It may need what `page()` does not have yet, such as
+                        // its own date: for now only its frontmatter counts.
+                        Err(_)
+                            if provisional
+                                && compiled.read_index
+                                && let Some(frontmatter) =
+                                    self.env.compile_frontmatter(source.file(), data) =>
+                        {
+                            partial = true;
+                            typeset_typst::Page {
+                                body: Vec::new(),
+                                assets: Vec::new(),
+                                frontmatter,
+                                islands: Vec::new(),
+                            }
+                        }
                         Err(errors) => {
                             return PageResult {
                                 page: Err(errors),
                                 warnings: compiled.warnings,
                                 read_index: compiled.read_index,
+                                partial,
                                 time: Duration::ZERO,
                             };
                         }
@@ -1521,6 +1546,7 @@ impl Site {
                     // Pages that depend on the date are compiled every time.
                     if let Some(cache) = cache
                         && !compiled.used_today
+                        && !partial
                     {
                         let details = Details {
                             warnings: &compiled.warnings,
@@ -1559,6 +1585,7 @@ impl Site {
                     page: Err(diagnostics(&checked.errors)),
                     warnings,
                     read_index,
+                    partial,
                     time: Duration::ZERO,
                 };
             }
@@ -1579,6 +1606,7 @@ impl Site {
             ))]),
             warnings: warnings.clone(),
             read_index,
+            partial,
             time: Duration::ZERO,
         };
         let meta = match PageMeta::new(&page.frontmatter, &self.config) {
@@ -1644,6 +1672,7 @@ impl Site {
             }),
             warnings,
             read_index,
+            partial,
             time: Duration::ZERO,
         }
     }
@@ -1709,6 +1738,8 @@ struct PageResult {
     warnings: Vec<Diagnostic>,
     /// Whether the page used `page()` or `pages()`.
     read_index: bool,
+    /// Whether only its frontmatter could be compiled in pass 1.
+    partial: bool,
     /// How long compiling took, both passes together.
     time: Duration,
 }

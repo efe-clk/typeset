@@ -31,6 +31,14 @@ pub(crate) fn span(world: &dyn World, call: Span, field: &[String]) -> Option<Sp
     find(&call, field).map(|node| node.span())
 }
 
+/// `text` up to the end of its frontmatter; `None` if it has none.
+pub(crate) fn head(text: &str) -> Option<&str> {
+    let source = Source::detached(text);
+    let call = frontmatter_call(&LinkedNode::new(source.root()))?;
+    let label = call.next_sibling()?;
+    text.get(..label.range().end)
+}
+
 /// The call in front of the label `<frontmatter>`.
 fn frontmatter_call<'a>(node: &LinkedNode<'a>) -> Option<LinkedNode<'a>> {
     if node.kind() == SyntaxKind::Label && node.leaf_text() == "<frontmatter>" {

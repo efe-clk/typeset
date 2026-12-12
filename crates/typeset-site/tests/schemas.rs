@@ -674,3 +674,29 @@ fn wrong_targets_are_shown_where_they_are_used() {
     assert!(errors[1].contains("team.member"), "{errors:#?}");
     assert!(errors[2].contains("teams"), "{errors:#?}");
 }
+
+/// The time of a `datetime` may be left out; a `date` has none.
+#[test]
+fn a_datetime_may_be_a_date() {
+    for (kind, time, errors) in [
+        ("datetime", "", 0),
+        ("datetime", ", hour: 9, minute: 30, second: 0", 0),
+        ("date", "", 0),
+        ("date", ", hour: 9, minute: 30, second: 0", 1),
+    ] {
+        let dir = site(&[
+            (
+                "content/news/_collection.toml",
+                &format!("[schema]\ndate = \"{kind}\"\n"),
+            ),
+            (
+                "content/news/a.typ",
+                &format!(
+                    "#metadata((title: \"A\", date: datetime(year: 2026, month: 1, day: 2{time})))<frontmatter>\n"
+                ),
+            ),
+        ]);
+        let found = build(dir.path()).errors;
+        assert_eq!(found.len(), errors, "{kind}{time}: {found:?}");
+    }
+}

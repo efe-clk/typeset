@@ -3,3 +3,11 @@ sort_by = "date"
 order = "desc"
 paginate = 3
 feed = true
+
+# What each news item has; `typeset check` shows what is missing or wrong at
+# its line.
+[schema]
+title = { type = "string", required = true, max = 70 }
+date = { type = "datetime", required = true }
+summary = { type = "string", required = true, max = 160 }
+editor = { type = "ref", to = "data:team.members", key = "code" }

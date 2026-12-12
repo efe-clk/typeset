@@ -480,6 +480,15 @@ impl<'a> PageWorld<'a> {
         world
     }
 
+    /// The same world with only the main file's frontmatter and what is
+    /// before it; nothing of it if it has none.
+    pub(crate) fn only_head(mut self) -> Option<Self> {
+        let source = self.env.files.source(self.main).ok()?;
+        let head = crate::field::head(source.text()).unwrap_or_default();
+        self.generated = Some(Source::new(self.main, head.to_owned()));
+        Some(self)
+    }
+
     fn with_main(env: &'a Environment, main: FileId, data: &'a SiteData) -> Self {
         Self {
             env,

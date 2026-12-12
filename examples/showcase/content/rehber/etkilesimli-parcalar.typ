@@ -2,7 +2,7 @@
 
 #metadata((
   title: "Etkileşimli parçalar",
-  weight: 12,
+  weight: 13,
   date: datetime(year: 2026, month: 12, day: 12),
   summary: "Sayfanın bir yerine bağlanan bileşenler: ne zaman yüklenecekleri, değerleri ve birbirleriyle konuşmaları.",
   tags: ("TypeScript", "şablonlar"),

@@ -36,7 +36,7 @@ fn build(out: &Path, extra: &[&str]) -> BTreeMap<String, Vec<u8>> {
     let stderr = String::from_utf8(output.stderr).unwrap();
     assert_eq!(output.status.code(), Some(0), "{stderr}");
     assert!(
-        stderr.starts_with("built 9 pages: 0 errors, 0 warnings; left out: 1 drafts"),
+        stderr.starts_with("built 11 pages: 0 errors, 0 warnings; left out: 1 drafts"),
         "{stderr}"
     );
     let mut files = BTreeMap::new();
@@ -131,6 +131,9 @@ fn the_blog_builds_the_same_every_time() {
             "tags/typst/feed.json",
             "tags/typst/index.html",
             "tags/typst/rss.xml",
+            "urunler/defter/index.html",
+            "urunler/index.html",
+            "urunler/kalem/index.html",
         ]
     );
     for (other, label) in [(&serial, "-j 1"), (&again, "-j 3")] {
@@ -164,6 +167,10 @@ fn the_blog_has_what_it_should() {
     // A paginated collection, a custom template and term links.
     assert!(page("haberler/page/2/index.html").contains("İlk haber"));
     assert!(page("haberler/kod/index.html").contains("<p class=\"tags\">"));
+    // Pages made from a data file, with the defaults of its schema.
+    let product = page("urunler/kalem/index.html");
+    assert!(product.contains("<strong>HB</strong>"), "{product}");
+    assert!(page("urunler/defter/index.html").contains("Fiyatı 40 lira."));
     // Drafts and future pages stay out.
     assert!(
         !files

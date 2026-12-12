@@ -245,7 +245,7 @@ TypeScript, TSX ve npm (Preact/React/Solid) Faz 9'da tam. Eksik olan, etkileşim
 - [x] 16.3 Veriden sayfa: `_from_data.toml` + `_item.typ`; üretilen sayfa her özelliği alır (dil, taksonomi, besleme, arama, OG, PDF, koleksiyon); öğe başına önbellek; 5.000 öğe ölçümü
 - [x] 16.4 Sorgular ve ilişkiler: `pages(…)` filtre/sıralama/sınır, `group-by` arşivleri, ilgili yazılar, seriler (sıra, önceki/sonraki), koleksiyon önceki/sonraki, geri bağlantılar, okuma süresi
 - [x] 16.5 Menüler: dil başına menüler zaten var (6.1); yeni: frontmatter'dan menüye ekleme, alt menüler, `active`
-- [ ] 16.6 Belgeler, showcase örnekleri; "önbellekli = temiz derleme" testine veri, şema, öğe ve seri değişiklikleri
+- [x] 16.6 Belgeler, showcase örnekleri; "önbellekli = temiz derleme" testine veri, şema, öğe ve seri değişiklikleri
 
 **Çıkış kriteri:** Veri dosyaları Typst, şablon ve TypeScript'ten okunuyor; veriden sayfa üretiliyor; şemalar alan satırıyla hata veriyor; sorgular deterministik; artımlı derleme temiz derlemeyle aynı.
 

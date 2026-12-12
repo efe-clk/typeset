@@ -93,6 +93,11 @@ fn the_showcase_builds_cleanly() {
         "tags/typst/page/2/index.html",
         "series/ilk-adimlar/index.html",
         "categories/icerik/index.html",
+        // Made from data/team.toml, in both languages.
+        "ekip/ada/index.html",
+        "ekip/ada/ada.pdf",
+        "en/team/can/index.html",
+        "haber-arsivi/index.html",
         "en/index.html",
         "en/contact/index.html",
         "en/news/atom.xml",
@@ -104,6 +109,49 @@ fn the_showcase_builds_cleanly() {
     assert!(!exists("haberler/taslak/index.html"));
     assert!(!exists("haberler/yol-haritasi/index.html"));
     assert!(!exists("iletisim/iletisim.pdf"));
+
+    // A page made from data: the entry, its news, its translation, and the
+    // menu its collection put itself into.
+    let ada = read(root, "ekip/ada/index.html");
+    for part in [
+        "<h1>Ada Yıldız</h1>",
+        "Yayın yönetmeni",
+        "<strong>son okumayı</strong>",
+        "01.03.2025",
+        "href=\"/haberler/pdf-surumleri/\"",
+        "href=\"/en/team/ada/\"",
+        "<a href=\"/ekip/\" aria-current=\"true\">Ekip</a>",
+        "<summary class=\"active\">Hakkında</summary>",
+    ] {
+        assert!(ada.contains(part), "missing `{part}` in {ada}");
+    }
+    // The archive by year and month, newest first.
+    let archive = read(root, "haber-arsivi/index.html");
+    let main = &archive[archive.find("<main").unwrap()..];
+    let places: Vec<usize> = [
+        "2026</h2>",
+        "12.2026</h3>",
+        "/tfw-0-1-0/",
+        "11.2026</h3>",
+        "/mathml/",
+    ]
+    .iter()
+    .map(|part| {
+        main.find(part)
+            .unwrap_or_else(|| panic!("no `{part}` in {main}"))
+    })
+    .collect();
+    assert!(places.is_sorted(), "{places:?}");
+    // The series of a chapter, and the pages that belong with it.
+    let chapter = read(root, "rehber/veri/index.html");
+    for part in [
+        "İleri konular",
+        "2/7",
+        "href=\"/rehber/site-verisi/\"",
+        "rel=\"next\"",
+    ] {
+        assert!(chapter.contains(part), "missing `{part}`");
+    }
 
     // The theme's stylesheet, with the site's own part bundled in.
     let css: Vec<PathBuf> = fs::read_dir(root.join("dist/assets/css"))
@@ -117,7 +165,7 @@ fn the_showcase_builds_cleanly() {
     // The sitemap leaves out pages that are canonical elsewhere or noindex.
     let sitemap = read(root, "sitemap.xml");
     assert!(sitemap.contains("/rehber/yazmak/"));
-    assert!(!sitemap.contains("baska-yerde") && !sitemap.contains("arsiv"));
+    assert!(!sitemap.contains("baska-yerde") && !sitemap.contains("/arsiv/"));
 
     // The home page: the site's own template and words, every chapter of
     // the guide (a page reading the site data is listed too) and the news.

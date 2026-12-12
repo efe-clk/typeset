@@ -1,7 +1,7 @@
 # Typeset — Blueprint
 
 - **Durum:** Onaylandı (04.12.2026); uygulama sürüyor
-- **Sürüm:** 0.89
+- **Sürüm:** 0.90
 - **Tarih:** 12.12.2026
 - **Kapsam:** `typeset` aracının tamamı: Typst entegrasyonu, HTML üretimi, site motoru, varlık (asset) hattı, geliştirme sunucusu, dağıtım ve uzun vadeli bakım.
 - **Ad değişikliği (Faz 12, 0.5; 0.6):** Proje **Typeset**, program `typeset` oldu; crate'ler `typeset-*`, yerleşik paket `@typeset/web`, önbellek `.typeset/`, ortam değişkenleri `TYPESET_*`, Docker imajı `ghcr.io/efe-clk/typeset`, kurulum klasörü `~/.typeset/bin`. 0.5'te uyarıyla çalışan eski adlar 0.6'da kaldırıldı (sahibin kararı, 11.12.2026); eski ad (`tfw`) yalnızca revizyon geçmişinde ve CHANGELOG'un eski sürümlerinde geçer.
@@ -348,6 +348,7 @@ flowchart TD
   - Geçiş 1'de veri geçicidir: indeks bütün sayfaların yolunu, dilini ve `slug` öncesi URL'sini içerir, frontmatter alanları `none`'dır.
   - Yalnızca `page()` ya da `pages()` çağıran sayfalar (Typst tarafında hangi veri dosyasının okunduğu izlenir) geçiş 2'de, geçiş 1'den kurulan indeksle yeniden derlenir. `site`, `class` gibi araçlar yeniden derleme gerektirmez.
   - Geçiş 1'de veri eksik olduğu için hata veren bir sayfa (ör. henüz `none` olan bir `date`'i biçimleyen) geçiş 2'de yeniden denenir. Orada derlenirse geçiş 2'nin indeksinde eksik kalmıştır: geçiş 3, indeksi okuyan sayfaları bu sayfayı da içeren indeksle bir kez daha derler. Frontmatter site verisine bağlı olamadığı için geçiş 3'ün indeksi kesindir; geçiş 3 yalnızca böyle bir sayfa varsa çalışır.
+  - Böyle bir sayfanın yalnızca başı, frontmatter'ının sonuna kadar, geçiş 1'de yeniden derlenir (16.6, `compile_frontmatter`): sayfa geçiş 2'de kendi tarihini, serisini ve etiketlerini dolu görür ve indekste yer alır, geçiş 3 gerekmez. Frontmatter'ı başka yerde çıkan sayfada (ör. içerilen dosyada) eski yol geçerlidir.
   - Frontmatter'ı iki geçiş arasında değişen sayfa hata verir (frontmatter site verisini kullanamaz, döngü olur).
 - **İç yapı:** Veriler paketin sanal JSON dosyalarından okunur (`data/site.json`, `data/page.json`, `data/index.json`; sayfaya göre değişen bu dosyalar paket önbelleğine girmez). İşaretleme (sınıf, ham HTML, SVG zorlama), Typst'in kararlı **etiket (label)** mekanizmasıyla yapılır: `[#block(body)#label("typeset-class:uyari")]`. Dönüştürücü bu etiketleri tanır. Typst'in iç API'sine dokunmaz.
   - Paket dosyaları `crates/typeset-typst/src/typeset_pkg/` altında, ikili dosyaya gömülüdür. `@typeset` ad alanı ayrılmıştır: diskte ya da internette aranmaz, `vendor/` ile ezilemez.
@@ -1467,3 +1468,4 @@ Her faz kendi içinde küçük adımlara bölünür (ayrıntı: `PLAN.md`). Her 
 | 0.87 | 12.12.2026 | 16.3: veriden sayfa (`_from_data.toml`, `_item.typ`, `item()`); 5.000 öğelik hız ölçümü |
 | 0.88 | 12.12.2026 | 16.4: sorgular (`pages(…)`, `group-by`), ilişkili sayfalar, okuma süresi |
 | 0.89 | 12.12.2026 | 16.5: menüler (`menus.rs`): frontmatter'dan `menu`, `weight`, `children`, `active`/`current`, Typst'te `menu()` |
+| 0.90 | 12.12.2026 | 16.6: geçiş 1'de hata veren sayfanın frontmatter'ı ayrıca okunur; `datetime` türü saatsiz tarihi de kabul eder; showcase'de veri, şema, sorgu ve arşiv |

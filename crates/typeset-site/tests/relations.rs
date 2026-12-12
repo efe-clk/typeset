@@ -582,3 +582,90 @@ fn pages_left_out_belong_with_nobody() {
         ]
     );
 }
+
+/// What a page says about itself is there without asking for it first, also
+/// what it does not have while the other pages are not known.
+#[test]
+fn a_page_uses_its_own_fields_directly() {
+    let text = format!(
+        "{IMPORT}#let tag = \"x\"\n#metadata((title: \"Own\", series: \"S\", tags: tag, \
+         date: datetime(year: 2026, month: 5, day: 4)))<frontmatter>\n\
+         #let me = page()\n\
+         #me.date.display(\"[day].[month]\") #me.series.name #me.series.position #me.title.len() #me.terms.tags.first()"
+    );
+    let other = format!(
+        "{IMPORT}#metadata((title: \"Other\"))<frontmatter>\n\
+         #pages().find(p => p.title == \"Own\").date.display(\"[year]\")"
+    );
+    let dir = site(&[("content/own.typ", &text), ("content/other.typ", &other)]);
+    let rendering = build(dir.path());
+    assert!(html(&rendering, "/own/").contains("04.05 S 1 3 x"));
+    assert!(html(&rendering, "/other/").contains("2026"));
+
+    // A real mistake is still one, and shown as such.
+    let dir = site(&[(
+        "content/own.typ",
+        &text.replace("#me.series.name", "#me.sereis"),
+    )]);
+    assert!(errors(dir.path()).contains("sereis"));
+}
+
+/// What the built-in themes show of data, menus, series and related pages.
+#[test]
+fn themes_show_what_belongs_with_a_page() {
+    fn copy(from: &Path, to: &Path) {
+        fs::create_dir_all(to).unwrap();
+        for entry in fs::read_dir(from).unwrap() {
+            let entry = entry.unwrap();
+            let to = to.join(entry.file_name());
+            if entry.file_type().unwrap().is_dir() {
+                copy(&entry.path(), &to);
+            } else {
+                fs::copy(entry.path(), to).unwrap();
+            }
+        }
+    }
+    let themes = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../examples/showcase/themes");
+    for theme in ["default", "docs"] {
+        let dir = site_with(
+            &format!(
+                "theme = \"{theme}\"\n[taxonomies]\ntags = {{}}\nseries = {{}}\n[menu]\n\
+                 main = [{{ title = \"Team\", url = \"/team/\" }}, {{ title = \"About\", url = \"/about/\" }}]\n"
+            ),
+            "",
+            &[
+                (
+                    "data/team.toml",
+                    "[[people]]\ncode = \"ada\"\nname = \"Ada\"\ntags = [\"x\"]\npart = \"Intro\"\n\
+                     [[people]]\ncode = \"bo\"\nname = \"Bo\"\ntags = [\"x\"]\npart = \"Intro\"\n",
+                ),
+                (
+                    "content/team/_collection.toml",
+                    "title = \"Team\"\nsort_by = \"title\"\n",
+                ),
+                (
+                    "content/team/_from_data.toml",
+                    "data = \"team\"\nitems = \"people\"\nslug = \"code\"\n[fields]\n\
+                     title = \"name\"\ntags = \"tags\"\nseries = \"part\"\n",
+                ),
+                (
+                    "content/team/_item.typ",
+                    "#import \"@typeset/web:0.1.0\": item\n#metadata((menu: (name: \"main\", \
+                     parent: \"/team/\")))<frontmatter>\nThis is #item().name.\n",
+                ),
+            ],
+        );
+        copy(&themes.join(theme), &dir.path().join("themes").join(theme));
+        let rendering = build(dir.path());
+        let page = html(&rendering, "/team/ada/");
+        let part = |tag: &str| {
+            let start = page.find(&format!("<{tag}")).unwrap();
+            let end = page.find(&format!("</{tag}>")).unwrap();
+            &page[start..end]
+        };
+        insta::assert_snapshot!(
+            format!("{theme}_page_from_data"),
+            format!("{}\n\n{}", part("nav"), part("main"))
+        );
+    }
+}

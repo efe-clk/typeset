@@ -335,4 +335,6 @@ Bir ayar hatalıysa mesaj nereden geldiğini söyler: `site.toml:7:1`, `[env.sta
 
 ## Koleksiyon ayarları: `_collection.toml`
 
-Her koleksiyon klasöründeki `_collection.toml` dosyası [İçerik yazmak](content.md#koleksiyonlar-blog-haberler-notlar)'ta anlatılıyor. Anahtarları: `title`, `sort_by` (`date`, `weight`, `title`), `order` (`asc`, `desc`), `paginate`, `template`, `feed`.
+Her koleksiyon klasöründeki `_collection.toml` dosyası [İçerik yazmak](content.md#koleksiyonlar-blog-haberler-notlar)'ta anlatılıyor. Anahtarları: `title`, `sort_by` (`date`, `weight`, `title`), `order` (`asc`, `desc`), `paginate`, `template`, `feed`. `[schema]` bölümü yazıların alanlarını denetler ([şemalar](content.md#şemalar-alanları-denetlemek)).
+
+Aynı klasörde `_from_data.toml` varsa bir veri dosyasındaki her kayıt için sayfa üretilir ([veriden sayfa](content.md#veriden-sayfa-_from_datatoml)).

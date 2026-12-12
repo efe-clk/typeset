@@ -6,6 +6,7 @@
   // The address is /haberler/tfw-0-1-0/, not the file name's.
   slug: "tfw-0-1-0",
   date: datetime(year: 2026, month: 12, day: 4, hour: 10, minute: 0, second: 0),
+  editor: "ada",
   summary: "İlk sürüm: hazır programlar, Docker imajı ve bütün özellikler.",
   author: ("Ada Yılmaz", "Can Demir"),
   tags: ("sürüm", "duyuru"),

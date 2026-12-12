@@ -1,0 +1,9 @@
+# One page for each member in data/team.toml, made with _item.typ.
+data = "team"
+items = "members"
+slug = "code"
+
+[fields]
+title = "name"
+summary = "role.en"
+translation_key = "team-{code}"

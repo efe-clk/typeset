@@ -1,0 +1,46 @@
+---
+source: crates/typeset-site/tests/relations.rs
+expression: "format!(\"{}\\n\\n{}\", part(\"nav\"), part(\"main\"))"
+---
+<nav class="site-nav" aria-label="Main menu">
+<ul>
+<li><details class="submenu" name="site-nav"><summary class="active">Team</summary>
+<ul>
+<li><a href="/base/team/" aria-current="true">Team</a></li>
+<li><a href="/base/team/ada/" aria-current="page">Ada</a></li>
+<li><a href="/base/team/bo/">Bo</a></li>
+</ul>
+</details></li>
+<li><a href="/base/about/">About</a></li>
+</ul>
+
+
+<main id="main" data-pagefind-body>
+
+<article>
+<header>
+<h1>Ada</h1>
+
+</header>
+<details class="series" open data-pagefind-ignore>
+<summary>Series: Intro <span class="meta">1/2</span></summary>
+<ol>
+<li><strong aria-current="page">Ada</strong></li>
+<li><a href="/base/team/bo/">Bo</a></li>
+</ol>
+</details>
+<p>This is Ada.</p>
+<ul class="terms" aria-label="Tags">
+<li><a href="/base/series/intro/">Intro</a></li>
+<li><a href="/base/tags/x/">x</a></li>
+</ul>
+<aside class="related" aria-labelledby="related-title" data-pagefind-ignore>
+<h2 id="related-title">Related pages</h2>
+<ul>
+<li><a href="/base/team/bo/">Bo</a></li>
+</ul>
+</aside>
+<nav class="pager" aria-label="Previous and next page" data-pagefind-ignore>
+<a class="next" href="/base/team/bo/" rel="next"><span>Next</span> Bo</a>
+</nav>
+</article>

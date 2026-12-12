@@ -1,0 +1,15 @@
+# What each member in team.toml has. A mistake there is shown at its line.
+
+[members]
+type = "list"
+required = true
+
+[members.items]
+type = "object"
+
+[members.items.fields]
+code = { type = "string", required = true }
+name = { type = "string", required = true }
+role = { type = "object", required = true, fields = { tr = "string", en = "string" } }
+joined = { type = "date", required = true }
+about = { type = "object", fields = { tr = "markup", en = "markup" } }

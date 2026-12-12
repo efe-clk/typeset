@@ -21,6 +21,11 @@ typeset build --root examples/showcase   # dist/ klasörüne
 | Çizimler, `class`, `raw-html`, `as-svg`, sitenin kendi paketi | `content/rehber/cizimler.typ`, `vendor/packages/local/guide-kit/` |
 | Kaynakça | `content/rehber/kaynakca.typ` |
 | Site verisi (`site`, `page()`, `pages()`, `collection()`, `terms()`) | `content/rehber/site-verisi.typ`, `content/index.typ` |
+| Veri dosyası ve şeması (`data/`), kayıt başına bir sayfa (`_from_data.toml`, `item()`), iki dilde | `data/team.toml`, `data/team.schema.toml`, `content/ekip/`, `content/en/team/` |
+| Şemalı koleksiyon, veri dosyasına başvuran alan (`ref`) | `content/haberler/_collection.toml` |
+| Sorgular (`pages(…)`, `group-by`), yıllara göre arşiv | `content/haber-arsivi.typ`, `content/ekip/_item.typ`, `content/rehber/veri.typ` |
+| Kendini menüye ekleyen sayfa, alt menü (`menu`, `parent`) | `content/ekip/index.typ`, `content/haber-arsivi.typ` |
+| Seri gezinmesi, ilgili sayfalar, önceki ve sonraki (temadan) | `content/rehber/kurulum.typ`, `content/haberler/` |
 | `page-link` (sayfaya, üst klasöre, başlığa), etiketle aynı sayfaya bağlantı | `content/rehber/ilk-site.typ` |
 | Sayfa olmayan ortak Typst dosyası (`_` ile başlayan) | `content/_ortak.typ` |
 | Adresi dosya adından farklı sayfa (`slug`) | `content/haberler/ilk-surum.typ` → `/haberler/tfw-0-1-0/` |

@@ -1,0 +1,7 @@
+data = "urunler"
+items = "urunler"
+slug = "kod"
+
+[fields]
+title = "ad"
+summary = "{ad}: {fiyat} lira"

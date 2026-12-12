@@ -41,21 +41,44 @@ impl Environment {
     /// Compiles one page with the data of its site, for `@typeset/web`. A crash
     /// in Typst or typeset becomes an error of the page.
     pub fn compile_page_with(&self, path: &Path, data: &SiteData) -> Compiled {
+        self.compile_part(path, data, false)
+    }
+
+    /// The frontmatter of a page that does not compile as a whole, because
+    /// it needs site data that is not there yet: compiles the page only up to
+    /// the end of its frontmatter.
+    pub fn compile_frontmatter(
+        &self,
+        path: &Path,
+        data: &SiteData,
+    ) -> Option<serde_json::Map<String, serde_json::Value>> {
+        let page = self.compile_part(path, data, true).output.ok()?;
+        Some(page.frontmatter)
+    }
+
+    /// Compiles a page, or with `head` only up to the end of its frontmatter.
+    fn compile_part(&self, path: &Path, data: &SiteData, head: bool) -> Compiled {
         let what = format!("while compiling `{}`", path.display());
-        catch_panic(&what, || self.compile_page_unguarded(path, data)).unwrap_or_else(|error| {
-            Compiled {
+        catch_panic(&what, || self.compile_page_unguarded(path, data, head)).unwrap_or_else(
+            |error| Compiled {
                 output: Err(vec![*error]),
                 warnings: Vec::new(),
                 read_index: false,
                 dependencies: Vec::new(),
                 read_site: false,
                 used_today: false,
-            }
-        })
+            },
+        )
     }
 
-    fn compile_page_unguarded(&self, path: &Path, data: &SiteData) -> Compiled {
-        let Some(world) = PageWorld::new(self, path, data) else {
+    fn compile_page_unguarded(&self, path: &Path, data: &SiteData, head: bool) -> Compiled {
+        let world = PageWorld::new(self, path, data);
+        let world = if head {
+            world.and_then(PageWorld::only_head)
+        } else {
+            world
+        };
+        let Some(world) = world else {
             return Compiled {
                 output: Err(vec![Diagnostic::error(format!(
                     "`{}` is not inside the project root",

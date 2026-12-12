@@ -2,7 +2,7 @@
 
 #metadata((
   title: "Şablonlar ve tema",
-  weight: 10,
+  weight: 11,
   date: datetime(year: 2026, month: 11, day: 26),
   summary: "Jinja şablonları, arayüz sözcükleri, CSS, paylaşım görselleri ve PDF sürümleri.",
   tags: ("şablonlar", "tema"),
