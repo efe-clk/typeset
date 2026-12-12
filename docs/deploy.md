@@ -68,7 +68,7 @@ Sitenin kökündeki `Dockerfile`:
 
 ```dockerfile
 # syntax=docker/dockerfile:1
-FROM ghcr.io/efe-clk/typeset:0.8 AS typeset
+FROM ghcr.io/efe-clk/typeset:1 AS typeset
 
 FROM typeset AS site
 # Sitenin yayın adresi site.toml'dakinden farklıysa (ör. Coolify derleme değişkeni).
@@ -90,7 +90,7 @@ HEALTHCHECK --interval=30s --timeout=3s \
     CMD wget -q --spider http://127.0.0.1/ || exit 1
 ```
 
-- **Sürüm:** `typeset:0.8`, 0.8 serisinin en son yamasını (`0.8.0`, `0.8.1`…) kullanır; yamalar siteyi bozmaz. Tam bir sürüme bağlamak için `typeset:0.8.0`; yeni bir küçük sürüme (`0.9`) geçerken önce [CHANGELOG](../CHANGELOG.md)'daki geçiş notlarını okuyun. `typeset:latest` her zaman son sürümdür, ama site beklenmedik anda değişebilir. 0.4 ve öncesi `ghcr.io/efe-clk/tfw` adıyla yayınlandı.
+- **Sürüm:** `typeset:1`, 1.x serisinin en son uyumlu sürümünü kullanır; 1.0 uyumluluk politikasına göre kırıcı değişiklik içermez ([docs/compatibility.md](compatibility.md)). Yalnızca yama güncellemeleri için `typeset:1.0`, tam bir sürüme sabitlemek için `typeset:1.0.0` yazın; yeni bir ana sürüme (`2`) geçerken önce [CHANGELOG](../CHANGELOG.md)'daki geçiş notlarını okuyun. `typeset:latest` her zaman son sürümdür. 0.4 ve öncesi `ghcr.io/efe-clk/tfw` adıyla yayınlandı.
 - **Derleme süresi:** `typeset` derlenmediği için site birkaç saniyede derlenir; ilk seferde yalnızca imaj indirilir.
 - Sitenin `.dockerignore` dosyası: `.git`, `dist`, `.typeset`, `node_modules`.
 - **Caddy ayarını değiştirmek** (ör. CSP'ye bir adres eklemek): [`deploy/Caddyfile`](../deploy/Caddyfile)'ı sitenize kopyalayın ve Dockerfile'da `COPY --from=typeset ...` yerine `COPY Caddyfile /etc/caddy/Caddyfile` yazın.

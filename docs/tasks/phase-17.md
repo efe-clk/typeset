@@ -49,8 +49,8 @@ Faz 8 ve 11'in yaklaşımı (çökme yalıtımı, `proptest`, "dev = temiz derle
 
 ### 17.8 Sürüm 1.0.0 (hazırlık)
 
-- [ ] `version = "1.0.0"`, CHANGELOG
-- [ ] Docker imajı etiketleri `:1`, `:1.0`, `:1.0.0`, `:latest` (`docker.yml`)
+- [x] `version = "1.0.0"`, CHANGELOG
+- [x] Docker imajı etiketleri `:1`, `:1.0`, `:1.0.0`, `:latest` (`docker.yml`)
 - [ ] Sahibine sor: `v1.0.0` etiketi
 
 ## Ek denetim

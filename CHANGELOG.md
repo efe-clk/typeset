@@ -2,7 +2,9 @@
 
 Typeset'in (0.4'e kadar adı `tfw`) her sürümünde neyin değiştiği. Sürümler [SemVer](https://semver.org/lang/tr/) ile numaralanır; 1.0'dan sonraki uyumluluk kuralları [docs/compatibility.md](docs/compatibility.md)'dedir. Bölümler standarttır: **Eklenen**, **Değişen**, **Kullanımdan kalkan**, **Kaldırılan**, **Düzeltilen** (ve gerektiğinde **Geçiş**).
 
-## Yayımlanmadı
+## 1.0.0 - 2026-12-12
+
+İlk kararlı sürüm. [Açık yüzey](docs/reference/surface.md) donduruldu ve anlık görüntü testleriyle korunuyor; bundan sonra [SemVer uyumluluk politikası](docs/compatibility.md) geçerlidir.
 
 ### Eklenen
 
@@ -13,6 +15,12 @@ Typeset'in (0.4'e kadar adı `tfw`) her sürümünde neyin değiştiği. Sürüm
 - **Sorgular:** `pages(collection: "yazilar", where: …, sort: "-date", limit: 5)` sayfaları süzer, sıralar ve sınırlar; `group-by(…, "year")` arşiv için gruplar (yıl, ay, taksonomi, alan). Şablonlarda aynısı: `pages(…)` ve `group_by`. Ayrıntı: [docs/content.md](docs/content.md#sorgular-pages-ve-group-by).
 - **Menüler:** bir sayfa kendini menüye ekler: `menu: "main"` ya da `menu: (name: "main", weight: 10, parent: "/rehber/")`. `site.toml`'daki öğeler `weight` ve alt menü için `children` alır. Her öğe açık olan sayfa olup olmadığını bilir (`current`, `active`); sayfada `menu("main")`. `default` ve `docs` temaları alt menüleri açılır kutuda gösterir. Ayrıntı: [docs/content.md](docs/content.md#sayfayı-menüye-eklemek).
 - Frontmatter hataları `#metadata` satırı yerine alanın kendi satırını, `_collection.toml` hataları satır ve sütunu gösterir.
+- **Kararlılık ve 1.0 yüzeyi:** kancalar, tema kurulumu ve `typeset.lock`, `theme.toml` ve `[theme.options]`, island props, veri dosyaları, koleksiyon şemaları ve `_from_data.toml` çökme yalıtımı ve `proptest` güvencesine alındı. [Uyumluluk politikası](docs/compatibility.md), [katkı rehberi](CONTRIBUTING.md) ve [güvenlik politikası](SECURITY.md) eklendi. Docker imajı artık `:1`, `:1.0`, `:1.0.0` ve `:latest` etiketleriyle yayımlanır.
+
+### Değişen
+
+- `post_build` kancalarının gördüğü `TYPESET_DIST` kopyası artık artımlı güncellenir ve `typeset dev` dosya izleyicisi yalnızca kaynak klasörlerini izler; 1.000 sayfalık sitede tema, kanca, island ve veri dosyalarıyla kaydet→yenile süresi p95 273 ms'ye indi.
+- Hazır temalar (`default`, `docs`, `guide`) artık `typeset = ">=1.0, <2.0"` aralığını ister.
 
 ### Düzeltilen
 

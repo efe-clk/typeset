@@ -2,7 +2,7 @@
 #
 # Called by release.yml (cargo-dist's `publish-jobs`) with the release plan,
 # once the binaries are built and the GitHub release is created. The image
-# holds the released Linux binaries, so it is exactly what the release ships. Tags: `0.1.0`, `0.1` and, unless it is a prerelease, `latest`.
+# holds the released Linux binaries, so it is exactly what the release ships. Tags: `1.0.0`, `1.0`, `1` (from 1.0 onwards) and, unless it is a prerelease, `latest`.
 
 name: Docker image
 
@@ -64,10 +64,14 @@ jobs:
           set -euo pipefail
           version=$(jq -r '.announcement_tag' <<< "$PLAN" | sed 's/^v//')
           prerelease=$(jq -r '.announcement_is_prerelease' <<< "$PLAN")
+          major=$(cut -d. -f1 <<< "$version")
           minor=$(cut -d. -f1,2 <<< "$version")
           tags="$IMAGE:$version"
           if [ "$prerelease" != "true" ]; then
             tags="$tags,$IMAGE:$minor,$IMAGE:latest"
+            if [ "$major" != "0" ]; then
+              tags="$tags,$IMAGE:$major"
+            fi
           fi
           echo "version=$version" >> "$GITHUB_OUTPUT"
           echo "tags=$tags" >> "$GITHUB_OUTPUT"
