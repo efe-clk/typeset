@@ -272,6 +272,19 @@ impl<'a> Maker<'a> {
     /// Makes the pages of the `_from_data.toml` in `dir`.
     fn folder(&mut self, dir: &'a MarkedDir) {
         let path = dir.path.join(FROM_DATA_FILE);
+        let what = format!("while making pages from `{}`", slash_path(&path));
+        if let Err(crash) =
+            typeset_html::guard::catch(&what, || self.folder_unguarded(dir, path.clone()))
+        {
+            self.errors.push(DiscoverError {
+                path,
+                at: None,
+                message: format!("{crash}; {}", typeset_html::guard::REPORT),
+            });
+        }
+    }
+
+    fn folder_unguarded(&mut self, dir: &'a MarkedDir, path: PathBuf) {
         let error = |at, message: String| DiscoverError {
             path: path.clone(),
             at,

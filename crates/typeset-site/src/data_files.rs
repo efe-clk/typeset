@@ -138,11 +138,18 @@ impl DataFiles {
         let images = |image: &str| image_exists(root, &themes, None, image);
         let schemas: BTreeMap<String, Arc<ContentSchema>> = schemas
             .into_iter()
-            .filter_map(|(name, path)| match read_schema(root, &path) {
-                Ok(schema) => Some((name, Arc::new(schema))),
-                Err(messages) => {
-                    errors.extend(messages);
-                    None
+            .filter_map(|(name, path)| {
+                let what = format!("while reading schema `{}`", slash_path(&path));
+                let loaded = typeset_html::guard::catch(&what, || read_schema(root, &path))
+                    .unwrap_or_else(|crash| {
+                        Err(vec![format!("{crash}; {}", typeset_html::guard::REPORT)])
+                    });
+                match loaded {
+                    Ok(schema) => Some((name, Arc::new(schema))),
+                    Err(messages) => {
+                        errors.extend(messages);
+                        None
+                    }
                 }
             })
             .collect();
@@ -164,7 +171,13 @@ impl DataFiles {
             .into_par_iter()
             .map(|(name, (extension, path))| {
                 let schema = schemas.get(&name).cloned();
-                let file = read(root, extension, path, schema, &images);
+                let what = format!("while reading data file `{}`", slash_path(&path));
+                let file = typeset_html::guard::catch(&what, || {
+                    read(root, extension, path, schema, &images)
+                })
+                .unwrap_or_else(|crash| {
+                    Err(vec![format!("{crash}; {}", typeset_html::guard::REPORT)])
+                });
                 (name, file)
             })
             .collect();

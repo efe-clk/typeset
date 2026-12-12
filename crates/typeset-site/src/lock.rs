@@ -54,21 +54,24 @@ impl Lock {
             Err(err) if err.kind() == io::ErrorKind::NotFound => return Ok(None),
             Err(err) => return Err(format!("cannot read `{LOCK_FILE}`: {err}")),
         };
-        let lock: Self = toml::from_str(&text).map_err(|err| {
-            let line = err
-                .span()
-                .map(|span| format!(":{}", text[..span.start].lines().count().max(1)))
-                .unwrap_or_default();
-            format!("{LOCK_FILE}{line}: {}", err.message())
-        })?;
-        if lock.version != LOCK_VERSION {
-            return Err(format!(
-                "{LOCK_FILE}: `version` {} is not supported; this version of typeset reads \
-                 `version = {LOCK_VERSION}`",
-                lock.version
-            ));
-        }
-        Ok(Some(lock))
+        typeset_html::guard::catch(&format!("while reading `{LOCK_FILE}`"), || {
+            let lock: Self = toml::from_str(&text).map_err(|err| {
+                let line = err
+                    .span()
+                    .map(|span| format!(":{}", text[..span.start].lines().count().max(1)))
+                    .unwrap_or_default();
+                format!("{LOCK_FILE}{line}: {}", err.message())
+            })?;
+            if lock.version != LOCK_VERSION {
+                return Err(format!(
+                    "{LOCK_FILE}: `version` {} is not supported; this version of typeset reads \
+                     `version = {LOCK_VERSION}`",
+                    lock.version
+                ));
+            }
+            Ok(Some(lock))
+        })
+        .unwrap_or_else(|crash| Err(format!("{crash}; {}", typeset_html::guard::REPORT)))
     }
 
     /// Reads the site's lock file, or an empty one.

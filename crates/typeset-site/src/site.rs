@@ -1574,11 +1574,27 @@ impl Site {
                 image_exists: Some(&images),
                 ..Context::default()
             };
-            let checked = schema.check(
-                &page.frontmatter,
-                &|name| self.is_known_field(name),
-                context,
-            );
+            let what = format!("while checking schema of `{}`", slash_path(&source.path));
+            let checked = match typeset_html::guard::catch(&what, || {
+                schema.check(
+                    &page.frontmatter,
+                    &|name| self.is_known_field(name),
+                    context,
+                )
+            }) {
+                Ok(checked) => checked,
+                Err(crash) => {
+                    let mut error = Diagnostic::error(crash.to_string());
+                    error.hints.push(typeset_html::guard::REPORT.into());
+                    return PageResult {
+                        page: Err(vec![error]),
+                        warnings,
+                        read_index,
+                        partial,
+                        time: Duration::ZERO,
+                    };
+                }
+            };
             let diagnostics = |issues: &[Issue]| self.frontmatter_issues(source, def, issues);
             if !checked.errors.is_empty() {
                 return PageResult {

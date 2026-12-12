@@ -98,6 +98,13 @@ pub struct Installed {
 /// paths from `cwd`) into the site in `root`, and writes it into the lock
 /// file.
 pub fn install(root: &Path, source: &str, cwd: &Path) -> Result<Installed, String> {
+    typeset_html::guard::catch(&format!("while installing theme `{source}`"), || {
+        install_unguarded(root, source, cwd)
+    })
+    .unwrap_or_else(|crash| Err(format!("{crash}; {}", typeset_html::guard::REPORT)))
+}
+
+fn install_unguarded(root: &Path, source: &str, cwd: &Path) -> Result<Installed, String> {
     let parsed = Source::parse(source, cwd);
     let fetched = fetch_theme(root, &parsed)?;
     let Fetched {

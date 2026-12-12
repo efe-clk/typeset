@@ -136,6 +136,22 @@ pub(crate) fn check_props(
     assets: &typeset_assets::Assets,
     base: &str,
 ) -> Vec<Diagnostic> {
+    typeset_html::guard::catch("while checking island props", || {
+        check_props_unguarded(pages, rendered, assets, base)
+    })
+    .unwrap_or_else(|crash| {
+        let mut error = Diagnostic::error(crash.to_string());
+        error.hints.push(typeset_html::guard::REPORT.into());
+        vec![error]
+    })
+}
+
+fn check_props_unguarded(
+    pages: &[CompiledPage],
+    rendered: &[RenderedPage],
+    assets: &typeset_assets::Assets,
+    base: &str,
+) -> Vec<Diagnostic> {
     /// Where an island is: at a call, or on the page with this URL.
     enum Place {
         Call(SourceLocation),

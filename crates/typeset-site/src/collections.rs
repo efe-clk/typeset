@@ -100,32 +100,41 @@ pub fn load(root: &Path, content: &Content) -> Result<Vec<CollectionDef>, Vec<Di
                 continue;
             }
         };
-        match toml::from_str::<CollectionConfig>(&text) {
-            Ok(config) if config.paginate == Some(0) => {
-                errors.push(error("`paginate` must be at least 1".into()));
+        let what = format!("while reading `{}`", crate::site::slash_path(&path));
+        let parsed = typeset_html::guard::catch(&what, || {
+            let config = toml::from_str::<CollectionConfig>(&text).map_err(|err| {
+                vec![located(
+                    err.span().map(|span| line_column(&text, span.start)),
+                    err.message().to_owned(),
+                )]
+            })?;
+            if config.paginate == Some(0) {
+                return Err(vec![error("`paginate` must be at least 1".into())]);
             }
-            Ok(config) => {
-                let schema = config
-                    .schema
-                    .as_ref()
-                    .map(ContentSchema::parse_frontmatter)
-                    .transpose();
-                match schema {
-                    Ok(schema) => defs.push(CollectionDef {
-                        dir: dir.clone(),
-                        config,
-                        schema,
-                    }),
-                    Err(issues) => errors.extend(issues.into_iter().map(|mut issue| {
-                        issue.path.insert(0, "schema".to_owned());
-                        located(locate(&text, &issue.path), issue.to_string())
-                    })),
-                }
-            }
-            Err(err) => errors.push(located(
-                err.span().map(|span| line_column(&text, span.start)),
-                err.message().to_owned(),
-            )),
+            let schema = config
+                .schema
+                .as_ref()
+                .map(ContentSchema::parse_frontmatter)
+                .transpose()
+                .map_err(|issues| {
+                    issues
+                        .into_iter()
+                        .map(|mut issue| {
+                            issue.path.insert(0, "schema".to_owned());
+                            located(locate(&text, &issue.path), issue.to_string())
+                        })
+                        .collect::<Vec<_>>()
+                })?;
+            Ok(CollectionDef {
+                dir: dir.clone(),
+                config,
+                schema,
+            })
+        });
+        match parsed {
+            Ok(Ok(def)) => defs.push(def),
+            Ok(Err(more)) => errors.extend(more),
+            Err(crash) => errors.push(error(format!("{crash}; {}", typeset_html::guard::REPORT))),
         }
     }
     if errors.is_empty() {

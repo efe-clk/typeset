@@ -60,10 +60,74 @@ fn check(dir: &Path, what: &str) -> Result<(), TestCaseError> {
         .collect();
     for entry in &entries {
         prop_assert!(
-            ["site.toml", "content", "dist", ".typeset"].contains(&entry.as_str()),
+            [
+                "site.toml",
+                "content",
+                "dist",
+                ".typeset",
+                "themes",
+                "typeset.lock",
+                "data",
+                "assets",
+            ]
+            .contains(&entry.as_str()),
             "unexpected {entry} in the site folder\n--- {what}"
         );
     }
+    Ok(())
+}
+
+/// Checks twice on a clean build and verifies deterministic results.
+fn check_deterministic(dir: &Path, what: &str) -> Result<(), TestCaseError> {
+    let options = SiteOptions {
+        config: LoadOptions {
+            default_profile: "production".into(),
+            ..LoadOptions::default()
+        },
+        offline: true,
+        now: Some(1_798_761_600),
+        jobs: Some(1),
+        cache: false,
+        hooks: false,
+        ..SiteOptions::default()
+    };
+    let run = || {
+        let site = match Site::load(dir, &options) {
+            Ok(site) => site,
+            Err(err) => return Err(err.to_string()),
+        };
+        let build = site.build();
+        let errors: Vec<String> = build.errors.iter().map(|e| format!("{e:?}")).collect();
+        let warnings: Vec<String> = build.warnings.iter().map(|w| format!("{w:?}")).collect();
+        let files: BTreeMap<String, Vec<u8>> = build
+            .output
+            .as_ref()
+            .map(|out| {
+                out.files
+                    .iter()
+                    .map(|(k, f)| {
+                        let bytes = match f {
+                            typeset_site::output::OutputFile::Page { html, .. } => {
+                                html.as_bytes().to_vec()
+                            }
+                            typeset_site::output::OutputFile::Data(d) => d.to_vec(),
+                            typeset_site::output::OutputFile::Copy(p) => fs::read(p).unwrap(),
+                        };
+                        (k.clone(), bytes)
+                    })
+                    .collect()
+            })
+            .unwrap_or_default();
+        Ok((errors, warnings, files))
+    };
+    let first = run();
+    let second = run();
+    if let Ok((ref errors, _, _)) = first {
+        for err in errors {
+            prop_assert!(!err.contains("typeset crashed"), "{err}\n--- {what}");
+        }
+    }
+    prop_assert_eq!(first, second, "non-deterministic result\n--- {}", what);
     Ok(())
 }
 
@@ -478,4 +542,224 @@ proptest! {
         write_site(&dir, CONFIG, [&a, &b]);
         check(&dir, &format!("a: {a}\nb: {b}"))?;
     }
+
+    #[test]
+    fn random_theme_manifests(manifest in random_theme_toml(), options in random_theme_options()) {
+        let dir = case_dir();
+        let config = format!("{CONFIG}\n[theme]\nname = \"rnd\"\n[theme.options]\n{options}\n");
+        write_site(&dir, &config, ["(title: \"A\")", "(title: \"B\")"]);
+        fs::create_dir_all(dir.join("themes/rnd")).unwrap();
+        fs::write(dir.join("themes/rnd/theme.toml"), &manifest).unwrap();
+        check_deterministic(&dir, &format!("theme.toml:\n{manifest}\noptions:\n{options}"))?;
+    }
+
+    #[test]
+    fn random_lockfiles(lock in random_lock_toml()) {
+        let dir = case_dir();
+        write_site(&dir, CONFIG, ["(title: \"A\")", "(title: \"B\")"]);
+        fs::write(dir.join("typeset.lock"), &lock).unwrap();
+        let first = typeset_site::lock::Lock::read(&dir);
+        let second = typeset_site::lock::Lock::read(&dir);
+        if let Err(ref err) = first {
+            prop_assert!(!err.contains("typeset crashed"), "{err}\n--- {lock}");
+        }
+        prop_assert_eq!(first, second, "non-deterministic lock\n--- {}", lock);
+        let check1 = typeset_site::lock::check(&dir);
+        let check2 = typeset_site::lock::check(&dir);
+        prop_assert_eq!(check1.errors, check2.errors);
+        prop_assert_eq!(check1.warnings, check2.warnings);
+    }
+
+    #[test]
+    fn random_hooks_configs(hooks in random_hooks_toml()) {
+        let dir = case_dir();
+        let config = format!("{CONFIG}\n[hooks]\n{hooks}\n");
+        write_site(&dir, &config, ["(title: \"A\")", "(title: \"B\")"]);
+        check_deterministic(&dir, &format!("hooks:\n{hooks}"))?;
+    }
+
+    #[test]
+    fn random_schemas(schema in random_schema_toml()) {
+        let dir = case_dir();
+        write_site(&dir, CONFIG, ["(title: \"A\", rating: 3)", "(title: \"B\")"]);
+        fs::write(dir.join("content/posts/_collection.toml"), format!("[schema]\n{schema}\n")).unwrap();
+        check_deterministic(&dir, &format!("collection schema:\n{schema}"))?;
+    }
+
+    #[test]
+    fn random_data_files(
+        ext in prop::sample::select(vec!["toml", "json", "yaml", "csv"]),
+        body in random_data_body(),
+        schema in prop::option::weighted(0.5, random_schema_toml()),
+    ) {
+        let dir = case_dir();
+        write_site(&dir, CONFIG, ["(title: \"A\")", "(title: \"B\")"]);
+        fs::create_dir_all(dir.join("data")).unwrap();
+        fs::write(dir.join(format!("data/items.{ext}")), &body).unwrap();
+        if let Some(ref s) = schema {
+            fs::write(dir.join("data/items.schema.toml"), s).unwrap();
+        }
+        check_deterministic(&dir, &format!("data/items.{ext}:\n{body}\nschema: {schema:?}"))?;
+    }
+}
+
+proptest! {
+    // Island props run `tsc`; keep the default case count fast while honoring
+    // `PROPTEST_CASES` in stability runs.
+    #![proptest_config(ProptestConfig {
+        cases: std::env::var("PROPTEST_CASES")
+            .ok()
+            .and_then(|v| v.parse().ok())
+            .unwrap_or(24),
+        ..ProptestConfig::default()
+    })]
+
+    #[test]
+    fn random_island_props(props in frontmatter(), load in random_island_load()) {
+        let dir = case_dir();
+        write_site(&dir, CONFIG, ["(title: \"A\")", "(title: \"B\")"]);
+        fs::create_dir_all(dir.join("assets/islands")).unwrap();
+        fs::write(
+            dir.join("assets/islands/box.ts"),
+            "import type { Island } from \"typeset\";\n\
+             const init: Island<{ title?: string }> = (el, p) => { el.dataset.ok = p.title ?? \"\"; };\n\
+             export default init;\n",
+        )
+        .unwrap();
+        let page = format!(
+            "#import \"@typeset/web:0.1.0\": island\n\
+             #metadata((title: \"Island\"))<frontmatter>\n\
+             #island(\"islands/box.ts\", props: {props}, load: {load})[Fallback]\n"
+        );
+        fs::write(dir.join("content/posts/a.typ"), &page).unwrap();
+        check_deterministic(&dir, &format!("island props: {props}, load: {load}"))?;
+    }
+}
+
+fn random_theme_toml() -> impl Strategy<Value = String> {
+    let parts = vec![
+        "schema_version = 1",
+        "schema_version = 2",
+        "name = \"rnd\"",
+        "name = \"other\"",
+        "name = \"../bad\"",
+        "version = \"1.0.0\"",
+        "version = \"not-semver\"",
+        "typeset = \">=0.1, <2.0\"",
+        "typeset = \"bad\"",
+        "extends = \"missing\"",
+        "extends = \"rnd\"",
+        "languages = [\"tr\", \"en\"]",
+        "languages = [1]",
+        "unknown_key = true",
+        "[options.accent]\ntype = \"color\"\ndefault = \"#112233\"\ncss = \"--accent\"",
+        "[options.bad]\ntype = \"nope\"",
+        "[options.count]\ntype = \"int\"\nmin = 10\nmax = 1",
+        "[options.mode]\ntype = \"enum\"\nvalues = [\"a\", \"b\"]\ndefault = \"c\"",
+        "[broken",
+    ];
+    prop::collection::vec(prop::sample::select(parts), 0..7).prop_map(|lines| lines.join("\n"))
+}
+
+fn random_theme_options() -> impl Strategy<Value = String> {
+    let lines = vec![
+        "accent = \"#112233\"",
+        "accent = \"not-a-color\"",
+        "accent = 42",
+        "count = 5",
+        "mode = \"a\"",
+        "extra = true",
+        "bad = [",
+    ];
+    prop::collection::vec(prop::sample::select(lines), 0..4).prop_map(|l| l.join("\n"))
+}
+
+fn random_lock_toml() -> impl Strategy<Value = String> {
+    let lines = vec![
+        "version = 1",
+        "version = 99",
+        "version = \"one\"",
+        "[[theme]]",
+        "name = \"rnd\"",
+        "version = \"1.0.0\"",
+        "source = \"./rnd\"",
+        "hash = \"blake3:0000\"",
+        "ref = \"v1\"",
+        "commit = \"abc\"",
+        "unknown = 1",
+        "[[broken",
+    ];
+    prop::collection::vec(prop::sample::select(lines), 0..8).prop_map(|l| l.join("\n"))
+}
+
+fn random_hooks_toml() -> impl Strategy<Value = String> {
+    let lines = vec![
+        "pre_build = []",
+        "post_build = []",
+        "pre_build = [\"hooks/missing.sh\"]",
+        "post_build = [[\"hooks/missing.sh\", \"arg\"]]",
+        "pre_build = [\"\"]",
+        "pre_build = [\"../escape.sh\"]",
+        "timeout = 10",
+        "timeout = 0",
+        "timeout = -1",
+        "runtime = \"auto\"",
+        "runtime = \"node\"",
+        "runtime = \"invalid\"",
+        "unknown = 1",
+    ];
+    prop::collection::vec(prop::sample::select(lines), 0..5).prop_map(|l| l.join("\n"))
+}
+
+fn random_schema_toml() -> impl Strategy<Value = String> {
+    let lines = vec![
+        "strict = true",
+        "strict = false",
+        "strict = \"yes\"",
+        "title = { type = \"string\", required = true, min = 1, max = 50 }",
+        "rating = { type = \"int\", min = 1, max = 5, default = 3 }",
+        "rating = { type = \"int\", min = 5, max = 1 }",
+        "level = { type = \"enum\", values = [\"a\", \"b\"], default = \"a\" }",
+        "level = { type = \"enum\", values = [] }",
+        "date = { type = \"date\" }",
+        "author = { type = \"ref\", to = \"collection:posts\" }",
+        "author = { type = \"ref\", to = \"bad:target\" }",
+        "cover = { type = \"image\" }",
+        "body = { type = \"markup\" }",
+        "bad = { type = \"unknown\" }",
+        "pattern = { type = \"string\", pattern = \"[unclosed\" }",
+        "broken = {",
+    ];
+    prop::collection::vec(prop::sample::select(lines), 0..6).prop_map(|l| l.join("\n"))
+}
+
+fn random_data_body() -> impl Strategy<Value = String> {
+    prop::sample::select(vec![
+        "",
+        "a = 1\nb = \"hi\"\n",
+        "[[items]]\nslug = \"x\"\nname = \"X\"\n",
+        "{\"a\": [1, 2, null], \"b\": true}",
+        "[1, 2, 3]",
+        "a: 1\nb:\n  - x\n  - y\n",
+        "slug,name,count\na,Alpha,1\nb,Beta,two\n",
+        "slug,name\n\"unclosed",
+        "{broken json",
+        "[broken toml",
+        ":::invalid yaml:::\n\t- bad",
+    ])
+    .prop_map(str::to_owned)
+}
+
+fn random_island_load() -> impl Strategy<Value = String> {
+    prop::sample::select(vec![
+        "\"load\"",
+        "\"idle\"",
+        "\"visible\"",
+        "\"interaction\"",
+        "\"manual\"",
+        "\"media((min-width: 600px))\"",
+        "\"invalid\"",
+        "42",
+    ])
+    .prop_map(str::to_owned)
 }

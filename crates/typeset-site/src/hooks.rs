@@ -162,39 +162,52 @@ pub fn run(stage: Stage, context: &Context<'_>, dist: Option<&Output>) -> Ran {
         if dist.is_some() {
             env.push(("TYPESET_DIST", dist_dir.clone().into_os_string()));
         }
-        let invocation = match invocation(root, command, context, &mut ran.warnings) {
-            Ok(invocation) => invocation,
-            Err(errors) => {
-                ran.errors.extend(errors.into_iter().map(|mut error| {
-                    error.message = format!("{}: {}", stage.name(), error.message);
-                    error
-                }));
-                break;
+        let what = format!("while running {} hook `{command}`", stage.name());
+        let outcome = typeset_html::guard::catch(&what, || {
+            let invocation = match invocation(root, command, context, &mut ran.warnings) {
+                Ok(invocation) => invocation,
+                Err(errors) => {
+                    return Err(errors
+                        .into_iter()
+                        .map(|mut error| {
+                            error.message = format!("{}: {}", stage.name(), error.message);
+                            error
+                        })
+                        .collect::<Vec<_>>());
+                }
+            };
+            if let Err(message) = run_one(root, &invocation, &env, timeout) {
+                let mut diagnostic = fail(format!("hook `{command}` {}", message.0));
+                if !message.1.is_empty() {
+                    diagnostic
+                        .hints
+                        .push(format!("the last lines it wrote to stderr:\n{}", message.1));
+                }
+                return Err(vec![diagnostic]);
             }
-        };
-        if let Err(message) = run_one(root, &invocation, &env, timeout) {
-            let mut diagnostic = fail(format!("hook `{command}` {}", message.0));
-            if !message.1.is_empty() {
-                diagnostic
-                    .hints
-                    .push(format!("the last lines it wrote to stderr:\n{}", message.1));
-            }
-            ran.errors.push(diagnostic);
-            break;
-        }
-        match collect(&out) {
-            Ok(files) => ran
+            collect(&out).map_err(|err| {
+                vec![fail(format!(
+                    "cannot read what hook `{command}` wrote into `{}`: {err}",
+                    out.display()
+                ))]
+            })
+        });
+        match outcome {
+            Ok(Ok(files)) => ran
                 .files
                 .extend(files.into_iter().map(|(path, data)| HookFile {
                     path,
                     data,
                     hook: command.to_string(),
                 })),
-            Err(err) => {
-                ran.errors.push(fail(format!(
-                    "cannot read what hook `{command}` wrote into `{}`: {err}",
-                    out.display()
-                )));
+            Ok(Err(errors)) => {
+                ran.errors.extend(errors);
+                break;
+            }
+            Err(crash) => {
+                let mut diagnostic = fail(crash.to_string());
+                diagnostic.hints.push(typeset_html::guard::REPORT.into());
+                ran.errors.push(diagnostic);
                 break;
             }
         }

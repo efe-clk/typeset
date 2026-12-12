@@ -10,9 +10,9 @@ Faz 8 ve 11'in yaklaşımı (çökme yalıtımı, `proptest`, "dev = temiz derle
 
 ### 17.1 Çökme yalıtımı + rastgele girdi
 
-- [ ] `typeset_html::guard` kapsamına: kanca çalıştırma, tema kurulumu ve kilit okuma, `theme.toml` ve `[theme.options]`, island props, veri dosyaları, koleksiyon şemaları, `from_data`
-- [ ] `crates/typeset-cli/tests/crash.rs`'e her yeni koruma için `TEST_TYPESET_CRASH` noktası
-- [ ] `proptest`: rastgele `theme.toml`, `typeset.lock`, `[hooks]`, şema tanımları, veri dosyaları, island props. Çökme yok, sonuç her seferinde aynı
+- [x] `typeset_html::guard` kapsamına: kanca çalıştırma, tema kurulumu ve kilit okuma, `theme.toml` ve `[theme.options]`, island props, veri dosyaları, koleksiyon şemaları, `from_data`
+- [x] `crates/typeset-cli/tests/crash.rs`'e her yeni koruma için `TEST_TYPESET_CRASH` noktası
+- [x] `proptest`: rastgele `theme.toml`, `typeset.lock`, `[hooks]`, şema tanımları, veri dosyaları, island props. Çökme yok, sonuç her seferinde aynı
 
 ### 17.2 "`typeset dev` = temiz derleme"
 

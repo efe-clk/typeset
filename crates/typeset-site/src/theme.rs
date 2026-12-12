@@ -236,7 +236,18 @@ impl Theme {
         }
         let path = dir.join(THEME_FILE);
         let manifest = match std::fs::read_to_string(root.join(&path)) {
-            Ok(text) => Some(Manifest::parse(&text, name, &path)?),
+            Ok(text) => Some(
+                typeset_html::guard::catch(&format!("while reading `{}`", slash(&path)), || {
+                    Manifest::parse(&text, name, &path)
+                })
+                .unwrap_or_else(|crash| {
+                    Err(ThemeError::Invalid {
+                        path: path.clone(),
+                        location: None,
+                        message: format!("{crash}; {}", typeset_html::guard::REPORT),
+                    })
+                })?,
+            ),
             Err(err) if err.kind() == std::io::ErrorKind::NotFound => None,
             Err(source) => return Err(ThemeError::Read { path, source }),
         };
@@ -254,6 +265,21 @@ impl Theme {
     /// `site.toml`, whose text is `site_toml`) and keeps them, defaults
     /// filled in. Returns the errors and the warnings, each with its line.
     pub fn apply_options(
+        &mut self,
+        options: &toml::Table,
+        site_toml: &str,
+    ) -> (Vec<String>, Vec<String>) {
+        let what = format!("while checking `[theme.options]` of `{}`", self.name);
+        typeset_html::guard::catch(&what, || self.apply_options_unguarded(options, site_toml))
+            .unwrap_or_else(|crash| {
+                (
+                    vec![format!("{crash}; {}", typeset_html::guard::REPORT)],
+                    Vec::new(),
+                )
+            })
+    }
+
+    fn apply_options_unguarded(
         &mut self,
         options: &toml::Table,
         site_toml: &str,
