@@ -649,3 +649,28 @@ mood = "string"
     let build = build(dir.path());
     assert!(build.succeeded(), "{:#?}", build.errors);
 }
+
+/// A schema that points to nothing says so where a page uses the field.
+#[test]
+fn wrong_targets_are_shown_where_they_are_used() {
+    let dir = site(&[
+        (
+            "content/blog/_collection.toml",
+            "[schema]\na = { type = \"ref\", to = \"collection:blgo\" }\n\
+             b = { type = \"ref\", to = \"data:team.member\" }\n\
+             c = { type = \"ref\", to = \"data:teams\" }\n",
+        ),
+        (
+            "content/blog/a.typ",
+            "#metadata((a: \"x\", b: \"x\", c: \"x\"))<frontmatter>",
+        ),
+    ]);
+    let errors = shown(&build(dir.path()).errors);
+    assert_eq!(errors.len(), 3, "{errors:#?}");
+    assert!(
+        errors[0].contains("there is no collection `blgo`; did you mean `blog`?"),
+        "{errors:#?}"
+    );
+    assert!(errors[1].contains("team.member"), "{errors:#?}");
+    assert!(errors[2].contains("teams"), "{errors:#?}");
+}
