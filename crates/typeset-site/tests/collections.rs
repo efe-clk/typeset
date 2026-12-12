@@ -129,6 +129,86 @@ fn sorting() {
     }
 }
 
+/// Titles are in the order of the language's alphabet (`ç` after `c`, not
+/// after `z`) wherever the site sorts them: in a collection, a menu and the
+/// `sections`, and in `pages()` of templates and of Typst.
+#[test]
+fn titles_are_in_the_order_of_the_language() {
+    let languages: [(&str, &[&str]); 3] = [
+        (
+            "tr",
+            &[
+                "Cebir",
+                "çerçeve",
+                "Dizgi",
+                "Isı",
+                "İplik",
+                "Sayı",
+                "şiir",
+                "Ünlü",
+                "Zarf",
+            ],
+        ),
+        ("de", &["Angel", "Ängste", "Igel", "Öl", "Zebra"]),
+        ("sv", &["Angel", "Igel", "Zebra", "Ängel", "Öl"]),
+    ];
+    let mut files = vec![
+        (
+            "content/words/_collection.toml".to_owned(),
+            "title = \"0\"\nsort_by = \"title\"".to_owned(),
+        ),
+        (
+            "templates/page.html".to_owned(),
+            "{% macro list(items) %}{{ items | map(attribute=\"title\") | join(\" \") }}{% endmacro %}\
+             {{ list(site.menus.words) }}|{{ list(sections) }}|\
+             {{ list(pages(collection=\"words\", sort=\"title\")) }}|\
+             {{ list(pages(collection=\"words\", sort=\"-title\")) }}|{{ page.content }}"
+                .to_owned(),
+        ),
+    ];
+    for (lang, words) in languages {
+        files.push((
+            format!("content/{lang}/index.typ"),
+            "#import \"@typeset/web:0.1.0\": pages\n\
+             #let list(sort) = pages(collection: \"words\", sort: sort).map(p => p.title).join(\" \")\n\
+             #list(\"title\")|#list(\"-title\")"
+                .to_owned(),
+        ));
+        for (i, word) in words.iter().enumerate() {
+            // The paths are in the opposite order.
+            let n = words.len() - i;
+            files.push((
+                format!("content/{lang}/words/{n}.typ"),
+                format!("#metadata((title: \"{word}\", menu: \"words\"))<frontmatter>"),
+            ));
+            files.push((
+                format!("content/{lang}/s{n}/_collection.toml"),
+                format!("title = \"{word}\""),
+            ));
+            files.push((format!("content/{lang}/s{n}/a.typ"), "A".to_owned()));
+        }
+    }
+    let files: Vec<(&str, &str)> = files
+        .iter()
+        .map(|(path, text)| (path.as_str(), text.as_str()))
+        .collect();
+    let dir = site("languages = [\"en\", \"tr\", \"de\", \"sv\"]", &files);
+    let (compilation, rendering) = build(dir.path());
+    assert!(compilation.errors.is_empty(), "{:#?}", compilation.errors);
+    assert!(rendering.errors.is_empty(), "{:#?}", rendering.errors);
+    for (lang, words) in languages {
+        assert_eq!(titles(&compilation, "words", lang), words, "{lang}");
+        let up = words.join(" ");
+        let down: Vec<&str> = words.iter().rev().copied().collect();
+        let down = down.join(" ");
+        assert_eq!(
+            html(&rendering, &format!("/{lang}/")).trim_end(),
+            format!("{up}|0 {up}|{up}|{down}|<p>{up}|{down}</p>"),
+            "{lang}: menu|sections|pages()|pages(-)|Typst"
+        );
+    }
+}
+
 #[test]
 fn members_and_list_pages() {
     let dir = site(

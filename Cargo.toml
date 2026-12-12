@@ -52,6 +52,10 @@ unicode-math-class = "0.1"
 unicode-normalization = "0.1"
 unicode-segmentation = "1"
 ecow = "0.2"
+# The order of titles in each language (typeset-typst's `collation.rs`).
+# Already in the tree: Typst sorts bibliographies with it.
+icu_collator = "2"
+icu_locale_core = "2"
 
 # General
 # Development server and admin panel (typeset-server and typeset-admin only,

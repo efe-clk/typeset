@@ -12,6 +12,7 @@ use std::sync::Arc;
 
 use minijinja::value::{Enumerator, Kwargs, Object, ObjectRepr, ValueKind};
 use minijinja::{Error, ErrorKind, State, Value};
+use typeset_typst::Collation;
 
 use crate::collections::Collection;
 use crate::taxonomies::Taxonomy;
@@ -34,6 +35,7 @@ pub(crate) struct Pages {
     /// The terms of each taxonomy of `site.toml`, by name and language.
     taxonomies: BTreeMap<String, BTreeMap<String, Vec<Term>>>,
     languages: Vec<String>,
+    default_lang: String,
 }
 
 impl Pages {
@@ -75,6 +77,7 @@ impl Pages {
             collections: by_collection,
             taxonomies: by_taxonomy,
             languages: config.languages.clone(),
+            default_lang: config.default_lang.clone(),
         }
     }
 
@@ -94,12 +97,13 @@ impl Pages {
         let offset: Option<usize> = kwargs.get("offset")?;
         // Not given: the page's language with a collection or a taxonomy,
         // else all of them. `none`: all of them.
+        let own_lang = state
+            .lookup("lang")
+            .and_then(|lang| lang.as_str().map(str::to_owned));
         let lang: Option<String> = if kwargs.has("lang") {
             kwargs.get("lang")?
         } else if collection.is_some() || taxonomy.is_some() {
-            state
-                .lookup("lang")
-                .and_then(|lang| lang.as_str().map(str::to_owned))
+            own_lang.clone()
         } else {
             None
         };
@@ -174,7 +178,9 @@ impl Pages {
             for (name, _) in &keys {
                 self.check_field(name)?;
             }
-            self.sort(&mut found, &keys);
+            let order_of = lang.or(own_lang);
+            let collation = Collation::new(order_of.as_deref().unwrap_or(&self.default_lang));
+            self.sort(&mut found, &keys, &collation);
         }
         let pages: Vec<Value> = found
             .into_iter()
@@ -194,13 +200,13 @@ impl Pages {
     }
 
     /// Sorts by each key in turn, pages without it last; ties by path.
-    fn sort(&self, found: &mut [usize], keys: &[(String, bool)]) {
+    fn sort(&self, found: &mut [usize], keys: &[(String, bool)], collation: &Collation) {
         found.sort_by_cached_key(|&i| {
             let page = &self.values[i];
             let values = keys
                 .iter()
                 .map(|(name, descending)| SortValue {
-                    value: sortable(field(page, name)),
+                    value: sortable(field(page, name), collation),
                     descending: *descending,
                 })
                 .collect::<Vec<_>>();
@@ -319,13 +325,14 @@ fn sort_keys(sort: &Value) -> Result<Vec<(String, bool)>, Error> {
         .collect()
 }
 
-/// A value to sort by: text without its case, like collections sort titles.
-fn sortable(value: Value) -> Option<Value> {
+/// A value to sort by: text in alphabetical order, like collections sort
+/// titles.
+fn sortable(value: Value, collation: &Collation) -> Option<Value> {
     if value.is_undefined() || value.is_none() {
         return None;
     }
     Some(match value.as_str() {
-        Some(text) => Value::from(text.to_lowercase()),
+        Some(text) => Value::from(collation.key(text)),
         None => value,
     })
 }

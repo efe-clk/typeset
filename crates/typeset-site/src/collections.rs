@@ -7,7 +7,8 @@
 //!   `content/news/` applies to every language; one in a language folder
 //!   (`content/en/news/`) applies to that language only and wins.
 //! - Pages are sorted by `sort_by` and `order`; ties are broken by title,
-//!   then by path, so the order is always the same.
+//!   then by path, so the order is always the same. Titles are in the
+//!   alphabetical order of the collection's language ([`Collation`]).
 //! - With `paginate = n`, the list is split into pages of `n`: the first at
 //!   the list page's URL, the others at `<url>page/2/`, `<url>page/3/`, ...
 
@@ -16,6 +17,7 @@ use std::collections::{BTreeMap, HashMap};
 use std::path::{Path, PathBuf};
 
 use serde::Deserialize;
+use typeset_typst::Collation;
 
 use crate::config::Config;
 use crate::content_schema::ContentSchema;
@@ -325,27 +327,35 @@ fn sort(collection: &mut Collection, entries: &[IndexEntry]) {
         entries,
         collection.config.sort_by,
         order,
+        &collection.lang,
     );
 }
 
-/// Sorts positions in the site index; ties by title, then path.
+/// Sorts positions in the site index; ties by title (in the order of
+/// `lang`), then path.
 pub(crate) fn sort_pages(
     pages: &mut [usize],
     entries: &[IndexEntry],
     sort_by: SortBy,
     order: Order,
+    lang: &str,
 ) {
     let descending = order == Order::Desc;
-    let title = |i: usize| entries[i].title.as_ref().map(|t| t.to_lowercase());
+    let collation = Collation::new(lang);
+    let titles: HashMap<usize, String> = pages
+        .iter()
+        .filter_map(|&i| Some((i, collation.key(entries[i].title.as_ref()?))))
+        .collect();
+    let title = |i: usize| titles.get(&i);
     pages.sort_by(|&a, &b| {
         let (x, y) = (&entries[a], &entries[b]);
         let primary = match sort_by {
             SortBy::Date => missing_last(x.date.as_ref(), y.date.as_ref(), descending),
             SortBy::Weight => directed(x.weight.cmp(&y.weight), descending),
-            SortBy::Title => missing_last(title(a).as_ref(), title(b).as_ref(), descending),
+            SortBy::Title => missing_last(title(a), title(b), descending),
         };
         primary
-            .then_with(|| missing_last(title(a).as_ref(), title(b).as_ref(), false))
+            .then_with(|| missing_last(title(a), title(b), false))
             .then_with(|| x.path.cmp(&y.path))
     });
 }

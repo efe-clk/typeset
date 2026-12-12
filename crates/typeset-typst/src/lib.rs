@@ -3,6 +3,7 @@
 //! This is the only crate allowed to depend on `typst-*` crates. No Typst type
 //! may appear in its public API, so a Typst upgrade only affects this crate.
 
+mod collation;
 mod convert;
 mod diag;
 mod engine;
@@ -20,6 +21,7 @@ mod sandbox;
 mod typeset_pkg;
 mod world;
 
+pub use collation::Collation;
 pub use convert::{DATA_ID_PREFIX, SCRIPT_ATTR, script_json};
 pub use diag::{
     Asset, Compiled, Dependency, Diagnostic, Page, Severity, SourceLocation, content_hash,

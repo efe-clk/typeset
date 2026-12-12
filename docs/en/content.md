@@ -88,6 +88,7 @@ template = "collection.html"
 - If the directory contains `index.typ`, that file becomes the listing page: you can write custom prose and render the list via the template or `@typeset/web`. Otherwise the listing page is generated automatically.
 - Feeds are placed beside the listing page: `/posts/atom.xml`, `/posts/rss.xml`, `/posts/feed.json`.
 - Pages missing a date or title sort to the end.
+- Titles follow the alphabet of the collection's language: `ç` comes right after `c` in Turkish, `å` after `z` in Swedish. Case is ignored.
 
 ## Schemas: Validating Fields
 
@@ -496,7 +497,7 @@ Latest three posts on the home page:
 | `taxonomy`, `term` | Only pages with this term, newest first (`term` matches display name or slug). `taxonomy` alone matches pages having any term in that taxonomy |
 | `lang` | `"en"` or `none` for all languages. Defaults to the current page's language when `collection` or `taxonomy` is set, or all languages otherwise |
 | `where` | Predicate function taking a page and returning `true`/`false` |
-| `sort` | Field name or array of field names: `"-date"` (newest first), `("weight", "title")`. Checks top-level page fields, then `frontmatter`. Missing values sort last; ties break by source path |
+| `sort` | Field name or array of field names: `"-date"` (newest first), `("weight", "title")`. Checks top-level page fields, then `frontmatter`. Text follows the alphabet of `lang`, or of the current page's language if not given. Missing values sort last; ties break by source path |
 | `limit`, `offset` | Maximum number of pages and how many leading pages to skip |
 
 Specifying a nonexistent collection, taxonomy, or a `sort` field absent from every page is an error.

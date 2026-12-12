@@ -88,6 +88,7 @@ template = "collection.html"
 - Klasörde `index.typ` varsa liste sayfası odur: kendi metninizi yazabilir, listeyi şablon ya da `@typeset/web` ile gösterebilirsiniz. Yoksa liste sayfası kendiliğinden üretilir.
 - Beslemeler liste sayfasının yanındadır: `/yazilar/atom.xml`, `/yazilar/rss.xml`, `/yazilar/feed.json`.
 - Tarihi ya da başlığı olmayan sayfalar sıranın sonuna düşer.
+- Başlıklar koleksiyonun dilindeki alfabe sırasındadır: Türkçede `ç` `c`'den, `ş` `s`'den hemen sonra gelir. Büyük/küçük harf fark etmez.
 
 ## Şemalar: alanları denetlemek
 
@@ -496,7 +497,7 @@ Ana sayfada son üç yazı:
 | `taxonomy`, `term` | Yalnızca bu terimi taşıyanlar, yeniden eskiye (`term`: adı ya da adresteki yazımı). Yalnız `taxonomy`: herhangi bir terimi olanlar |
 | `lang` | `"en"` ya da bütün diller için `none`. Yazılmazsa koleksiyon ya da taksonomi sorulduğunda sayfanın dili, yoksa bütün diller |
 | `where` | Sayfayı alıp `true`/`false` veren bir işlev |
-| `sort` | Bir alan ya da alanlar dizisi: `"-date"` (yeniden eskiye), `("weight", "title")`. Sayfanın kendi alanı, yoksa frontmatter'daki alan kullanılır. Alanı olmayan sayfalar sona, eşitler dosya yolu sırasına dizilir |
+| `sort` | Bir alan ya da alanlar dizisi: `"-date"` (yeniden eskiye), `("weight", "title")`. Sayfanın kendi alanı, yoksa frontmatter'daki alan kullanılır. Metinler `lang`'ın, yazılmadıysa sayfanın dilinin alfabe sırasındadır. Alanı olmayan sayfalar sona, eşitler dosya yolu sırasına dizilir |
 | `limit`, `offset` | En fazla kaç sayfa; baştan kaçı atlanacak |
 
 Olmayan koleksiyon, taksonomi ya da hiçbir sayfada bulunmayan bir `sort` alanı hatadır.

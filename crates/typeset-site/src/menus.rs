@@ -5,8 +5,8 @@
 //!   `menu: (name: "main", weight: 10, title: "Short", parent: "/guide/")`,
 //!   or an array of these.
 //! - Items are ordered by `weight` (0 if not given). At the same weight those
-//!   of `site.toml` come first, in their order, then pages by title, then by
-//!   path.
+//!   of `site.toml` come first, in their order, then pages by title (in the
+//!   alphabetical order of the language), then by path.
 //! - `parent` is the URL of another item of the menu, which the page's item
 //!   is put below; in `site.toml`, items have `children`.
 //! - Templates see the menus as `site.menus`, where each item also says
@@ -18,6 +18,7 @@ use std::collections::BTreeMap;
 
 use minijinja::Value;
 use serde::{Deserialize, Serialize};
+use typeset_typst::Collation;
 
 use crate::config::{Config, MenuItem};
 use crate::site::IndexEntry;
@@ -122,9 +123,10 @@ pub(crate) fn build(entries: &[IndexEntry], config: &Config) -> (Menus, Vec<Menu
             let menu = drafts.entry(name.clone()).or_default();
             add_pages(&name, menu, &places, entries, &mut problems);
         }
+        let collation = Collation::new(lang);
         let done = drafts
             .into_iter()
-            .map(|(name, menu)| (name, below(&menu, None, entries)))
+            .map(|(name, menu)| (name, below(&menu, None, entries, &collation)))
             .collect();
         menus.insert(lang.clone(), done);
     }
@@ -243,7 +245,12 @@ fn inside(menu: &[Draft], i: usize, top: usize) -> bool {
 }
 
 /// The items right below `parent`, in order.
-fn below(menu: &[Draft], parent: Option<usize>, entries: &[IndexEntry]) -> Vec<Item> {
+fn below(
+    menu: &[Draft],
+    parent: Option<usize>,
+    entries: &[IndexEntry],
+    collation: &Collation,
+) -> Vec<Item> {
     let mut found: Vec<usize> = (0..menu.len())
         .filter(|&i| menu[i].parent == parent)
         .collect();
@@ -251,7 +258,7 @@ fn below(menu: &[Draft], parent: Option<usize>, entries: &[IndexEntry]) -> Vec<I
         let item = &menu[i];
         let page = item
             .page
-            .map(|page| (item.title.to_lowercase(), entries[page].path.as_str()));
+            .map(|page| (collation.key(&item.title), entries[page].path.as_str()));
         (item.weight, page)
     });
     found
@@ -259,7 +266,7 @@ fn below(menu: &[Draft], parent: Option<usize>, entries: &[IndexEntry]) -> Vec<I
         .map(|i| Item {
             title: menu[i].title.clone(),
             url: menu[i].url.clone(),
-            children: below(menu, Some(i), entries),
+            children: below(menu, Some(i), entries, collation),
         })
         .collect()
 }

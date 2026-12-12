@@ -12,7 +12,7 @@ use minijinja::Value;
 use minijinja::value::Serde;
 use rayon::prelude::*;
 use serde_json::{Value as Json, json};
-use typeset_typst::Diagnostic;
+use typeset_typst::{Collation, Diagnostic};
 
 use crate::collections::{self, Collection};
 use crate::config::Config;
@@ -223,11 +223,13 @@ struct Sections<'a> {
     weights: &'a HashMap<&'a str, i64>,
     base: &'a str,
     list_of: &'a dyn Fn(&[usize]) -> Value,
+    collation: Collation,
 }
 
 impl Sections<'_> {
     /// The collections right below `parent` (by name), by the weight of
-    /// their list page, then by title.
+    /// their list page, then by title, in the alphabetical order of the
+    /// language.
     fn below(&self, parent: Option<&str>) -> Value {
         let title = |c: &Collection| self.names.get(&c.url).unwrap_or(&c.name).clone();
         let mut found: Vec<&Collection> = self
@@ -238,7 +240,7 @@ impl Sections<'_> {
             .collect();
         found.sort_by_cached_key(|c| {
             let weight = self.weights.get(c.url.as_str()).copied().unwrap_or(0);
-            (weight, title(c), c.name.clone())
+            (weight, self.collation.key(&title(c)), c.name.clone())
         });
         found
             .into_iter()
@@ -391,6 +393,7 @@ pub(crate) fn render(
                     .collect(),
                 base,
                 list_of: &list_of,
+                collation: Collation::new(lang),
             };
             (lang.clone(), tree.below(None))
         })

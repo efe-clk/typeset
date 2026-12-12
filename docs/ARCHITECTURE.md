@@ -333,7 +333,7 @@ flowchart TD
     - `url` bağlantıya hazırdır. Typst'te sitedeki yoldur (`/haberler/ilk/`): `base_url`'in yolunu sayfanın bütün bağlantıları gibi `passes::root_relative` ekler (16.5'e kadar iki kez ekleniyordu). Şablonlarda yolu içerir (`/blog/haberler/ilk/`).
     - `date` ve `updated` Typst `datetime` değeridir (`.display()` ile biçimlenir).
     - `reading_time` (16.4): dakika. Site verisini okuyan sayfalarda Typst tarafında `none`, şablonda dolu (aşağıda).
-    - Sorgular (16.4): `pages(collection:, lang:, taxonomy:, term:, where:, sort:, limit:, offset:)` ve `group-by(sayfalar, neye)` yalnızca `lib.typ`'dedir; sıralama ham JSON üzerinde yapılır (saatli ve saatsiz tarihler Typst'te karşılaştırılamaz). Şablondaki karşılıkları `queries.rs`'tedir: `pages` hem liste hem işlev olan bir minijinja nesnesi, `group_by` bir filtre. `tests/relations.rs` ikisini aynı sorgularla karşılaştırır. `data/index.json`'daki `complete`, geçiş 1'de `false`'tur: eksik veride "böyle bir alan yok" hatası verilmez.
+    - Sorgular (16.4): `pages(collection:, lang:, taxonomy:, term:, where:, sort:, limit:, offset:)` ve `group-by(sayfalar, neye)` yalnızca `lib.typ`'dedir; sıralama ham JSON üzerinde yapılır (saatli ve saatsiz tarihler Typst'te karşılaştırılamaz), metinler dilin alfabe sırasındadır (§10.2, koleksiyon sıralaması). Şablondaki karşılıkları `queries.rs`'tedir: `pages` hem liste hem işlev olan bir minijinja nesnesi, `group_by` bir filtre. `tests/relations.rs` ikisini aynı sorgularla karşılaştırır. `data/index.json`'daki `complete`, geçiş 1'de `false`'tur: eksik veride "böyle bir alan yok" hatası verilmez.
   - `page()`: Sayfanın kendisi, `pages()` öğeleriyle aynı biçimde; ayrıca `word_count` ve ilişkiler.
   - **İlişkiler (16.4, `relations.rs`):** `related`, `series`, `previous`/`next`, `backlinks`. Dizinden, koleksiyonlardan, taksonomilerden ve sayfaların bağlantılarından bir kez hesaplanır, dizindeki konumlar olarak tutulur; `page()` (`data.rs`) ve şablon (`render.rs`) aynı sonucu kullanır.
     - Yalnızca `page` üzerindedir, `pages()` öğelerinde yoktur: dizin büyümez ve bir sayfanın metni değişince dizini okuyan sayfalar yeniden derlenmez. Aynı nedenle `word_count` da yalnızca `page`'dedir; dakika olan `reading_time` nadiren değiştiği için dizindedir.
@@ -739,8 +739,9 @@ Koleksiyon kuralları (`collections.rs`):
   - `content/haberler/_collection.toml` bütün dillere uygulanır. Dil klasöründeki (`content/en/haberler/_collection.toml`) yalnızca o dile uygulanır ve önceliklidir.
   - Varsayılan dil dışındaki bir dilde ne üye ne liste sayfası varsa o dilde koleksiyon oluşmaz.
 - **Sıralama:**
-  - Tarih ya da başlığı olmayan sayfalar her iki sırada da sona düşer. Başlık sıralaması büyük/küçük harfe duyarsızdır.
+  - Tarih ya da başlığı olmayan sayfalar her iki sırada da sona düşer. Başlıklar dilin alfabe sırasındadır, büyük/küçük harf fark etmez (aşağıda).
   - Eşitlikte önce başlık, sonra kaynak yolu belirler; sıra her zaman aynıdır.
+  - Alfabe sırası (`typeset-typst`'teki `Collation`): Unicode'un sıralama kuralları ve CLDR'nin dile özel ekleri (`icu_collator`; Typst kaynakçayı onunla sıraladığı için zaten ağaçtadır). Harf ve aksan sayılır, büyük/küçük harf sayılmaz. Kod noktası sırası Ç, İ, Ö, Ş, Ü'yü Z'den sonraya koyar. Aynı sıra koleksiyonlarda, menülerde, şablonlardaki `sections`'ta ve iki taraftaki `pages(sort)`'ta kullanılır. Typst'in bunu yapan bir işlevi yoktur; `lib.typ` için kütüphaneye `typeset-sort-key(metin, dil)` eklenir (açık yüzeyde değildir).
 - **Sayfalama:**
   - İlk liste sayfası koleksiyonun URL'sindedir, sonrakiler `<url>page/2/`, `<url>page/3/`… adreslerindedir.
   - Bu URL'ler de çakışma denetimine girer.

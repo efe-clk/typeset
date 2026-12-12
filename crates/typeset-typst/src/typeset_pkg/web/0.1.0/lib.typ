@@ -167,8 +167,9 @@
 // page's language unless `lang` is given (`none`: every language). `where`
 // is a function that says which pages to keep; `sort` a field or an array of
 // fields, with `-` in front for descending (`"-date"`, `("weight", "title")`;
-// pages without the field come last, ties are in path order). `offset` pages
-// are left out, then at most `limit` are given.
+// pages without the field come last, ties are in path order). Text is in the
+// alphabetical order of `lang`, else of the page's language, and its case
+// does not count. `offset` pages are left out, then at most `limit` are given.
 #let pages(
   collection: none,
   lang: auto,
@@ -193,9 +194,10 @@
   )
   let index = json("data/index.json")
   let all = index.pages
+  let own-lang = json("data/page.json").at("lang", default: none)
   let lang = if lang != auto { lang }
     else if collection == none and taxonomy == none { none }
-    else { json("data/page.json").at("lang", default: none) }
+    else { own-lang }
   assert(
     lang == none or lang in site.at("languages", default: (lang,)),
     message: "pages: there is no language `" + repr(lang) + "`; languages: "
@@ -243,6 +245,7 @@
       message: "pages: `sort` must be a field or an array of them, like `\"-date\"` or `(\"weight\", \"title\")`",
     )
     found = found.sorted(key: p => p.path)
+    let order-of = (lang, own-lang, site.at("default_lang", default: "")).find(l => l != none)
     for key in keys.rev() {
       let down = key.starts-with("-")
       let name = if down { key.slice(1) } else { key }
@@ -250,14 +253,15 @@
         not index.at("complete", default: false) or all.len() == 0 or all.any(p => _has(p, name)),
         message: "pages: no page has a field `" + name + "` to sort by",
       )
+      // `typeset-sort-key` is typeset's own (`collation.rs`).
       let value(p) = {
         let value = _field(p, name)
-        if type(value) == str { lower(value) } else { value }
+        if type(value) == str { typeset-sort-key(value, order-of) } else { value }
       }
-      let some = found.filter(p => value(p) != none)
+      let some = found.filter(p => _field(p, name) != none)
       // Sorting is stable: turned around twice, ties keep their order.
       some = if down { some.rev().sorted(key: value).rev() } else { some.sorted(key: value) }
-      found = some + found.filter(p => value(p) == none)
+      found = some + found.filter(p => _field(p, name) == none)
     }
   }
   let cut(found) = {

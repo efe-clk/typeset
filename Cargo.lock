@@ -6713,6 +6713,8 @@ dependencies = [
  "blake3",
  "comemo",
  "ecow",
+ "icu_collator",
+ "icu_locale_core",
  "insta",
  "proptest",
  "roxmltree 0.21.2",

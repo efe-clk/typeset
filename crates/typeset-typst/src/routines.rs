@@ -33,10 +33,13 @@ static ROUTINES: LazyLock<Routines> = LazyLock::new(|| Routines {
     html_span_filled: |content, _| content,
 });
 
-/// Builds the standard library backed by our routine table. The `html`
-/// feature only adds the `html` module to the library.
+/// Builds the standard library backed by our routine table, with the
+/// functions of `lib.typ` ([`crate::collation::define`]). The `html` feature
+/// only adds the `html` module to the library.
 pub(crate) fn library() -> Library {
-    LibraryBuilder::from_routines(&ROUTINES)
+    let mut library = LibraryBuilder::from_routines(&ROUTINES)
         .with_features([Feature::Html].into_iter().collect())
-        .build()
+        .build();
+    crate::collation::define(library.global.scope_mut());
+    library
 }

@@ -135,7 +135,7 @@ pub(crate) fn generate(
         .par_iter()
         .map(|source| {
             let mut pages = source.pages.clone();
-            collections::sort_pages(&mut pages, entries, SortBy::Date, Order::Desc);
+            collections::sort_pages(&mut pages, entries, SortBy::Date, Order::Desc, &source.lang);
             pages.truncate(config.feeds.limit);
             pages
         })

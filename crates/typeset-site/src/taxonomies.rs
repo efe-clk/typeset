@@ -119,7 +119,7 @@ pub fn build(entries: &[IndexEntry], config: &Config) -> Vec<Taxonomy> {
         .map(|((name, lang), terms)| {
             let mut terms: Vec<Term> = terms.into_values().collect();
             for term in &mut terms {
-                collections::sort_pages(&mut term.pages, entries, SortBy::Date, Order::Desc);
+                collections::sort_pages(&mut term.pages, entries, SortBy::Date, Order::Desc, &lang);
             }
             Taxonomy {
                 url: taxonomy_url(&name, &lang, config),
