@@ -122,7 +122,7 @@ dirs = "6"
 nodejs-semver = "8"
 # npm's integrity strings (`sha512-<base64>`, old packages `sha1-`).
 base64 = "0.22"
-sha1 = "0.10"
+sha1 = "0.11"
 # Errors from the bundler plugin (typeset-assets, rolldown's own error type).
 anyhow = "1"
 
