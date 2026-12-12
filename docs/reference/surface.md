@@ -146,7 +146,7 @@ Ayrıntı: [Yapılandırma](../configuration.md). Her ayar profille (`[env.<ad>]
 
 ## `theme.toml`
 
-Ayrıntı: [Temalar](../themes.md#themetoml). Faz 14 sürerken yeni anahtarlar eklenir; bugünküler değişmez.
+Ayrıntı: [Temalar](../themes.md#themetoml).
 
 | Anahtar | Tür | Ne işe yarar | Durum |
 |---|---|---|---|
@@ -158,7 +158,32 @@ Ayrıntı: [Temalar](../themes.md#themetoml). Faz 14 sürerken yeni anahtarlar e
 | `extends` | metin | Üstüne kurulduğu tema | kararlı |
 | `languages` | metin dizisi | `i18n/`'de sözcükleri olan diller | kararlı |
 | `npm` | tablo | Betiklerinin istediği npm paketleri ve sürüm aralıkları | kararlı |
-| `options` | tablo | Temanın ayarları | kararlı |
+| `options` | tablo | Temanın ayarları: `[options.<ad>]` (aşağıda) | kararlı |
+
+Bir ayarın (`[options.<ad>]`) anahtarları; ayrıntı: [Temanın ayarları](../themes.md#temanın-ayarları).
+
+| Anahtar | Ne işe yarar | Durum |
+|---|---|---|
+| `type` | `string`, `int`, `float`, `bool`, `color`, `url`, `date`, `datetime`, `enum`, `image`, `list`, `object` | kararlı |
+| `default`, `required` | Varsayılan değer; zorunlu mu | kararlı |
+| `min`, `max`, `pattern` | Sınırlar ve izinli biçim | kararlı |
+| `values`, `items`, `fields` | `enum`'un değerleri, `list`'in öğeleri, `object`'in alanları | kararlı |
+| `label`, `description` | İnsanlar için ad ve açıklama (tek metin ya da dile göre tablo) | kararlı |
+| `deprecated`, `renamed_from` | Kullanımdan kalkan ayar, ayarın eski adı | kararlı |
+| `css` | Ayarın değerini taşıyan CSS özel özelliği | kararlı |
+
+## `typeset.lock`
+
+`typeset theme` komutları yazar; okumak serbesttir, elle düzenlenmez. Ayrıntı: [Temalar](../themes.md#typesetlock).
+
+| Anahtar | Ne içerir | Durum |
+|---|---|---|
+| `version` | Biçim sürümü, `1` | kararlı |
+| `[[theme]]` | Kurulan her tema için bir tablo, ada göre sıralı | kararlı |
+| `name`, `version` | Temanın adı ve kurulan sürümü | kararlı |
+| `source` | Nereden kurulduğu; hazır temalarda `typeset:<ad>` | kararlı |
+| `ref`, `commit` | Git kaynaklarında istenen sürüm adı ve karşılık geldiği commit | kararlı |
+| `hash` | Dosyaların özeti (`blake3:…`); nasıl hesaplandığı iç | kararlı |
 
 ## `_collection.toml`
 

@@ -8,7 +8,11 @@ theme = "default"
 
 Site, temanın herhangi bir dosyasını kendi aynı yoldaki dosyasıyla ezebilir: sitenin `templates/page.html`'i temanınkinin yerine geçer ([Şablonlar](templates.md#şablonlar-nerede-aranır)).
 
-Temalar `typeset theme add` ile kurulur ([aşağıda](#tema-kurmak)), `typeset theme upgrade` ile güncellenir.
+Bu sayfada:
+
+- **Tema kullanmak:** [hazır temalar](#hazır-temalar), [kurmak](#tema-kurmak), [ayarlamak](#temayı-ayarlamak), [güncellemek](#temayı-güncellemek), [bir dosyasını değiştirmek](#temanın-bir-dosyasını-değiştirmek).
+- **Tema yazmak:** [başlamak](#tema-yazmak), [klasörü](#bir-temanın-klasörü), [`theme.toml`](#themetoml), [ayarları](#temanın-ayarları), [başka bir temayı genişletmek](#başka-bir-temayı-genişletmek), [Typst yardımcıları](#temanın-typst-yardımcıları), [npm paketleri](#temanın-npm-paketleri).
+- **[Tema yayımlamak](#tema-yayımlamak).**
 
 ## Hazır temalar
 
@@ -118,6 +122,21 @@ typeset theme remove belge
 
 Yeni bir site bir temayla da başlayabilir: `typeset create site --theme <kaynak>`.
 
+## Temayı ayarlamak
+
+Temanın hangi ayarları olduğunu `typeset theme info <ad>` gösterir. Ayarlar `site.toml`'da `theme` tablo olarak yazılarak verilir:
+
+```toml
+[theme]
+name = "docs"
+
+[theme.options]
+accent = "#8a3ffc"
+repository = "https://github.com/ayse/proje"
+```
+
+Yazılmayan ayar temanın varsayılanını alır. Yanlış adlı ya da türü yanlış bir ayar derlemeyi durdurur ve satırını gösterir. Bir profil kendi ayarını kullanabilir ([Yapılandırma](configuration.md#temanın-ayarları-themeoptions)).
+
 ## Temayı güncellemek
 
 ```sh
@@ -190,7 +209,7 @@ preact = "^10.24"
 | `description`, `license`, `authors`, `homepage` | hayır | Tanıtım bilgileri |
 | `extends` | hayır | Bu temanın üstüne kurulduğu başka bir tema ([aşağıda](#başka-bir-temayı-genişletmek)) |
 | `languages` | hayır | `i18n/`'de sözcükleri olan diller |
-| `npm` | hayır | Temanın betiklerinin içe aktardığı npm paketleri ve sürüm aralıkları (okunur; kurulumda kullanılması yapım aşamasında) |
+| `npm` | hayır | Temanın betiklerinin içe aktardığı npm paketleri ve sürüm aralıkları. Tema kurulurken sitede olmayanlar listelenir ve eklenmesi önerilir |
 | `options` | hayır | Temanın ayarları (aşağıda) |
 
 Yanlış yazılmış ya da bilinmeyen bir anahtar derlemeyi durdurur ve satırını gösterir:
@@ -327,6 +346,17 @@ Sayfa bunu bir paket gibi içe aktarır:
 
 `@typeset/theme:0.1.0`, etkin temanın `typst/lib.typ`'sidir; temada yoksa genişlettiği temalardan bu dosyası olan ilkininki. Zincirdeki belirli bir temanınkini almak için `@typeset/theme-<tema>:0.1.0` yazılır (`@typeset/theme-base:0.1.0`). `lib.typ` `typst/` klasöründeki başka dosyaları da içe aktarabilir. Bu dosyalar değişince onları kullanan sayfalar yeniden derlenir.
 
+## Temanın npm paketleri
+
+Temanın betikleri (`assets/` altındaki TypeScript) npm paketi kullanıyorsa paketi `theme.toml`'a yazın:
+
+```toml
+[npm]
+preact = "^10.24"
+```
+
+Paketler temanın değil sitenin `package.json`'unda durur; site hepsini tek yerden kurar ve güncel tutar. Tema kurulurken `typeset theme add` sitede olmayanları eklemeyi önerir. Tema güncellenip yeni bir paket isterse onu `typeset add <paket>` ile ekleyin.
+
 ## Tema yazmak
 
 ```sh
@@ -368,3 +398,48 @@ Tema başka bir temayı genişletiyorsa o tema yanındaki klasörde aranır: `be
 ### Ayar tablosu
 
 `typeset theme info belge` ayarların tablosunu yazar; temanın README'sine yapıştırabilirsiniz. Açıklamalar `theme.toml`'daki `description`'dan, o yoksa `label`'dan gelir. `--lang tr` dilini seçer, `--format json` makinenin okuyacağı biçimde verir.
+
+## Tema yayımlamak
+
+Tema bir git deposudur; kayıt olunacak bir yer yoktur. `theme.toml` deponun en üst klasöründe durur:
+
+```text
+belge/
+  theme.toml
+  README.md
+  LICENSE
+  templates/  assets/  i18n/  …
+```
+
+Her sürümde:
+
+1. `typeset theme check` hatasız ve uyarısız geçmeli.
+2. `theme.toml`'daki `version`'ı artırın.
+3. README'deki ayar tablosunu `typeset theme info` ile yenileyin.
+4. Değişikliği commit'leyin ve sürümün adıyla bir etiket koyup gönderin:
+
+   ```sh
+   git tag v1.2.0
+   git push origin main v1.2.0
+   ```
+
+Siteler temayı bu etiketle kurar ve yenisine geçer:
+
+```sh
+typeset theme add https://github.com/ayse/belge.git#v1.2.0
+typeset theme upgrade belge --to v1.3.0
+```
+
+Yayımlanmış bir etiketi başka bir commit'e taşımayın; düzeltme için yeni bir sürüm çıkarın.
+
+**Sürüm numarası** (`1.2.0`) siteye ne beklemesi gerektiğini söyler:
+
+| Değişen | Ne zaman |
+|---|---|
+| Son sayı (`1.2.1`) | Yalnızca hata düzeltmesi |
+| Ortadaki (`1.3.0`) | Yeni ayar, yeni şablon; ayarları `renamed_from` ile yeniden adlandırmak |
+| İlk (`2.0.0`) | Ayar silmek ya da türünü değiştirmek, zorunlu ayar eklemek, şablon ya da blok adı silmek: sitenin bir şey yapmasını gerektiren her şey |
+
+Silmek istediğiniz bir ayarı önce bir sürüm boyunca `deprecated` ile işaretleyin. `typeset` aralığını (`">=0.7, <1.0"`) temayı denediğiniz Typeset sürümlerine göre yazın.
+
+Git kullanmadan da paylaşılabilir: klasörü `.tar.gz` yapın ve dosyayı ya da adresini verin. Böyle kurulan temada `--to` ile sürüm seçilemez.

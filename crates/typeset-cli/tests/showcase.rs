@@ -233,10 +233,10 @@ fn the_showcase_builds_cleanly_with_every_theme() {
                 assert!(read(root, "haberler/index.html").contains("class=\"page-list cards\""));
                 let css = fs::read_dir(root.join("dist/assets/typeset"))
                     .unwrap()
-                    .map(|entry| entry.unwrap().path())
-                    .find(|path| path.extension().is_some_and(|ext| ext == "css"))
+                    .map(|entry| entry.unwrap())
+                    .find(|entry| entry.file_name().to_string_lossy().starts_with("theme."))
                     .unwrap();
-                let css = fs::read_to_string(css).unwrap();
+                let css = fs::read_to_string(css.path()).unwrap();
                 assert!(
                     css.contains("--accent-light") && css.contains("#8a3b12"),
                     "{css}"

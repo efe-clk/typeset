@@ -82,7 +82,7 @@ name = "default"
 
 [theme.options]
 accent = "#0F766E"
-sidebar = "right"
+list = "cards"
 ```
 
 - Yazılmayan ayar temanın varsayılanını alır.

@@ -70,7 +70,7 @@ type = "bool"
 default = true
 ```
 
-- [ ] Temanın içeriği (okunanlar: `templates/`, `assets/`, `i18n/`, `static/`, `typst/`; `data/` Faz 16'da):
+- [x] Temanın içeriği (okunanlar: `templates/`, `assets/`, `i18n/`, `static/`, `typst/`; `data/` Faz 16'da):
   - `templates/` (`og.typ` ve `pdf.typ` dahil)
   - `assets/` (CSS, TypeScript, yazı tipleri)
   - `i18n/`, `static/`, `typst/` (karar 3)
@@ -194,17 +194,17 @@ Faz 16 (koleksiyon şemaları, veri dosyası şemaları) aynı motoru kullanır.
 
 ### 14.9 Belgeler
 
-- [ ] `docs/themes.md` (yeni), bölümler:
+- [x] `docs/themes.md` (yeni), bölümler:
   - Tema kullanmak: kurmak, ayarlar, güncellemek, ezmek, `eject`.
   - Tema yazmak: düzen, `theme.toml` başvurusu, ayar türleri, CSS değişkenleri, kalıtım, Typst yardımcıları, npm bağımlılıkları.
   - Yayımlamak: git deposu ve etiket, sürümleme, `theme check`.
-- [ ] `docs/templates.md`'nin "`default` teması" bölümü `themes.md`'ye bağlanır.
-- [ ] `docs/reference/surface.md`: `theme.toml` şeması, `typeset theme` komutları, `typeset.lock` biçimi, yeni şablon adları.
-- [ ] CHANGELOG ve geçiş notu (eski düzendeki temalar çalışmaya devam eder).
+- [x] `docs/templates.md`'nin "`default` teması" bölümü `themes.md`'ye bağlanır.
+- [x] `docs/reference/surface.md`: `theme.toml` şeması, `typeset theme` komutları, `typeset.lock` biçimi, yeni şablon adları.
+- [x] CHANGELOG ve geçiş notu (eski düzendeki temalar çalışmaya devam eder).
 
 ## Testler
 
-- [ ] `crates/typeset-site/tests/themes.rs`:
+- [x] `crates/typeset-site/tests/themes.rs`:
   - Kurulum: yerel klasörden, arşivden, git'ten (yerel `file://` depo; ağ yok).
   - Kilit tekrarlanabilirliği.
   - Uyumsuz sürüm.
@@ -213,9 +213,9 @@ Faz 16 (koleksiyon şemaları, veri dosyası şemaları) aynı motoru kullanır.
   - Güncelleme farkı ve ezme uyarısı.
   - Elle değişiklik algılama.
   - Arşiv güvenliği (`../`, sembolik bağ, boyut).
-- [ ] CLI testleri: `theme add/list/upgrade/remove/eject/new/check/info`, `--yes`/`--dry-run`.
-- [ ] `cached_equals_clean.rs`: tema ayarı değişir, tema dosyası değişir, tema değiştirilir.
-- [ ] Tekrarlanabilirlik: aynı kilitle iki derleme bayt bayt aynı.
+- [x] CLI testleri: `theme add/list/upgrade/remove/eject/new/check/info`, `--yes`/`--dry-run`.
+- [x] `cached_equals_clean.rs`: tema ayarı değişir, tema dosyası değişir, tema değiştirilir.
+- [x] Tekrarlanabilirlik: aynı kilitle iki derleme bayt bayt aynı.
 
 ## Çıkış kriteri
 

@@ -1,8 +1,8 @@
 # Typeset — Blueprint
 
 - **Durum:** Onaylandı (04.12.2026); uygulama sürüyor
-- **Sürüm:** 0.81
-- **Tarih:** 11.12.2026
+- **Sürüm:** 0.82
+- **Tarih:** 12.12.2026
 - **Kapsam:** `typeset` aracının tamamı: Typst entegrasyonu, HTML üretimi, site motoru, varlık (asset) hattı, geliştirme sunucusu, dağıtım ve uzun vadeli bakım.
 - **Ad değişikliği (Faz 12, 0.5; 0.6):** Proje **Typeset**, program `typeset` oldu; crate'ler `typeset-*`, yerleşik paket `@typeset/web`, önbellek `.typeset/`, ortam değişkenleri `TYPESET_*`, Docker imajı `ghcr.io/efe-clk/typeset`, kurulum klasörü `~/.typeset/bin`. 0.5'te uyarıyla çalışan eski adlar 0.6'da kaldırıldı (sahibin kararı, 11.12.2026); eski ad (`tfw`) yalnızca revizyon geçmişinde ve CHANGELOG'un eski sürümlerinde geçer.
 
@@ -447,7 +447,7 @@ sequenceDiagram
   - `content/yol.typ` dosyasını oluşturur. Başlık dosya adından gelir (`-`/`_` → boşluk; büyük harfe çevrilmez, çünkü bu dile bağlıdır). Tarih bugündür (UTC, `SOURCE_DATE_EPOCH`). `draft: true`'dur.
   - `typeset new collection yol` `_collection.toml` ve listeleyen bir `index.typ` oluşturur.
   - Var olan dosyanın üzerine yazmaz; `content/` dışına çıkan yolu reddeder.
-- Tema kurulumu `typeset create --theme` ile Faz 14'te gelir.
+- Tema kurulumu: `typeset create --theme` ve `typeset theme add` ([docs/themes.md](themes.md)).
 
 **Çıktı** (3.10, `output.rs`):
 
@@ -1322,7 +1322,7 @@ Her faz kendi içinde küçük adımlara bölünür (ayrıntı: `PLAN.md`). Her 
 
 12. **Faz 12 — Ad ve CLI:** crate'ler, ikili, `@typeset/web`, Docker imajı yeni adla; gruplu komut yapısı, `preview` ve `info`; eski adlar bir sürüm alias. Sürüm 0.5.0.
 13. **Faz 13 — Genişletme noktaları:** public yüzey envanteri, `[hooks]` dış-komut derleme kancaları (TypeScript kancaları dahil), şablon genişletme kuralları.
-14. **Faz 14 — Tema ekosistemi:** `theme.toml`, tema ayarları, `typeset add/upgrade theme`, `typeset.lock`, ikinci tema.
+14. **Faz 14 — Tema ekosistemi:** `theme.toml`, tema ayarları, kalıtım, `typeset theme …` komutları, `typeset.lock`, ikinci hazır tema (`docs`).
 15. **Faz 15 — Bileşen modeli:** `island()` yer tutucuları, küçük runtime, yükleme stratejileri, props tür denetimi (SSR/hydration yok).
 16. **Faz 16 — İçerik katmanı:** `data/` dosyaları, koleksiyon şemaları, veriden sayfa üretimi, gelişmiş sorgular.
 17. **Faz 17 — Kararlılık ve 1.0:** yeni parçalara çökme yalıtımı ve rastgele testler, public yüzeyin dondurulması, uyumluluk politikası, 1.0.0.
@@ -1413,3 +1413,4 @@ Her faz kendi içinde küçük adımlara bölünür (ayrıntı: `PLAN.md`). Her 
 | 0.79 | 11.12.2026 | 13.4: KR-14, TypeScript kancaları (`rolldown` + `tsc`, sistemdeki Node.js/Bun/Deno, `typeset/hooks` modülü); Docker imajı `node:26-trixie-slim` tabanlı |
 | 0.80 | 11.12.2026 | Eski adlar (`tfw` ikilisi, `@tfw/web`, `TFW_*`, `tfw/head.html`, `.tfw/`) kaldırıldı; iç adlar (`/assets/typeset/`, `data-typeset-script`, `typeset-data-<ad>`, betiklerin `"typeset"` modülü, `/__typeset/events`) yeni adla; belgede kalan eski adlar değişti |
 | 0.81 | 11.12.2026 | Sahibin kararı: yerel yönetim paneli (`typeset admin`) Faz 19 olarak plana girdi; kapsam dışı listesi buna göre daraltıldı (06.12.2026'da bırakılan CMS fikrinin yerine) |
+| 0.82 | 12.12.2026 | Faz 14 bitti: `theme.toml` ve tema ayarları, kalıtım, `typeset theme` komutları ve `typeset.lock`, `typeset dev`'de temalar, hazır `default` ve `docs` temaları |

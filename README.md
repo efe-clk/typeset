@@ -22,6 +22,7 @@ typeset build                   # yayına hazır site: dist/
 - **Yazarken rahatlık:**
   - `typeset dev`: kaydettiğiniz anda tarayıcı yenilenir (yalnızca CSS değiştiyse sayfa yenilenmeden stil değişir), hatalar sayfanın üstünde gösterilir.
   - Kırık bağlantılar ve erişilebilirlik sorunları (eksik `alt`, atlanan başlık düzeyi) her derlemede raporlanır.
+- **Temalar:** iki hazır tema (blog ve belge sitesi), ayarlarıyla; git'ten kurulan ve güncellenen, kendi yazdığınız ya da genişlettiğiniz temalar.
 - **Typst'in tamamı:** Typst Universe paketleri (`#import "@preview/..."`), kendi Typst yardımcılarınız, `@typeset/web` ile site verisine erişim (sayfa listeleri, terimler, sayfalar arası bağlantılar).
 - **Yayın:** Hazır `Dockerfile` ve Caddy ayarı ile Coolify gibi Docker tabanlı ortamlara tek adımda yayın.
 
@@ -46,7 +47,8 @@ Türkçe kılavuz [`docs/`](docs/README.md) klasöründedir:
 | Kurulum, ilk site, günlük çalışma | [Başlarken](docs/getting-started.md) |
 | Sayfalar, frontmatter, koleksiyonlar, etiketler, görseller, diller | [İçerik yazmak](docs/content.md) |
 | `site.toml`'un bütün ayarları, profiller | [Yapılandırma](docs/configuration.md) |
-| Şablonlar, temalar, CSS ve varlıklar | [Şablonlar ve temalar](docs/templates.md) |
+| Temaları kurmak, ayarlamak, güncellemek, yazmak ve yayımlamak | [Temalar](docs/themes.md) |
+| Şablonlar, CSS ve varlıklar | [Şablonlar ve temalar](docs/templates.md) |
 | TypeScript betikleri, npm paketleri | [TypeScript betikleri](docs/scripts.md) |
 | Docker, Caddy, Coolify, çevrimdışı derleme | [Yayına almak](docs/deploy.md) |
 | Bütün komutlar ve seçenekleri | [Komutlar](docs/commands.md) |
@@ -55,7 +57,7 @@ Türkçe kılavuz [`docs/`](docs/README.md) klasöründedir:
 
 - Yol haritası ve ilerleme: [PLAN.md](PLAN.md)
 - Mimari ve kararlar: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md)
-- Durum: Faz 0–11 tamamlandı (son sürüm 0.4.0). Araç **Typeset** adıyla bir framework'e dönüşüyor (Faz 12–18); değişiklikler [CHANGELOG.md](CHANGELOG.md)'de.
+- Durum: Faz 0–14 tamamlandı (son sürüm 0.6.1). Araç **Typeset** adıyla bir framework'e dönüşüyor (Faz 12–19); değişiklikler [CHANGELOG.md](CHANGELOG.md)'de.
 
 ## Lisans
 

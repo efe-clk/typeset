@@ -2,6 +2,31 @@
 
 Typeset'in (0.4'e kadar adı `tfw`) her sürümünde neyin değiştiği. Sürümler [SemVer](https://semver.org/lang/tr/) ile numaralanır; 1.0'a kadar küçük sürümler (0.2, 0.3…) kırıcı olabilir, öyleyse geçiş notu buradadır.
 
+## Yayımlanmadı
+
+### Özellikler
+
+- **Temalar artık kurulabilir paketler.** `typeset theme add` bir temayı git deposundan, klasörden ya da `.tar.gz` dosyasından kurar; `theme list` ve `theme remove` listeler ve kaldırır. Kurulan sürüm `typeset.lock`'a yazılır, derleme dosyaların değişmediğini denetler. Ayrıntı: [docs/themes.md](docs/themes.md).
+- **İki hazır tema**, ağ gerekmeden: `default` (blog ve rehber) ve yeni `docs` (kenar menülü belge sitesi). Yeni site: `typeset create sitem --theme docs`.
+- **Tema ayarları:** tema ayarlarını `theme.toml`'da tanımlar, site `[theme.options]` ile verir. Yanlış ad ya da tür satırıyla bildirilir. Ayarlar şablonda, Typst'te, TypeScript'te ve CSS'te okunur. `default`'un artık renk, yazı tipi, içindekiler ve liste görünümü ayarları var.
+- **Güncelleme:** `typeset theme upgrade` neyin değişeceğini ve sitenin kendi kopyasını tuttuğu dosyalardaki farkı gösterir, onay alınca kurar; `--dry-run` yalnızca gösterir. `typeset theme eject` temanın bir dosyasını siteye alır.
+- **Kalıtım:** bir tema başka bir temayı genişletebilir (`extends`, en fazla 3 tema).
+- **Temanın Typst yardımcıları:** `#import "@typeset/theme:0.1.0"`.
+- **Tema yazarları için:** `typeset theme new`, `typeset theme check` (örnek siteyle uçtan uca denetim) ve `typeset theme info` (ayar tablosu).
+- `typeset dev` temanın dosyalarını ve ayarlarını da izler; `theme.toml`'daki hata sayfanın üstünde görünür.
+- Şablonlarda `sections`: dildeki koleksiyonların ağacı.
+
+### Düzeltilen
+
+- Koyu görünümde kod bloklarındaki bazı sözcükler okunmuyordu: açık temanın renkleri koyu görünüme sızıyordu.
+
+### Geçiş
+
+Yapılması zorunlu bir şey yok. `themes/`'e elle konmuş temalar, `theme.toml`'ları ve `typeset.lock` olmasa da çalışmaya devam eder; `theme = "ad"` yazımı da geçerlidir.
+
+1. Sitenizde `typeset util highlight-css` ile üretilmiş ya da eski `default` temasından kopyalanmış bir `_code.css` varsa ve açık ile koyu görünümü birlikte kullanıyorsa, koyu görünüm düzeltmesi için yeniden üretin.
+2. Eski `default` temasını yeni ayarlarıyla kullanmak isterseniz: temada yaptığınız değişiklikleri siteye taşıyın, `themes/default/`'u silin, `typeset theme add default` çalıştırın.
+
 ## 0.6.1 - 2026-12-11
 
 ### Düzeltilen
@@ -47,8 +72,6 @@ Bir sitede yapılacaklar (hepsi isteğe bağlı: yapılmazsa site yine derlenir,
 4. **Ortam değişkenleri:** `TFW_ENV`, `TFW_BASE_URL`, `TFW_<AYAR>` yerine `TYPESET_ENV`, `TYPESET_BASE_URL`, `TYPESET_<AYAR>` (ör. Coolify'daki derleme değişkeni). İkisi birden verilirse `TYPESET_` kazanır. Betiklerde `import.meta.env.TFW_ENV` yerine `import.meta.env.TYPESET_ENV`.
 5. **Şablonlar:** `{% include "tfw/head.html" %}` ve `"tfw/search.html"` yerine `"typeset/head.html"` ve `"typeset/search.html"`.
 6. **Önbellek:** `.tfw/` klasörü ilk komutta kendiliğinden `.typeset/` olur. `.gitignore`'a `/.typeset/` ekleyin; `tsconfig.json`'daki `.tfw/scripts/env.d.ts`'i `.typeset/scripts/env.d.ts` yapın.
-
-Ayrıntılı liste: [docs/commands.md](docs/commands.md#eski-adlar-06ya-kadar).
 
 ### Özellikler
 

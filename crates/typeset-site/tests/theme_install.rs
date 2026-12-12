@@ -254,6 +254,16 @@ fn archives_are_unpacked_safely() {
     .unwrap();
     let err = install::install(&site, "../link.tar.gz", &site).unwrap_err();
     assert!(err.contains("not a plain file or folder"), "{err}");
+
+    let big = "x".repeat(usize::try_from(install::MAX_BYTES).unwrap() + 1);
+    fs::write(
+        dir.path().join("big.tar.gz"),
+        tarball(&[("theme.toml", &toml), ("static/big.txt", &big)], None),
+    )
+    .unwrap();
+    let err = install::install(&site, "../big.tar.gz", &site).unwrap_err();
+    assert!(err.contains("50 MB"), "{err}");
+    assert!(!site.join("themes/big").exists());
 }
 
 fn has_git() -> bool {
@@ -608,4 +618,43 @@ fn a_built_in_theme_is_installed_by_name() {
         err,
         "typeset has no theme `nothing`; it comes with `default`, `docs`"
     );
+}
+
+/// The same lock file gives the same site: installing again from what it
+/// says gives the same files, and two builds, in different folders, give the
+/// same bytes.
+#[test]
+fn the_same_lock_gives_the_same_bytes() {
+    let dir = setup();
+    let first = dir.path().join("site");
+    let second = dir.path().join("elsewhere/copy");
+    for path in ["site.toml", "content/index.typ"] {
+        write(
+            &second,
+            path,
+            &fs::read_to_string(first.join(path)).unwrap(),
+        );
+    }
+    for site in [&first, &second] {
+        install::install(site, "docs", site).unwrap();
+        install::set_site_theme(site, "docs").unwrap();
+    }
+    let lock = |site: &Path| fs::read_to_string(site.join("typeset.lock")).unwrap();
+    assert_eq!(lock(&first), lock(&second));
+
+    let build = |site: &Path| {
+        let options = SiteOptions {
+            now: Some(1_798_761_600),
+            ..options()
+        };
+        let site = Site::load(site, &options).unwrap();
+        let built = site.build();
+        assert!(built.succeeded(), "{:?}", built.errors);
+        let out = site.root.join("dist");
+        built.output.unwrap().write(&site, &out).unwrap();
+        lock::tree_hash(&out).unwrap()
+    };
+    let hash = build(&first);
+    assert_eq!(hash, build(&second));
+    assert_eq!(hash, build(&first));
 }

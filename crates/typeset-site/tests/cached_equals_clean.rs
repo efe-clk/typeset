@@ -227,10 +227,64 @@ fn blog(dir: &Path) -> PathBuf {
         "#!/bin/sh\nset -e\n\
          find \"$TYPESET_DIST\" -name '*.html' | wc -l | tr -d ' ' > \"$TYPESET_OUT/pages.txt\"\n",
     );
+    themes(&root);
     edit(&root, "site.toml", |t| {
         t + "\n[hooks]\npre_build = [\"hooks/gen.sh\"]\npost_build = [\"hooks/stats.sh\"]\n"
     });
     root
+}
+
+/// Two themes: the site uses `soft`, which has settings, a template, a
+/// stylesheet, a word and a Typst helper; a page reads a setting and the
+/// helper. `bold` has the same names, with other contents.
+fn themes(root: &Path) {
+    for (name, accent) in [("soft", "#336699"), ("bold", "#990033")] {
+        let dir = root.join("themes").join(name);
+        for (path, text) in [
+            (
+                "theme.toml",
+                format!(
+                    "schema_version = 1\nname = \"{name}\"\nversion = \"1.0.0\"\n\
+                     [options.accent]\ntype = \"color\"\ndefault = \"{accent}\"\n\
+                     css = \"--accent\"\n\
+                     [options.greeting]\ntype = \"string\"\ndefault = \"{name} greeting\"\n"
+                ),
+            ),
+            (
+                "templates/page.html",
+                format!(
+                    "{{% extends \"@typeset/page.html\" %}}{{% block head %}}{{{{ super() }}}}\
+                     <link rel=\"stylesheet\" href=\"{{{{ asset('css/theme.css') }}}}\">\
+                     {{% endblock %}}{{% block main %}}<div class=\"{name}\">\
+                     {{{{ theme.options.greeting }}}} {{{{ t(\"theme.word\") }}}}</div>\
+                     {{{{ super() }}}}{{% endblock %}}"
+                ),
+            ),
+            (
+                "assets/css/theme.css",
+                format!(".{name} {{ color: var(--accent) }}\n"),
+            ),
+            ("i18n/tr.toml", format!("\"theme.word\" = \"{name} söz\"\n")),
+            (
+                "i18n/en.toml",
+                format!("\"theme.word\" = \"{name} word\"\n"),
+            ),
+            ("typst/lib.typ", format!("#let badge = [{name} rozeti]\n")),
+        ] {
+            let path = dir.join(path);
+            fs::create_dir_all(path.parent().unwrap()).unwrap();
+            fs::write(path, text).unwrap();
+        }
+    }
+    edit(root, "site.toml", |t| {
+        t + "\n[theme]\nname = \"soft\"\n\n[theme.options]\ngreeting = \"Merhaba\"\n"
+    });
+    fs::write(
+        root.join("content/tema.typ"),
+        "#import \"@typeset/web:0.1.0\": site\n#import \"@typeset/theme:0.1.0\": badge\n\
+         #metadata((title: \"Tema\"))<frontmatter>\n#badge, #site.theme.options.greeting",
+    )
+    .unwrap();
 }
 
 /// Writes an executable script.
@@ -403,6 +457,58 @@ fn steps() -> Vec<(&'static str, Change)> {
                 })
             }),
         ),
+        (
+            "a theme setting changes",
+            Box::new(|root| edit(root, "site.toml", |t| t.replace("Merhaba", "Selam"))),
+        ),
+        (
+            "a theme setting's default changes",
+            Box::new(|root| {
+                edit(root, "themes/soft/theme.toml", |t| {
+                    t.replace("#336699", "#225588")
+                })
+            }),
+        ),
+        (
+            "a theme's template changes",
+            Box::new(|root| {
+                edit(root, "themes/soft/templates/page.html", |t| {
+                    t.replace("<div class=", "<div id=\"soft\" class=")
+                })
+            }),
+        ),
+        (
+            "a theme's stylesheet changes",
+            Box::new(|root| {
+                edit(root, "themes/soft/assets/css/theme.css", |t| {
+                    t.replace("color", "background")
+                })
+            }),
+        ),
+        (
+            "a theme's word changes",
+            Box::new(|root| {
+                edit(root, "themes/soft/i18n/tr.toml", |t| {
+                    t.replace("söz", "kelime")
+                })
+            }),
+        ),
+        (
+            "a theme's Typst helper changes",
+            Box::new(|root| {
+                edit(root, "themes/soft/typst/lib.typ", |t| {
+                    t.replace("rozeti", "nişanı")
+                })
+            }),
+        ),
+        (
+            "the theme is switched",
+            Box::new(|root| {
+                edit(root, "site.toml", |t| {
+                    t.replace("name = \"soft\"", "name = \"bold\"")
+                })
+            }),
+        ),
     ]
 }
 
@@ -427,6 +533,12 @@ fn cached_builds_equal_clean_builds_after_every_change() {
         files.keys()
     );
 
+    let themed = |word: &str| {
+        let page = &everything(&build(root, true)).0["tema/index.html"];
+        String::from_utf8_lossy(page).contains(word)
+    };
+    assert!(themed("soft rozeti") && themed("Merhaba soft söz"));
+
     for (step, change) in steps() {
         change(root);
         check(root, step);
@@ -434,6 +546,7 @@ fn cached_builds_equal_clean_builds_after_every_change() {
         let reused = check(root, &format!("{step} (again)"));
         assert!(reused > 0, "{step}: the cache was not used");
     }
+    assert!(themed("bold rozeti") && themed("Selam bold söz"));
 }
 
 #[test]
