@@ -60,7 +60,7 @@ Panelin adresi sitenin adresinden **ayrıdır** (başka kapı numarası). Aynı 
 
 ### 19.2 Tasarım (`/awwwards-web-designer`)
 
-- [ ] Uygulamadan önce skill ile panelin tasarım dili çıkarılır:
+- [x] Uygulamadan önce skill ile panelin tasarım dili çıkarılır ([plan](../decisions/19-admin-design.md)):
   - Yazı tipleri, renk sistemi (koyu ve açık), boşluk ölçeği, hareket ilkeleri, simgeler.
   - Ana ekranların taslakları: pano, içerik ağacı, düzenleyici + önizleme, medya, ayarlar, yayımlama.
 - [ ] Tasarım belirteçleri (tokens) tek bir dosyada tutulur; bileşen kütüphanesi bunlardan yapılır:
