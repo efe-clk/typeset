@@ -11,6 +11,7 @@ use crate::output::Output;
 use crate::reuse::Reuse;
 use crate::search::PendingSearch;
 use crate::site::{ExcludedPage, SearchIndex, Site};
+use crate::weights::{self, PageWeight};
 
 /// The result of building a site in memory.
 #[derive(Debug)]
@@ -27,6 +28,8 @@ pub struct Build {
     /// External http(s) links → the pages using them, for
     /// [`Site::check_external`].
     pub external_links: BTreeMap<String, Vec<String>>,
+    /// What the compiled scripts import, for [`Site::script_weights`].
+    pub script_parts: weights::Parts,
     pub timings: Timings,
     /// The search index still to be made, with [`SearchIndex::Later`]: the
     /// output has the last index's files meanwhile.
@@ -54,6 +57,17 @@ impl Build {
 }
 
 impl Site {
+    /// How much JavaScript each page of `build` loads, the heaviest first.
+    pub fn script_weights(&self, build: &Build) -> Vec<PageWeight> {
+        build.output.as_ref().map_or_else(Vec::new, |output| {
+            weights::pages(
+                output,
+                crate::data::base_path(&self.config),
+                &build.script_parts,
+            )
+        })
+    }
+
     /// Compiles and renders every page, plans the output and checks its
     /// links. Nothing is written.
     pub fn build(&self) -> Build {
@@ -73,6 +87,7 @@ impl Site {
                 excluded: Vec::new(),
                 cached: 0,
                 external_links: BTreeMap::new(),
+                script_parts: weights::Parts::new(),
                 timings: Timings::default(),
                 pending_search: None,
                 hook_windows,
@@ -119,6 +134,8 @@ impl Site {
                 .map(|message| Diagnostic::warning(message.clone())),
         );
         let mut external = BTreeMap::new();
+        let base = crate::data::base_path(&self.config);
+        let script_parts = weights::parts(&compilation.processed_assets);
         let output = match Output::plan(self, &compilation, &rendering) {
             Ok(mut output) => {
                 // What the hooks write joins the output before the links are
@@ -150,6 +167,13 @@ impl Site {
                 errors.extend(checks.errors);
                 warnings.extend(checks.warnings);
                 external = checks.external;
+                // `typeset dev` does not minify: its sizes say nothing.
+                if let Some(budget) = self.config.scripts.budget_kb
+                    && !self.dev
+                {
+                    let pages = weights::pages(&output, base, &script_parts);
+                    warnings.extend(weights::over_budget(&pages, budget));
+                }
                 Some(output)
             }
             Err(problems) => {
@@ -165,6 +189,7 @@ impl Site {
             errors,
             warnings,
             external_links: external,
+            script_parts,
             excluded: compilation.excluded,
             cached: compilation.cached,
             timings,

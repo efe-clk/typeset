@@ -135,6 +135,7 @@ Ayrıntı: [Yapılandırma](../configuration.md). Her ayar profille (`[env.<ad>]
 | `scripts.minify` | `true`/`false` | Betikleri küçült | kararlı |
 | `scripts.env` | tablo | `import.meta.env` değerleri | kararlı |
 | `scripts.typecheck` | `"auto"`/`"always"`/`"off"` | Tür denetimi | kararlı |
+| `scripts.budget_kb` | tam sayı | Sayfa başına betik boyutu uyarısı (gzip, KB) | kararlı |
 | `scripts.integrity` | `true`/`false` | SRI öznitelikleri | kararlı |
 | `hooks` | tablo | Derleme kancaları | kararlı |
 | `hooks.pre_build` | komut dizisi | Derlemeden önce çalışan kancalar | kararlı |

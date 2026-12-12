@@ -57,8 +57,18 @@ Siteyi `dist/` klasörüne derler. Hata varsa hiçbir şey yazmaz ve çıkış k
 | `-j <sayı>` | Aynı anda kaç sayfa derleneceği (varsayılan işlemci sayısı). Bellek azsa düşürün |
 | `--strict` | Uyarılar da derlemeyi başarısız sayar |
 | `--timings` | Hangi aşamanın ve hangi sayfaların ne kadar sürdüğünü gösterir |
+| `--report` | Sayfaların ne kadar betik yüklediğini gösterir ([Betik raporu](#betik-raporu)) |
 | `--format json` | Sonucu tek satır JSON olarak yazar (otomasyon için) |
 | `--system-fonts` | Bilgisayardaki fontları da kullanır (çıktı makineye bağımlı olur) |
+
+### Betik raporu
+
+`--report` en çok betik yükleyen 10 sayfayı, sunucunun göndereceği sıkıştırılmış (gzip) boyutla yazar; `--format json` ile bütün sayfaları ve dosyalarını (`scripts.pages`).
+
+- Sayılır: sayfanın ve şablonun betikleri, etkileşimli parçaların betikleri (ne zaman yüklenirse yüklensin) ve bunların içe aktardıkları. `later`, yalnızca sonradan yüklenen parçaların payıdır.
+- Sayılmaz: `import()` ile ve worker olarak sonradan istenenler, başka sitelerden gelen betikler.
+
+Bir sınır koymak için: [`[scripts] budget_kb`](configuration.md#scripts).
 
 ## `typeset check`
 

@@ -281,6 +281,9 @@ pub struct Scripts {
     /// `integrity` attributes on the scripts (Subresource Integrity).
     #[serde(default)]
     pub integrity: bool,
+    /// Warn about pages whose scripts are larger than this, gzipped, in KB;
+    /// unset, there is no limit.
+    pub budget_kb: Option<u32>,
 }
 
 /// `[scripts] typecheck`: when TypeScript's type errors stop the build.

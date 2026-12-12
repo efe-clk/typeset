@@ -347,3 +347,58 @@ fn wrong_props_are_shown_at_the_call() {
     let build = build(dir.path());
     assert!(build.succeeded(), "{:#?}", build.errors);
 }
+
+#[test]
+fn pages_are_weighed_by_their_scripts() {
+    let files = [
+        (
+            "content/index.typ",
+            "#import \"@typeset/web:0.1.0\": island\n\
+             #island(\"islands/counter.ts\", props: (start: 3))\n\
+             #island(\"islands/other.ts\", load: \"visible\")\n\
+             #island(\"islands/other.ts\", load: \"idle\")\n",
+        ),
+        ("content/plain.typ", "Plain"),
+        (
+            "content/now.typ",
+            "#import \"@typeset/web:0.1.0\": island\n\
+             #island(\"islands/other.ts\")\n",
+        ),
+    ];
+    let dir = site(
+        "[build]\nsearch = false\n[scripts]\nbudget_kb = 1\n",
+        &files,
+    );
+    let options = SiteOptions {
+        now: Some(1_798_761_600),
+        ..SiteOptions::default()
+    };
+    let site = Site::load(dir.path(), &options).unwrap();
+    let build = site.build();
+    assert!(build.succeeded(), "{:#?}", build.errors);
+    let pages = site.script_weights(&build);
+    let names: Vec<&str> = pages.iter().map(|page| page.url.as_str()).collect();
+    assert_eq!(names, ["/", "/now/"]);
+    let home = &pages[0];
+    assert_eq!(home.islands, 3);
+    // The runtime, both scripts and what they share.
+    assert_eq!(home.files.len(), 4, "{:#?}", home.files);
+    assert!(home.files[0].0.contains("typeset/islands."));
+    let other = home.files.iter().find(|(path, _)| path.contains("other"));
+    assert_eq!(home.later, other.unwrap().1);
+    assert_eq!(
+        home.total,
+        home.files.iter().map(|(_, size)| size).sum::<usize>()
+    );
+    assert_eq!((pages[1].files.len(), pages[1].later), (3, 0));
+
+    let over: Vec<&str> = build
+        .warnings
+        .iter()
+        .map(|warning| warning.message.as_str())
+        .filter(|message| message.contains("budget_kb"))
+        .collect();
+    assert_eq!(over.len(), 2, "{over:?}");
+    assert!(over[0].starts_with("`/` loads "), "{over:?}");
+    assert!(over[0].contains("the largest is `assets/typeset/islands."));
+}

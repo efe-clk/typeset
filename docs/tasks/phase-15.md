@@ -171,8 +171,8 @@ export default init;
 
 ### 15.8 Betik bütçesi ve rapor (karar 3)
 
-- [ ] `typeset build --report` sayfa başına JS boyutunu (gzip) ve island sayısını raporlar: en ağır 10 sayfa.
-- [ ] `site.toml` `[scripts] budget_kb = 50`: aşan sayfa için uyarı, `--strict`'te hata.
+- [x] `typeset build --report` (`check`'te de) sayfa başına JS boyutunu (gzip) ve island sayısını raporlar: en ağır 10 sayfa.
+- [x] `site.toml` `[scripts] budget_kb = 50`: aşan sayfa için uyarı, `--strict`'te hata. `typeset dev`'de bakılmaz (betikler küçültülmez).
 
 ### 15.9 Belgeler
 

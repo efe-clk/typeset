@@ -42,6 +42,7 @@ pub mod theme_info;
 pub mod translations;
 pub mod upgrade;
 pub mod vendor;
+pub mod weights;
 
 pub use config::{Config, ConfigError, LoadOptions};
 pub use render::{RenderedPage, Rendering};

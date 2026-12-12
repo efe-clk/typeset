@@ -10,6 +10,7 @@ use typeset_site::config::Override;
 use typeset_site::external::ExternalOptions;
 use typeset_site::output::DEFAULT_OUT_DIR;
 use typeset_site::site::Exclusion;
+use typeset_site::weights::{PageWeight, kilobytes};
 use typeset_site::{LoadOptions, Site, SiteOptions};
 
 use crate::{EXIT_FAILED, EXIT_SETUP, report};
@@ -65,6 +66,10 @@ pub(crate) struct SiteArgs {
     /// Show how long each phase and the slowest pages took.
     #[arg(long)]
     timings: bool,
+
+    /// Show how much JavaScript the pages load, gzipped, the heaviest first.
+    #[arg(long)]
+    report: bool,
 
     /// How to report: `human` (on stderr) or `json` (one object on stdout).
     #[arg(long, value_enum, default_value_t = Format::Human)]
@@ -201,6 +206,11 @@ fn run(args: &SiteArgs, out: Option<&PathBuf>, external: bool) -> ExitCode {
     }
     let failed = failed || !build.errors.is_empty();
     let total = started.elapsed();
+    let weights = if args.report {
+        site.script_weights(&build)
+    } else {
+        Vec::new()
+    };
 
     if json {
         let excluded: Vec<_> = build
@@ -242,6 +252,10 @@ fn run(args: &SiteArgs, out: Option<&PathBuf>, external: bool) -> ExitCode {
                     .map(|(path, time)| serde_json::json!({ "path": slash(path), "ms": millis(*time) }))
                     .collect::<Vec<_>>(),
             });
+        }
+        if args.report {
+            let pages: Vec<_> = weights.iter().map(weight_json).collect();
+            summary["scripts"] = serde_json::json!({ "pages": pages });
         }
         print_json(&summary);
     } else {
@@ -288,6 +302,9 @@ fn run(args: &SiteArgs, out: Option<&PathBuf>, external: bool) -> ExitCode {
         if args.timings {
             summary += &timings_table(&timings, &build.timings.pages, total);
         }
+        if args.report {
+            summary += &weights_table(&weights);
+        }
         let _ = anstream::stderr().lock().write_all(summary.as_bytes());
     }
     if failed {
@@ -297,7 +314,7 @@ fn run(args: &SiteArgs, out: Option<&PathBuf>, external: bool) -> ExitCode {
     }
 }
 
-/// How many slowest pages `--timings` lists.
+/// How many pages `--timings` and `--report` list.
 const SLOWEST: usize = 10;
 
 /// The `--timings` report: every phase, then the slowest pages.
@@ -323,6 +340,49 @@ fn timings_table(
         }
     }
     out
+}
+
+/// The `--report` table: the pages with the most JavaScript.
+fn weights_table(pages: &[PageWeight]) -> String {
+    if pages.is_empty() {
+        return "\nscripts: no page loads any\n".into();
+    }
+    let mut out = format!(
+        "\nscripts, gzipped: heaviest pages ({} of {} with scripts):\n",
+        pages.len().min(SLOWEST),
+        pages.len()
+    );
+    for page in pages.iter().take(SLOWEST) {
+        let mut notes = Vec::new();
+        if page.islands > 0 {
+            let plural = if page.islands == 1 { "" } else { "s" };
+            notes.push(format!("{} island{plural}", page.islands));
+        }
+        if page.later > 0 {
+            notes.push(format!("{} of it later", kilobytes(page.later)));
+        }
+        let notes = if notes.is_empty() {
+            String::new()
+        } else {
+            format!("  ({})", notes.join(", "))
+        };
+        out += &format!("  {:>10}  {}{notes}\n", kilobytes(page.total), page.url);
+    }
+    out
+}
+
+/// A page of the report, for JSON; sizes in bytes.
+fn weight_json(page: &PageWeight) -> serde_json::Value {
+    serde_json::json!({
+        "url": page.url,
+        "islands": page.islands,
+        "gzip": page.total,
+        "gzip_later": page.later,
+        "files": page.files
+            .iter()
+            .map(|(path, size)| serde_json::json!({ "path": path, "gzip": size }))
+            .collect::<Vec<_>>(),
+    })
 }
 
 fn ms(time: Duration) -> f64 {

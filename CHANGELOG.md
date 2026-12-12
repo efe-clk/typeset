@@ -11,6 +11,7 @@ Typeset'in (0.4'e kadar adı `tfw`) her sürümünde neyin değiştiği. Sürüm
 - **Parçalara verilen değerler denetlenir:** `props` betiğin beklediği türe uymazsa (`start: "üç"`), eksik ya da fazla bir değer varsa `typeset check` ve `typeset build` hatayı Typst dosyasındaki `island()` satırında gösterir. `typeset dev`'de uyarıdır; `[scripts] typecheck = "off"` kapatır.
 - **Parçalar birbirine haber verir:** `import { channel } from "typeset"`; `channel("sepet").send(3)` ve `.listen(…)`. `.last`, sonradan yüklenen parçaya son değeri verir.
 - **`typeset dev`:** bir parçanın betiği değişince yalnızca o parça yenilenir; sayfa, form alanları ve öteki parçalar yerinde kalır.
+- **Betik raporu:** `typeset build --report` hangi sayfanın ne kadar betik yüklediğini gösterir. İsterseniz `[scripts] budget_kb = 50` ile bir sınır koyun; aşan sayfa uyarılır. Kendiliğinden sınır yoktur.
 
 ## 0.7.0 - 2026-12-12
 
