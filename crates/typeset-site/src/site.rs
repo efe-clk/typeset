@@ -29,6 +29,7 @@ use crate::hooks;
 use crate::menus::{self, MenuPlace, Menus};
 use crate::meta::PageMeta;
 use crate::passes::{self, TocEntry};
+use crate::problems::{FailedPage, PageProblem};
 use crate::relations::{self, Link, Relations};
 use crate::render::{self, Rendering};
 use crate::reuse::{Renders, Reuse};
@@ -275,6 +276,10 @@ pub struct Compilation {
     /// Errors of all pages; if any, the site must not be published.
     pub errors: Vec<Diagnostic>,
     pub warnings: Vec<Diagnostic>,
+    /// The pages that did not compile; their errors are also in `errors`.
+    pub failed: Vec<FailedPage>,
+    /// `page-link`s to pages that are not there; also in `errors`.
+    pub page_problems: Vec<PageProblem>,
     /// How long each compilation phase and each page took.
     pub timings: Timings,
     /// The processed `assets/` folders (the theme's and the site's).
@@ -726,8 +731,8 @@ impl Site {
                     None => pages.push(page),
                 },
                 Err(page_errors) => {
+                    failed.push(self.failed_page(source, page_errors.clone()));
                     item_errors.add(source, page_errors, &mut errors);
-                    failed.push(source);
                 }
             }
         }
@@ -1052,21 +1057,30 @@ impl Site {
         for (page, reason) in &excluded_pages {
             hrefs.insert(page.source.path.clone(), Err(reason.describe()));
         }
+        // Its own errors are enough: links to it are not broken.
+        for page in &failed {
+            hrefs.insert(page.source.path.clone(), Ok(format!("{base}{}", page.url)));
+        }
         // `page-link` targets per page, as full URLs, for PDFs; resolved in
         // parallel, errors in page order.
         let resolved: Vec<_> = pages
             .par_iter_mut()
             .map(|page| {
                 let mut resolved = Vec::new();
-                let errors: Vec<Diagnostic> = links::resolve(
+                let problems: Vec<PageProblem> = links::resolve(
                     &mut page.page.body,
                     &page.source.path,
                     &hrefs,
                     &mut resolved,
                 )
                 .into_iter()
-                .map(|message| {
-                    Diagnostic::error(format!("{}: {message}", slash_path(&page.source.path)))
+                .map(|problem| PageProblem {
+                    diagnostic: Diagnostic::error(format!(
+                        "{}: {problem}",
+                        slash_path(&page.source.path)
+                    )),
+                    pages: vec![page.url.clone()],
+                    problem,
                 })
                 .collect();
                 page.toc = passes::toc(&page.page.body);
@@ -1079,14 +1093,16 @@ impl Site {
                         Some((target, url.to_string()))
                     })
                     .collect();
-                (errors, links)
+                (problems, links)
             })
             .collect();
+        let mut page_problems = Vec::new();
         let mut page_links: Vec<Vec<(String, String)>> = Vec::with_capacity(pages.len());
-        for (page_errors, links) in resolved {
-            errors.extend(page_errors);
+        for (problems, links) in resolved {
+            page_problems.extend(problems);
             page_links.push(links);
         }
+        errors.extend(page_problems.iter().map(|found| found.diagnostic.clone()));
         let links_time = started.elapsed() - images_time - og_time;
 
         // PDF versions of pages.
@@ -1176,6 +1192,8 @@ impl Site {
                 .collect(),
             errors,
             warnings,
+            failed,
+            page_problems,
             timings: Timings {
                 phases,
                 pages: page_times,
@@ -1405,7 +1423,7 @@ impl Site {
         &self,
         pages: &[CompiledPage],
         excluded: &[(CompiledPage, Exclusion)],
-        failed: &[&Source],
+        failed: &[FailedPage],
         urls: &[(String, PathBuf)],
         index: &SiteIndex,
         collections: &[Collection],
@@ -1428,10 +1446,11 @@ impl Site {
                 let path = slash_path(&page.source.path);
                 (page.url.clone(), path, Some(why.describe()))
             })
-            .chain(failed.iter().filter_map(|source| {
-                let url = route::url(source, None, &self.config).ok()?;
-                Some((url, slash_path(&source.path), None))
-            }))
+            .chain(
+                failed
+                    .iter()
+                    .map(|page| (page.url.clone(), slash_path(&page.source.path), None)),
+            )
             .collect();
         let targets = Targets::new(
             wanted,
@@ -1467,21 +1486,38 @@ impl Site {
         problems
     }
 
+    fn failed_page(&self, source: &Source, errors: Vec<Diagnostic>) -> FailedPage {
+        let text = std::fs::read_to_string(self.root.join(source.file())).unwrap_or_default();
+        let field = |name| typeset_typst::frontmatter_string(&text, name);
+        let url = |slug: Option<String>| route::url(source, slug.as_deref(), &self.config);
+        FailedPage {
+            source: source.clone(),
+            title: field("title"),
+            url: url(field("slug"))
+                .or_else(|_| url(None))
+                .unwrap_or_default(),
+            errors,
+        }
+    }
+
     /// Why a page is left out of the site, if it is.
     fn exclusion(&self, meta: &PageMeta) -> Option<Exclusion> {
         let build = &self.config.build;
         if meta.draft && !build.drafts {
             return Some(Exclusion::Draft);
         }
-        // A date without a time is published on that day.
-        let future = meta.date.as_ref().is_some_and(|date| {
-            if date.contains('T') {
-                date.as_str() > self.now.as_str()
-            } else {
-                date.as_str() > &self.now[..10]
-            }
-        });
+        let future = meta.date.as_ref().is_some_and(|date| self.is_future(date));
         (future && !build.future).then_some(Exclusion::Future)
+    }
+
+    /// Whether `date`, that of a page, is after now. One without a time is
+    /// published on that day.
+    pub fn is_future(&self, date: &str) -> bool {
+        if date.contains('T') {
+            date > self.now.as_str()
+        } else {
+            date > &self.now[..10]
+        }
     }
 
     /// Compiles a page, or takes it from the cache. `provisional`: the site

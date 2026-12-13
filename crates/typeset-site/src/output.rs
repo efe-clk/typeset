@@ -26,6 +26,7 @@ use typeset_typst::Diagnostic;
 use url::Url;
 
 use crate::a11y;
+use crate::problems::{PageProblem, Problem};
 use crate::render::Rendering;
 use crate::site::{Compilation, Site};
 
@@ -51,8 +52,8 @@ const SOURCE_DIRS: &[&str] = &[
 /// What [`Output::check`] found.
 #[derive(Debug, Default)]
 pub struct Checks {
-    pub errors: Vec<Diagnostic>,
-    pub warnings: Vec<Diagnostic>,
+    /// Broken links (errors), then accessibility problems (warnings).
+    pub problems: Vec<PageProblem>,
     /// External http(s) links (without fragment) → the pages using them.
     pub external: BTreeMap<String, Vec<String>>,
 }
@@ -197,6 +198,8 @@ impl Output {
             paths.insert((*url).clone());
             pages.insert((*url).clone(), i);
         }
+        // Pages that did not compile have errors of their own.
+        paths.extend(compilation.failed.iter().map(|page| page.url.clone()));
         // Files from Typst's `image()`: a missing `alt` was reported while
         // compiling, with the place in the source.
         let typst_files: HashSet<Url> = compilation
@@ -221,53 +224,70 @@ impl Output {
                 for link in &parsed.links {
                     match check(link, &page_url, &config.base_url, &paths, &pages, &ids) {
                         Target::Fine => {}
-                        Target::Broken(problem) => {
-                            found.push(Finding::Broken(format!("broken link `{link}` ({problem})")))
+                        Target::Broken(why) => {
+                            let target = link.clone();
+                            found.push(Finding::Problem(Problem::BrokenLink { target, why }));
                         }
                         Target::External(target) => found.push(Finding::External(target)),
                     }
                 }
                 for problem in &parsed.problems {
-                    let message = match problem {
-                        a11y::Problem::MissingAlt(src) => {
-                            if page_url
-                                .join(src)
-                                .is_ok_and(|target| typst_files.contains(&target))
-                            {
-                                continue;
-                            }
-                            format!("the image `{src}` has no alternative text (`alt`)")
-                        }
-                        a11y::Problem::Other(message) => message.clone(),
-                    };
-                    found.push(Finding::Inaccessible(format!("accessibility: {message}")));
+                    if let Problem::MissingAlt { src } = problem
+                        && page_url
+                            .join(src)
+                            .is_ok_and(|target| typst_files.contains(&target))
+                    {
+                        continue;
+                    }
+                    found.push(Finding::Problem(problem.clone()));
                 }
                 found
             })
             .collect();
 
-        // Problem → pages that have it.
-        let mut broken: BTreeMap<String, Vec<String>> = BTreeMap::new();
-        let mut inaccessible: BTreeMap<String, Vec<String>> = BTreeMap::new();
+        // Each problem with the pages that have it, in the order of the
+        // messages.
+        let mut broken: BTreeMap<String, (Problem, Vec<String>)> = BTreeMap::new();
+        let mut inaccessible: BTreeMap<String, (Problem, Vec<String>)> = BTreeMap::new();
         let mut external: BTreeMap<String, Vec<String>> = BTreeMap::new();
         for ((url, _), found) in page_list.iter().zip(found) {
             for finding in found {
-                let map = match &finding {
-                    Finding::Broken(_) => &mut broken,
-                    Finding::External(_) => &mut external,
-                    Finding::Inaccessible(_) => &mut inaccessible,
+                let users = match finding {
+                    Finding::External(target) => external.entry(target).or_default(),
+                    Finding::Problem(problem) => {
+                        let map = match problem {
+                            Problem::BrokenLink { .. } => &mut broken,
+                            _ => &mut inaccessible,
+                        };
+                        &mut map
+                            .entry(problem.to_string())
+                            .or_insert((problem, Vec::new()))
+                            .1
+                    }
                 };
-                let (Finding::Broken(key) | Finding::External(key) | Finding::Inaccessible(key)) =
-                    finding;
-                map.entry(key).or_default().push((*url).clone());
+                users.push((*url).clone());
             }
         }
         for users in external.values_mut() {
             users.dedup();
         }
+        let all = |found: BTreeMap<String, (Problem, Vec<String>)>,
+                   diagnostic: fn(String) -> Diagnostic| {
+            found
+                .into_iter()
+                .map(move |(message, (problem, mut pages))| {
+                    pages.dedup();
+                    PageProblem {
+                        diagnostic: diagnostic(on_pages(&message, &pages)),
+                        problem,
+                        pages,
+                    }
+                })
+        };
         Checks {
-            errors: grouped(broken, Diagnostic::error),
-            warnings: grouped(inaccessible, Diagnostic::warning),
+            problems: all(broken, Diagnostic::error)
+                .chain(all(inaccessible, Diagnostic::warning))
+                .collect(),
             external,
         }
     }
@@ -414,9 +434,8 @@ pub fn clean(root: &Path, out: &Path) -> Result<Vec<PathBuf>, String> {
 
 /// One thing the check found on a page.
 enum Finding {
-    Broken(String),
+    Problem(Problem),
     External(String),
-    Inaccessible(String),
 }
 
 /// Whether the site may be written into `out` (relative to the site
@@ -511,7 +530,7 @@ pub fn page_file(url: &str) -> String {
 struct Parsed {
     ids: HashSet<String>,
     links: Vec<String>,
-    problems: Vec<a11y::Problem>,
+    problems: Vec<Problem>,
 }
 
 fn parse(html: &str) -> Parsed {
@@ -565,14 +584,19 @@ pub(crate) fn grouped(
         .into_iter()
         .map(|(problem, mut users)| {
             users.dedup();
-            let shown: Vec<&str> = users.iter().take(3).map(String::as_str).collect();
-            let more = match users.len() {
-                0..=3 => String::new(),
-                n => format!(" and {} more", n - 3),
-            };
-            diagnostic(format!("{problem}, on {}{more}", shown.join(", ")))
+            diagnostic(on_pages(&problem, &users))
         })
         .collect()
+}
+
+/// `<problem>, on /a/, /b/, /c/ and 2 more`.
+fn on_pages(problem: &str, pages: &[String]) -> String {
+    let shown: Vec<&str> = pages.iter().take(3).map(String::as_str).collect();
+    let more = match pages.len() {
+        0..=3 => String::new(),
+        n => format!(" and {} more", n - 3),
+    };
+    format!("{problem}, on {}{more}", shown.join(", "))
 }
 
 /// Where a link leads and, inside the site, what is wrong with it. Links

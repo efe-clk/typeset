@@ -8,6 +8,7 @@ use std::process::ExitCode;
 
 use typeset_site::config::CONFIG_FILE;
 use typeset_site::discover::{COLLECTION_FILE, CONTENT_DIR};
+use typeset_site::new_page;
 
 use crate::report;
 
@@ -112,7 +113,7 @@ pub(crate) fn create(args: &CreateArgs) -> ExitCode {
             |name| name.to_string_lossy().into_owned(),
         );
     let turkish = args.lang == "tr";
-    let date = typst_date(today());
+    let date = new_page::date(now());
 
     for (paths, tr, en) in SKELETON {
         let (path_tr, path_en) = paths.split_once('|').unwrap_or((paths, paths));
@@ -154,7 +155,7 @@ pub(crate) fn create(args: &CreateArgs) -> ExitCode {
 }
 
 /// `typeset new page`.
-pub(crate) fn new_page(args: &NewPageArgs) -> ExitCode {
+pub(crate) fn page(args: &NewPageArgs) -> ExitCode {
     new_content(&args.path, args.root.as_ref(), false)
 }
 
@@ -184,8 +185,7 @@ fn new_content(path: &str, root: Option<&PathBuf>, collection: bool) -> ExitCode
         .file_name()
         .map(|name| name.to_string_lossy().into_owned())
         .unwrap_or_default();
-    let title = escape(&humanize(&name));
-    let date = typst_date(today());
+    let title = humanize(&name);
     let content = root.join(CONTENT_DIR);
 
     let files: Vec<(PathBuf, String)> = if collection {
@@ -193,6 +193,7 @@ fn new_content(path: &str, root: Option<&PathBuf>, collection: bool) -> ExitCode
             .components()
             .map(|part| typeset_html::slug(&part.as_os_str().to_string_lossy()))
             .collect();
+        let title = escape(&title);
         vec![
             (
                 content.join(&relative).join(COLLECTION_FILE),
@@ -209,18 +210,12 @@ fn new_content(path: &str, root: Option<&PathBuf>, collection: bool) -> ExitCode
             ),
         ]
     } else {
-        // The required fields of the collection's schema.
-        let fields = match typeset_site::new_page::fields(&root, &relative, &date) {
-            Ok(fields) => fields,
+        let note = Some("Remove this line to publish the page.");
+        let source = match new_page::source(&root, &relative, &title, now(), note) {
+            Ok(source) => source,
             Err(message) => return report::setup_error(&message),
         };
-        vec![(
-            content.join(&relative).with_extension("typ"),
-            format!(
-                "#metadata((\n  title: \"{title}\",\n  date: {date},\n{fields}  \
-                 // Remove this line to publish the page.\n  draft: true,\n))<frontmatter>\n\n"
-            ),
-        )]
+        vec![(content.join(&relative).with_extension("typ"), source)]
     };
 
     for (path, _) in &files {
@@ -287,33 +282,16 @@ fn is_language(code: &str) -> bool {
         && parts.all(|part| !part.is_empty() && part.chars().all(|c| c.is_ascii_alphanumeric()))
 }
 
-/// Today in UTC as `(year, month, day)`, from `SOURCE_DATE_EPOCH` if set.
-fn today() -> (String, String, String) {
-    let seconds = crate::source_date_epoch()
+/// Now in Unix time, from `SOURCE_DATE_EPOCH` if set.
+fn now() -> i64 {
+    crate::source_date_epoch()
         .ok()
         .flatten()
         .unwrap_or_else(|| {
             std::time::SystemTime::now()
                 .duration_since(std::time::UNIX_EPOCH)
                 .map_or(0, |elapsed| elapsed.as_secs() as i64)
-        });
-    let stamp = typeset_site::site::utc_timestamp(seconds);
-    (
-        stamp[0..4].to_owned(),
-        stamp[5..7].to_owned(),
-        stamp[8..10].to_owned(),
-    )
-}
-
-/// `datetime(year: 2026, month: 12, day: 1)`.
-fn typst_date((year, month, day): (String, String, String)) -> String {
-    let number = |text: &str| text.trim_start_matches('0').to_owned();
-    format!(
-        "datetime(year: {}, month: {}, day: {})",
-        number(&year),
-        number(&month),
-        number(&day)
-    )
+        })
 }
 
 #[cfg(test)]

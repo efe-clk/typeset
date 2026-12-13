@@ -4,13 +4,15 @@ use std::collections::BTreeMap;
 use std::path::PathBuf;
 use std::time::{Duration, Instant, SystemTime};
 
-use typeset_typst::Diagnostic;
+use typeset_typst::{Diagnostic, Severity};
 
+use crate::collections::Collection;
 use crate::hooks;
 use crate::output::Output;
+use crate::problems::{FailedPage, PageProblem};
 use crate::reuse::Reuse;
 use crate::search::PendingSearch;
-use crate::site::{ExcludedPage, SearchIndex, Site};
+use crate::site::{ExcludedPage, SearchIndex, Site, SiteIndex};
 use crate::weights::{self, PageWeight};
 
 /// The result of building a site in memory.
@@ -21,6 +23,14 @@ pub struct Build {
     pub output: Option<Output>,
     pub errors: Vec<Diagnostic>,
     pub warnings: Vec<Diagnostic>,
+    /// The pages that did not compile; their errors are also in `errors`.
+    pub failed: Vec<FailedPage>,
+    /// The errors and warnings about finished pages, for programs to act on.
+    pub page_problems: Vec<PageProblem>,
+    /// The pages that compiled.
+    pub index: SiteIndex,
+    /// Collections per language; their pages are positions in `index.pages`.
+    pub collections: Vec<Collection>,
     /// Drafts and future pages that were left out.
     pub excluded: Vec<ExcludedPage>,
     /// How many pages came from the page cache.
@@ -38,6 +48,8 @@ pub struct Build {
     /// ignores the changes hooks made to the site so they do not start the
     /// next build.
     pub hook_windows: Vec<(hooks::Stage, Instant, Instant, SystemTime)>,
+    /// The build hooks that ran, in order.
+    pub hook_runs: Vec<hooks::Run>,
 }
 
 /// How long a build took, for `--timings`.
@@ -90,6 +102,10 @@ impl Site {
                 output: None,
                 errors: self.pre_build.errors.clone(),
                 warnings: self.pre_build.warnings.clone(),
+                failed: Vec::new(),
+                page_problems: Vec::new(),
+                index: SiteIndex::default(),
+                collections: Vec::new(),
                 excluded: Vec::new(),
                 cached: 0,
                 external_links: BTreeMap::new(),
@@ -97,9 +113,12 @@ impl Site {
                 timings: Timings::default(),
                 pending_search: None,
                 hook_windows,
+                hook_runs: self.pre_build.runs.clone(),
             };
         }
-        let compilation = self.compile();
+        let mut hook_runs = self.pre_build.runs.clone();
+        let mut compilation = self.compile();
+        let mut page_problems = std::mem::take(&mut compilation.page_problems);
         let mut timings = compilation.timings.clone();
         let started = Instant::now();
         let mut rendering = self.render_with(&compilation, search, reuse);
@@ -143,7 +162,7 @@ impl Site {
         warnings.extend(in_files.map(|message| {
             let mut warning = crate::site::located(&self.root, message)
                 .unwrap_or_else(|| Diagnostic::error(message.clone()));
-            warning.severity = typeset_typst::Severity::Warning;
+            warning.severity = Severity::Warning;
             warning
         }));
         let mut external = BTreeMap::new();
@@ -173,14 +192,21 @@ impl Site {
                     }
                     errors.extend(ran.errors.iter().cloned());
                     warnings.extend(ran.warnings.iter().cloned());
+                    hook_runs.extend(ran.runs.iter().cloned());
                     errors.extend(hooks::add_files(&mut output, &ran, hooks::Stage::PostBuild));
                     if ran.window.is_some() {
                         timings.phases.push(("post_build hooks", started.elapsed()));
                     }
                 }
                 let checks = output.check(self, &compilation);
-                errors.extend(checks.errors);
-                warnings.extend(checks.warnings);
+                for found in &checks.problems {
+                    let to = match found.diagnostic.severity {
+                        Severity::Error => &mut errors,
+                        Severity::Warning => &mut warnings,
+                    };
+                    to.push(found.diagnostic.clone());
+                }
+                page_problems.extend(checks.problems);
                 external = checks.external;
                 // `typeset dev` does not minify: its sizes say nothing.
                 if let Some(budget) = self.config.scripts.budget_kb
@@ -203,6 +229,10 @@ impl Site {
             output,
             errors,
             warnings,
+            failed: compilation.failed,
+            page_problems,
+            index: compilation.index,
+            collections: compilation.collections,
             external_links: external,
             script_parts,
             excluded: compilation.excluded,
@@ -210,6 +240,7 @@ impl Site {
             timings,
             pending_search,
             hook_windows,
+            hook_runs,
         }
     }
 }

@@ -84,6 +84,17 @@ pub struct HookFile {
     pub hook: String,
 }
 
+/// How one hook went.
+#[derive(Debug, Clone)]
+pub struct Run {
+    pub stage: Stage,
+    /// The hook as it is written in `site.toml`.
+    pub hook: String,
+    pub elapsed: Duration,
+    /// It ended without an error.
+    pub succeeded: bool,
+}
+
 /// The result of running the hooks of a stage.
 #[derive(Debug, Clone, Default)]
 pub struct Ran {
@@ -91,6 +102,8 @@ pub struct Ran {
     pub errors: Vec<Diagnostic>,
     /// Type errors in TypeScript hooks, in `typeset dev`.
     pub warnings: Vec<Diagnostic>,
+    /// The hooks that ran, in order.
+    pub runs: Vec<Run>,
     /// When the hooks started and ended, if any ran: `typeset dev` ignores
     /// the changes they make to the site meanwhile.
     pub window: Option<(Instant, Instant)>,
@@ -171,6 +184,7 @@ pub fn run(stage: Stage, context: &Context<'_>, dist: Option<&Output>) -> Ran {
             env.push(("TYPESET_DIST", dist_dir.clone().into_os_string()));
         }
         let what = format!("while running {} hook `{command}`", stage.name());
+        let began = Instant::now();
         let outcome = typeset_html::guard::catch(&what, || {
             let invocation = match invocation(root, command, context, &mut ran.warnings) {
                 Ok(invocation) => invocation,
@@ -199,6 +213,12 @@ pub fn run(stage: Stage, context: &Context<'_>, dist: Option<&Output>) -> Ran {
                     out.display()
                 ))]
             })
+        });
+        ran.runs.push(Run {
+            stage,
+            hook: command.to_string(),
+            elapsed: began.elapsed(),
+            succeeded: matches!(outcome, Ok(Ok(_))),
         });
         match outcome {
             Ok(Ok(files)) => ran

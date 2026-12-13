@@ -10,21 +10,23 @@ use std::path::{Component, Path, PathBuf};
 
 use typeset_html::{AttrName, Node};
 
+use crate::problems::Problem;
+
 /// The `href` prefix `page-link` produces.
 const PREFIX: &str = "typeset-page:";
 
 /// Rewrites the page links in `nodes`, from the page at `page_path`.
 /// `hrefs` maps source paths (relative to the site root) to link targets,
 /// or to why the page is not published. Each link rewritten is added to
-/// `resolved`: its `href` before (`typeset-page:first.typ`) and after. Returns a
-/// message for each link to a page that does not exist or is not published.
+/// `resolved`: its `href` before (`typeset-page:first.typ`) and after. Returns
+/// each link to a page that does not exist or is not published.
 pub(crate) fn resolve(
     nodes: &mut [Node],
     page_path: &Path,
     hrefs: &HashMap<PathBuf, Result<String, &str>>,
     resolved: &mut Vec<(String, String)>,
-) -> Vec<String> {
-    let mut errors = Vec::new();
+) -> Vec<Problem> {
+    let mut problems = Vec::new();
     for node in nodes {
         let Node::Element(element) = node else {
             continue;
@@ -49,25 +51,30 @@ pub(crate) fn resolve(
                     resolved.push((format!("{PREFIX}{target}"), href.clone()));
                     element.set_attr(AttrName::new("href").expect("valid name"), href);
                 }
-                Some(Err(reason)) => errors.push(format!(
-                    "page-link to `{target}`: `{}` is {reason} and not published",
-                    slash_path(path.as_ref().expect("found by path"))
-                )),
-                None => errors.push(format!(
-                    "page-link to `{target}`: there is no page compiled from `{}`",
-                    locate(page_path, file)
-                        .map_or_else(|| file.to_owned(), |path| slash_path(&path))
-                )),
+                Some(Err(reason)) => problems.push(Problem::BrokenPageLink {
+                    why: format!(
+                        "`{}` is {reason} and not published",
+                        slash_path(path.as_ref().expect("found by path"))
+                    ),
+                    target,
+                }),
+                None => problems.push(Problem::BrokenPageLink {
+                    why: format!(
+                        "there is no page compiled from `{}`",
+                        path.map_or_else(|| file.to_owned(), |path| slash_path(&path))
+                    ),
+                    target,
+                }),
             }
         }
-        errors.extend(resolve(
+        problems.extend(resolve(
             element.child_nodes_mut(),
             page_path,
             hrefs,
             resolved,
         ));
     }
-    errors
+    problems
 }
 
 /// The source file an `href` of `page-link` on the page at `page_path` is

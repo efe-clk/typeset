@@ -13,29 +13,20 @@
 
 use scraper::{ElementRef, Html, Selector};
 
-/// One problem on a page.
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub(crate) enum Problem {
-    /// An `img` without `alt`, with its `src` as written.
-    MissingAlt(String),
-    /// Anything else, as a message.
-    Other(String),
-}
+use crate::problems::Problem;
 
 /// The accessibility problems of a parsed page, in document order.
 pub(crate) fn problems(document: &Html) -> Vec<Problem> {
     let mut problems = Vec::new();
     let root = document.root_element();
     if root.value().name() == "html" && root.value().attr("lang").is_none_or(blank) {
-        problems.push(Problem::Other(
-            "the page has no language (`<html lang=\"...\">`)".into(),
-        ));
+        problems.push(Problem::NoLanguage);
     }
 
     for image in document.select(&selector("img")) {
         if image.value().attr("alt").is_none() {
-            let src = image.value().attr("src").unwrap_or_default();
-            problems.push(Problem::MissingAlt(src.to_owned()));
+            let src = image.value().attr("src").unwrap_or_default().to_owned();
+            problems.push(Problem::MissingAlt { src });
         }
     }
 
@@ -49,22 +40,20 @@ pub(crate) fn problems(document: &Html) -> Vec<Problem> {
         if let Some(previous) = previous
             && level > previous + 1
         {
-            problems.push(Problem::Other(format!(
-                "heading levels skip from {} to {} at \"{}\"",
-                previous,
-                level,
-                shorten(&text(heading))
-            )));
+            problems.push(Problem::HeadingSkip {
+                from: previous,
+                to: level,
+                heading: shorten(&text(heading)),
+            });
         }
         previous = Some(level);
     }
 
     for link in document.select(&selector("a[href]")) {
         if !has_name(link) {
-            problems.push(Problem::Other(format!(
-                "the link to `{}` has no text for screen readers",
-                link.value().attr("href").unwrap_or_default()
-            )));
+            problems.push(Problem::NamelessLink {
+                target: link.value().attr("href").unwrap_or_default().to_owned(),
+            });
         }
     }
     problems
@@ -137,8 +126,18 @@ mod tests {
         )))
     }
 
-    fn other(message: &str) -> Problem {
-        Problem::Other(message.into())
+    fn skip(from: u32, to: u32, heading: &str) -> Problem {
+        Problem::HeadingSkip {
+            from,
+            to,
+            heading: heading.into(),
+        }
+    }
+
+    fn nameless(target: &str) -> Problem {
+        Problem::NamelessLink {
+            target: target.into(),
+        }
     }
 
     #[test]
@@ -164,11 +163,13 @@ mod tests {
                  <h4>Fine</h4><div role=\"heading\" aria-level=\"7\">Seven</div>"
             ),
             [
-                Problem::MissingAlt("a.png".into()),
-                other("heading levels skip from 1 to 3 at \"Too deep\""),
-                other("heading levels skip from 4 to 7 at \"Seven\""),
-                other("the link to `/x` has no text for screen readers"),
-                other("the link to `/y` has no text for screen readers"),
+                Problem::MissingAlt {
+                    src: "a.png".into()
+                },
+                skip(1, 3, "Too deep"),
+                skip(4, 7, "Seven"),
+                nameless("/x"),
+                nameless("/y"),
             ]
         );
     }
@@ -176,20 +177,17 @@ mod tests {
     #[test]
     fn a_page_without_language() {
         let document = Html::parse_document("<!doctype html><html><body>x</body></html>");
-        assert_eq!(
-            problems(&document),
-            [other("the page has no language (`<html lang=\"...\">`)")]
-        );
+        assert_eq!(problems(&document), [Problem::NoLanguage]);
     }
 
     #[test]
     fn long_heading_texts_are_shortened() {
         let long = "word ".repeat(30);
         let found = check(&format!("<h2>A</h2><h4>{long}</h4>"));
-        let Problem::Other(message) = &found[0] else {
+        let Problem::HeadingSkip { heading, .. } = &found[0] else {
             panic!()
         };
-        assert!(message.ends_with("word…\""), "{message}");
-        assert!(message.chars().count() < 120);
+        assert!(heading.ends_with("word…"), "{heading}");
+        assert!(heading.chars().count() <= 60);
     }
 }

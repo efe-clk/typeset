@@ -4,7 +4,9 @@ use std::fs;
 use std::path::Path;
 
 use typeset_site::output::Output;
+use typeset_site::problems::Problem;
 use typeset_site::{LoadOptions, Site, SiteOptions};
+use typeset_typst::Severity;
 
 fn site(config: &str, files: &[(&str, &str)]) -> tempfile::TempDir {
     let dir = tempfile::tempdir().unwrap();
@@ -52,11 +54,12 @@ fn plan(site: &Site) -> Result<Output, Vec<String>> {
         .collect();
     match Output::plan(site, &compilation, &rendering) {
         Ok(output) => {
+            let problems = output.check(site, &compilation).problems;
             errors.extend(
-                output
-                    .check(site, &compilation)
-                    .errors
+                problems
                     .into_iter()
+                    .map(|found| found.diagnostic)
+                    .filter(|found| found.severity == Severity::Error)
                     .map(|e| e.message),
             );
             if errors.is_empty() {
@@ -170,6 +173,48 @@ fn broken_links_are_reported_once_per_target() {
             "broken link `/blog/missing/` (no such page or file), on /a/, /b/, /c/ and 1 more",
         ]
     );
+}
+
+#[test]
+fn links_to_a_page_that_does_not_compile_are_not_broken() {
+    let dir = site(
+        "",
+        &[
+            (
+                "content/a.typ",
+                "#import \"@typeset/web:0.1.0\": page-link\n\
+                 #link(\"/new/#part\")[x] #page-link(\"bad.typ\")[y] #link(\"/none/\")[z]",
+            ),
+            (
+                "content/bad.typ",
+                "#metadata((title: \"Bad\", slug: \"new\"))<frontmatter>\n#nothing",
+            ),
+            ("content/index.typ", "Home"),
+        ],
+    );
+    let build = load(dir.path()).build();
+    let errors: Vec<&str> = build.errors.iter().map(|e| e.message.as_str()).collect();
+    assert_eq!(
+        errors,
+        [
+            "unknown variable: nothing",
+            "broken link `/none/` (no such page or file), on /a/",
+        ]
+    );
+    let failed = &build.failed[0];
+    assert_eq!(failed.source.path, Path::new("content/bad.typ"));
+    assert_eq!(failed.title.as_deref(), Some("Bad"));
+    assert_eq!(failed.url, "/new/");
+    assert_eq!(failed.errors[0], build.errors[0]);
+    // The same, for programs.
+    let [problem] = build.page_problems.as_slice() else {
+        panic!("{:#?}", build.page_problems);
+    };
+    let target = "/none/".to_owned();
+    let why = "no such page or file".to_owned();
+    assert_eq!(problem.problem, Problem::BrokenLink { target, why });
+    assert_eq!(problem.pages, ["/a/"]);
+    assert_eq!(problem.diagnostic, build.errors[1]);
 }
 
 #[test]

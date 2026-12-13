@@ -31,6 +31,7 @@ pub mod og;
 pub mod output;
 pub mod passes;
 pub mod pdf;
+pub mod problems;
 pub mod queries;
 pub mod relations;
 pub mod render;

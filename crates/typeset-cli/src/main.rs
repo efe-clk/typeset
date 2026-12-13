@@ -134,7 +134,7 @@ fn main() -> ExitCode {
         Command::Build(args) => site_cmd::build(&args),
         Command::Check(args) => site_cmd::check(&args),
         Command::Preview(args) => preview::run(&args),
-        Command::New(NewCommand::Page(args)) => new::new_page(&args),
+        Command::New(NewCommand::Page(args)) => new::page(&args),
         Command::New(NewCommand::Collection(args)) => new::new_collection(&args),
         Command::Theme(ThemeCommand::Add(args)) => theme_cmd::add(&args),
         Command::Theme(ThemeCommand::List(args)) => theme_cmd::list(&args),

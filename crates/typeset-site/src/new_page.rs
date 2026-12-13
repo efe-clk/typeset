@@ -1,5 +1,5 @@
-//! The frontmatter `typeset new page` writes: the fields the collection's
-//! schema requires, with values that fit.
+//! The source of a new page, for `typeset new page` and the admin panel: a
+//! draft with the fields the collection's schema requires and values that fit.
 
 use std::fs;
 use std::path::{Component, Path, PathBuf};
@@ -9,10 +9,42 @@ use crate::content_schema::ContentSchema;
 use crate::data_files::DataFiles;
 use crate::discover::{COLLECTION_FILE, CONTENT_DIR};
 use crate::schema::{Kind, Schema, Target, line_column, locate};
-use crate::site::slash_path;
+use crate::site::{slash_path, utc_timestamp};
 
 /// How many values a comment lists.
 const MOST_VALUES: usize = 12;
+
+/// The source of the new page `page` (below `content/`, without extension),
+/// made at `now` (Unix time). `note` is a comment above `draft: true`.
+pub fn source(
+    root: &Path,
+    page: &Path,
+    title: &str,
+    now: i64,
+    note: Option<&str>,
+) -> Result<String, String> {
+    let date = date(now);
+    let fields = fields(root, page, &date)?;
+    let title = text(title);
+    let note = note.map_or_else(String::new, |note| format!("  // {note}\n"));
+    Ok(format!(
+        "#metadata((\n  title: {title},\n  date: {date},\n{fields}{note}  draft: true,\n))\
+         <frontmatter>\n\n"
+    ))
+}
+
+/// The day of `seconds` (Unix time) in UTC, in Typst:
+/// `datetime(year: 2026, month: 12, day: 1)`.
+pub fn date(seconds: i64) -> String {
+    let stamp = utc_timestamp(seconds);
+    let number = |range: std::ops::Range<usize>| stamp[range].trim_start_matches('0').to_owned();
+    format!(
+        "datetime(year: {}, month: {}, day: {})",
+        number(0..4),
+        number(5..7),
+        number(8..10)
+    )
+}
 
 /// The lines of the frontmatter for the new page `page` (below `content/`,
 /// without extension), each with its line end; empty if it is in no
