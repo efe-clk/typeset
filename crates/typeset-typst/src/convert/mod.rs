@@ -27,6 +27,7 @@ mod marks;
 pub use marks::{DATA_ID_PREFIX, SCRIPT_ATTR, script_json};
 mod mathml;
 mod media;
+pub use media::MISSING_ALT;
 mod refs;
 mod style;
 mod svg;

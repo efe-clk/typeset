@@ -1,7 +1,7 @@
 //! Where a field of the frontmatter is written, found in the syntax tree.
 
 use typst_library::World;
-use typst_syntax::{LinkedNode, Source, Span, SyntaxKind};
+use typst_syntax::{LinkedNode, Source, Span, SyntaxKind, ast};
 
 use crate::diag::{self, SourceLocation};
 
@@ -15,6 +15,16 @@ pub fn frontmatter_location(file: &str, text: &str, field: &[String]) -> Option<
     let call = frontmatter_call(&LinkedNode::new(source.root()))?;
     let range = find(&call, field).map_or_else(|| call.range(), |node| node.range());
     diag::location(&source, range, file.to_owned())
+}
+
+/// The frontmatter field `name` of a page, if its source `text` has it as a
+/// plain string; also for a page that does not compile.
+pub fn frontmatter_string(text: &str, name: &str) -> Option<String> {
+    let source = Source::detached(text);
+    let call = frontmatter_call(&LinkedNode::new(source.root()))?;
+    let (_, entry) = entry(&dictionary(&call)?, name)?;
+    let value = values(&entry).last()?;
+    Some(value.cast::<ast::Str<'_>>()?.get().to_string())
 }
 
 /// Syntax errors in a text that is to be shown as Typst markup.
@@ -40,7 +50,7 @@ pub(crate) fn head(text: &str) -> Option<&str> {
 }
 
 /// The call in front of the label `<frontmatter>`.
-fn frontmatter_call<'a>(node: &LinkedNode<'a>) -> Option<LinkedNode<'a>> {
+pub(crate) fn frontmatter_call<'a>(node: &LinkedNode<'a>) -> Option<LinkedNode<'a>> {
     if node.kind() == SyntaxKind::Label && node.leaf_text() == "<frontmatter>" {
         return node
             .prev_sibling()
@@ -52,31 +62,15 @@ fn frontmatter_call<'a>(node: &LinkedNode<'a>) -> Option<LinkedNode<'a>> {
 /// The innermost written part of `field` in the dictionary `call` is called
 /// with; `None` if not even its first name is there.
 fn find<'a>(call: &LinkedNode<'a>, field: &[String]) -> Option<LinkedNode<'a>> {
-    let args = call
-        .children()
-        .find(|child| child.kind() == SyntaxKind::Args)?;
-    let mut value = values(&args).next()?;
+    let mut value = argument(call)?;
     let mut found = None;
     for name in field {
-        while value.kind() == SyntaxKind::Parenthesized {
-            value = values(&value).next()?;
-        }
+        value = bare(value)?;
         match value.kind() {
             SyntaxKind::Dict => {
-                let entry = value.children().find_map(|entry| {
-                    let key = entry.children().next()?;
-                    let matches = match entry.kind() {
-                        SyntaxKind::Named => key.leaf_text() == name,
-                        // `"my-field": …`
-                        SyntaxKind::Keyed => {
-                            key.leaf_text().trim_matches('"') == name
-                                && key.kind() == SyntaxKind::Str
-                        }
-                        _ => false,
-                    };
-                    matches.then_some((key, entry))
-                });
-                let Some((key, entry)) = entry else { break };
+                let Some((key, entry)) = entry(&value, name) else {
+                    break;
+                };
                 found = Some(key);
                 let Some(inner) = values(&entry).last() else {
                     break;
@@ -95,18 +89,58 @@ fn find<'a>(call: &LinkedNode<'a>, field: &[String]) -> Option<LinkedNode<'a>> {
     found
 }
 
-/// The children that are not punctuation, spaces or comments.
-fn values<'a>(node: &LinkedNode<'a>) -> impl Iterator<Item = LinkedNode<'a>> + use<'a> {
-    node.children().filter(|child| {
-        !child.kind().is_trivia()
-            && !matches!(
-                child.kind(),
-                SyntaxKind::LeftParen
-                    | SyntaxKind::RightParen
-                    | SyntaxKind::Comma
-                    | SyntaxKind::Colon
-            )
+/// The dictionary `call` is called with, if it is written there.
+pub(crate) fn dictionary<'a>(call: &LinkedNode<'a>) -> Option<LinkedNode<'a>> {
+    bare(argument(call)?).filter(|value| value.kind() == SyntaxKind::Dict)
+}
+
+/// The entry `name` of a dictionary, or of the arguments of a call: its name
+/// and all of it.
+pub(crate) fn entry<'a>(
+    node: &LinkedNode<'a>,
+    name: &str,
+) -> Option<(LinkedNode<'a>, LinkedNode<'a>)> {
+    node.children().find_map(|entry| {
+        let key = entry.children().next()?;
+        let matches = match entry.kind() {
+            SyntaxKind::Named => key.leaf_text() == name,
+            // `"my-field": …`
+            SyntaxKind::Keyed => {
+                key.leaf_text().trim_matches('"') == name && key.kind() == SyntaxKind::Str
+            }
+            _ => false,
+        };
+        matches.then_some((key, entry))
     })
+}
+
+/// The first argument of `call`.
+fn argument<'a>(call: &LinkedNode<'a>) -> Option<LinkedNode<'a>> {
+    let args = call
+        .children()
+        .find(|child| child.kind() == SyntaxKind::Args)?;
+    values(&args).next()
+}
+
+/// `value` without the parentheses around it.
+fn bare(mut value: LinkedNode<'_>) -> Option<LinkedNode<'_>> {
+    while value.kind() == SyntaxKind::Parenthesized {
+        value = values(&value).next()?;
+    }
+    Some(value)
+}
+
+/// The children that are not punctuation, spaces or comments.
+pub(crate) fn values<'a>(node: &LinkedNode<'a>) -> impl Iterator<Item = LinkedNode<'a>> + use<'a> {
+    node.children().filter(is_value)
+}
+
+pub(crate) fn is_value(node: &LinkedNode<'_>) -> bool {
+    !node.kind().is_trivia()
+        && !matches!(
+            node.kind(),
+            SyntaxKind::LeftParen | SyntaxKind::RightParen | SyntaxKind::Comma | SyntaxKind::Colon
+        )
 }
 
 #[cfg(test)]
@@ -143,6 +177,17 @@ mod tests {
         );
         assert_eq!(place("#include \"a.typ\"", &["title"]), None);
         assert_eq!(place("#metadata((a: 1))<other>", &["a"]), None);
+    }
+
+    #[test]
+    fn a_plain_field_is_read_without_compiling() {
+        let text = "#metadata((title: \"A \\\"b\\\"\", slug: \"a\" + \"b\"))<frontmatter>\n#bad(";
+        assert_eq!(
+            frontmatter_string(text, "title").as_deref(),
+            Some("A \"b\"")
+        );
+        assert_eq!(frontmatter_string(text, "slug"), None);
+        assert_eq!(frontmatter_string(text, "date"), None);
     }
 
     #[test]

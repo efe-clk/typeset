@@ -18,6 +18,10 @@ use typst_syntax::VirtualRoot;
 use super::{Converter, Mode};
 use crate::diag::Asset;
 
+/// The warning about an image without `alt`; its place is the call that
+/// shows the image.
+pub const MISSING_ALT: &str = "image has no alternative text";
+
 impl Converter<'_, '_> {
     /// `<img>` referring to the image as an asset.
     pub(super) fn image(
@@ -72,7 +76,7 @@ impl Converter<'_, '_> {
             Some(alt) => img = img.attr("alt", alt.as_str()),
             None => self.engine.sink.warn(warning!(
                 span,
-                "image has no alternative text";
+                "{MISSING_ALT}";
                 hint: "describe it for screen readers: `image(\"...\", alt: \"...\")`"
             )),
         }

@@ -6,6 +6,7 @@
 mod collation;
 mod convert;
 mod diag;
+mod edit;
 mod engine;
 mod field;
 mod frontmatter;
@@ -22,11 +23,14 @@ mod typeset_pkg;
 mod world;
 
 pub use collation::Collation;
-pub use convert::{DATA_ID_PREFIX, SCRIPT_ATTR, script_json};
+pub use convert::{DATA_ID_PREFIX, MISSING_ALT, SCRIPT_ATTR, script_json};
 pub use diag::{
     Asset, Compiled, Dependency, Diagnostic, Page, Severity, SourceLocation, content_hash,
 };
-pub use field::{frontmatter_location, markup_error};
+pub use edit::{
+    image_path, replace_strings, set_frontmatter, set_image_alt, string_literal, string_locations,
+};
+pub use field::{frontmatter_location, frontmatter_string, markup_error};
 pub use guard::catch_panic;
 pub use highlight::{highlight_css, highlight_themes};
 pub use image::{OG_HEIGHT, OG_WIDTH, PIXELS_PER_POINT, Rendered};
