@@ -65,7 +65,7 @@ Hepsi öneridir.
 
 Her ekranda: üstte **Bul ya da yap** (Ctrl K) ve **Yayımla**, solda sekiz ad (simgesiz), altta künye şeridi (son derleme, hata sayısı, git, dil, açık/koyu).
 
-**Telefonda** şerit ve sol sütun kalkar; Pano, İçerik, Medya ve Ayarlar alta iner, ötekiler Ayarlar'ın içinden açılır. Geniş ekranın düzeni küçültülmez, yeniden kurulur: tablolar kart olur, takvim günlerin listesine döner, yanda duran bilgi (görselin, etiketin ayrıntısı) listenin altına ya da yerine geçer. Kaydedilmemiş bir şey varken kaydetme düğmesi alt çubuğun üstünde durur.
+**Telefonda** şerit ve sol sütun kalkar; Pano, İçerik, Medya ve Ayarlar alta iner, ötekiler Ayarlar'ın içinden açılır. Geniş ekranın düzeni küçültülmez, yeniden kurulur: tablolar kart olur, takvim günlerin listesine döner, yanda duran bilgi (görselin, etiketin ayrıntısı) listenin altına ya da yerine geçer. Birden çok yazı "Seç" düğmesiyle seçilir, "Bitti" ile bırakılır. Kaydedilmemiş bir şey varken kaydetme düğmesi alt çubuğun üstünde durur.
 
 ### Durum cümlesi
 
@@ -89,6 +89,7 @@ Kurallar her ekranda aynıdır:
 - **Sonuç önce görünür.** Adres değişirken bağlantısı düzeltilecek yazılar, etiket birleşirken değişecek yazılar, ayar değişirken `site.toml`'un satırı, yayımlarken her dosyanın farkı.
 - **Sürüklenen her şeyin tuşu vardır.** Menü, tablo satırı ve takvimdeki yazı Alt ve ok tuşlarıyla da taşınır; provanın cetveli ok tuşlarıyla genişler.
 - **Üstüne gelince çıkan bilgi süstür, yol değildir.** Aynı bilgiye tıklayarak da ulaşılır; dokunmatik ekranda hiçbir iş üstüne gelmeye bağlı değildir.
+- **İmleç yerini kaybetmez.** Düzeltme satırı açılınca alanına, kaydedilince sonraki alana geçer. Pencere ya da liste Esc ile kapanınca açıldığı düğmeye, bir satır silinince yanındaki satırın aynı düğmesine gider.
 
 | Ekran | Neler yapılır |
 |---|---|
@@ -220,6 +221,7 @@ Skill'in 170 KB'lık toplam sınırı tanıtım siteleri içindir. Burada toplam
 | Panelin CSP'si satır içi stili engeller | Değişken değerler sınıfla ya da betikle verilir; CodeMirror'a sayfanın nonce'u geçirilir |
 | Telefonda Typst yazmak zor | Yazı, Prova ve Künye ayrı sekme; ekleme düğmeleri klavyenin üstünde |
 | Hareket işi yavaşlatabilir | Yüklenen görselin belirmesi dışında hepsi 340 ms'nin altında; az hareket ayarında hiçbiri oynamaz |
+| Açılan liste, hareket eden bir parçanın içinde ekran dışına kayabilir | Listeler ve öneriler tarayıcının üst katmanında açılır (`popover`); yerleri ölçülür |
 | Sürükleme yanlışlıkla olabilir | Her taşıma geri alınır; tuşla da yapılabilir |
 
 ## Kararlar, ödünler, vakit olsaydı
@@ -246,6 +248,7 @@ Skill'in 170 KB'lık toplam sınırı tanıtım siteleri içindir. Burada toplam
 | Kontrast | Bütün ekranlar ve pencereler, iki temada: metinlerde en düşük 4,75 (açık) ve 5,08 (koyu), sınır 4,5; kalem izlerinde en düşük 3,44, sınır 3 |
 | Taşma, yatay kaydırma, kesilen yazı | 360 px'den 1440 px'e sekiz genişlikte, bütün ekranlarda yok |
 | Her düğme bir iş yapar | Düğmelere, bağlantılara ve alanlara tek tek basıldı (Türkçede 897, İngilizcede 957 basış): hata yok, üstü örtülen yok |
-| Klavye | Bütün ekranlarda her denetime Tab ile ulaşılıyor, hiçbirinde takılınmıyor, odak her yerde görünüyor |
+| Açılan listeler ve bildirimler | Dört genişlikte 1.242 liste açıldı: hepsi düğmesinin yanında ve ekranın içinde. Bildirim yedi genişlikte hiçbir çubuğun üstüne binmiyor |
+| Klavye | Bütün ekranlarda her denetime Tab ile ulaşılıyor, hiçbirinde takılınmıyor, odak her yerde görünüyor. 391 pencere ve liste Enter ile açılıp Esc ile kapatıldı, imleç her seferinde açan düğmeye döndü |
 | Az hareket ayarı | Denendi |
 | Lighthouse, LCP, INP, CLS | Gerçek panelde ölçülür (19.11) |
