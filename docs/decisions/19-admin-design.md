@@ -1,8 +1,10 @@
-# Faz 19.2: Yönetim panelinin tasarımı (SITE PLAN v1)
+# Faz 19.2: Yönetim panelinin tasarımı (SITE PLAN v2)
 
-Tarih: 12.12.2026. Durum: **öneri, sahibin onayını bekliyor.** Onaydan önce arayüz kodu yazılmaz.
+Tarih: 12.12.2026, ikinci taslak 13.12.2026. Durum: sahip tasarımı beğendi, daha çok ayrıntı ve etkileşim istedi; **ikinci taslak onayını bekliyor.** Onaydan önce arayüz kodu yazılmaz.
 
 Panel `/awwwards-web-designer` skill'iyle tasarlandı. Tıklanabilir taslak onay içindir, depoya girmez; onaydan sonra belirteçler ve bileşenler `crates/typeset-admin/ui/` altında yeniden yazılır.
+
+İkinci taslakta on ekranın hepsi çizildi (ilkinde Veri, Etiketler, Menüler ve Ayarlar yoktu) ve bütün düğmeler çalışıyor: yazılan kaydedilir, silinen geri gelir, yayımlanan örnek sitede görünür. Çizilmeyenler npm paketleri, kancalar, derleme raporu, tema güncellemesinin farkı ve sunucu kipinin giriş ekranıdır; bunlar aynı bileşenlerle kendi adımlarında (19.8, 19.9, 19.12) yapılır.
 
 ## Fikir: düzeltmenin kırmızı-mavi kalemi
 
@@ -50,18 +52,20 @@ Hepsi öneridir.
 
 | Adres | Ekran | İçindekiler | Adım |
 |---|---|---|---|
-| `/` | Pano | Durum cümlesi, sitenin bütün sayfaları, düzeltme isteyenler, masadakiler, son yayımlar | 19.3 |
-| `/content` | İçerik | Ağaç ve tablo; sekmeler: Liste, Çeviriler, Takvim; çöp kutusu | 19.4 |
-| `/edit/<yol>` | Yazı ve prova | Künye (frontmatter), Typst kaynağı, canlı prova, geçmiş | 19.5 |
-| `/media` | Medya | Kontakt baskısı, görselin bilgisi, alt metin, kullanan sayfalar | 19.6 |
-| `/data` | Veri | Veri dosyaları; form ya da tablo | 19.7 |
-| `/terms` | Etiketler | Terimler; yeniden adlandırma, birleştirme | 19.7 |
-| `/menus` | Menüler | Sıralanabilir ağaç, dil başına | 19.7 |
-| `/theme` | Görünüm | Tema ayarları, `site.toml`'da değişecek satırlar, küçük önizleme | 19.8 |
+| `/` | Pano | Durum cümlesi, sitenin bütün sayfaları (koleksiyona, tarihe ya da uzunluğa göre), düzeltme isteyenler, bakmaya değer olanlar, masadakiler, son yayımlar | 19.3 |
+| `/content` | İçerik | Koleksiyon ağacı, süzgeçli tablo; sekmeler: Liste, Çeviriler, Takvim; çöp kutusu | 19.4 |
+| `/edit/<yol>` | Yazı ve prova | Künye (frontmatter), Typst kaynağı, canlı prova, sürümler. Çeviride solda aslı durur, aslında değişen yerler mavi çizilidir | 19.5 |
+| `/media` | Medya | Kontakt baskısı, görselin bilgisi, alt metin, kullanan sayfalar, büyük görünüm | 19.6 |
+| `/data` | Veri | Veri dosyaları: tablo, dosyanın kendisi ve sitedeki görünüşü | 19.7 |
+| `/terms` | Etiketler | Kaç yazıda geçtikleri, yanında görülenler; yeniden adlandırma, birleştirme, silme | 19.7 |
+| `/menus` | Menüler | Dil başına sıralanabilir iki katlı ağaç; sitenin üstü nasıl görünecek | 19.7 |
+| `/theme` | Görünüm | Tema ayarları, `site.toml`'da değişecek satırlar, içinde gezilebilen önizleme | 19.8 |
 | `/settings` | Ayarlar | `site.toml` formu, ham TOML, paketler, kancalar | 19.8 |
 | `/publish` | Yayımla | Değişenler ve farkları, dört adım, önceki yayımlar | 19.9 |
 
-Her ekranda: üstte **Bul ya da yap** (Ctrl K) ve **Yayımla**, solda sekiz ad (simgesiz), altta künye şeridi (son derleme, hata sayısı, git, dil, açık/koyu). Telefonda şerit ve sol sütun kalkar; Pano, İçerik, Medya ve Ayarlar alta iner, ötekiler Ayarlar'ın içinden açılır.
+Her ekranda: üstte **Bul ya da yap** (Ctrl K) ve **Yayımla**, solda sekiz ad (simgesiz), altta künye şeridi (son derleme, hata sayısı, git, dil, açık/koyu).
+
+**Telefonda** şerit ve sol sütun kalkar; Pano, İçerik, Medya ve Ayarlar alta iner, ötekiler Ayarlar'ın içinden açılır. Geniş ekranın düzeni küçültülmez, yeniden kurulur: tablolar kart olur, takvim günlerin listesine döner, yanda duran bilgi (görselin, etiketin ayrıntısı) listenin altına ya da yerine geçer. Kaydedilmemiş bir şey varken kaydetme düğmesi alt çubuğun üstünde durur.
 
 ### Durum cümlesi
 
@@ -76,16 +80,53 @@ Pano sayı kartı göstermez, bir cümle kurar. Cümleler parça parça yapışt
 | İlk derleme | Site diziliyor. | The site is being set. |
 | Derlenmiyor | Site derlenmiyor: `site.toml` okunamadı. | The site does not build: `site.toml` cannot be read. |
 
+## Etkileşim
+
+Kurallar her ekranda aynıdır:
+
+- **Yapılan geri alınır.** Silme, taşıma, birleştirme, toplu etiketleme: alttaki bildirimde "Geri al" çıkar, Ctrl Z aynısını yapar. Silme, çöpten kalıcı silme ve eski sürüme dönme ayrıca önce sorar. Yayımlamanın sorusu Yayımla ekranının kendisidir: ne gideceği görülür ve seçilir; yayımdan sonra eski sürüme dönülebilir.
+- **Yazılan kaybolmaz.** Kaydedilmemiş metin başka ekrana geçince durur, listede adının yanında "kaydedilmedi" yazar.
+- **Sonuç önce görünür.** Adres değişirken bağlantısı düzeltilecek yazılar, etiket birleşirken değişecek yazılar, ayar değişirken `site.toml`'un satırı, yayımlarken her dosyanın farkı.
+- **Sürüklenen her şeyin tuşu vardır.** Menü, tablo satırı ve takvimdeki yazı Alt ve ok tuşlarıyla da taşınır; provanın cetveli ok tuşlarıyla genişler.
+- **Üstüne gelince çıkan bilgi süstür, yol değildir.** Aynı bilgiye tıklayarak da ulaşılır; dokunmatik ekranda hiçbir iş üstüne gelmeye bağlı değildir.
+
+| Ekran | Neler yapılır |
+|---|---|
+| Pano | Kâğıtlar yeniden dizilirken yerlerine yürür. Bir kâğıdın üstünde durunca sayfanın küçük bir görünüşü açılır. Düzeltilecekler yerinde düzeltilir: bağlantının doğrusu seçilir, alt metin ya da özet yazılır, satırın üstü çizilir. "Siteyi denetle" kâğıtları tek tek tarar. Yılın yazıları ay ay çentiklenir, aya basınca o ayın yazıları listelenir. |
+| İçerik | Süzgeçler yazarken önerilir. J ve K ile gezilir, Boşluk yazıya göz attırır, X seçer, Shift aralık seçer. Seçilenler topluca etiketlenir, taşınır, taslağa alınır. Takvimde yazı başka güne sürüklenir. |
+| Yazı ve prova | Yazarken prova ve hatalar yenilenir; hata satırın altında, düzeltmesiyle birlikte yazar (Ctrl .). Provadaki bir paragrafa basınca metindeki satırına gidilir. Görsel, bağlantı, tablo, formül ve kutu seçerek eklenir. Odak kipinde yalnızca metin kalır. Sürümler zaman şeridinde gezilir, farkları kalemle çizilir. |
+| Çeviri | Aslında sonradan değişen yerler mavi çizgiyle ve kenar notuyla gösterilir; "Çeviri bitti" denince güncel sayılır. |
+| Medya | Dosya bırakılınca yüklenir ve banyodaki fotoğraf gibi belirir. Ok tuşlarıyla gezilir, Boşluk büyütür. Alt metin yazılırken görsel karşıda durur. |
+| Veri | Hücrede yazılır; Enter alttaki satıra geçer, sonuncuda yeni satır açar. Yanlış değer hücresinde söylenir. Yandaki "Sitede" görünüşü kaydetmeden değişir. |
+| Etiketler | Ad değişmeden ya da iki etiket birleşmeden önce kaç yazının değişeceği yazar; eski adres yenisine gider. |
+| Menüler | Satır sürüklenir, sağa kayınca alt menü olur. Önizlemedeki bir ada basınca satırına gidilir. Olmayan adres yazarken söylenir. |
+| Görünüm | Ayar değişince önizleme o anda değişir. Önizlemenin içinde yazıya girilir, menüden geri dönülür; telefon genişliği ayrı bir düğmedir. Zor okunan vurgu rengine koyulaştırma önerilir. |
+| Ayarlar | Form ile ham TOML aynı dosyadır: birine yazılan ötekinde görünür. Yanlış yazılan satır numarası ve nedeniyle söylenir. |
+| Yayımla | Yayımlanacaklar tek tek seçilir, farkları açılır. Not, seçilenlerden önerilir. Dört adım sırayla tiklenir, sonunda damga iner. |
+
+### Tuşlar
+
+| Tuş | İş |
+|---|---|
+| Ctrl K | Bul ya da yap: sayfa, ayar, işlem ve metnin içi |
+| N, `/`, `?` | Yeni yazı, arama, tuşların listesi |
+| G ve bir harf | Ekranlar arasında geçiş (G I içerik, G Y yayımla) |
+| Ctrl Z | Son işlemi geri al (yazarken metni geri alır) |
+| Ctrl S, Ctrl ., F8 | Kaydet, satırdaki hatayı düzelt, sonraki hata |
+| `@`, `#` | Kaynak ve işlev tamamlama |
+
+Harfler yazı alanında çalışmaz ve tuş listesinden hepsi kapatılabilir (WCAG 2.1.4).
+
 ## Bileşenler
 
 | Küme | Bileşenler |
 |---|---|
 | Kalem | alt çizgi (tek, çift), üstünü çizme, tik, çarpı, ekleme işareti, kenar çizgisi, halka, damga |
-| Denetimler | düğme (ana, ikinci, sessiz, tehlikeli, satır içi), giriş, metin alanı, seçim, anahtar, işaret kutusu, seçenek kartı, renk |
+| Denetimler | düğme (ana, ikinci, sessiz, tehlikeli, satır içi), giriş, metin alanı, seçim, anahtar, işaret kutusu, seçenek kartı, renk; seçiciler: etiket, sayfa, görsel, tablo boyu, formül |
 | Gezinme | sol sütun, sekme, ağaç, komut paleti, süzgeç kutusu ve süzgeç etiketi |
-| Veri | tablo (sanal kaydırmalı), çeviri çizelgesi, takvim listesi, sayfa kâğıtları, fark |
-| Bildirim | iletişim kutusu, bildirim, kenar notu, boş durum, iskelet yükleyici, künye şeridi |
-| Büyük parçalar | künye formu, kaynak düzenleyici, prova (cetvelli, telefon/tablet/geniş), kontakt baskısı, yayımlama adımları |
+| Veri | tablo (sanal kaydırmalı; telefonda kart), çeviri çizelgesi, takvim, sayfa kâğıtları, göz atma kâğıdı, çentik çizelgesi (yılın yazıları, ay ay), fark |
+| Bildirim | iletişim kutusu, geri alınabilen bildirim, kaydetme çubuğu, kenar notu, boş durum, iskelet yükleyici, künye şeridi |
+| Büyük parçalar | künye formu, kaynak düzenleyici, prova (cetvelli, telefon/tablet/geniş), sürüm şeridi, site penceresi, kontakt baskısı, yayımlama adımları |
 
 Kurallar: bir ekranda tek ana düğme olur. Simge tek başına kullanılmaz, yanında ad durur. Her hata satırında ne olduğu, dosya ve satır, bir de düzeltme işi vardır. Silinen her şey geri alınabilir ya da önce sorar.
 
@@ -138,6 +179,11 @@ Künye, veri ve tema formları Faz 16'nın şemasından üretilir; alan adı ve 
 | Pano açılır | Cümledeki kalem çizgileri soldan sağa çizilir | 260 ms | Nereye bakılacağını |
 | Bölüm ya da sekme değişir | Etkin adın altı çizilir | 260 ms | Nerede olunduğunu |
 | Kutu işaretlenir | Tik çizilir | 160 ms | Seçildiğini |
+| Bir şey düzeltilir | Satırın üstü çizilir, sonra yerini sıradakine bırakır | 220 ms | Düzeldiğini |
+| Liste yeniden dizilir | Satırlar ve kâğıtlar eski yerlerinden yenisine yürür | 240 ms | Neyin nereye gittiğini |
+| Yazı açılır | Listedeki ya da panodaki kâğıt büyüyüp çalışma masası olur | 240 ms | Hangi yazının açıldığını |
+| Site denetlenir | Kâğıtların üstünden sırayla bir çizgi geçer | 340 ms, sırayla | Neye bakıldığını |
+| Görsel yüklenir | Banyodaki fotoğraf gibi yavaşça belirir | 1500 ms | Hangisinin yeni olduğunu |
 | Site derlenir | Alt şeridin üstünde mavi çizgi ilerler | derleme kadar | Sitenin dizildiğini |
 | Yayımlanır | Adımlar tek tek tiklenir, damga iner | 200 ms | İşin bittiğini |
 | Ctrl K | Kutu 6 px yükselerek belirir | 110 ms | |
@@ -147,13 +193,17 @@ Künye, veri ve tema formları Faz 16'nın şemasından üretilir; alan adı ve 
 
 ## Başarım planı
 
-| | Sınır |
-|---|---|
-| İlk ekranın JavaScript'i (gzip) | 45 KB |
-| Düzenleyicinin ayrı parçası (gzip), yalnızca bir yazı açılınca | 120 KB |
-| Toplam JavaScript (gzip) | 170 KB |
-| LCP, INP, CLS | 2,0 sn, 200 ms, 0,05 |
-| 5.000 sayfalık sitede açılış | 1 sn |
+| | Sınır | Taslakta |
+|---|---|---|
+| İlk ekranın JavaScript'i (gzip) | 45 KB | 36 KB |
+| Öteki ekranların her biri, açılınca (gzip) | 15 KB | en çok 12 KB |
+| Düzenleyicinin parçası, yalnızca bir yazı açılınca (gzip) | 130 KB | 122 KB |
+| Hepsinin toplamı (gzip) | 210 KB | 196 KB |
+| CSS (gzip) | 25 KB | 20 KB |
+| LCP, INP, CLS | 2,0 sn, 200 ms, 0,05 | 19.11'de ölçülür |
+| 5.000 sayfalık sitede açılış | 1 sn | 19.11'de ölçülür |
+
+Skill'in 170 KB'lık toplam sınırı tanıtım siteleri içindir. Burada toplamın yarısından çoğu kod düzenleyicidir ve yalnızca bir yazı açılınca iner. Dosya adlarında parmak izi vardır: tarayıcı her parçayı bir kez indirir ve saklar.
 
 - Yazı tipleri (292 KB) programın içinden gelir, ağa çıkılmaz. Kalem izleri (13 KB) ilk karede hazırdır; damganın dokusu (49 KB) yalnızca Yayımla'da yüklenir.
 - Uzun listeler sanal kaydırmalıdır. Sayfa kâğıtları koleksiyon başına en yeni 400 sayfayla sınırlıdır, gerisi "ve 1.240 sayfa daha" diye İçerik'e götürür.
@@ -169,6 +219,8 @@ Künye, veri ve tema formları Faz 16'nın şemasından üretilir; alan adı ve 
 | CodeMirror büyük | Ayrı parça, yalnızca düzenleyicide yüklenir |
 | Panelin CSP'si satır içi stili engeller | Değişken değerler sınıfla ya da betikle verilir; CodeMirror'a sayfanın nonce'u geçirilir |
 | Telefonda Typst yazmak zor | Yazı, Prova ve Künye ayrı sekme; ekleme düğmeleri klavyenin üstünde |
+| Hareket işi yavaşlatabilir | Yüklenen görselin belirmesi dışında hepsi 340 ms'nin altında; az hareket ayarında hiçbiri oynamaz |
+| Sürükleme yanlışlıkla olabilir | Her taşıma geri alınır; tuşla da yapılabilir |
 
 ## Kararlar, ödünler, vakit olsaydı
 
@@ -185,14 +237,15 @@ Künye, veri ve tema formları Faz 16'nın şemasından üretilir; alan adı ve 
 - Renkler durumlara ayrıldığı için panelin vurgu rengi değiştirilemez.
 - Sayfa kâğıtları güzel bir özettir, arama aracı değildir; arama Ctrl K ve İçerik'tedir.
 
-**İki kat vakit olsaydı.** İki sürümün provasını üst üste koyup kaydırarak karşılaştırma; provaya doğrudan kalemle not düşme; kâğıtları tarihe göre dizen ikinci bir görünüm.
+**İki kat vakit olsaydı.** İki sürümün provasını üst üste koyup kaydırarak karşılaştırma; provaya doğrudan kalemle not düşme.
 
 ## Kabul listesi
 
 | Ölçüt | Taslakta |
 |---|---|
-| Kontrast | Metinlerde en düşük 4,58 (açık) ve 4,79 (koyu), sınır 4,5; kalem izlerinde en düşük 3,44, sınır 3 |
-| 390 px'de yatay kaydırma | Sekiz ekranda da yok |
-| Klavye | Altı ekranda her denetime Tab ile ulaşılıyor; odak her yerde görünüyor; kâğıtlarda ve Ctrl K'de ok tuşları |
+| Kontrast | Bütün ekranlar ve pencereler, iki temada: metinlerde en düşük 4,75 (açık) ve 5,08 (koyu), sınır 4,5; kalem izlerinde en düşük 3,44, sınır 3 |
+| Taşma, yatay kaydırma, kesilen yazı | 360 px'den 1440 px'e sekiz genişlikte, bütün ekranlarda yok |
+| Her düğme bir iş yapar | Düğmelere, bağlantılara ve alanlara tek tek basıldı (Türkçede 897, İngilizcede 957 basış): hata yok, üstü örtülen yok |
+| Klavye | Bütün ekranlarda her denetime Tab ile ulaşılıyor, hiçbirinde takılınmıyor, odak her yerde görünüyor |
 | Az hareket ayarı | Denendi |
 | Lighthouse, LCP, INP, CLS | Gerçek panelde ölçülür (19.11) |
