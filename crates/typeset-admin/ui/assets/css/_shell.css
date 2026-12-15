@@ -1,0 +1,143 @@
+/* The table, the column on the left, the sheet, the line at the foot. */
+.shell {
+  display: grid;
+  height: 100%;
+  grid: 60px auto minmax(0, 1fr) 32px / 204px minmax(0, 1fr);
+}
+.top {
+  grid-column: 1 / -1;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px;
+  padding: 0 24px 0 28px;
+}
+.site {
+  font-size: 19px;
+  line-height: 24px;
+  font-weight: 600;
+  letter-spacing: -0.012em;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.top .open {
+  flex: none;
+  color: var(--ink-2);
+  padding: 4px 0;
+}
+.top .open:hover {
+  color: var(--ink);
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+.lost {
+  grid-column: 1 / -1;
+  padding: 9px 28px;
+  background: var(--red-wash);
+  color: var(--red);
+}
+
+.margin {
+  grid-row: 3;
+  padding: 10px 10px 16px 28px;
+  overflow: hidden auto;
+  scrollbar-width: none;
+}
+.margin a {
+  display: inline-block;
+  padding: 4px 0;
+  font-size: 15.5px;
+  line-height: 24px;
+  color: var(--ink-2);
+  transition: color var(--fast);
+  max-width: 100%;
+}
+.margin a:hover {
+  color: var(--ink);
+}
+.margin a[aria-current] {
+  color: var(--ink);
+  font-weight: 600;
+}
+.margin a[aria-current] span {
+  position: relative;
+}
+.margin a[aria-current] span::after {
+  content: "";
+  position: absolute;
+  inset: auto -5px -7px;
+  height: 9px;
+  background: var(--ink);
+  mask: url("../marks/under-s.webp") 0 0 / 100% 100% no-repeat;
+  animation: draw var(--draw) var(--ease) both;
+}
+
+.sheet {
+  grid-row: 3;
+  background: var(--paper);
+  box-shadow: var(--shadow);
+  border-radius: 3px 0 0 0;
+  overflow: auto;
+  min-width: 0;
+  position: relative;
+  scrollbar-width: thin;
+  scrollbar-color: var(--line) transparent;
+  scroll-padding: 24px;
+}
+.sheet:focus-visible {
+  outline: 0;
+}
+
+.slug {
+  grid-row: 4;
+  grid-column: 1 / -1;
+  display: flex;
+  align-items: center;
+  gap: 22px;
+  padding: 0 24px 0 28px;
+  color: var(--ink-2);
+  position: relative;
+  white-space: nowrap;
+  overflow: auto hidden;
+  scrollbar-width: none;
+}
+.slug > * {
+  flex: none;
+}
+.slug .end {
+  margin-left: auto;
+  display: flex;
+  gap: 22px;
+  align-items: center;
+}
+.slug [role="group"] {
+  display: flex;
+  gap: 9px;
+}
+.part {
+  line-height: 24px;
+  min-width: 18px;
+  border-radius: 2px;
+}
+.part:is(a, button):hover,
+.part[aria-expanded="true"] {
+  color: var(--ink);
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+.part[aria-pressed="true"] {
+  color: var(--ink);
+  font-weight: 600;
+}
+.slug .part.is-red {
+  color: var(--red);
+}
+.slug .run {
+  position: absolute;
+  inset: 0 0 auto;
+  height: 5px;
+  background: var(--blue-mark);
+  mask: url("../marks/under-l.webp") 0 0 / 100% 100% no-repeat;
+  animation: draw 860ms var(--ease) both;
+}

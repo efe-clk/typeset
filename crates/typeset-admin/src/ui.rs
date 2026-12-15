@@ -4,11 +4,12 @@
 //! is older than its sources, and makes a new one with `UPDATE_BUNDLE=1`.
 
 use axum::extract::Path;
-use axum::http::{StatusCode, header};
+use axum::http::{HeaderMap, StatusCode, header};
 use axum::response::{IntoResponse, Response};
 
 use crate::access::random_hex;
 use crate::panel::Panel;
+use crate::preferences::Lang;
 
 /// The parameter of the link that holds the key.
 pub(crate) const KEY_PARAMETER: &str = "key";
@@ -32,16 +33,30 @@ fn published(name: &str) -> &'static str {
         .unwrap_or_default()
 }
 
-/// The interface's page, for the session with `token`.
-pub(crate) fn page(panel: &Panel, token: &str) -> Response {
-    let head = format!("<meta name=\"typeset-token\" content=\"{token}\">");
-    let script = format!(
-        "<script type=\"module\" src=\"/{}\"></script>",
+/// The interface's page, for the session with `token`: in the language and
+/// colours chosen, from its first moment on.
+pub(crate) fn page(panel: &Panel, token: &str, headers: &HeaderMap) -> Response {
+    let preferences = panel.preferences.get();
+    let lang = preferences.lang.unwrap_or_else(|| {
+        let accepted = headers.get(header::ACCEPT_LANGUAGE);
+        Lang::of_browser(accepted.and_then(|it| it.to_str().ok()).unwrap_or_default())
+    });
+    let mut root = format!("lang=\"{}\"", lang.code());
+    if let Some(theme) = preferences.theme {
+        root += &format!(" data-theme=\"{}\"", theme.name());
+    }
+    if !preferences.letters {
+        root += " data-letters=\"off\"";
+    }
+    let head = format!(
+        "<meta name=\"typeset-token\" content=\"{token}\">\n\
+         <script type=\"module\" src=\"/{}\"></script>",
         published("app.js")
     );
     html(
         StatusCode::OK,
-        &format!("{head}\n{script}"),
+        &root,
+        &head,
         "<div id=\"app\"></div>",
         panel.site_url.trim_end_matches('/'),
     )
@@ -51,8 +66,9 @@ pub(crate) fn page(panel: &Panel, token: &str) -> Response {
 pub(crate) fn locked() -> Response {
     html(
         StatusCode::UNAUTHORIZED,
+        "lang=\"en\"",
         "",
-        "<main><h1>Typeset</h1>\n\
+        "<main class=\"locked\"><h1>Typeset</h1>\n\
          <p lang=\"tr\">Panel kilitli. <code>typeset admin</code> komutunun gösterdiği bağlantıyı açın.</p>\n\
          <p lang=\"en\">The panel is locked. Open the link that <code>typeset admin</code> shows.</p></main>",
         "",
@@ -60,8 +76,9 @@ pub(crate) fn locked() -> Response {
 }
 
 /// A page with the panel's policy: nothing but the panel's own files, and
-/// `frames` (the site, for the preview).
-fn html(status: StatusCode, head: &str, body: &str, frames: &str) -> Response {
+/// `frames` (the site, for the preview). `root` are the attributes of
+/// `<html>`.
+fn html(status: StatusCode, root: &str, head: &str, body: &str, frames: &str) -> Response {
     // For the styles the editor makes at run time.
     let nonce = random_hex::<16>();
     let policy = format!(
@@ -71,7 +88,7 @@ fn html(status: StatusCode, head: &str, body: &str, frames: &str) -> Response {
         frames = if frames.is_empty() { "'none'" } else { frames },
     );
     let page = format!(
-        "<!doctype html>\n<html lang=\"en\">\n<head>\n<meta charset=\"utf-8\">\n\
+        "<!doctype html>\n<html {root}>\n<head>\n<meta charset=\"utf-8\">\n\
          <meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">\n\
          <meta name=\"typeset-nonce\" content=\"{nonce}\">\n\
          <title>Typeset</title>\n\

@@ -1,0 +1,141 @@
+@media (max-width: 1320px) {
+  .two {
+    gap: 48px;
+  }
+}
+@media (max-width: 1100px) {
+  .two {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 44px;
+  }
+  .side {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 44px 48px;
+  }
+}
+@media (max-width: 860px) {
+  body {
+    font-size: 16px;
+    line-height: 24px;
+  }
+  .shell {
+    grid: 54px auto auto minmax(0, 1fr) 44px / minmax(0, 1fr);
+  }
+  .top {
+    padding: 0 18px;
+  }
+  .margin {
+    grid-row: 3;
+    padding: 0 18px 6px;
+  }
+  .margin ul {
+    display: flex;
+    gap: 20px;
+  }
+  .sheet {
+    grid-row: 4;
+    border-radius: 3px 3px 0 0;
+  }
+  /* It fades out where it goes on. */
+  .slug {
+    grid-row: 5;
+    padding: 0 44px 0 18px;
+    mask: linear-gradient(90deg, #000 calc(100% - 44px), #0000);
+  }
+  .lost {
+    padding: 9px 18px;
+  }
+  .btn,
+  .btn.small {
+    height: 44px;
+  }
+  .btn kbd {
+    display: none;
+  }
+  .input {
+    min-height: 44px;
+  }
+  .act {
+    min-height: 32px;
+  }
+  .item {
+    min-height: 44px;
+  }
+  .pad {
+    padding: 30px 20px 50px;
+  }
+  .state {
+    font-size: 40px;
+    line-height: 1.24;
+    max-width: none;
+  }
+  .forma {
+    margin-top: 40px;
+  }
+  .forma header {
+    gap: 12px 24px;
+  }
+  .legend {
+    font-size: 14px;
+  }
+  .legend button,
+  .order button {
+    min-height: 36px;
+  }
+  .forma dl {
+    grid-template-columns: minmax(0, 1fr);
+    row-gap: 8px;
+  }
+  .forma dt {
+    padding: 0;
+    display: flex;
+    gap: 8px;
+  }
+  .forma dt b {
+    line-height: 24px;
+  }
+  .forma dd {
+    margin-bottom: 8px;
+  }
+  .pages .pg {
+    width: 24px;
+    height: 31px;
+  }
+  .pages .pg::before {
+    left: 5px;
+    right: 5px;
+  }
+  .two {
+    margin-top: 44px;
+  }
+  .side {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 40px;
+  }
+  .notes > li {
+    grid-template-columns: 20px minmax(0, 1fr);
+  }
+  .notes > li > .act {
+    grid-row: auto;
+    grid-column: 2;
+    justify-self: start;
+  }
+  .altfield {
+    grid-template-columns: 60px minmax(0, 1fr);
+  }
+  .altfield img {
+    width: 60px;
+    height: 45px;
+  }
+  .altfield .btn {
+    grid-column: 2;
+    height: 40px;
+    justify-self: start;
+  }
+  .toast {
+    right: 14px;
+    left: 14px;
+    bottom: 58px;
+    justify-content: space-between;
+  }
+}

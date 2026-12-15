@@ -1,0 +1,72 @@
+/* Every colour and measure of the panel: the rest uses only these. */
+
+@font-face {
+  font-family: "Literata";
+  src: url("../fonts/literata.woff2") format("woff2");
+  font-weight: 400 700;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Literata";
+  src: url("../fonts/literata-italic.woff2") format("woff2");
+  font-weight: 400 700;
+  font-style: italic;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Typeset Mono";
+  src: url("../fonts/typeset-mono.woff2") format("woff2");
+  font-weight: 400 700;
+  font-style: oblique 0deg 11deg;
+  font-display: swap;
+}
+
+:root {
+  /* As the system is, until somebody chooses. */
+  color-scheme: light dark;
+
+  /* The table the sheet lies on, the sheet, and what is cut into it. */
+  --table: light-dark(#dae1e4, #0a0f12);
+  --table-2: light-dark(#cdd6da, #151b1f);
+  --paper: light-dark(#fafbfc, #151a1e);
+  --field: light-dark(#f0f3f4, #1d2428);
+  --line: light-dark(#c4ccd0, #39434a);
+  --hair: light-dark(#dde3e6, #262e33);
+
+  /* Ink: published, done, said. The third is not for text on the table. */
+  --ink: light-dark(#12181c, #e4e9eb);
+  --ink-2: light-dark(#454f55, #aab3b7);
+  --ink-3: light-dark(#606b71, #8a9499);
+
+  /* The two ends of the pencil. Blue: not published yet. Red: needs
+     correcting. Neither is ever decoration. The marks may be brighter than
+     the text. */
+  --blue: light-dark(#165993, #75c0f4);
+  --blue-mark: light-dark(#2575bd, #75c0f4);
+  --blue-wash: light-dark(#e3edf5, #17293a);
+  --red: light-dark(#b62b14, #fa7860);
+  --red-mark: light-dark(#dd3612, #fa7860);
+  --red-wash: light-dark(#fae7e2, #35201c);
+
+  --edge: light-dark(rgb(18 24 28 / 0.07), rgb(255 255 255 / 0.05));
+  --shade: light-dark(rgb(18 24 28 / 0.35), #000);
+  --shadow: 0 0 0 1px var(--edge), 0 18px 40px -24px var(--shade);
+  --lift-edge: light-dark(rgb(18 24 28 / 0.1), rgb(255 255 255 / 0.1));
+  --lift-shade: light-dark(rgb(8 12 14 / 0.42), #000);
+  --lift: 0 0 0 1px var(--lift-edge), 0 18px 44px -16px var(--lift-shade);
+
+  --text: "Literata", Georgia, "Noto Serif", serif;
+  --mono: "Typeset Mono", ui-monospace, "DejaVu Sans Mono", monospace;
+
+  --fast: 120ms;
+  --draw: 260ms;
+  --ease: cubic-bezier(0.2, 0.7, 0.2, 1);
+  --r: 4px;
+}
+
+:root[data-theme="light"] {
+  color-scheme: light;
+}
+:root[data-theme="dark"] {
+  color-scheme: dark;
+}

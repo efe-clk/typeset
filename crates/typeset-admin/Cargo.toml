@@ -12,6 +12,7 @@ license.workspace = true
 workspace = true
 
 [dependencies]
+typeset-assets.workspace = true
 typeset-server.workspace = true
 typeset-site.workspace = true
 typeset-typst.workspace = true
@@ -27,5 +28,3 @@ url.workspace = true
 
 [dev-dependencies]
 tempfile.workspace = true
-# Compiles the interface (`ui/`) into `bundle/`.
-typeset-assets.workspace = true

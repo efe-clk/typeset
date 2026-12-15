@@ -19,11 +19,17 @@ use std::net::{SocketAddr, TcpListener};
 use std::sync::Arc;
 
 use typeset_server::{Companion, DevServer, Event, Reporter};
+use typeset_site::SiteOptions;
 
 mod access;
 mod api;
+mod edits;
 mod files;
+mod git;
+mod overview;
 mod panel;
+mod preferences;
+mod thumbnail;
 mod ui;
 
 use access::Access;
@@ -40,7 +46,12 @@ pub struct Admin {
 
 impl Admin {
     /// The panel of the site `server` serves, listening at `address`.
-    pub fn bind(server: DevServer, address: SocketAddr) -> Result<Self, String> {
+    /// `published` is how the site is built to be published.
+    pub fn bind(
+        server: DevServer,
+        published: SiteOptions,
+        address: SocketAddr,
+    ) -> Result<Self, String> {
         let listener = TcpListener::bind(address)
             .map_err(|err| format!("cannot listen at {address}: {err}"))?;
         let address = listener
@@ -53,7 +64,7 @@ impl Admin {
         let (access, key) = Access::new(&url);
         Ok(Self {
             link: format!("{url}?{}={key}", ui::KEY_PARAMETER),
-            panel: Arc::new(Panel::new(access, files, server.url())),
+            panel: Arc::new(Panel::new(access, files, &server, published)),
             server,
             listener,
         })

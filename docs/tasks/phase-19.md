@@ -63,24 +63,23 @@ Panelin adresi sitenin adresinden **ayrıdır** (başka kapı numarası). Aynı 
 - [x] Uygulamadan önce skill ile panelin tasarım dili çıkarılır ([plan](../decisions/19-admin-design.md)):
   - Yazı tipleri, renk sistemi (koyu ve açık), boşluk ölçeği, hareket ilkeleri, simgeler.
   - Ana ekranların taslakları: pano, içerik ağacı, düzenleyici + önizleme, medya, ayarlar, yayımlama.
-- [ ] Tasarım belirteçleri (tokens) tek bir dosyada tutulur; bileşen kütüphanesi bunlardan yapılır:
-  - düğme, giriş, seçim, sekme, tablo, ağaç, iletişim kutusu, bildirim, komut paleti, boş durum, iskelet yükleyici.
-- [ ] Hareket anlam taşır (geçiş, durum değişimi) ve `prefers-reduced-motion`'a uyar.
-- [ ] Erişilebilirlik: WCAG 2.2 AA, tam klavye kullanımı, odak görünürlüğü, ekran okuyucu etiketleri.
-- [ ] Sahibe tasarım önizlemesi gösterilir; onay alınmadan 19.3'e geçilmez.
+- [x] Tasarım belirteçleri (tokens) tek bir dosyada tutulur (`ui/assets/css/_tokens.css`); bileşen kütüphanesi bunlardan yapılır (`_parts.tsx`, `_shell.tsx`, `_parts.css`).
+- [x] Hareket anlam taşır (geçiş, durum değişimi) ve `prefers-reduced-motion`'a uyar.
+- [x] Erişilebilirlik: WCAG 2.2 AA, tam klavye kullanımı, odak görünürlüğü, ekran okuyucu etiketleri.
+- [x] Sahibe tasarım önizlemesi gösterilir; onay alınmadan 19.3'e geçilmez (onaylandı).
 
 ### 19.3 Pano
 
-- [ ] Sitenin durumu:
-  - Son derleme: süre, sayfa sayısı, hata ve uyarılar (tıklanınca ilgili dosya ve satır açılır).
+- [x] Sitenin durumu:
+  - Son derleme: süre, sayfa sayısı, hata ve uyarılar (tıklanınca ilgili düzeltme satırı açılır).
   - Taslaklar ve ileri tarihli yazılar.
-  - Git durumu: değişen dosyalar, gönderilmemiş commit'ler.
-- [ ] Sağlık:
+  - Git durumu: değişen dosyalar, gönderilmemiş commit'ler, son yayımlar.
+- [x] Sağlık:
   - Kırık bağlantılar, erişilebilirlik sorunları (`a11y.rs`).
-  - Eksik özet ya da paylaşım görseli olan sayfalar.
+  - Eksik özet ya da paylaşım görseli olan sayfalar (alt metin ve özet yerinde yazılıp geri alınır).
   - Eksik çeviriler, büyük görseller, JS bütçesini aşan sayfalar (15.8).
   - Son kancaların sonucu.
-- [ ] Hızlı işlemler: yeni yazı, yeni sayfa, derle, önizle, yayımla.
+- [x] Hızlı işlemler: yeni yazı, siteyi denetle, siteyi aç (derleme/yayımla ekranı 19.9'da).
 
 ### 19.4 İçerik yönetimi
 

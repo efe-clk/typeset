@@ -1,33 +1,37 @@
-// The panel's interface. Its screens come with the approved design (19.2);
-// until then it shows how the site's last build went.
+// The panel's interface: the screen its address says, inside the shell.
 
 import { render } from "preact";
-import { useEffect, useState } from "preact/hooks";
+import { useEffect } from "preact/hooks";
 
-import { type Build, listen, status } from "./_api";
+import { Overview } from "./_overview";
+import { Shell } from "./_shell";
+import { follow, t, useStore } from "./_store";
 
 function App() {
-  const [site, setSite] = useState("");
-  const [build, setBuild] = useState<Build>();
+  const title = useStore((state) => state.seen?.title);
+  // Every text is drawn again in the other language.
+  const lang = useStore((state) => state.lang);
+  const isHere = location.pathname === "/";
   useEffect(() => {
-    void status().then((status) => setSite(status.site_url));
-    return listen({ build: setBuild, changed() {}, connected() {} });
-  }, []);
-  return (
-    <main>
-      <h1>Typeset</h1>
-      <p>
-        <a href={site}>{site}</a>
-      </p>
-      {build && (
-        <p id="build" data-state={build.state}>
-          {build.state}: {build.pages} pages, {build.errors.length} errors, {build.warnings.length}{" "}
-          warnings, {build.elapsed_ms} ms
-        </p>
-      )}
-    </main>
-  );
+    const screen = isHere ? t("Pano", "Overview") : t("Bulunamadı", "Not found");
+    document.title = `${screen} · ${title || "Typeset"}`;
+  }, [title, lang]);
+  return <Shell>{isHere ? <Overview /> : <NoScreen />}</Shell>;
 }
 
+const NoScreen = () => (
+  <div class="pad">
+    <h1 class="state">{t("Böyle bir ekran yok.", "There is no such screen.")}</h1>
+    <div class="acts">
+      <a class="btn first" href="/">
+        {t("Panoya dön", "To the overview")}
+      </a>
+    </div>
+  </div>
+);
+
 const root = document.getElementById("app");
-if (root) render(<App />, root);
+if (root) {
+  follow();
+  render(<App />, root);
+}

@@ -48,6 +48,7 @@ pub(crate) fn run(args: &AdminArgs) -> ExitCode {
 }
 
 fn start(args: &AdminArgs) -> Result<(), String> {
+    let (_, published) = site_cmd::site_options(&args.site, "production")?;
     let (root, mut site) = site_cmd::site_options(&args.site, "development")?;
     site.dev = true;
     // The panel's preview is for who writes them.
@@ -60,7 +61,7 @@ fn start(args: &AdminArgs) -> Result<(), String> {
         site,
         address: address(args.site_port, SITE_PORT),
     })?;
-    let admin = Admin::bind(server, address(args.port, PANEL_PORT))?;
+    let admin = Admin::bind(server, published, address(args.port, PANEL_PORT))?;
     let message = format!("the panel is at {} (Ctrl+C to stop)\n", admin.link());
     let _ = anstream::stderr().lock().write_all(message.as_bytes());
     if !args.no_open {

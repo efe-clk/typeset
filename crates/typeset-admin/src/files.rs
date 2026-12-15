@@ -84,6 +84,8 @@ pub(crate) enum FileError {
     Missing(String),
     #[error("`{0}` is not a text file")]
     NotText(String),
+    #[error("`{0}` is not a picture")]
+    NotPicture(String),
     #[error("`{0}` is too large")]
     TooLarge(String),
     /// The file on disk is not the version it would be saved over.
@@ -119,6 +121,21 @@ impl SiteFiles {
     /// Opens a text file.
     pub(crate) fn read_text(&self, path: &SitePath) -> Result<TextFile, FileError> {
         let shown = || path.0.clone();
+        let bytes = self.read(path, MAX_TEXT)?;
+        let hash = hash(&bytes);
+        match String::from_utf8(bytes) {
+            Ok(text) if !text.contains('\0') => Ok(TextFile {
+                path: shown(),
+                text,
+                hash,
+            }),
+            _ => Err(FileError::NotText(shown())),
+        }
+    }
+
+    /// Reads a file of at most `most` bytes.
+    pub(crate) fn read(&self, path: &SitePath, most: usize) -> Result<Vec<u8>, FileError> {
+        let shown = || path.0.clone();
         let failed = |source: std::io::Error| io_error("read", path, source);
         // Not blocking: a named pipe would wait for its other end.
         let file = self
@@ -130,21 +147,13 @@ impl SiteFiles {
         }
         let mut bytes = Vec::new();
         File::from(file)
-            .take(MAX_TEXT as u64 + 1)
+            .take(most as u64 + 1)
             .read_to_end(&mut bytes)
             .map_err(failed)?;
-        if bytes.len() > MAX_TEXT {
+        if bytes.len() > most {
             return Err(FileError::TooLarge(shown()));
         }
-        let hash = hash(&bytes);
-        match String::from_utf8(bytes) {
-            Ok(text) if !text.contains('\0') => Ok(TextFile {
-                path: shown(),
-                text,
-                hash,
-            }),
-            _ => Err(FileError::NotText(shown())),
-        }
+        Ok(bytes)
     }
 
     /// Saves `text` over the version of the file with the hash `base`;
@@ -180,6 +189,16 @@ impl SiteFiles {
         };
         new.rename(name, flags).map_err(failed)?;
         Ok(hash(text.as_bytes()))
+    }
+
+    /// Deletes the file, if it is still the version with the hash `base`.
+    pub(crate) fn delete(&self, path: &SitePath, base: &str) -> Result<(), FileError> {
+        let _one = self.saving.lock().unwrap_or_else(PoisonError::into_inner);
+        self.expect(path, Some(base))?;
+        let (folder, name) = path.split();
+        self.below(folder, OFlags::PATH | OFlags::DIRECTORY)
+            .and_then(|folder| rustix::fs::unlinkat(&folder, name, AtFlags::empty()))
+            .map_err(|errno| refused("delete", path, errno))
     }
 
     /// The file, if it is still the version `base` (or still not there).

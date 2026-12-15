@@ -30,6 +30,11 @@ struct Kept {
 pub struct Reuse {
     /// Output URL → the last build's page.
     rendered: Mutex<HashMap<String, Kept>>,
+    /// The last error-free build's pages, kept while subsequent builds have
+    /// errors so fixing a typo reuses the pages rendered before it.
+    last_good: Mutex<HashMap<String, Kept>>,
+    /// How many pages the last build had.
+    pages: AtomicUsize,
     /// How many pages the last build took from here.
     reused: AtomicUsize,
 }
@@ -43,7 +48,12 @@ impl std::fmt::Debug for Reuse {
 }
 
 impl Reuse {
-    /// How many pages the last build did not render again.
+    /// How many pages the last build has, with the lists typeset makes.
+    pub fn rendered(&self) -> usize {
+        self.pages.load(Ordering::Relaxed)
+    }
+
+    /// How many of them it did not render again.
     pub fn reused(&self) -> usize {
         self.reused.load(Ordering::Relaxed)
     }
@@ -53,6 +63,7 @@ impl Reuse {
 pub(crate) struct Renders<'a> {
     reuse: &'a Reuse,
     last: HashMap<String, Kept>,
+    good: HashMap<String, Kept>,
     now: Mutex<HashMap<String, Kept>>,
     hits: AtomicUsize,
 }
@@ -60,9 +71,11 @@ pub(crate) struct Renders<'a> {
 impl<'a> Renders<'a> {
     pub(crate) fn start(reuse: &'a Reuse) -> Self {
         let last = std::mem::take(&mut *reuse.rendered.lock().expect("not poisoned"));
+        let good = std::mem::take(&mut *reuse.last_good.lock().expect("not poisoned"));
         Self {
             reuse,
             last,
+            good,
             now: Mutex::new(HashMap::new()),
             hits: AtomicUsize::new(0),
         }
@@ -76,17 +89,21 @@ impl<'a> Renders<'a> {
         inputs: &blake3::Hash,
         data: &DataFiles,
     ) -> Option<Arc<str>> {
-        let kept = self.last.get(url)?;
-        let same = kept.inputs == *inputs
-            && kept
-                .data
-                .iter()
-                .all(|(name, hash)| data.hash(name) == *hash);
-        same.then(|| {
-            self.hits.fetch_add(1, Ordering::Relaxed);
-            self.keep(url, *inputs, kept.data.clone(), kept.html.clone());
-            kept.html.clone()
-        })
+        let matches = |kept: &Kept| {
+            kept.inputs == *inputs
+                && kept
+                    .data
+                    .iter()
+                    .all(|(name, hash)| data.hash(name) == *hash)
+        };
+        let kept = self
+            .last
+            .get(url)
+            .filter(|kept| matches(kept))
+            .or_else(|| self.good.get(url).filter(|kept| matches(kept)))?;
+        self.hits.fetch_add(1, Ordering::Relaxed);
+        self.keep(url, *inputs, kept.data.clone(), kept.html.clone());
+        Some(kept.html.clone())
     }
 
     /// Remembers the page at `url` for the next build.
@@ -103,10 +120,20 @@ impl<'a> Renders<'a> {
             .insert(url.to_owned(), Kept { inputs, data, html });
     }
 
-    /// Leaves this build's pages, and only those, for the next one.
-    pub(crate) fn finish(self) {
-        *self.reuse.rendered.lock().expect("not poisoned") =
-            self.now.into_inner().expect("not poisoned");
+    /// Leaves this build's pages for the next one. When `succeeded` is false,
+    /// the last error-free build's pages are also kept until a build succeeds.
+    pub(crate) fn finish(self, succeeded: bool) {
+        let now = self.now.into_inner().expect("not poisoned");
+        self.reuse.pages.store(now.len(), Ordering::Relaxed);
+        *self.reuse.rendered.lock().expect("not poisoned") = now;
+        let last_good = if succeeded {
+            HashMap::new()
+        } else if !self.good.is_empty() {
+            self.good
+        } else {
+            self.last
+        };
+        *self.reuse.last_good.lock().expect("not poisoned") = last_good;
         self.reuse
             .reused
             .store(self.hits.into_inner(), Ordering::Relaxed);

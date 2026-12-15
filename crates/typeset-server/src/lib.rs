@@ -94,8 +94,11 @@ pub enum Event<'a> {
     /// The site was built after `changed` files changed (none for the
     /// first build); `served` says whether it is now being served.
     Built {
+        site: &'a Site,
         build: &'a Build,
-        /// How many pages were not rendered again.
+        /// How many pages the site has, with the lists typeset makes, and
+        /// how many of them were not rendered again.
+        rendered: usize,
         reused: usize,
         changed: &'a [PathBuf],
         elapsed: Duration,
@@ -106,6 +109,33 @@ pub enum Event<'a> {
     LoadFailed(&'a [typeset_typst::Diagnostic]),
     /// The search index of the served site could not be made.
     SearchFailed(&'a str),
+}
+
+/// When a build hook ran.
+pub type HookWindow = (typeset_site::hooks::Stage, Instant, Instant, SystemTime);
+
+/// What the build thread is given to do.
+enum Work {
+    /// These paths changed, and when.
+    Changes(Vec<(PathBuf, Instant)>),
+    /// Something to do between two builds.
+    Job(Job),
+}
+
+type Job = Box<dyn FnOnce() -> Vec<HookWindow> + Send>;
+
+/// The thread that builds the site, for other work that must not run during
+/// a build: another build of the site, whose hooks write the same files.
+#[derive(Clone)]
+pub struct BuildThread(mpsc::Sender<Work>);
+
+impl BuildThread {
+    /// Runs `job` after the current build. It returns when build hooks ran:
+    /// what they wrote into the site starts no build.
+    pub fn run(&self, job: impl FnOnce() -> Vec<HookWindow> + Send + 'static) {
+        // The thread ends with the program.
+        let _ = self.0.send(Work::Job(Box::new(job)));
+    }
 }
 
 /// Shows events to the user.
@@ -145,6 +175,7 @@ pub struct DevServer {
     site: SiteOptions,
     listener: TcpListener,
     url: String,
+    work: (mpsc::Sender<Work>, mpsc::Receiver<Work>),
 }
 
 impl DevServer {
@@ -168,7 +199,13 @@ impl DevServer {
             site,
             listener,
             url,
+            work: mpsc::channel(),
         })
+    }
+
+    /// The thread the site is built on.
+    pub fn build_thread(&self) -> BuildThread {
+        BuildThread(self.work.0.clone())
     }
 
     /// The site's folder, as an absolute path.
@@ -201,13 +238,14 @@ impl DevServer {
 
         // Watching starts before the first build: a change made while that
         // runs is built next.
-        let changes = watch(&root)?;
+        let (changes, work) = self.work;
+        let watcher = watch(&root, changes)?;
         let hook_windows = rebuild(&root, &options, &state, &report, &[]);
         {
             let state = state.clone();
             let report = report.clone();
             std::thread::spawn(move || {
-                follow(&root, changes, hook_windows, |changed| {
+                follow(&root, watcher, &work, hook_windows, |changed| {
                     report(Event::Changed(changed));
                     rebuild(&root, &options, &state, &report, changed)
                 });
@@ -237,16 +275,11 @@ impl DevServer {
     }
 }
 
-/// The watcher of a site's folder and what it saw: the changed paths, and
-/// when.
-struct Changes {
-    debouncer: Debouncer<RecommendedWatcher, RecommendedCache>,
-    received: mpsc::Receiver<Vec<(PathBuf, Instant)>>,
-}
+type Watcher = Debouncer<RecommendedWatcher, RecommendedCache>;
 
-/// Starts watching the sources of the site at `root`.
-fn watch(root: &Path) -> Result<Changes, String> {
-    let (changes, received) = mpsc::channel();
+/// Starts watching the sources of the site at `root`; what changes is sent
+/// to `changes`.
+fn watch(root: &Path, changes: mpsc::Sender<Work>) -> Result<Watcher, String> {
     let site = root.to_owned();
     let mut debouncer = new_debouncer(
         Duration::from_millis(100),
@@ -266,7 +299,7 @@ fn watch(root: &Path) -> Result<Changes, String> {
                 .map(|(path, time)| (path.clone(), time))
                 .collect();
             if !paths.is_empty() {
-                let _ = changes.send(paths);
+                let _ = changes.send(Work::Changes(paths));
             }
         },
     )
@@ -285,33 +318,32 @@ fn watch(root: &Path) -> Result<Changes, String> {
             }
         }
     }
-    Ok(Changes {
-        debouncer,
-        received,
-    })
+    Ok(debouncer)
 }
 
 /// Calls `rebuild` with the files that changed (relative to the site) each
-/// time some did; it returns when the build hooks ran.
+/// time some did, and runs the jobs between; both return when the build hooks
+/// ran.
 fn follow(
     root: &Path,
-    changes: Changes,
+    mut watcher: Watcher,
+    work: &mpsc::Receiver<Work>,
     mut hook_windows: Vec<HookWindow>,
     rebuild: impl Fn(&[PathBuf]) -> Vec<HookWindow>,
 ) {
-    let Changes {
-        mut debouncer,
-        received,
-    } = changes;
-    while let Ok(mut events) = received.recv() {
-        // Take every change that arrived meanwhile.
-        while let Ok(more) = received.try_recv() {
-            events.extend(more);
+    while let Ok(first) = work.recv() {
+        // Take everything that arrived meanwhile.
+        let (mut events, mut jobs) = (Vec::new(), Vec::new());
+        for work in std::iter::once(first).chain(work.try_iter()) {
+            match work {
+                Work::Changes(more) => events.extend(more),
+                Work::Job(job) => jobs.push(job),
+            }
         }
         // Watch newly created top-level source directories too.
         for (path, _) in &events {
             if path.parent() == Some(root) && path.is_dir() && is_source(root, path) {
-                let _ = debouncer.watch(path, RecursiveMode::Recursive);
+                let _ = watcher.watch(path, RecursiveMode::Recursive);
             }
         }
         // Files the build hooks wrote into the site must not start another
@@ -325,12 +357,14 @@ fn follow(
                 Err(_) => path,
             })
             .collect();
-        if changed.is_empty() {
-            continue;
+        if !changed.is_empty() {
+            changed.sort();
+            changed.dedup();
+            hook_windows = rebuild(&changed);
         }
-        changed.sort();
-        changed.dedup();
-        hook_windows = rebuild(&changed);
+        for job in jobs {
+            hook_windows.extend(job());
+        }
     }
 }
 
@@ -372,9 +406,6 @@ fn is_source(root: &Path, path: &Path) -> bool {
             .file_name()
             .is_some_and(|name| name.to_string_lossy().starts_with(TEMPORARY_PREFIX))
 }
-
-/// When a build hook ran.
-type HookWindow = (typeset_site::hooks::Stage, Instant, Instant, SystemTime);
 
 /// How long after a build hook ends its file changes may still arrive from
 /// the OS watcher (`event.time` is stamped before debouncing, so this only
@@ -497,7 +528,9 @@ fn rebuild(
         fail(state, &build.errors);
     }
     report(Event::Built {
+        site: &site,
         build: &build,
+        rendered: state.reuse.rendered(),
         reused: state.reuse.reused(),
         changed,
         elapsed: started.elapsed(),

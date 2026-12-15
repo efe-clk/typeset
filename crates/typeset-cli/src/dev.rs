@@ -76,6 +76,7 @@ pub(crate) fn show(event: Event<'_>, open: bool) {
             changed,
             elapsed,
             served,
+            ..
         } => {
             report::diagnostics(&build.warnings);
             report::diagnostics(&build.errors);

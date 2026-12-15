@@ -6,6 +6,16 @@ the PDF standard font substitutes), so pages look the same on every machine.
 It also publishes New Computer Modern Math, unchanged, as a WOFF2 file for
 pages with MathML (`crates/typeset-site/assets/math/`).
 
+The embedded admin panel (`crates/typeset-admin/ui/assets/fonts/`) also
+bundles two SIL Open Font License Version 1.1 fonts (full license text below):
+
+- **Literata** (`literata.woff2`, `literata-italic.woff2`):
+  Copyright 2017 The Literata Project Authors (`https://github.com/googlefonts/literata`).
+- **Typeset Mono** (`typeset-mono.woff2`): a Latin + Turkish subset of
+  Monaspace Xenon Var 1.400, renamed to `Typeset Mono` in accordance with the
+  Reserved Font Name clause of SIL OFL 1.1.
+  Copyright 2023 The Monaspace Project Authors (`https://github.com/githubnext/monaspace`).
+
 Their licenses, as `typst-assets` gives them (its `NOTICE` file):
 
 ```text

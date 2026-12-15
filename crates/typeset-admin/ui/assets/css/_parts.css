@@ -1,0 +1,443 @@
+/* ---- The pencil: masks, in the colour of what they mark. ---- */
+.pencil {
+  position: relative;
+  white-space: nowrap;
+  isolation: isolate;
+}
+.pencil::after {
+  content: "";
+  position: absolute;
+  inset: auto -0.06em -0.17em;
+  height: 0.38em;
+  z-index: -1;
+  background: var(--mark, var(--blue-mark));
+  mask: url("../marks/under-m.webp") 0 0 / 100% 100% no-repeat;
+  transition: translate var(--fast) var(--ease);
+  animation: draw var(--draw) var(--ease) var(--wait, 0ms) both;
+}
+.pencil:hover::after {
+  translate: 0 2px;
+}
+.pencil.red {
+  --mark: var(--red-mark);
+}
+.pencil.red::after {
+  height: 0.42em;
+  bottom: -0.25em;
+  mask-image: url("../marks/under-2.webp");
+}
+.mark {
+  display: inline-block;
+  flex: none;
+  width: 15px;
+  height: 14px;
+  background: var(--mark, currentColor);
+  mask: center / contain no-repeat;
+}
+.mark.cross {
+  mask-image: url("../marks/cross.webp");
+  --mark: var(--red-mark);
+}
+.mark.check {
+  mask-image: url("../marks/check.webp");
+  width: 18px;
+  height: 15px;
+  animation: draw 220ms var(--ease) both;
+}
+.mark.caret {
+  mask-image: url("../marks/caret.webp");
+}
+.del {
+  color: var(--red);
+  background: linear-gradient(var(--red-mark), var(--red-mark)) 0 54% / 100% 1.5px no-repeat;
+}
+.ins {
+  color: var(--blue);
+  font-weight: 560;
+  text-decoration: underline;
+  text-decoration-color: var(--blue-mark);
+  text-decoration-thickness: 1.5px;
+  text-underline-offset: 4px;
+}
+
+/* ---- Controls. ---- */
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+  height: 34px;
+  padding: 0 14px;
+  border-radius: var(--r);
+  border: 1px solid var(--line);
+  font-weight: 560;
+  white-space: nowrap;
+  transition:
+    background var(--fast),
+    border-color var(--fast),
+    color var(--fast);
+}
+.btn.small {
+  height: 28px;
+  padding: 0 11px;
+  font-size: 13.5px;
+  gap: 7px;
+}
+.btn:hover {
+  border-color: var(--ink-3);
+  background: var(--field);
+}
+.btn:active {
+  translate: 0 1px;
+}
+.btn.first {
+  background: var(--ink);
+  border-color: var(--ink);
+  color: var(--paper);
+}
+.btn.first:hover {
+  background: color-mix(in oklab, var(--ink), var(--paper) 16%);
+}
+.btn.first kbd {
+  border-color: color-mix(in oklab, var(--paper), transparent 70%);
+  color: color-mix(in oklab, var(--paper), transparent 25%);
+}
+.btn.quiet {
+  border-color: transparent;
+}
+.btn:disabled {
+  opacity: 0.5;
+  pointer-events: none;
+}
+.act {
+  min-height: 24px;
+  color: var(--ink);
+  font-weight: 560;
+  text-decoration: underline;
+  text-decoration-color: var(--line);
+  text-underline-offset: 4px;
+  text-decoration-thickness: 1px;
+  transition: text-decoration-color var(--fast);
+}
+.act:hover {
+  text-decoration-color: currentColor;
+}
+.act.mono {
+  font-weight: 420;
+}
+
+.input {
+  width: 100%;
+  min-height: 36px;
+  padding: 7px 11px;
+  background: var(--field);
+  border: 1px solid transparent;
+  border-bottom-color: var(--line);
+  border-radius: var(--r) var(--r) 0 0;
+  transition:
+    border-color var(--fast),
+    background var(--fast);
+}
+.input:hover {
+  border-bottom-color: var(--ink-3);
+}
+.input:focus {
+  outline: 0;
+  background: var(--paper);
+  border-color: var(--blue);
+  border-radius: var(--r);
+  box-shadow: 0 0 0 1px var(--blue);
+}
+.input.big {
+  font-size: 20px;
+  line-height: 28px;
+  font-weight: 560;
+  letter-spacing: -0.014em;
+}
+textarea.input {
+  resize: vertical;
+  display: block;
+}
+.switch {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  cursor: pointer;
+}
+.switch input {
+  appearance: none;
+  width: 34px;
+  height: 20px;
+  margin: 0;
+  border-radius: 10px;
+  border: 1px solid var(--ink-3);
+  position: relative;
+  transition: background var(--fast);
+  flex: none;
+  cursor: pointer;
+}
+.switch input::after {
+  content: "";
+  position: absolute;
+  left: 3px;
+  top: 3px;
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background: var(--ink-3);
+  transition:
+    translate var(--fast) var(--ease),
+    background var(--fast);
+}
+.switch input:checked {
+  background: var(--ink);
+  border-color: var(--ink);
+}
+.switch input:checked::after {
+  translate: 14px 0;
+  background: var(--paper);
+}
+.picks {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.picks label {
+  display: inline-flex;
+  align-items: center;
+  height: 32px;
+  padding: 0 12px;
+  border: 1px solid var(--line);
+  border-radius: var(--r);
+  cursor: pointer;
+  transition: border-color var(--fast);
+}
+.picks label:hover {
+  border-color: var(--ink-3);
+}
+.picks input {
+  position: absolute;
+  opacity: 0;
+}
+.picks label:has(:checked) {
+  border-color: var(--ink);
+  box-shadow: 0 0 0 1px var(--ink);
+  font-weight: 600;
+}
+.picks label:has(:focus-visible) {
+  outline: 2px solid var(--blue);
+  outline-offset: 2px;
+}
+.f {
+  display: grid;
+  gap: 6px;
+  align-content: start;
+}
+.f > .l {
+  font-weight: 600;
+  font-size: 15px;
+}
+.f > legend {
+  padding-bottom: 6px;
+}
+.hint {
+  font-style: italic;
+  color: var(--ink-2);
+  font-size: 14px;
+  line-height: 20px;
+}
+.hint .mono,
+.hint code {
+  font-style: normal;
+}
+.hint.bad {
+  color: var(--red);
+}
+
+/* ---- What opens beside a button. ---- */
+.pop {
+  text-align: left;
+  position: fixed;
+  inset: auto;
+  margin: 0;
+  border: 0;
+  min-width: 196px;
+  max-width: min(480px, calc(100vw - 20px));
+  max-height: min(520px, calc(100vh - 20px));
+  overflow: auto;
+  padding: 6px;
+  background: var(--paper);
+  color: var(--ink);
+  border-radius: 6px;
+  box-shadow: var(--lift);
+  font: 420 14.5px/21px var(--text);
+  letter-spacing: normal;
+  white-space: normal;
+  animation: up 110ms var(--ease) both;
+  scrollbar-width: thin;
+  scrollbar-color: var(--line) transparent;
+}
+.item {
+  display: block;
+  width: 100%;
+  padding: 5px 10px;
+  border-radius: 3px;
+  min-height: 30px;
+  overflow-wrap: anywhere;
+}
+.item:hover,
+.item:focus-visible {
+  background: var(--field);
+  outline-offset: -2px;
+}
+.slip {
+  padding: 10px 12px 12px;
+  display: grid;
+  gap: 10px;
+  min-width: 250px;
+}
+.slip h3 {
+  font-size: 14px;
+  line-height: 20px;
+  font-weight: 600;
+}
+.log {
+  display: grid;
+  gap: 4px 14px;
+  font: 420 12px/18px var(--mono);
+  color: var(--ink-2);
+  overflow-wrap: anywhere;
+}
+.log li {
+  display: contents;
+}
+.log.builds {
+  grid-template-columns: auto minmax(0, 1fr) auto auto;
+}
+.log.builds :last-child {
+  text-align: right;
+}
+.log.changes {
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 4px 10px;
+}
+.picking {
+  display: grid;
+  gap: 6px;
+  width: 300px;
+  max-width: 100%;
+}
+.picking .soft {
+  padding: 8px 10px;
+}
+
+dialog {
+  border: 0;
+  padding: 0;
+  color: inherit;
+  background: var(--paper);
+  box-shadow: var(--lift);
+  border-radius: 6px;
+  max-width: calc(100vw - 24px);
+}
+dialog::backdrop {
+  background: color-mix(in oklab, var(--table), transparent 28%);
+}
+dialog[open] {
+  animation: up 110ms var(--ease) both;
+}
+dialog.ask {
+  width: min(520px, calc(100vw - 24px));
+  margin: 16vh auto auto;
+}
+.ask .in {
+  padding: 24px 26px 22px;
+}
+.ask form {
+  display: grid;
+  gap: 16px;
+}
+.ask .row.end {
+  margin-top: 12px;
+}
+.file-name {
+  min-height: 18px;
+  color: var(--ink-2);
+  overflow-wrap: anywhere;
+}
+dialog.keys {
+  width: min(640px, calc(100vw - 24px));
+  margin: 12vh auto auto;
+}
+.keys .in {
+  padding: 26px 30px 22px;
+}
+.keys .row.end {
+  justify-content: space-between;
+}
+.key-lists {
+  columns: 2 220px;
+  column-gap: 34px;
+  margin-top: 16px;
+}
+.key-lists section {
+  break-inside: avoid;
+  margin-bottom: 20px;
+}
+.key-lists h3 {
+  font-size: 14px;
+  font-weight: 600;
+  margin-bottom: 4px;
+}
+.key-lists dl > div {
+  display: grid;
+  grid-template-columns: 78px minmax(0, 1fr);
+  gap: 10px;
+  padding: 4px 0;
+  border-top: 1px solid var(--hair);
+  align-items: baseline;
+}
+.key-lists dt {
+  display: flex;
+  gap: 3px;
+  flex-wrap: wrap;
+}
+.key-lists kbd {
+  color: var(--ink);
+}
+
+.toast {
+  position: fixed;
+  right: 24px;
+  bottom: 48px;
+  z-index: 50;
+  background: var(--ink);
+  color: var(--paper);
+  padding: 11px 16px;
+  border-radius: 5px;
+  display: flex;
+  gap: 16px;
+  align-items: center;
+  opacity: 0;
+  translate: 0 8px;
+  transition:
+    opacity var(--fast),
+    translate var(--fast) var(--ease);
+  pointer-events: none;
+  max-width: min(520px, calc(100vw - 28px));
+  overflow-wrap: anywhere;
+}
+.toast.on {
+  opacity: 1;
+  translate: 0 0;
+  pointer-events: auto;
+}
+.toast button {
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+  white-space: nowrap;
+}
+.toast button:focus-visible {
+  outline-color: var(--paper);
+}

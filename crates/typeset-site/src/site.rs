@@ -471,7 +471,7 @@ impl Site {
             )
         });
         if let Some(renders) = renders {
-            renders.finish();
+            renders.finish(compilation.errors.is_empty() && rendering.errors.is_empty());
         }
         if self.config.build.search {
             let started = Instant::now();
